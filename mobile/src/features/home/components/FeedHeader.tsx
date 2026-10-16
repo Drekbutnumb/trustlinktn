@@ -14,6 +14,7 @@ import {
   Text,
   tick,
 } from "@/components/ui";
+import { useGuideAnchor } from "@/features/guide";
 import { useMe } from "@/lib/api";
 import { ROUTES } from "@/lib/routes";
 import { useFormatter, useTranslations } from "@/lib/i18n";
@@ -42,7 +43,8 @@ export function openClaim(about: "store" | "number" | "company" | "buyer") {
  * The public disputes' head (drawing "public disputes"): title and count, the tabs (Pour vous /
  * Récents / En cours / Résolus), the platform chips, then "LIRE UN LITIGE" (the reading guide
  * that filters the feed, in a sheet), the masked note and "Réclamation" (who it is about, in a
- * sheet). Sorted by time only: nothing is ranked or recommended.
+ * sheet). Sorted by time only: nothing is ranked or recommended. "Lire un litige" is the guide's
+ * "states" part (the three states live behind it on the phone).
  */
 export function FeedHeader({
   tab,
@@ -54,6 +56,7 @@ export function FeedHeader({
   cards,
   filter,
   onFilter,
+  revealStates,
 }: {
   tab: FeedTab;
   onTab: (tab: FeedTab) => void;
@@ -64,6 +67,8 @@ export function FeedHeader({
   cards: readonly FeedCard[];
   filter: FeedFilter;
   onFilter: (f: FeedFilter) => void;
+  /** Brings the head into view (the guide shows "Lire un litige"). */
+  revealStates?: () => void;
 }) {
   const t = useTranslations("home");
   const guide = useTranslations("home.side.guide");
@@ -73,6 +78,7 @@ export function FeedHeader({
   const [claimOpen, setClaimOpen] = useState(false);
   const store = me?.verified_store ?? false;
   const active = (filter.state ? 1 : 0) + (filter.status ? 1 : 0);
+  const statesAnchor = useGuideAnchor("states", { reveal: revealStates });
 
   return (
     <View style={{ gap: 10, paddingTop: 4 }} testID="feed-head">
@@ -138,6 +144,7 @@ export function FeedHeader({
       {/* one line: the reading guide, "Réclamation", the masked note (it scrolls when narrow) */}
       <ScrollRow>
         <Pressable
+          {...statesAnchor}
           testID="guide-open"
           accessibilityRole="button"
           onPress={() => setGuideOpen(true)}

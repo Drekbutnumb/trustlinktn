@@ -11,7 +11,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 
-import { Button, Input, Sheet, Text } from "@/components/ui";
+import { Button, Input, Presence, Sheet, Text } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { useFormatter, useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
@@ -83,7 +83,9 @@ export function RefusalAppeal({
         testID="refusal-appeal-open"
         style={{ alignSelf: "flex-start" }}
       />
-      {open ? <AppealSheet state={state} onClose={() => setOpen(false)} /> : null}
+      <Presence open={open}>
+        <AppealSheet state={state} onClose={() => setOpen(false)} />
+      </Presence>
     </>
   );
 }

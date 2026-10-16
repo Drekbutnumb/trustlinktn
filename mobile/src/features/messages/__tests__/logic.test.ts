@@ -1,5 +1,6 @@
 import type { StreamItem } from "../web/api";
 import {
+  boxLines,
   canSendDraft,
   composerHeight,
   disputeFrom,
@@ -165,6 +166,14 @@ describe("the box in the browser preview", () => {
     expect(linesOf("", 30)).toBe(1);
     expect(linesOf("a".repeat(31), 30)).toBe(2);
     expect(linesOf("un\ndeux\n", 30)).toBe(3);
+  });
+
+  it("sizes an empty box from its placeholder, so it is never cut in half", () => {
+    const ph = "Écrire au sujet de cette commande";
+    expect(boxLines("", ph)).toBe(2);
+    expect(composerHeight(boxLines("", ph) * 21)).toBe(62);
+    // once written, the words count
+    expect(boxLines("Merci", ph)).toBe(1);
   });
 });
 

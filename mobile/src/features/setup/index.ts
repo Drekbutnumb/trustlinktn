@@ -4,4 +4,8 @@
  * The editors are the same fields for Paramètres › Boutique and Ma boutique › Livraison.
  */
 export { SetupScreen } from "./components/SetupScreen";
-export { StoreDeliveryEditor, StoreIdentityEditor } from "./components/StoreEditors";
+export {
+  StoreDeliveryEditor,
+  StoreIdentityEditor,
+  StoreReturnsEditor,
+} from "./components/StoreEditors";

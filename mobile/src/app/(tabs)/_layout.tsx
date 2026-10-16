@@ -1,5 +1,6 @@
 import { Tabs, type ErrorBoundaryProps } from "expo-router";
 
+import { useTabMotion } from "@/components/ui";
 import { LayoutErrorBoundary, ScreenFrame, useAccountKey } from "@/features/frame";
 import {
   hasRaisedTab,
@@ -12,7 +13,6 @@ import {
   VIEW_TABS,
 } from "@/features/shell";
 import { useTranslations } from "@/lib/i18n";
-import { useTheme } from "@/theme";
 
 /** The tabs' layout itself threw: the error screen in place of the tab bar (the website's error.tsx). */
 export function ErrorBoundary(props: ErrorBoundaryProps) {
@@ -28,7 +28,8 @@ export function ErrorBoundary(props: ErrorBoundaryProps) {
  * its demo box's sign-in.
  */
 export default function TabsLayout() {
-  const t = useTheme();
+  // a tab switch is a quick crossfade (the motion language, @/components/ui transitions.tsx)
+  const motion = useTabMotion();
   const tr = useTranslations("shell.tabs");
   const views = useTranslations("home.views");
   const { audience } = useAudience();
@@ -57,10 +58,7 @@ export default function TabsLayout() {
           return original.getStateForAction(state, action, options);
         },
       })}
-      screenOptions={{
-        headerShown: false,
-        animation: t.reducedMotion ? "none" : "shift",
-      }}
+      screenOptions={motion}
       screenLayout={({ children, route }) => (
         <ScreenFrame account={account}>
           <TabScreen name={route.name} raise={raise}>

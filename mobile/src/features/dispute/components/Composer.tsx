@@ -12,7 +12,7 @@ import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import { AppState, Platform, Pressable, View } from "react-native";
 
-import { Button, buzz, Icon, Input, OutlineChip, Sheet, Text } from "@/components/ui";
+import { Button, buzz, hitSlopFor, Icon, Input, OutlineChip, Sheet, Text } from "@/components/ui";
 import { FromLocker, type PickableFile } from "@/features/proofs";
 import {
   acceptsMime,
@@ -531,6 +531,7 @@ export function ComposerSheet(props: ComposerSheetProps) {
                   setKept((list) => list.filter((x) => x.id !== f.id));
                   setPreview(null);
                 }}
+                hitSlop={hitSlopFor(40, 40)}
                 style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}
               >
                 <Icon name="close" size={12} tone="muted" strokeWidth={2.8} />

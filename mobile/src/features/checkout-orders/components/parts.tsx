@@ -14,6 +14,7 @@ import { useFormatter, useTranslations } from "@/lib/i18n";
 import { useTheme, type ThemeColors } from "@/theme";
 
 import { STEP_ICONS, STEP_STATUS } from "../data";
+import { routeNow } from "../logic";
 import { dayParts, progressOf, STEPS, type OrderLike } from "../orders/rules";
 
 /* ---------------------------------------------------------------- the route line */
@@ -23,15 +24,18 @@ const NODE_TIME = { weekday: "short", day: "2-digit", month: "2-digit" } as cons
 /**
  * The five steps on the list's parcel label, small (the page of one order has the full timeline):
  * five 10 px dots on a line (solid = done, red = the current one, a ring = left) and one 11 px
- * label for where it stands ("Confirmée · en cours"); every step is read to screen readers.
+ * label for where it stands: the last step done, then the one awaited ("Passée · ensuite :
+ * Confirmée", `routeNow`); every step is read to screen readers.
  */
 export function RouteDots({ order }: { order: OrderLike }) {
   const t = useTheme();
   const tr = useTranslations("orders.steps");
+  const tApp = useTranslations("app.checkoutOrders.route");
   const p = progressOf(order);
-  const current = p.current >= 0 ? STEPS[p.current] : null;
-  const allDone = !p.ended && p.done >= STEPS.length;
-  const where = current ? `${tr(current)} · ${tr("now")}` : allDone ? tr("home") : "";
+  const now = routeNow(order);
+  const next = now?.next ? tApp("next", { step: tr(now.next) }) : "";
+  const done = now?.done ? tr(now.done) : "";
+  const where = [done, next].filter(Boolean).join(" · ");
   return (
     <View
       accessible
@@ -68,16 +72,14 @@ export function RouteDots({ order }: { order: OrderLike }) {
           );
         })}
       </View>
-      {current ? (
+      {where ? (
         <Text size={11} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>
-          {tr(current)}
-          <Text size={11} tone="muted">
-            {` · ${tr("now")}`}
-          </Text>
-        </Text>
-      ) : allDone ? (
-        <Text size={11} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>
-          {tr("home")}
+          {done}
+          {next ? (
+            <Text size={11} tone="muted">
+              {done ? ` · ${next}` : next}
+            </Text>
+          ) : null}
         </Text>
       ) : null}
     </View>

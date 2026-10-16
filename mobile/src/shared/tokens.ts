@@ -56,6 +56,14 @@ export const dark = {
     "pop": "rgba(18, 22, 29, 0.94)",
     "stepReview": "#b4bdc9",
     "scrim": "rgba(10, 12, 16, 0.7)",
+    "guideDim": "rgba(5, 7, 10, 0.74)",
+    "guideRing": "#ff4d57",
+    "tintSableInk": "#dcc6a6",
+    "tintTerracottaInk": "#e9a58c",
+    "tintOliveInk": "#bfc98f",
+    "tintOceanInk": "#8db4e3",
+    "tintPruneInk": "#cda6d6",
+    "tintArdoiseInk": "#b4bdc9",
     "screen": "#07090c",
     "screenPanel": "#1b222c",
     "screenText": "#e8ecf2",
@@ -163,6 +171,14 @@ export const light = {
     "pop": "rgba(255, 255, 255, 0.96)",
     "stepReview": "#59626f",
     "scrim": "rgba(244, 245, 248, 0.7)",
+    "guideDim": "rgba(18, 21, 26, 0.52)",
+    "guideRing": "#e70013",
+    "tintSableInk": "#7d6244",
+    "tintTerracottaInk": "#a24e36",
+    "tintOliveInk": "#5e6b35",
+    "tintOceanInk": "#3b5d97",
+    "tintPruneInk": "#74487f",
+    "tintArdoiseInk": "#5a6370",
     "screen": "#07090c",
     "screenPanel": "#1b222c",
     "screenText": "#e8ecf2",
@@ -235,7 +251,14 @@ export const durations = {
   "slow": 500,
   "page": 280,
   "morph": 420,
-  "sweep": 1100
+  "sweep": 1100,
+  "win": 220,
+  "winOut": 150,
+  "drawer": 300,
+  "drawerOut": 200,
+  "pop": 150,
+  "popOut": 100,
+  "ink": 260
 } as const;
 
 /** cubic-bezier control points (x1, y1, x2, y2). */
@@ -251,6 +274,18 @@ export const easings = {
     0.9,
     0.3,
     1.3
+  ],
+  "emph": [
+    0.16,
+    1,
+    0.3,
+    1
+  ],
+  "exit": [
+    0.4,
+    0,
+    1,
+    1
   ]
 } as const;
 

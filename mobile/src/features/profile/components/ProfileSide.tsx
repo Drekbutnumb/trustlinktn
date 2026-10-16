@@ -3,13 +3,14 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { Card, Divider, Icon, ListRow, SwitchRow, Text, useToast } from "@/components/ui";
+import { useGuide } from "@/features/guide";
 import { useFormatter, useTranslations } from "@/lib/i18n";
-import { ROUTES, storeHref } from "@/lib/routes";
+import { storeHref } from "@/lib/routes";
 import { useTheme, type ThemeColors } from "@/theme";
 
 import { initials, lookedKey, matrixRows, shortcutHref } from "../phone";
-import { replayTour, saveProfile, type MyProfile, type RecordView } from "../web/api";
-import { HOME_TOUR, SHORTCUTS, type Eye } from "../web/data";
+import { saveProfile, type MyProfile, type RecordView } from "../web/api";
+import { SHORTCUTS, type Eye } from "../web/data";
 
 type Switches = { show_finished_orders?: boolean; show_governorate?: boolean };
 const SWITCHES = ["show_finished_orders", "show_governorate"] as const;
@@ -17,8 +18,8 @@ const SWITCHES = ["show_finished_orders", "show_governorate"] as const;
 /**
  * Her side of the profile (drawing profile-desktop), under her record on the phone: "Qui voit quoi"
  * with her two switches, "Qui a regardé" (every store that saw her record, her phone or her
- * address, and why: the whole list, a page at a time), and her shortcuts with "Relancer la visite"
- * of the home.
+ * address, and why: the whole list, a page at a time), and her shortcuts with the guide "Premiers
+ * pas" ("Guide de démarrage", as on the website's profile).
  */
 export function OwnerSide({
   eye,
@@ -47,7 +48,8 @@ export function OwnerSide({
   const sw = ((mine as { switches?: Switches } | null)?.switches ?? {}) as Switches;
   const [busy, setBusy] = useState(false);
   const [moreBusy, setMoreBusy] = useState(false);
-  const [tour, setTour] = useState<"idle" | "busy" | "failed">("idle");
+  const guide = useGuide();
+  const tg = useTranslations("guide");
   const flip = async (key: (typeof SWITCHES)[number]) => {
     setBusy(true);
     try {
@@ -257,23 +259,13 @@ export function OwnerSide({
             </View>
           ))}
           <Divider inset={44} />
-          {/* the home's tour (home-desktop: "vous pouvez la relancer depuis le profil") */}
+          {/* the guide "Premiers pas" (the home's old tour, "relancer depuis le profil") */}
           <ListRow
-            testID="replay-tour"
-            icon="reset"
-            title={t("tour.k")}
-            subtitle={t(tour === "failed" ? "tour.failed" : "tour.sub")}
-            onPress={() => {
-              if (tour === "busy") return;
-              setTour("busy");
-              replayTour(HOME_TOUR).then(
-                () => {
-                  setTour("idle");
-                  router.push(ROUTES.home as Href);
-                },
-                () => setTour("failed"),
-              );
-            }}
+            testID="profile-guide"
+            icon="flag"
+            title={tg("menu")}
+            subtitle={tg("settings.text")}
+            onPress={guide.active ? undefined : () => guide.open()}
           />
         </Card>
       </View>

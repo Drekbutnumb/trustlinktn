@@ -4,10 +4,10 @@
  */
 import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
-import { Modal, View } from "react-native";
+import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Divider, IconButton, ListRow, Sheet, useToast } from "@/components/ui";
+import { Divider, IconButton, ListRow, Sheet, useToast, Window } from "@/components/ui";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
@@ -88,11 +88,12 @@ export function PhotoViewer({ url, onClose }: { url: string | null; onClose: () 
   const tCommon = useTranslations("common.actions");
   const theme = useTheme();
   return (
-    <Modal
-      visible={!!url}
-      animationType={theme.reducedMotion ? "none" : "fade"}
-      onRequestClose={onClose}
-      transparent={false}
+    // the photo fades in from slightly smaller, and fades out (the kit's Window)
+    <Window
+      open={!!url}
+      onClose={onClose}
+      kind="photo"
+      style={{ backgroundColor: theme.colors.bg }}
     >
       <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.bg }}>
         <View style={{ flexDirection: "row", justifyContent: "flex-end", padding: 12 }}>
@@ -116,6 +117,6 @@ export function PhotoViewer({ url, onClose }: { url: string | null; onClose: () 
           />
         ) : null}
       </SafeAreaView>
-    </Modal>
+    </Window>
   );
 }

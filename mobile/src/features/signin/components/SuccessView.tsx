@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Animated, Platform, View } from "react-native";
 
-import { Icon, Text, Title } from "@/components/ui";
+import { animatedSpring, Icon, ProgressFill, SPRINGS, Text, Title } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
@@ -31,8 +31,8 @@ export function SuccessView({ via, goesBack, restored = false, onDone }: Success
   const { user } = useAuth();
   const nickname = user?.nickname ?? null;
   const unread = user?.unread_notifications ?? 0;
-  const [pop] = useState(() => new Animated.Value(theme.reducedMotion ? 1 : 0.4));
-  const [fill] = useState(() => new Animated.Value(0));
+  const [pop] = useState(() => new Animated.Value(theme.reducedMotion ? 1 : 0.6));
+  const countdown = restored ? REDIRECT_MS * 2 : REDIRECT_MS;
   const done = useRef(onDone);
   useEffect(() => {
     done.current = onDone;
@@ -40,21 +40,15 @@ export function SuccessView({ via, goesBack, restored = false, onDone }: Success
 
   useEffect(() => {
     haptic("success");
-    const ms = restored ? REDIRECT_MS * 2 : REDIRECT_MS;
+    // the check grows in on the motion language's spring (settles, never bounces)
     if (!theme.reducedMotion) {
       Animated.spring(pop, {
+        ...animatedSpring(SPRINGS.rise),
         toValue: 1,
-        friction: 5,
-        tension: 120,
         useNativeDriver: Platform.OS !== "web",
       }).start();
     }
-    Animated.timing(fill, {
-      toValue: 1,
-      duration: theme.reducedMotion ? 0 : ms,
-      useNativeDriver: false,
-    }).start();
-    const id = setTimeout(() => done.current(), ms);
+    const id = setTimeout(() => done.current(), countdown);
     return () => clearTimeout(id);
     // once, when the welcome opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -127,15 +121,13 @@ export function SuccessView({ via, goesBack, restored = false, onDone }: Success
             overflow: "hidden",
           }}
         >
-          <Animated.View
-            style={{
-              position: "absolute",
-              top: 0,
-              bottom: 0,
-              start: 0,
-              backgroundColor: theme.colors.red,
-              width: fill.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }),
-            }}
+          {/* the countdown fills from the start side (a transform), never resized */}
+          <ProgressFill
+            from={0}
+            value={1}
+            color={theme.colors.red}
+            duration={theme.reducedMotion ? 0 : countdown}
+            linear
           />
         </View>
         <Text size={12.5} tone="muted" align="center">

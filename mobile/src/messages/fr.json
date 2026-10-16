@@ -21,6 +21,9 @@
         "onTheWay": "Rien en route",
         "cash": "Rien à préparer"
       }
+    },
+    "route": {
+      "next": "ensuite : {step}"
     }
   },
   "claim": {
@@ -67,7 +70,6 @@
     "badDate": "Écrivez la date comme ceci : {example}",
     "notPickedUp": "Non retirée en boutique",
     "selected": "Sélectionnée",
-    "tourOn": "Étape de la visite",
     "pickDay": "Choisir le jour",
     "pickMoment": "Choisir le jour et l'heure",
     "today": "Aujourd'hui",
@@ -150,10 +152,6 @@
       "text": "TrustLinkTN ne peut pas ouvrir l'appareil photo. Autorisez-le dans les réglages du téléphone, puis réessayez.",
       "openSettings": "Ouvrir les réglages"
     }
-  },
-  "home": {
-    "tourFeed": "Les réclamations contre des boutiques et des sociétés de livraison, preuves masquées, avec la réponse de la boutique. Classées par date, jamais recommandées. Touchez une carte pour l'ouvrir.",
-    "tourStates": "Non vérifié : contrôles automatiques passés. Revue finale : dernière revue en cours. Vérifié par un modérateur : seul celui-ci compte dans le niveau d'une boutique. Touchez « Lire un litige » pour filtrer le fil."
   },
   "info": {
     "back": "Retour"

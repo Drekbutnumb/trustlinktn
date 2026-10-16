@@ -11,7 +11,18 @@ import * as Clipboard from "expo-clipboard";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { Button, Card, Icon, Input, Kicker, OutlineChip, Sheet, Text } from "@/components/ui";
+import {
+  Button,
+  Card,
+  Icon,
+  Input,
+  Kicker,
+  OutlineChip,
+  Presence,
+  Sheet,
+  Text,
+} from "@/components/ui";
+import { useGuideAnchor } from "@/features/guide";
 import { pickFiles, toUploadSource } from "@/lib/api";
 import { useFormatter, useTranslations } from "@/lib/i18n";
 import { useLookupWords } from "@/lib/lookups";
@@ -52,6 +63,8 @@ export function StoreAccounts() {
   const [error, setError] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
   const errorText = useErrorText(t("failed"));
+  // the guide "Premiers pas" lights the pages elsewhere up ("Reliez vos pages", "Vos autres pages")
+  const anchor = useGuideAnchor("store-accounts");
   const reload = () => {
     stores.reload();
     attempts.reload();
@@ -76,7 +89,11 @@ export function StoreAccounts() {
   };
 
   return (
-    <View style={{ paddingHorizontal: 14, paddingVertical: 13, gap: 10 }} testID="store-accounts">
+    <View
+      {...anchor}
+      style={{ paddingHorizontal: 14, paddingVertical: 13, gap: 10 }}
+      testID="store-accounts"
+    >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <View style={{ flex: 1 }}>
           <Kicker tone="text" header>
@@ -221,16 +238,18 @@ export function StoreAccounts() {
         </Text>
       ) : null}
 
-      {flow ? (
-        <OwnershipSheet
-          key={flow.challenge?.id ?? "new"}
-          challenge={flow.challenge}
-          name={flow.name}
-          addTitle={t(native ? "addPage" : "add")}
-          onClose={() => setFlow(null)}
-          onChanged={reload}
-        />
-      ) : null}
+      <Presence open={!!flow}>
+        {flow ? (
+          <OwnershipSheet
+            key={flow.challenge?.id ?? "new"}
+            challenge={flow.challenge}
+            name={flow.name}
+            addTitle={t(native ? "addPage" : "add")}
+            onClose={() => setFlow(null)}
+            onChanged={reload}
+          />
+        ) : null}
+      </Presence>
       <AppealSheet
         target="ownership_rejection"
         id={appealing?.id ?? null}

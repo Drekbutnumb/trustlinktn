@@ -1021,7 +1021,7 @@
         "hint": {
           "empty": "This is the name shown on your page.",
           "short": "At least three letters.",
-          "free": "This name is free."
+          "free": "Fine so far. On sending, a name too close to a verified store's is refused."
         },
         "after": "Right after: confirm your email. Your badge will say “Verified on TrustLinkTN”, for this platform only."
       }
@@ -1432,7 +1432,9 @@
       "moderator": "Contact a moderator",
       "signOut": "Sign out",
       "staffModerator": "Moderator account",
-      "staffAdmin": "Admin account"
+      "staffAdmin": "Admin account",
+      "storeVerifiedHere": "Verified on TrustLinkTN",
+      "storeAccount": "Store account"
     },
     "tabs": {
       "label": "Navigation",
@@ -1541,7 +1543,7 @@
     },
     "tickets": {
       "kicker": "Contact a moderator",
-      "title": "One ticket, four questions",
+      "title": "{total, plural, =3 {One ticket, three questions} other {One ticket, four questions}}",
       "steps": {
         "subject": "The subject",
         "target": "Which one",
@@ -1726,54 +1728,12 @@
       },
       "newProduct": "+ Product",
       "seeAsBuyer": "See it as a buyer",
-      "verified": "Verified owner",
+      "verified": "Verified",
       "newOrder": "+ Off-Marché order",
       "tour": {
-        "open": "Guided tour",
-        "k": "Guided tour · {n} of {total}",
-        "close": "Close the tour",
-        "prev": "Back",
-        "next": "Next",
-        "end": "Finish",
-        "steps": {
-          "today": {
-            "title": "Today's queue",
-            "text": "Everything waiting for you is here, sorted by deadline. Each line is done in place: confirm, reply, ship."
-          },
-          "orders": {
-            "title": "The orders board",
-            "text": "One column per step. Open the packing mode to pack today's parcels."
-          },
-          "products": {
-            "title": "Your products",
-            "text": "The catalogue, stock by colour and size, and scheduled releases. “+ Product” opens the full sheet."
-          },
-          "inbox": {
-            "title": "Your messages",
-            "text": "Order messages and questions about your products: one inbox, the Messages page, with the context on the side."
-          },
-          "analysis": {
-            "title": "Four answers",
-            "text": "Where you lose money, what sells, whether it's as pictured, whether your carrier is reliable. And “Audience”: where people saw you and what each place brings."
-          },
-          "market": {
-            "title": "The market",
-            "text": "Where your prices stand, what buyers look for, what's new at the stores you follow, and the hashtags."
-          },
-          "delivery": {
-            "title": "Delivery",
-            "text": "Your carriers, parcels on the way, returns, and the cash the carrier owes you."
-          },
-          "reputation": {
-            "title": "Your reputation",
-            "text": "Exactly what the public sees: the state of your disputes, your reviews, your trust card."
-          },
-          "settings": {
-            "title": "Settings",
-            "text": "The store, automatic rules, alerts and your quick replies."
-          }
-        }
-      }
+        "open": "Guided tour"
+      },
+      "verifiedHere": "Verified on TrustLinkTN"
     },
     "moderation": {
       "title": "Moderation",
@@ -2842,7 +2802,12 @@
       "open": "click to open",
       "aria": "Open proof P{n}: {label}",
       "awaitingMask": "waiting for masking",
-      "masked": "masked"
+      "masked": "masked",
+      "file": {
+        "document": "PDF document",
+        "video": "Video",
+        "image": "Image"
+      }
     },
     "proposal": {
       "k": "SETTLEMENT PROPOSED · RESOLVED ONLY IF BOTH SIDES ACCEPT",
@@ -2892,7 +2857,9 @@
         "add": "The fact or proof you forgot. Only once this turn.",
         "proof": "What the proof you add shows.",
         "seller": "What happened on your side: batch, preparation, delivery. Dates and facts.",
-        "buyer": "What the store's answer doesn't show. Dates and facts."
+        "buyer": "What the store's answer doesn't show. Dates and facts.",
+        "buyerAnswer": "What happened on your side: the order, the delivery, the receipt. Dates and facts.",
+        "sellerReply": "What the buyer's answer does not show. Dates and facts."
       },
       "publicNote": "Public, masked · can't be edited after publishing",
       "textAria": "Your text",
@@ -3003,7 +2970,8 @@
       "alt": "Proof P{n}: {label}",
       "unavailable": "Preview unavailable",
       "maskedBadge": "names and numbers masked",
-      "by": "{side, select, buyer {buyer} other {store}} · {date}"
+      "by": "{side, select, buyer {buyer} other {store}} · {date}",
+      "openFile": "Open the file"
     },
     "next": {
       "filed": "A moderator is reviewing the claim. It stays private until then; the store only knows it exists.",
@@ -3054,7 +3022,8 @@
       "crumb": {
         "outside": "Public disputes · {name}",
         "reporter": "My disputes · {name}",
-        "store": "Claims about your store"
+        "store": "Claims about your store",
+        "aboutMe": "Claims about you"
       },
       "signIn": {
         "title": "Sign in to open this dispute",
@@ -3324,7 +3293,7 @@
     "hub": {
       "aria": "Check or search",
       "label": "Check a store, a number, or search for a product or a question",
-      "placeholder": "A store link, a number, a product or a question",
+      "placeholder": "Store, number, product…",
       "kind": {
         "store": "Store link recognised",
         "number": "Number recognised",
@@ -3469,6 +3438,10 @@
         "unanswered_question": "a question still waiting for answers",
         "verified_store_post": "posted by a verified store",
         "trending": "widely read on TrustLinkTN right now"
+      },
+      "photoFact": {
+        "originalOf": "Photo registered as original by <link>{store}</link>",
+        "seenEarlier": "Photo seen earlier at <link>{store}</link>"
       }
     },
     "composer": {
@@ -3797,64 +3770,6 @@
         "order_milestone": "{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} order confirmed by a buyer"
       }
     },
-    "tour": {
-      "k": "WELCOME",
-      "title": "{name, select, none {Welcome to TrustLinkTN.} other {Welcome to TrustLinkTN, {name}.}}",
-      "text": "{kind, select, store {Your account is ready. To receive orders and answer disputes, start by verifying your store.} other {Your account is ready. Nothing waits for you yet: here are three ways to start.}}",
-      "ok": "Got it",
-      "close": "Close",
-      "launch": "Start the guided tour",
-      "launchNote": "2 minutes · you can replay it from your profile",
-      "steps": {
-        "check": {
-          "title": "Check a store",
-          "text": "Paste its link before you pay."
-        },
-        "follow": {
-          "title": "Follow stores",
-          "text": "Their disputes and answers come here."
-        },
-        "community": {
-          "title": "Join a community",
-          "text": "Ask your questions before you buy."
-        },
-        "verify": {
-          "title": "Verify my store",
-          "text": "A code in the bio proves it is yours."
-        },
-        "firstOrder": {
-          "title": "My first order",
-          "text": "The buyer confirms it on WhatsApp."
-        }
-      },
-      "aria": "Guided tour of the home",
-      "stepK": "GUIDED TOUR · {n} OF {total}",
-      "quit": "Leave the tour",
-      "prev": "Back",
-      "next": "Next",
-      "tourSteps": {
-        "hub": {
-          "title": "Check before you pay",
-          "text": "Paste a store's link or a number. A known store answers here in one line; a number opens Check, its report stays private."
-        },
-        "feed": {
-          "title": "The public disputes",
-          "text": "Claims against stores and delivery companies, evidence masked, with the store's answer. Sorted by date, never recommended. J and K to browse, O to open."
-        },
-        "states": {
-          "title": "Reading a dispute",
-          "text": "Not verified: automatic checks passed. Final review: the last review is under way. Verified by a moderator: only this one counts in a store's level. A click filters the feed."
-        },
-        "agenda": {
-          "title": "Your deadlines",
-          "text": "The next seven days: answers to write, orders to confirm or to receive. A red dot: your turn."
-        },
-        "claim": {
-          "title": "File a claim",
-          "text": "Four parts: who, the facts, the evidence, sending. At least one photo or screenshot is needed; your evidence stays private."
-        }
-      }
-    },
     "why": {
       "recent_activity": "it moved recently",
       "followed_store": "you follow this store",
@@ -3915,7 +3830,7 @@
         "decide": {
           "k": "DECIDE",
           "title": "You decide",
-          "text": "The report describes the state of the evidence. It never says \"scam\": it shows what is on file."
+          "text": "The report describes the state of the evidence. It puts no label on anyone: it shows what is on file."
         }
       },
       "never": "What you will never see here: other people's evidence (seen only by both sides and moderators), a list of reported people, an overall score. An unknown store shows \"no report on file\", which doesn't mean risk-free."
@@ -3933,7 +3848,8 @@
         "notOwner": "Owner not verified",
         "answers": "Answered {answered} of {n} · {settled, plural, =0 {none settled} one {# settled amicably} other {# settled amicably}}",
         "photos": "{n, plural, one {# photo seen} other {# photos seen}} on other stores",
-        "orders": "{n, plural, one {# order confirmed} other {# orders confirmed}} by buyers"
+        "orders": "{n, plural, one {# order confirmed} other {# orders confirmed}} by buyers",
+        "pending": "No reviewed report yet: {under, plural, one {# report is} other {# reports are}} waiting for a moderator{final, plural, =0 {} one { (# published, in final review)} other { (# published, in final review)}}."
       },
       "youDecide": "You decide.",
       "tierText": {
@@ -4074,7 +3990,7 @@
       "signIn": "Sign in",
       "private": "Private report · watermarked",
       "counts": "{reviewed} reviewed · {under} under review",
-      "buyerK": "Buyer report",
+      "buyerK": "BUYER REPORT",
       "buyerReported": "{n, plural, one {# reviewed report} other {# reviewed reports}} at {stores, plural, one {# store} other {# stores}}.",
       "buyerClean": "No reviewed report.",
       "buyerOrders": "{n, plural, =0 {No finished order} one {# finished order} other {# finished orders}} at {stores, plural, one {# store} other {# stores}}.",
@@ -4112,7 +4028,9 @@
         "line": "A problem with this number? Tell the facts, with your evidence.",
         "lineStore": "A problem with this buyer? Tell the facts, with your evidence.",
         "file": "File a claim",
-        "reportBuyer": "Report this buyer"
+        "reportBuyer": "Report this buyer",
+        "lineAgent": "A problem with this delivery agent? Tell the facts, with your evidence.",
+        "reportAgent": "Report this delivery agent"
       },
       "self": {
         "k": "YOUR NUMBER",
@@ -4122,7 +4040,8 @@
         "counts": "{reviewed} reviewed · {under} under review",
         "text": "This is your number: you see what is on record, on every side. Others only see reviewed reports, never who filed them. Checking your own number doesn't count toward your daily limit.",
         "answer": "Answer in My disputes"
-      }
+      },
+      "sellerK": "REPORTED BY BUYERS"
     },
     "checks": {
       "title": "Your recent checks",
@@ -4139,7 +4058,7 @@
         "reviewed_claims": "{n} reviewed",
         "under_review": "{n} under review",
         "public_disputes": "{n, plural, one {# public dispute} other {# public disputes}}",
-        "answered": "{n} answers",
+        "answered": "{n, plural, one {# answer} other {# answers}}",
         "settled": "{n} settled",
         "confirmed_orders": "{n, plural, one {# confirmed order} other {# confirmed orders}}",
         "photos_elsewhere": "{n, plural, one {# photo seen elsewhere} other {# photos seen elsewhere}}"
@@ -4149,7 +4068,8 @@
       "scan": "SCAN",
       "private": "PRIVATE REPORT",
       "buyer": "BUYER REPORT",
-      "new": "New scan"
+      "new": "New scan",
+      "agent": "DELIVERY AGENT REPORT"
     },
     "company": {
       "line": "“{name}” is a delivery company.",
@@ -5147,11 +5067,15 @@
         "page": "Its page",
         "check": "Check"
       }
+    },
+    "photoFact": {
+      "originalOf": "Photo registered as original by <link>{store}</link>",
+      "seenEarlier": "Photo seen earlier at <link>{store}</link>"
     }
   },
   "catalogue": {
-    "title": "My shop",
-    "denied": "“My shop” opens once your store is verified.",
+    "title": "My store",
+    "denied": "“My store” opens once your store is verified.",
     "deniedLink": "Getting started",
     "searchPh": "A product, a #hashtag",
     "statusAria": "Products' state",
@@ -5349,7 +5273,6 @@
         "refused": "Refused by a moderator, with the reason.",
         "removed": "Removed."
       },
-      "incomplete": "The sheet isn't complete: see what is missing on the left.",
       "prev": "Back",
       "next": "Next: {step}",
       "saving": "Saving…",
@@ -5458,7 +5381,11 @@
           "needName": "Give the product a name first.",
           "failed": "No draft for now. Write your own."
         }
-      }
+      },
+      "tagsMin": "At least {min} hashtags to tick this step.",
+      "incompleteList": "Not ready to publish: missing {list}.",
+      "autosaveLive": "saved by itself",
+      "seeOnMarket": "See it on the Marché"
     },
     "shareCommunity": "In a community",
     "list": {
@@ -5607,7 +5534,7 @@
       "save": "Save",
       "saved": "Saved",
       "close": "Close",
-      "verified": "Verified owner",
+      "verified": "Verified",
       "verifiedHere": "Verified on TrustLinkTN",
       "history": "Price: {prices} TND",
       "warranty": "{n}-month warranty",
@@ -5798,11 +5725,11 @@
     },
     "pictured": {
       "label": "Received as pictured:",
-      "sub": "{yes} buyers out of {answered}",
+      "sub": "{yes, plural, one {# buyer} other {# buyers}} out of {answered}",
       "none": "Not enough orders yet",
       "noneSub": "to say if it's as pictured",
       "noneShort": "to say",
-      "aria": "{yes} buyers out of {answered} received it as pictured",
+      "aria": "{yes, plural, one {# buyer} other {# buyers}} out of {answered} received it as pictured",
       "short": "{yes} out of {answered} received it as pictured",
       "shortNone": "no answers yet",
       "why": "Where does this number come from?",
@@ -5924,7 +5851,8 @@
         "rating_unanswered": "{n, plural, one {# review without an answer} other {# reviews without an answer}}",
         "photo_elsewhere": "One of your photos seen elsewhere"
       }
-    }
+    },
+    "countMore": "more than {n} products"
   },
   "checkout": {
     "title": "Your order",
@@ -6111,7 +6039,8 @@
       "next": {
         "confirms": {
           "b": "{store} confirms",
-          "text": "within 24 hours. You get a message."
+          "text": "within 24 hours. You get a message.",
+          "textDone": "done, at once."
         },
         "prepares": {
           "b": "It prepares the parcel",
@@ -6127,7 +6056,9 @@
         }
       },
       "phone": "Keep your phone close {day}. Something comes up? Write to {store} in the order: no consequence.",
-      "follow": "Follow the order"
+      "follow": "Follow the order",
+      "titleConfirmed": "Order confirmed by {store}.",
+      "textConfirmed": "You paid nothing. {store} confirms by itself what is in stock: it is done, no wait."
     },
     "storePage": "See the store's page (new tab)",
     "addOther": "Add another product from {store}",
@@ -6140,6 +6071,18 @@
       "ready": "The store writes to you when it is ready. You pay on the spot, at pick-up: nothing before.",
       "map": "See on the map",
       "recipient": "The name of the person who comes"
+    },
+    "missing": {
+      "options": "Choose the size or colour.",
+      "stock": "A product is out of stock.",
+      "mode": "Choose how to get the parcel.",
+      "governorate": "Choose your governorate.",
+      "notDelivered": "The store does not deliver to this governorate.",
+      "city": "Write your city.",
+      "address": "Write your address.",
+      "recipient": "Write the name on the parcel.",
+      "consent": "Tick: you give your number and address for this order.",
+      "commitment": "Tick: you will be reachable on delivery day."
     }
   },
   "orders": {
@@ -6288,7 +6231,8 @@
       },
       "prepareK": "Get ready",
       "prepareTitle": "{total} DT for the courier, {when}.",
-      "prepareText": "The courier calls before coming. Open the parcel in front of them if you can: it is the simplest proof."
+      "prepareText": "The courier calls before coming. Open the parcel in front of them if you can: it is the simplest proof.",
+      "bookBuyer": "customer · off-Marché"
     },
     "record": {
       "received": "Orders received",
@@ -6351,7 +6295,7 @@
       },
       "declineWhy": "Why decline",
       "shippedTitle": "The parcel is on its way.",
-      "shippedText": "Say what happened: delivered, or back (and why: Analysis counts it).",
+      "shippedText": "Say what happened: delivered, or back and why (the reason counts in your Analysis tab).",
       "delivered": "Delivered",
       "backWhy": "Why the parcel came back",
       "cameBack": "The parcel came back",
@@ -6388,10 +6332,10 @@
       "reportNote": "The dispute starts with the order and its tracking attached; add your proof."
     },
     "store": {
-      "title": "My shop",
-      "denied": "“My shop” opens once your store is verified.",
+      "title": "My store",
+      "denied": "“My store” opens once your store is verified.",
       "deniedLink": "Getting started",
-      "tabsAria": "Sections of My shop",
+      "tabsAria": "Sections of My store",
       "tabs": {
         "all": "All",
         "to_do": "To do",
@@ -6450,7 +6394,7 @@
       "phStore": "A message to the buyer, about this order.",
       "hint": "Messages here are only about this order.",
       "open": "Open in Messages",
-      "noAccount": "No conversation here: this buyer has no TrustLinkTN account."
+      "bookName": "the customer"
     },
     "back": {
       "unreachable": "unreachable",
@@ -6549,7 +6493,7 @@
         "k": "Order book",
         "title": "Off-Marché order",
         "close": "Close",
-        "lead": "For an order taken on Facebook, Instagram, TikTok or by phone. The buyer gets a WhatsApp message and confirms with one word: the order then enters your book with its proof.",
+        "lead": "For an order taken on Facebook, Instagram, TikTok or by phone. The buyer gets a WhatsApp message and confirms through its link: the order then enters your book with its proof.",
         "whereK": "Where the order comes from",
         "channel": {
           "facebook": "Facebook",
@@ -6567,8 +6511,8 @@
         "checkFailed": "The check did not go through.",
         "checkNote": "Only disputes reviewed by a moderator are shown. This check is logged under your name.",
         "productK": "The product",
-        "previewK": "The WhatsApp message the buyer gets",
-        "preview": "Hello, you ordered “{product}” ({price} DT, paid on delivery). Reply YES to confirm.",
+        "previewK": "What the buyer gets on WhatsApp",
+        "preview": "A message with the order's reference, “{product}” at {price} DT, the total paid on delivery and a link to confirm. You see it in full once the order is added.",
         "send": "Send the WhatsApp confirmation",
         "needPhone": "enter the number",
         "sent": "Order added to the book.",
@@ -6591,7 +6535,10 @@
             "unanswered": "left unanswered",
             "closed_by_moderation": "closed by a moderator"
           }
-        }
+        },
+        "sentText": "Ref. {reference}. It waits in “To confirm”: the buyer confirms through the message's link.",
+        "sentK": "The message sent, as it is",
+        "again": "Another order"
       }
     },
     "lastMine": "You:",
@@ -6834,7 +6781,7 @@
       "storeOrder": "seen for order {ref}"
     },
     "eyeNote": {
-      "public": "This is your profile as everyone sees it: no orders, no parcels, no disputes.",
+      "public": "This is your profile as everyone sees it: never the detail of your orders, nor your parcels, nor your disputes.",
       "store": "This is what a store sees during an order confirmed on both sides, and only during that time."
     },
     "backToMe": "Back to my profile",
@@ -6996,12 +6943,7 @@
       "problemText": "A refused parcel, a fake order: file a report with your proof. A moderator reviews it.",
       "reportWithProof": "Report with proof",
       "lookedMore": "See more",
-      "lookedLoading": "Loading…",
-      "tour": {
-        "k": "Replay the tour",
-        "sub": "The home page's guided tour, once more.",
-        "failed": "The tour could not be replayed. Try again."
-      }
+      "lookedLoading": "Loading…"
     },
     "reviewsIntroK": "verified purchases",
     "reviewsIntro": "A review can only be written after a finished order. The store cannot delete it.",
@@ -7150,7 +7092,8 @@
         "fast": "fast",
         "day": "within the day",
         "slow": "slow"
-      }
+      },
+      "replyValue": "~{h} h"
     },
     "showcase": {
       "pinned": "Featured",
@@ -7407,7 +7350,9 @@
         }
       },
       "savedNote": "Saved. Buyers already see this setting.",
-      "preview": "See as a buyer"
+      "preview": "See as a buyer",
+      "pinsAll": "Show all ({n})",
+      "pinsLess": "Show less"
     },
     "state": {
       "paused": "Store paused: its products stay visible, nobody can order for now.",
@@ -7818,7 +7763,8 @@
       "store": {
         "show_phone_without_click": {
           "k": "Show the business number without a click",
-          "sub": "Otherwise it shows when someone clicks \"Show the number\"."
+          "sub": "Otherwise it shows when someone clicks \"Show the number\".",
+          "noNumber": "Add a business number first (Settings › Store): without a number there is nothing to show."
         },
         "public_questions": {
           "k": "Public questions on my products",
@@ -7979,7 +7925,11 @@
         "k": "An SMS code for sensitive actions",
         "sub": "Changing the business number, closing the store, removing a linked account.",
         "always": "always so"
-      }
+      },
+      "deviceOne": "{name}",
+      "deviceUnknown": "Unknown device",
+      "more": "Show {n, plural, one {the other device} other {the # other devices}}",
+      "fewer": "Show fewer"
     },
     "tickets": {
       "filters": {
@@ -8402,7 +8352,7 @@
         "low_stock": {
           "k": "STOCK",
           "title": "{product}: {left} left",
-          "sub": "About {days} days of stock at the last two weeks' pace.",
+          "sub": "About {days, plural, one {# day} other {# days}} of stock at the last two weeks' pace.",
           "go": "See the product",
           "subNoSales": "No sale in the last two weeks: think of restocking it."
         },
@@ -8480,9 +8430,15 @@
         "lead": "{n, plural, one {# governorate served} other {# governorates served}}.",
         "dt": "DT",
         "days": "{n, plural, one {# day} other {# days}}",
-        "flat": "All of Tunisia: {fee} DT, {south} DT for the south.",
         "editClose": "Close",
-        "edit": "Edit the zones and fees"
+        "edit": "Edit the zones and fees",
+        "from": "Parcels leave from {gov}.",
+        "notServed": "not delivered",
+        "regions": {
+          "north": "North",
+          "centre": "Centre",
+          "south": "South"
+        }
       },
       "transit": {
         "none": "No parcel on the way.",
@@ -8499,7 +8455,7 @@
         "waiting_over": "For more than 7 days",
         "paid_back_30_days": "Received in 30 days",
         "dt": "DT",
-        "carrierLine": "{n} on the way, {waiting} to receive",
+        "carrierLine": "{n, plural, one {# parcel delivered, unpaid} other {# parcels delivered, unpaid}} · {waiting} to receive",
         "since": "{n, plural, =0 {delivered today} one {delivered # day ago} other {delivered # days ago}}",
         "paid": "Paid",
         "note": "No money passes through TrustLinkTN: you note here what your carrier paid you."
@@ -8536,8 +8492,6 @@
       "months": "Your state, month by month",
       "never": "The facts record is kept by TrustLinkTN: you can neither edit nor hide it.",
       "noDisputes": "No dispute about your store.",
-      "answered": "answered",
-      "toAnswer": "to answer",
       "noReviews": "No review yet.",
       "replied": "answered",
       "toReply": "to answer",
@@ -8548,7 +8502,7 @@
       "hiddenText": "Text hidden: it contains a word that judges a person (as on the public page).",
       "cardViews": "{n, plural, =0 {not seen yet} one {seen once} other {seen # times}}",
       "tierSay": "This state describes the evidence, not the store: {n, plural, =0 {no dispute} one {# dispute} other {# disputes}}, {resolved} resolved with the buyer, {open} ongoing. No number rating is shown to anyone, not even to you.",
-      "monthTip": "{finished} finished orders, {opened} disputes opened, {resolved} resolved",
+      "monthTip": "{finished, plural, one {# finished order} other {# finished orders}}, {opened, plural, one {# dispute opened} other {# disputes opened}}, {resolved} resolved",
       "legend": {
         "quiet": "no activity",
         "open": "a dispute ongoing",
@@ -8629,6 +8583,13 @@
         "failed": "That did not work. Try again.",
         "formatsK": "Three formats:",
         "formatsText": "the card for your bio (its QR code), the square post for your page, the vertical story. The numbers are the same everywhere."
+      },
+      "standing": {
+        "toAnswer": "to answer",
+        "resolved": "settled with the buyer",
+        "closed": "closed by a moderator",
+        "answered": "answered",
+        "open": "ongoing"
       }
     },
     "settings": {
@@ -8650,7 +8611,9 @@
         "noNumber": "none",
         "confirmed": "confirmed",
         "pagesNote": "A page is \"proved\" when the code posted on it was found. The public sees only your business number.",
-        "prepK": "Preparation time"
+        "prepK": "Preparation time",
+        "bornHere": "Born on TrustLinkTN",
+        "byEmail": "verified by e-mail"
       },
       "rules": {
         "auto_confirm_in_stock": {
@@ -8814,9 +8777,9 @@
           "useful": "find it useful"
         },
         "postsK": "Your posts · {n}",
-        "postLine": "{views} views · {reactions} reactions · {comments} comments"
+        "postLine": "{views, plural, one {# view} other {# views}} · {reactions, plural, one {# reaction} other {# reactions}} · {comments, plural, one {# comment} other {# comments}}"
       },
-      "sellsFew": "fewer than 5 people · {orders} orders",
+      "sellsFew": "fewer than 5 people · {orders, plural, one {# order} other {# orders}}",
       "perDaySay": "{n, plural, one {# order} other {# orders}} in {days} days,",
       "more": "{n} more than the period before.",
       "less": "{n} fewer than the period before.",
@@ -8825,7 +8788,7 @@
         "sent": "Parcels handed over",
         "returned": "Returned"
       },
-      "ago": "{n} days ago",
+      "ago": "{n, plural, one {# day} other {# days}} ago",
       "today": "today",
       "peak": "Mostly between {from} and {to}. A good time to release a product.",
       "questionsAria": "Four questions",
@@ -8851,7 +8814,7 @@
       "manyViews": "many views, few orders.",
       "savesK": "Saved, then ordered",
       "savesLine": "{n} saved",
-      "picturedTitle": "{yes} buyers out of {all} say: as in the photo.",
+      "picturedTitle": "{yes, plural, one {# buyer} other {# buyers}} out of {all} {yes, plural, one {says} other {say}}: as in the photo.",
       "picturedNone": "No answer yet in the period.",
       "picturedTodo": "When it is not the same, a new photo of the product often settles it.",
       "seeProducts": "See my products",
@@ -8963,13 +8926,15 @@
         "received": "Received"
       },
       "receivedAria": "Quantity received for {cell}",
-      "receive": "Save the reception"
+      "receive": "Save the reception",
+      "told": "{n, plural, one {# person was waiting: they are told.} other {# people were waiting: they are told.}}",
+      "toldCell": "told"
     },
     "releases": {
       "upcomingK": "Next releases",
       "noneUpcoming": "No release scheduled.",
       "recentK": "The last 30 days",
-      "firstWeek": "1st week: {views} views · {orders} orders · {saves} saved"
+      "firstWeek": "1st week: {views, plural, one {# view} other {# views}} · {orders, plural, one {# order} other {# orders}} · {saves} saved"
     },
     "inbox": {
       "filters": {
@@ -10549,7 +10514,8 @@
       "personalInfo": "The message gives a phone number or personal data.",
       "insult": "The message contains insults.",
       "labelWords": "The message puts a label on a person instead of describing facts.",
-      "spam": "Repeated message, unrelated to the order."
+      "spam": "Repeated message, unrelated to the order.",
+      "payFirst": "The message asks to pay before delivery: on the Marché, payment is always on delivery."
     },
     "statusDialog": {
       "title": "Change the status of {number}",
@@ -14965,7 +14931,8 @@
         "link": "the store link and the date of the purchase",
         "unboxing": "the unboxing video, filmed here with our servers' time"
       },
-      "cta": "Add a purchase"
+      "cta": "Add a purchase",
+      "storeCta": "Open the orders to prepare"
     },
     "card": {
       "source": {
@@ -14992,7 +14959,9 @@
       "removeConfirm": "Remove this purchase? The files stay in your disputes.",
       "removeYes": "Remove",
       "full": "{max} files at most: this purchase is full.",
-      "failed": "That did not work. Try again."
+      "failed": "That did not work. Try again.",
+      "shipment": "Shipment {reference}",
+      "ordered": "Ordered on {date}"
     },
     "file": {
       "video": "Video",
@@ -15110,7 +15079,8 @@
       "close": "Close the camera",
       "title": "Packing · {ref}",
       "aria": "Film the packing of order {ref}"
-    }
+    },
+    "levelsNote": "Each file has a level, from 1 to 3: 1, nothing confirms it yet; 2, it shows the order's facts without edits, or it was filmed here; 3, it can be checked (a TrustLinkTN receipt from the store, a document made by the server)."
   },
   "modBuyerReports": {
     "denied": "These pages are for moderators.",
@@ -15512,6 +15482,186 @@
       "where": "Suggestions come from photos posted by two pages and from the numbers, @pages and links read in claimants' evidence (never their own number).",
       "never": "Nothing merges without a moderator. Every decision needs a written reason and stays in the group's history and the log.",
       "keys": "Suggestions"
+    }
+  },
+  "guide": {
+    "name": "First steps",
+    "menu": "Getting started",
+    "aria": "Getting started guide",
+    "welcome": {
+      "k": "FIRST STEPS",
+      "title": "{name, select, none {Welcome to TrustLinkTN.} other {Welcome to TrustLinkTN, {name}.}}",
+      "text": "{track, select, store {Your store is verified. Here is how to run it day to day: orders, disputes and what TrustLinkTN keeps about it.} store_pending {Your account is ready. Verify your store to receive orders; meanwhile, here is what a buyer does here.} other {Before you pay a store, check its facts. If something goes wrong, file a claim with your proofs. Here are the essentials.}}",
+      "essentials": "THE ESSENTIALS · {n} STEPS · {min} MIN",
+      "start": "Start",
+      "later": "Later",
+      "dismiss": "Don't show again",
+      "note": "The guide stays in your account menu."
+    },
+    "resume": {
+      "k": "FIRST STEPS",
+      "title": "Resume the guide?",
+      "text": "You stopped at step {n} of {total}: {step}.",
+      "go": "Resume",
+      "restart": "Start over"
+    },
+    "storeReady": {
+      "k": "STORE VERIFIED",
+      "title": "Your store is verified.",
+      "text": "{n} steps to run it day to day: orders, disputes and what TrustLinkTN keeps about it.",
+      "go": "See the steps"
+    },
+    "tour": {
+      "k": "{chapter} · {n} / {total}",
+      "aria": "Step {n} of {total}: {title}",
+      "next": "Next",
+      "prev": "Back",
+      "quit": "Quit",
+      "finish": "Finish",
+      "keys": "← → to move · Esc to quit",
+      "missing": "This part shows as soon as there is something to show.",
+      "loading": "Opening the page…"
+    },
+    "quit": {
+      "title": "Quit the guide?",
+      "text": "You can pick it up again from your account menu.",
+      "later": "Resume later",
+      "dismiss": "Don't show again",
+      "stay": "Keep going"
+    },
+    "end": {
+      "k": "FIRST STEPS",
+      "title": "You've seen the essentials.",
+      "text": "To go further, pick a chapter. The guide stays in your account menu.",
+      "allDone": "You've seen everything. The guide stays in your account menu.",
+      "more": "Go further",
+      "steps": "{n, plural, one {# step} other {# steps}} · {min} min",
+      "done": "Done",
+      "open": "Start",
+      "finish": "Finish",
+      "later": "Later"
+    },
+    "chapters": {
+      "essentials": "The essentials",
+      "shop": "{track, select, store {Selling} other {Buying}}",
+      "dashboard": "My store",
+      "community": "Communities",
+      "account": "Your account"
+    },
+    "settings": {
+      "title": "Getting started",
+      "text": "The important steps of TrustLinkTN, on the real pages.",
+      "open": "Replay the guide"
+    },
+    "steps": {
+      "verifyStore": {
+        "title": "Verify your store first",
+        "text": "{kind, select, native {Confirm the store's number and e-mail: it will carry \"Verified on TrustLinkTN\".} other {Put the code on your page: the store will carry \"Verified\".}} Until then, your account has a buyer's rights."
+      },
+      "check": {
+        "title": "Check before you pay",
+        "text": "Paste a store's link or a number. A store answers with its public facts; a number opens a private report, for account holders only."
+      },
+      "feed": {
+        "title": "Public disputes",
+        "text": "Claims against stores and delivery companies, with masked proofs and the store's reply. Sorted by date, never recommended. People never appear here."
+      },
+      "states": {
+        "title": "Three states, one verification",
+        "text": "Not verified: the automatic checks passed. Final review: the last review is under way. Verified by a moderator: only this state counts in a store's level."
+      },
+      "claim": {
+        "title": "File a claim",
+        "text": "Who, the facts, the proofs, sending. At least one photo or screenshot is needed. Your originals stay private; the public only sees a masked copy a moderator checked."
+      },
+      "proofs": {
+        "title": "Keep your proofs before any problem",
+        "text": "The order confirmation, the receipt, the listing: keep them here from the day you buy. Film the unboxing: the server's time and the file's fingerprint make it a strong proof."
+      },
+      "privacy": {
+        "title": "What others see about you",
+        "text": "Your number is never shown. A store sees your order record only inside a confirmed order with you, and you see who looked."
+      },
+      "today": {
+        "title": "Today",
+        "text": "What the store has waiting: orders to confirm, replies to write, parcels to pack, with their deadlines."
+      },
+      "board": {
+        "title": "Orders, start to finish",
+        "text": "Confirm, pack, hand over to the courier of your carrier account. Payment is on delivery: no money goes through the site."
+      },
+      "answer": {
+        "title": "Answer a dispute",
+        "text": "A claim against your store waits for your answer, with proofs, before its deadline. Three turns each, then a moderator decides; the outcome is a fact, never \"won\" or \"lost\"."
+      },
+      "facts": {
+        "title": "Your store's facts",
+        "text": "Orders, disputes, answers: TrustLinkTN keeps this record. The store can neither edit nor hide it, and it never comes from a score."
+      },
+      "buyerCheck": {
+        "title": "Check a buyer before shipping",
+        "text": "Enter their full number: you see the reviewed claims (count, stores, month, outcome), never who filed them. Every report is watermarked and logged."
+      },
+      "linkPages": {
+        "title": "Link your pages elsewhere",
+        "text": "Instagram, Facebook, TikTok or Tayara: the same code proves they are yours. Their facts join the store's."
+      },
+      "market": {
+        "title": "The Marché",
+        "text": "Products of verified stores, paid on delivery only. Sorted by date, price or followed stores: nothing is paid to be put forward."
+      },
+      "orders": {
+        "title": "Your orders",
+        "text": "Every step with its date, up to delivery. At the end, each side says how it went; both answers show together."
+      },
+      "products": {
+        "title": "Your products",
+        "text": "Photos, options, delivery: a product takes a few steps. It shows on the Marché and on the store's page."
+      },
+      "packing": {
+        "title": "Film your parcels",
+        "text": "In My shipments, film an order's packing: the server's time and the file's fingerprint make it a proof if a dispute comes."
+      },
+      "messages": {
+        "title": "Messages",
+        "text": "A conversation starts from a question about a product or from an order, never between strangers. {track, select, store {Never ask to be paid before delivery: the buyer would see a warning.} other {If a store asks to be paid in advance, a warning shows.}}"
+      },
+      "reputation": {
+        "title": "Reputation",
+        "text": "The public level describes the state of the proofs, not a rating. Answer buyers' reviews here."
+      },
+      "delivery": {
+        "title": "Delivery",
+        "text": "The cash your carrier holds, the returned parcels and the delays by governorate."
+      },
+      "analysis": {
+        "title": "Analysis",
+        "text": "Your orders over 30 days against the period before, and your numbers against your category's median."
+      },
+      "reportBuyer": {
+        "title": "Report a buyer",
+        "text": "Only verified stores can, with proofs. The claim stays private: the buyer sees it and can answer."
+      },
+      "communities": {
+        "title": "Communities",
+        "text": "Ask your questions before buying. Nobody is named there: numbers and accusations are blocked, a claim handles that."
+      },
+      "saved": {
+        "title": "Saved",
+        "text": "Stores, products, disputes: what changed since your last visit, and your price alerts."
+      },
+      "otherPages": {
+        "title": "Your other pages",
+        "text": "Another page of the same store? Prove it with a code: its facts join the store's."
+      },
+      "notifications": {
+        "title": "Your notifications",
+        "text": "Choose what reaches you by WhatsApp or e-mail, and your quiet hours."
+      },
+      "help": {
+        "title": "Help and reports",
+        "text": "A problem with the platform or a community: a ticket. A problem with an order: a dispute. The guide restarts from here."
+      }
     }
   }
 }

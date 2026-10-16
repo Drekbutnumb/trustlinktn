@@ -2,7 +2,6 @@ import * as Haptics from "expo-haptics";
 import {
   ActivityIndicator,
   Platform,
-  Pressable,
   View,
   type PressableProps,
   type ViewStyle,
@@ -11,6 +10,7 @@ import {
 import { useTheme, type Theme } from "@/theme";
 
 import { Icon, type IconName } from "./Icon";
+import { BUTTON_PRESS_SCALE, ScalePressable } from "./press";
 import { hitSlopFor } from "./rules";
 import { Text } from "./Text";
 
@@ -80,7 +80,9 @@ export function Button({
   const l = look(theme, variant);
   const off = disabled || loading;
   return (
-    <Pressable
+    // it shrinks a little under the finger (press.tsx), as every pressable surface
+    <ScalePressable
+      pressScale={BUTTON_PRESS_SCALE}
       accessibilityRole="button"
       aria-disabled={!!off}
       aria-busy={loading}
@@ -128,6 +130,6 @@ export function Button({
         ) : null}
         {iconEnd && !loading ? <Icon name={iconEnd} size={15} color={l.fg} /> : null}
       </View>
-    </Pressable>
+    </ScalePressable>
   );
 }

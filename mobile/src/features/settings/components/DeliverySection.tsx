@@ -15,6 +15,7 @@ import {
   Input,
   Kicker,
   Label,
+  Presence,
   Segmented,
   Sheet,
   Text,
@@ -163,21 +164,23 @@ export function DeliverySection({
       </Card>
 
       {/* one sheet at a time: a new address, or the one being changed */}
-      {adding || editing ? (
-        <AddressSheet
-          key={editing?.id ?? "new"}
-          initial={adding ? undefined : (editing ?? undefined)}
-          onClose={() => {
-            onAdding(false);
-            setEditing(null);
-          }}
-          onDone={() => {
-            onAdding(false);
-            setEditing(null);
-            reload();
-          }}
-        />
-      ) : null}
+      <Presence open={adding || !!editing}>
+        {adding || editing ? (
+          <AddressSheet
+            key={editing?.id ?? "new"}
+            initial={adding ? undefined : (editing ?? undefined)}
+            onClose={() => {
+              onAdding(false);
+              setEditing(null);
+            }}
+            onDone={() => {
+              onAdding(false);
+              setEditing(null);
+              reload();
+            }}
+          />
+        ) : null}
+      </Presence>
     </View>
   );
 }

@@ -9,7 +9,16 @@ import { dinars } from "@/lib/money";
 import type { Basket, BasketGroup } from "./checkout/api";
 import { STEPS as CHECKOUT_STEPS, type Step as CheckoutStep } from "./checkout/rules";
 import { ORDER_CHIPS, ORDER_GROUPS, RECEIPT_STATES, type OrderChip, type OrderTab } from "./data";
-import { dayParts, groupOf, type Group, type OrderLike, type Sentence } from "./orders/rules";
+import {
+  dayParts,
+  groupOf,
+  progressOf,
+  STEPS as ORDER_STEPS,
+  type Group,
+  type OrderLike,
+  type Sentence,
+  type Step as OrderStep,
+} from "./orders/rules";
 
 const DAY = 86_400_000;
 
@@ -34,6 +43,15 @@ export function firstStep(group: BasketGroup | null): CheckoutStep {
 /** The step after this one ("Continuer : ..."), or null on the last. */
 export function nextStepOf(step: CheckoutStep): CheckoutStep | null {
   return CHECKOUT_STEPS[CHECKOUT_STEPS.indexOf(step) + 1] ?? null;
+}
+
+/** A delivery mode as the basket gives it (`modes`): whether it reaches the governorate. */
+type ModeLike = { code: string; delivered: boolean | null };
+
+/** A mode one can pick: a pick-up always; a delivery while no governorate is chosen, or when the
+ * store delivers there (the card is greyed "Pas livré dans ce gouvernorat" otherwise). */
+export function modeUsable(m: ModeLike, gov: string | null): boolean {
+  return m.code === "pickup" || !gov || !!m.delivered;
 }
 
 /** Modes the words know; another code reads as the carrier (the store's own mode list is data). */
@@ -76,6 +94,19 @@ interface OrderFacts {
   status: string;
   buyer_answer?: string | null;
   next_action?: string | null;
+}
+
+/**
+ * Where an order stands on the list's compact route, said without ambiguity: the last step done
+ * ("Passée") and the one awaited next ("Confirmée"). The website's line writes all five labels with
+ * the current one circled; the phone has room for one line only, and "Confirmée · en cours" alone
+ * read as already confirmed. Received: home (`next` null). Ended (cancelled, returned...): null.
+ */
+export function routeNow(o: OrderLike): { done: OrderStep | null; next: OrderStep | null } | null {
+  const p = progressOf(o);
+  if (p.ended) return null;
+  if (p.current < 0) return { done: ORDER_STEPS[ORDER_STEPS.length - 1], next: null };
+  return { done: p.current > 0 ? ORDER_STEPS[p.current - 1] : null, next: ORDER_STEPS[p.current] };
 }
 
 /** An order as the website's rules read it. */

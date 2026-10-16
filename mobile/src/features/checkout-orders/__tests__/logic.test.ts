@@ -1,7 +1,14 @@
 import { describe, expect, it } from "@jest/globals";
 
 import type { Basket, BasketGroup } from "../checkout/api";
-import { hoursGroups, stepReady, type CheckoutState } from "../checkout/rules";
+import {
+  defaultMode,
+  hoursGroups,
+  missingOf,
+  stepReady,
+  STEPS as CHECKOUT_STEPS,
+  type CheckoutState,
+} from "../checkout/rules";
 import {
   CONTACT_FIELDS,
   ORDER_GROUPS,
@@ -25,10 +32,12 @@ import {
   leftWordsOf,
   likeOf,
   modeKey,
+  modeUsable,
   nextDays,
   nextStepOf,
   pickGroup,
   receiptIssuable,
+  routeNow,
   sectionsOf,
   statusDot,
   storeOff,
@@ -137,6 +146,58 @@ describe("the basket and the steps", () => {
     expect(hoursGroups(null)).toEqual([]);
   });
 
+  it("holds a store's single way to deliver (the website's defaultMode), greyed where it does not go", () => {
+    const carrier = { code: "carrier", delivered: true };
+    // the rehearsal's Chic Store: one mode, nothing to pick
+    expect(defaultMode([carrier])).toBe("carrier");
+    // several: the buyer picks
+    expect(defaultMode([carrier, { code: "pickup" }])).toBeNull();
+    expect(defaultMode([])).toBeNull();
+    // the card of a mode that does not reach the governorate is greyed (a pick-up never is)
+    expect(modeUsable({ code: "carrier", delivered: false }, "tozeur")).toBe(false);
+    expect(modeUsable({ code: "carrier", delivered: null }, null)).toBe(true);
+    expect(modeUsable({ code: "pickup", delivered: null }, "tozeur")).toBe(true);
+  });
+
+  it("never leaves a greyed button silent: the first thing missing, none once ready", () => {
+    const ready: CheckoutState = {
+      lines: [{ optionsComplete: true, quantity: 1, inStock: true }],
+      mode: "carrier",
+      governorate: "sfax",
+      city: "Sfax",
+      address: "12 rue Habib Maazoun",
+      recipient: "Amira",
+      delivered: true,
+      consent: true,
+      commitment: true,
+    };
+    expect(missingOf("delivery", { ...ready, mode: null, delivered: false })).toBe("mode");
+    expect(missingOf("delivery", { ...ready, address: "rue" })).toBe("address");
+    expect(missingOf("delivery", { ...ready, delivered: false })).toBe("notDelivered");
+    expect(missingOf("data", { ...ready, consent: false })).toBe("consent");
+    const gaps: Partial<CheckoutState>[] = [
+      {},
+      { mode: null },
+      { mode: "pickup", city: "", address: "" },
+      { mode: "pickup", recipient: "A" },
+      { governorate: null },
+      { delivered: false },
+      { city: "S" },
+      { address: "rue " },
+      { recipient: " " },
+      { lines: [] },
+      { lines: [{ optionsComplete: false, quantity: 1, inStock: true }] },
+      { lines: [{ optionsComplete: true, quantity: 1, inStock: false }] },
+      { consent: false },
+      { commitment: false },
+    ];
+    for (const gap of gaps)
+      for (const step of CHECKOUT_STEPS) {
+        const s = { ...ready, ...gap };
+        expect([step, gap, missingOf(step, s) === null]).toEqual([step, gap, stepReady(step, s)]);
+      }
+  });
+
   it("keeps a basket line between one and the API's limit", () => {
     expect(QUANTITY_MAX).toBe(99);
   });
@@ -153,6 +214,18 @@ describe("the orders", () => {
 
   it("reads an order as the website's rules do", () => {
     expect(likeOf(rows[3])).toEqual({ status: "delivered", received: true, nextAction: null });
+  });
+
+  it("says where an order stands as the step done and the one awaited, never as already done", () => {
+    const at = (status: string, received = false) =>
+      routeNow({ status, received, nextAction: null });
+    // just placed: placed, then the store's confirmation (not "Confirmée · en cours")
+    expect(at("pending_confirmation")).toEqual({ done: "placed", next: "confirmed" });
+    expect(at("confirmed")).toEqual({ done: "confirmed", next: "shipped" });
+    expect(at("shipped")).toEqual({ done: "shipped", next: "on_the_way" });
+    expect(at("delivered")).toEqual({ done: "on_the_way", next: "home" });
+    expect(at("delivered", true)).toEqual({ done: "home", next: null });
+    expect(at("cancelled")).toBeNull();
   });
 
   it("groups 'Toutes' and puts an order a store typed for her in 'À vous'", () => {

@@ -3,21 +3,25 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, SectionList, View } from "react-native";
 
 import { PriceTag, ProductPhoto } from "@/components/brand";
+import { useGuideAnchor } from "@/features/guide";
 import { ProofsLink } from "@/features/proofs";
 import {
   Badge,
   Button,
   Card,
   EmptyState,
+  FadeIn,
   goBack,
   Header,
   Icon,
   Input,
   Kicker,
+  OwnWords,
   Screen,
   Segmented,
   Skeleton,
   Text,
+  useReveal,
 } from "@/components/ui";
 import { ApiError, useCounters } from "@/lib/api";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
@@ -73,6 +77,9 @@ function Orders() {
   const [list, setList] = useState<List | null>(null);
   const [failed, setFailed] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  // the guide "Premiers pas" lights the first order up (its steps with their dates), or the empty
+  // state
+  const anchor = useGuideAnchor("orders");
   const [summary, setSummary] = useState<MySummary | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const firstFocus = useRef(true);
@@ -155,6 +162,8 @@ function Orders() {
   };
 
   const rows = list?.rows ?? null;
+  // the first orders fade in as they replace the skeletons (the motion language)
+  const fresh = useReveal(rows !== null);
   const sections = sectionsOf(rows ?? [], tab);
   const count = (k: OrderTab): number | undefined => (summary ? summary[LIST_TABS[k]] : undefined);
 
@@ -241,14 +250,25 @@ function Orders() {
             </Text>
           </View>
         )}
-        renderItem={({ item, index, section }) => (
-          <OrderLabel
-            o={item}
-            group={section.key}
-            hero={isHero(sections.indexOf(section), index, section.key)}
-            onChanged={reload}
-          />
-        )}
+        renderItem={({ item, index, section }) => {
+          const label = (
+            <OrderLabel
+              o={item}
+              group={section.key}
+              hero={isHero(sections.indexOf(section), index, section.key)}
+              onChanged={reload}
+            />
+          );
+          return (
+            <FadeIn active={fresh}>
+              {index === 0 && sections.indexOf(section) === 0 ? (
+                <View {...anchor}>{label}</View>
+              ) : (
+                label
+              )}
+            </FadeIn>
+          );
+        }}
         ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
         onEndReached={() => void loadMore()}
         onEndReachedThreshold={0.4}
@@ -290,6 +310,7 @@ function Orders() {
             )
           ) : (
             <View
+              {...anchor}
               testID="orders-empty"
               style={{
                 marginTop: 12,
@@ -544,12 +565,15 @@ function OrderLabel({
             }}
           >
             <Icon name="chat" size={14} tone="muted" />
-            <Text size={12.5} numberOfLines={1} style={{ flex: 1 }}>
+            {/* who, then their words in their own direction (cut at their end in Arabic too) */}
+            <View
+              style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 4 }}
+            >
               <Text size={12.5} tone="muted">
                 {o.last_message.mine ? t("lastMine") : t("lastTheirs")}
-              </Text>{" "}
-              {o.last_message.preview}
-            </Text>
+              </Text>
+              <OwnWords size={12.5} words={o.last_message.preview} />
+            </View>
             <Badge count={o.unread} hot />
           </View>
         ) : null}

@@ -8,7 +8,7 @@ import { router, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { Button, Card, Label, Text, TierChip } from "@/components/ui";
+import { Button, Card, hitSlopFor, Label, Text, TierChip } from "@/components/ui";
 import { asTier } from "@/lib/api";
 import { segmentsText, toSegments } from "@/lib/masked-text";
 import { useTranslations } from "@/lib/i18n";
@@ -140,6 +140,7 @@ export function StoreBlock({
                 key={d.case_number}
                 accessibilityRole="link"
                 onPress={() => router.push(disputeHref(d.case_number) as Href)}
+                hitSlop={hitSlopFor(40)}
                 style={({ pressed }) => ({
                   minHeight: 40,
                   justifyContent: "center",

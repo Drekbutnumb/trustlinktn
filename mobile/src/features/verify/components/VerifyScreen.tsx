@@ -19,6 +19,7 @@ import { useTranslations } from "@/lib/i18n";
 import { ROUTES, RECEIPT_PARAM, addReceiptHref, deliveryCompanyHref } from "@/lib/routes";
 
 import {
+  followsStore,
   MIN_SCAN_MS,
   matchCarriers,
   pastedText,
@@ -154,9 +155,13 @@ export function VerifyScreen() {
     return () => clearTimeout(timer);
   }, [q, receiptParam, run]);
 
-  // back to the start: the reader's checks may have changed with the last report
+  // back to the start: the reader's checks may have changed with the last report (the first load,
+  // on arrival and once signed in, is the hook's)
+  const wasIdle = useRef(true);
   useEffect(() => {
-    if (state.step === "idle") void reloadChecks();
+    const idle = state.step === "idle";
+    if (idle && !wasIdle.current) void reloadChecks();
+    wasIdle.current = idle;
   }, [state.step, reloadChecks]);
 
   // signed in from the gate: the number is checked again (kept in memory only, never in a link)
@@ -348,7 +353,12 @@ export function VerifyScreen() {
         </Text>
       ) : null}
       {state.step === "store" ? (
-        <StoreReport key={state.input} result={state.result} input={state.input} />
+        <StoreReport
+          key={state.input}
+          result={state.result}
+          input={state.input}
+          follows={followsStore(checks, state.result.store?.profile_id)}
+        />
       ) : null}
       {state.step === "phone" ? <PhoneReport result={state.result} /> : null}
       {state.step === "signIn" ? <PhoneReport result={null} /> : null}

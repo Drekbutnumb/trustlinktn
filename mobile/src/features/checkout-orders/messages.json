@@ -16,6 +16,9 @@
           "onTheWay": "Rien en route",
           "cash": "Rien à préparer"
         }
+      },
+      "route": {
+        "next": "ensuite : {step}"
       }
     }
   },
@@ -36,6 +39,9 @@
           "onTheWay": "لا شيء في الطريق",
           "cash": "لا شيء للتحضير"
         }
+      },
+      "route": {
+        "next": "التالي: {step}"
       }
     }
   },
@@ -56,6 +62,9 @@
           "onTheWay": "Nothing on the way",
           "cash": "Nothing to prepare"
         }
+      },
+      "route": {
+        "next": "next: {step}"
       }
     }
   }

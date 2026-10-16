@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Share, View } from "react-native";
 
 import { Button, Card, Sheet, Text, useToast } from "@/components/ui";
+import { useGuideAnchor } from "@/features/guide";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
 import { orderHref, ROUTES } from "@/lib/routes";
@@ -42,8 +43,10 @@ type Any = Record<string, unknown>;
  */
 export function DeliveryTab({ sub }: { sub: string | null }) {
   const board = useLoad((signal) => getBoard(signal));
+  // the guide "Premiers pas" lights the tab's first section up
+  const anchor = useGuideAnchor("delivery");
   return (
-    <View testID="delivery-tab">
+    <View {...anchor} testID="delivery-tab">
       {sub === "carriers" ? (
         <Carriers board={board.data} />
       ) : sub === "zones" ? (

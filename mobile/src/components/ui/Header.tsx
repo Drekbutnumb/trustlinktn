@@ -11,6 +11,7 @@ import { useTheme, type ThemeColors } from "@/theme";
 
 import { tick } from "./haptics";
 import { Icon, type IconName } from "./Icon";
+import { hitSlopFor } from "./rules";
 import { useTabScreen } from "./tab-screen";
 import { Text, Title } from "./Text";
 
@@ -49,6 +50,7 @@ export interface IconButtonProps {
   /** Mirror the icon in Arabic; arrows and chevrons mirror by themselves (see `Icon`). */
   flipRtl?: boolean;
   disabled?: boolean;
+  /** The finger's reach around it; by default what a smaller `size` lacks to reach 44 px. */
   hitSlop?: number;
   testID?: string;
 }
@@ -86,7 +88,7 @@ export function IconButton({
         if (toggle) tick();
         onPress();
       }}
-      hitSlop={hitSlop}
+      hitSlop={hitSlop ?? hitSlopFor(size, size)}
       style={({ pressed }) => ({
         width: size,
         height: size,

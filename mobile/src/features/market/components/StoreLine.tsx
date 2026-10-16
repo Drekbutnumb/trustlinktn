@@ -6,9 +6,9 @@
 import { router, type Href } from "expo-router";
 import { Pressable, View } from "react-native";
 
-import { Icon, Text, type TextProps } from "@/components/ui";
+import { hitSlopFor, Icon, Text, type TextProps } from "@/components/ui";
 import { asTier, isTier } from "@/lib/api";
-import { useTranslations } from "@/lib/i18n";
+import { directionOf, useTranslations } from "@/lib/i18n";
 import { storeHref } from "@/lib/routes";
 import { tierLook } from "@/lib/tiers";
 import { useTheme, type ThemeColors } from "@/theme";
@@ -97,17 +97,20 @@ export function StoreName({
 }) {
   const t = useTranslations("market.store");
   const theme = useTheme();
+  // the name in its own direction: "Chic Sto…" in an Arabic card, never "…ic Store"
+  const direction = directionOf(store.name);
   const words = (
     <Text
       size={size}
       weight={weight}
       tone={tone}
       numberOfLines={1}
-      style={
+      style={[
         store.slug
           ? { textDecorationLine: "underline", textDecorationColor: theme.colors.lineHi }
-          : undefined
-      }
+          : null,
+        direction ? { writingDirection: direction } : null,
+      ]}
     >
       {store.name}
     </Text>
@@ -119,7 +122,8 @@ export function StoreName({
       testID={testID}
       accessibilityRole="link"
       accessibilityLabel={`${store.name} · ${t("page")}`}
-      hitSlop={{ top: 10, bottom: 10, left: 4, right: 4 }}
+      // a line of text (12.5 px: 18 px high) gets the 44 px a finger needs
+      hitSlop={{ ...hitSlopFor(Math.round(size * 1.45)), left: 4, right: 4 }}
       onPress={() => {
         onNavigate?.();
         router.push(storeHref(slug) as Href);

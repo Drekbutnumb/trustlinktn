@@ -10,6 +10,7 @@ import {
   CHECK_STEP,
   claimTypesFor,
   completeTime,
+  FACT_DAY,
   hoursLeft,
   kindOptions,
   monthGrid,
@@ -17,6 +18,7 @@ import {
   newDraftId,
   noteKeyOf,
   partyOf,
+  previewFacts,
   privateSetOf,
   proofsFromDraft,
   proofStatus,
@@ -24,6 +26,7 @@ import {
   sanitizeTime,
   shiftMonth,
   splitNumbers,
+  START_PARAMS,
   STEPS,
   stepDone,
   stillReading,
@@ -263,6 +266,41 @@ describe("the address and the draft", () => {
     // a purchase of "Mes preuves" whose files come in at once (an id only)
     expect(readStart(get({ about: "store", proofs: order })).proofs).toBe(order);
     expect(readStart(get({ proofs: "../x" })).proofs).toBeNull();
+  });
+
+  it("shows the public card's day as the dispute's facts do, never the stored date", () => {
+    const day = (d: Date) =>
+      new Intl.DateTimeFormat("fr", { ...FACT_DAY, timeZone: "Africa/Tunis" }).format(d);
+    const words = {
+      amount: "MONTANT",
+      date: "DATE",
+      type: "TYPE",
+      amountValue: (a: string) => `${a} DT`,
+      day,
+    };
+    expect(
+      previewFacts(
+        { amount: "89", incidentDate: "2026-10-15", typeName: "Payé, rien reçu" },
+        words,
+      ),
+    ).toEqual([
+      { k: "MONTANT", v: "89 DT" },
+      { k: "DATE", v: "15/10/2026" },
+      { k: "TYPE", v: "Payé, rien reçu" },
+    ]);
+    // only what was given
+    expect(previewFacts({ amount: "", incidentDate: "2026-01-01", typeName: null }, words)).toEqual(
+      [{ k: "DATE", v: "01/01/2026" }],
+    );
+  });
+
+  it("hands the flow every key the address is read with (`?proofs=` included)", () => {
+    const read = new Set<string>();
+    readStart((k) => {
+      read.add(k);
+      return null;
+    });
+    expect([...read].sort()).toEqual([...START_PARAMS].sort());
   });
 
   it("keeps the same draft keys as the website, so a draft opens in either", () => {

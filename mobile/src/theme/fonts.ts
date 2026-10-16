@@ -84,3 +84,28 @@ export function fontFamily(face: FontFace, weight: FontWeight, arabic: boolean):
   for (const w of near) if (set[w]) return set[w]!;
   return "System";
 }
+
+/** Arabic letters (the Arabic blocks and their presentation forms). */
+const ARABIC_LETTERS = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+
+/** Whether some words hold Arabic letters. */
+export function hasArabic(text: string | null | undefined): boolean {
+  return !!text && ARABIC_LETTERS.test(text);
+}
+
+/**
+ * The family for a face, its weight and the words it draws. Arabic replaces the display and text
+ * faces when the app is in Arabic; JetBrains Mono has no Arabic letters, so mono words that hold
+ * some ("د.ت", an Arabic weekday in a date) take the Arabic face, as the website's mono stack falls
+ * back to IBM Plex Sans Arabic (a phone does not fall back letter by letter: the unit came out as
+ * another letter, unjoined).
+ */
+export function familyFor(
+  face: FontFace,
+  weight: FontWeight,
+  rtl: boolean,
+  words: string | null,
+): string {
+  if (face === "mono" && hasArabic(words)) return fontFamily("sans", weight, true);
+  return fontFamily(face, weight, rtl);
+}

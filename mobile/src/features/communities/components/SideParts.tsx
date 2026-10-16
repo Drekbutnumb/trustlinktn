@@ -5,16 +5,17 @@ import { Pressable, View } from "react-native";
 import {
   Button,
   Card,
+  hitSlopFor,
   Icon,
   Input,
   Kicker,
   Label,
   OutlineChip,
   Pill,
+  ScrollRow,
   Sheet,
   Text,
   tick,
-  ScrollRow,
 } from "@/components/ui";
 import { isApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -313,6 +314,7 @@ function JoinCard({
       <Pressable
         accessibilityRole="button"
         onPress={() => onPick(c.slug)}
+        hitSlop={hitSlopFor(40)}
         style={{ gap: 2, minHeight: 40, justifyContent: "center" }}
       >
         {kicker ? <Kicker>{t("discover")}</Kicker> : null}

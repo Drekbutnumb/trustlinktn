@@ -8,7 +8,7 @@ import { disputeHref, ROUTES } from "@/lib/routes";
 import { useAppLocale, useFormatter, useNow, useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
-import { clockOf, TODO_CATEGORIES, todoHref, type TodoCategory } from "../data";
+import { clockOf, infoLead, TODO_CATEGORIES, todoHref, type TodoCategory } from "../data";
 import { getTodo, type TodoItem } from "../web/api";
 import { Dot, Ring, useLoad } from "./parts";
 
@@ -273,9 +273,12 @@ export function AVous({ refreshKey }: { refreshKey: number }) {
                   key={i}
                   accessibilityRole="link"
                   onPress={() => go(inf.claim_id ? disputeHref(inf.claim_id) : ROUTES.orders)}
-                  style={{ minHeight: 36, justifyContent: "center" }}
+                  style={{ minHeight: 44, justifyContent: "center" }}
                 >
                   <Text size={13}>
+                    {infoLead(inf) ? (
+                      <Text face="mono" size={11.5} tone="muted">{`${infoLead(inf)} · `}</Text>
+                    ) : null}
                     {t(`info.${inf.kind}`, {
                       reference: inf.order_reference ?? "",
                       state: inf.public_state ?? "verified",

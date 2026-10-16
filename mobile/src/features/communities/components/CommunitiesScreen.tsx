@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, RefreshControl, View } from "react-native";
 
 import { Button, Header, Pill, Screen, Segmented, Skeleton, Text, Title } from "@/components/ui";
+import { useGuideAnchor } from "@/features/guide";
 import { ViewSwitch } from "@/features/home";
 import { TitleActions } from "@/features/shell";
 import { useAuth } from "@/lib/auth";
@@ -89,6 +90,16 @@ export function CommunitiesScreen() {
   const [now, setNow] = useState(() => new Date());
   const [filtering, setFiltering] = useState(false);
   const list = useRef<FlatList<Post>>(null);
+  // the guide "Premiers pas" lights the first post up (or the empty feed); the list scrolls to it,
+  // just under its head
+  const headerH = useRef(0);
+  const anchor = useGuideAnchor("communities", {
+    reveal: () =>
+      list.current?.scrollToOffset({
+        offset: Math.max(0, headerH.current - 16),
+        animated: !theme.reducedMotion,
+      }),
+  });
 
   // links in (a shared product, a mode, a dispute, a community, a subject) while the tab is open
   const [linked, setLinked] = useState(params);
@@ -190,7 +201,12 @@ export function CommunitiesScreen() {
   const removeFilter = (which: string) => (which === "community" ? pick(null) : setSubject(null));
 
   const header = (
-    <View style={{ gap: 16, paddingBottom: 14 }}>
+    <View
+      style={{ gap: 16, paddingBottom: 14 }}
+      onLayout={(e) => {
+        headerH.current = e.nativeEvent.layout.height;
+      }}
+    >
       <Header title={tTabs("communities")} titleLines={0} end={<TitleActions id="communities" />} />
       <ViewSwitch value="communities" testID="communities-views" />
       <Segmented<CommunityTab>
@@ -263,9 +279,11 @@ export function CommunitiesScreen() {
       />
     </View>
   ) : (
-    <Text size={14} tone="muted" style={{ paddingVertical: 12 }}>
-      {t(emptyKey(tab))}
-    </Text>
+    <View {...anchor}>
+      <Text size={14} tone="muted" style={{ paddingVertical: 12 }}>
+        {t(emptyKey(tab))}
+      </Text>
+    </View>
   );
 
   const footer = (
@@ -322,14 +340,17 @@ export function CommunitiesScreen() {
         testID="community-feed"
         data={loading ? [] : items}
         keyExtractor={(p) => p.id}
-        renderItem={({ item }) => (
-          <PostCard
-            post={item}
-            now={now}
-            signedIn={signedIn}
-            animateur={animated.has(item.community.slug)}
-          />
-        )}
+        renderItem={({ item, index }) => {
+          const card = (
+            <PostCard
+              post={item}
+              now={now}
+              signedIn={signedIn}
+              animateur={animated.has(item.community.slug)}
+            />
+          );
+          return index === 0 ? <View {...anchor}>{card}</View> : card;
+        }}
         ItemSeparatorComponent={() => <View style={{ height: 14 }} />}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}

@@ -38,12 +38,28 @@ export { ICON_NAMES } from "./icons";
 export { KEYBOARD_BEHAVIOR, useFieldInView, useKeyboardShown, type FieldInView } from "./keyboard";
 export { Kicker, SectionLabel, type KickerProps, type SectionLabelProps } from "./labels";
 export {
+  BUTTON_PRESS_SCALE,
   PRESS_SCALE,
+  ROW_PRESS_SCALE,
   ScalePressable,
   usePressScale,
   type PressScale,
   type ScalePressableProps,
 } from "./press";
+export {
+  animatedCurve,
+  animatedSpring,
+  CURVES,
+  DISMISS,
+  EXITS,
+  FADES,
+  SPRINGS,
+  TRAVEL,
+  type Bezier,
+  type SpringSpec,
+} from "./motion";
+export { ProgressFill, type ProgressFillProps } from "./progress";
+export { FadeIn, useReveal } from "./reveal";
 export { FLIPS, hitSlopFor, mirrorsInRtl, TAP_TARGET, type HitInsets } from "./rules";
 export { Screen, ScreenFooter, useFooterInset, type ScreenProps } from "./Screen";
 export { EdgeFade, ROW_BLEED, ROW_FADE, ScrollRow, type ScrollRowProps } from "./ScrollRow";
@@ -75,5 +91,13 @@ export {
   type InputProps,
   type SheetProps,
 } from "./controls";
-export { Label, Text, Title, type TextProps } from "./Text";
+export { Label, OwnWords, Text, Title, type TextProps } from "./Text";
+export { Presence, useWindowDrag, Window, type WindowKind, type WindowProps } from "./window";
 export { TierChip } from "./TierChip";
+export {
+  ScreenEnter,
+  useModalScreenMotion,
+  useStackMotion,
+  useTabMotion,
+  type StackMotion,
+} from "./transitions";

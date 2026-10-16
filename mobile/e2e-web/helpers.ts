@@ -76,9 +76,25 @@ export async function authOf(
 
 let marker = 0;
 
-/** Signs the next page load in as `key` (see the file header). */
-export async function signInAs(page: Page, key: string): Promise<void> {
-  const token = (await loginAs(page.context().request, key)).refresh_token;
+/**
+ * Signs the next page load in as `key` (see the file header). The persona's guide "Premiers pas"
+ * is closed first (as the website's e2e `signInAs()` does: a guide another spec left on "Plus tard"
+ * would open over the screen); `{ guide: "keep" }` leaves it as it is.
+ */
+export async function signInAs(
+  page: Page,
+  key: string,
+  options: { guide?: "close" | "keep" } = {},
+): Promise<void> {
+  const session = await loginAs(page.context().request, key);
+  if (options.guide !== "keep") {
+    const res = await page.context().request.put(`${API}/api/v1/me/guide`, {
+      data: { action: "dismiss" },
+      headers: { Authorization: `Bearer ${session.access_token}`, "X-Client-Type": "app" },
+    });
+    expect(res.status(), `PUT /me/guide dismiss for ${key}: ${await res.text()}`).toBe(200);
+  }
+  const token = session.refresh_token;
   marker += 1;
   await page.addInitScript(
     ([mark, value]) => {

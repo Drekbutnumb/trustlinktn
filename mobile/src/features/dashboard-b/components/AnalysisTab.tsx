@@ -3,6 +3,7 @@ import { Pressable, View } from "react-native";
 import Svg, { Rect } from "react-native-svg";
 
 import { Button, Card, SwitchRow, Text } from "@/components/ui";
+import { useGuideAnchor } from "@/features/guide";
 import { useAppLocale, useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
 import { dashboardHref } from "@/lib/routes";
@@ -35,8 +36,10 @@ export function AnalysisTab({ sub }: { sub: string | null }) {
   const [days, setDays] = useState<number>(30);
   // the drawn switch: the period before shows as a line over each day, only when asked
   const [compare, setCompare] = useState(false);
+  // the guide "Premiers pas" lights the tab's first section up
+  const anchor = useGuideAnchor("analysis");
   return (
-    <View style={{ gap: 14 }} testID="analysis-tab">
+    <View {...anchor} style={{ gap: 14 }} testID="analysis-tab">
       <View accessibilityLabel={t("periodAria")}>
         <Pills
           options={PERIODS.map((d) => ({ id: String(d), label: t("days", { n: d }) }))}

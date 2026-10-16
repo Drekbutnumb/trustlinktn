@@ -29,6 +29,7 @@ import {
   Text,
   useToast,
 } from "@/components/ui";
+import { useGuideAnchor } from "@/features/guide";
 import { useCounters, useMe } from "@/lib/api";
 import { apiOrigin } from "@/lib/config";
 import { productHref } from "@/lib/routes";
@@ -118,6 +119,8 @@ function Saved() {
   const tErr = useTranslations("errors.generic");
   const tActions = useTranslations("common.actions");
   const locale = useLocale();
+  // the guide "Premiers pas" lights up what changed since, the kinds and the lists
+  const anchor = useGuideAnchor("saved");
   const toast = useToast();
   const fail = useFailToast();
   const { me } = useMe();
@@ -292,23 +295,25 @@ function Saved() {
         clearLabel={ta("clearSearch")}
       />
       {isStore ? <AtYourStore version={tick} /> : null}
-      <SinceStrip
-        since={since}
-        busy={busy === "gone"}
-        onRemoveGone={() =>
-          void act("gone", removeGone, (r) =>
-            toast.show(ta("goneRemoved", { n: num(obj(r).removed) }), "success"),
-          )
-        }
-      />
-      <KindTabs value={kind} counts={counts} onChange={setKind} />
-      <ListsRow
-        chips={chips}
-        value={listId}
-        onChange={setListId}
-        onNew={() => setNewList("")}
-        onManage={setManaging}
-      />
+      <View {...anchor} style={{ gap: 14 }}>
+        <SinceStrip
+          since={since}
+          busy={busy === "gone"}
+          onRemoveGone={() =>
+            void act("gone", removeGone, (r) =>
+              toast.show(ta("goneRemoved", { n: num(obj(r).removed) }), "success"),
+            )
+          }
+        />
+        <KindTabs value={kind} counts={counts} onChange={setKind} />
+        <ListsRow
+          chips={chips}
+          value={listId}
+          onChange={setListId}
+          onNew={() => setNewList("")}
+          onManage={setManaging}
+        />
+      </View>
     </View>
   );
 

@@ -7,10 +7,10 @@
 import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
 import { useState, type ReactNode } from "react";
-import { Modal, Platform, Pressable, Share, View } from "react-native";
+import { Platform, Pressable, Share, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Icon, OutlineChip, Sheet, Text, type IconName } from "@/components/ui";
+import { Icon, OutlineChip, Sheet, Text, Window, type IconName } from "@/components/ui";
 import { apiOrigin, webOrigin } from "@/lib/config";
 import { useFormatter, useTranslations } from "@/lib/i18n";
 import { useTheme, type ThemeColors } from "@/theme";
@@ -255,13 +255,14 @@ export function Picture({
         ) : null}
       </Pressable>
       {uri ? (
-        <Modal
-          visible={open}
-          transparent
-          animationType={t.reducedMotion ? "none" : "fade"}
-          onRequestClose={() => setOpen(false)}
+        // the picture on the whole screen: it fades in from slightly smaller (the kit's Window)
+        <Window
+          open={open}
+          onClose={() => setOpen(false)}
+          kind="photo"
+          style={{ backgroundColor: t.colors.bg }}
         >
-          <View style={{ flex: 1, backgroundColor: t.colors.bg }}>
+          <View style={{ flex: 1 }}>
             <Image source={{ uri }} style={{ flex: 1 }} contentFit="contain" />
             <Pressable
               accessibilityRole="button"
@@ -285,7 +286,7 @@ export function Picture({
               <Icon name="close" size={18} />
             </Pressable>
           </View>
-        </Modal>
+        </Window>
       ) : null}
     </>
   );

@@ -16,6 +16,7 @@ import {
 } from "@/components/ui";
 import { AssistantRow } from "@/features/assistant";
 import { DemoPersonas } from "@/features/demo";
+import { useGuide } from "@/features/guide";
 import { TicketSheet } from "@/features/settings";
 import {
   badgeIsHot,
@@ -36,8 +37,9 @@ import { helpHref } from "@/lib/routes";
 /**
  * Profil: the account hub of the phone. The website keeps these in its left menu, its account
  * menu and the bell of its title row; here: who I am, the notifications and the rest of the menu
- * with their counters, my preferences, signing out. Pull to refresh, and the numbers come back
- * fresh each time the tab is chosen again.
+ * with their counters, the guide "Premiers pas" (the website's account menu "Guide de démarrage"),
+ * my preferences, signing out. Pull to refresh, and the numbers come back fresh each time the tab is
+ * chosen again.
  */
 export default function ProfileTab() {
   const tApp = useTranslations("app.profileTab");
@@ -45,6 +47,8 @@ export default function ProfileTab() {
   const tAccount = useTranslations("shell.account");
   const tBell = useTranslations("shell.bell");
   const tLinks = useTranslations("info.links");
+  const tGuide = useTranslations("guide");
+  const guide = useGuide();
   const { me, isSignedIn, reload: reloadMe } = useMe();
   const { counters, reload: reloadCounters } = useCounters();
   const { audience, staff } = useAudience();
@@ -172,6 +176,17 @@ export default function ProfileTab() {
               />
             </View>
           ))}
+          <Divider inset={44} />
+          {/* the website's account menu: "Guide de démarrage" (before Paramètres there; here with
+              the account's other actions): the welcome, or "Pour aller plus loin" once the
+              essentials are done */}
+          <ListRow
+            testID="menu-guide"
+            // its own icon: the flag is the moderator row's, just under it
+            icon="list"
+            title={tGuide("menu")}
+            onPress={guide.active ? undefined : () => guide.open()}
+          />
           <Divider inset={44} />
           {/* the website's account menu: "Contacter un modérateur" opens the ticket window */}
           <ListRow

@@ -12,6 +12,7 @@ import {
   EmptyState,
   Icon,
   Input,
+  Presence,
   Segmented,
   Sheet,
   Skeleton,
@@ -172,7 +173,12 @@ function TicketCard({ r, onOpen }: { r: Ticket; onOpen: () => void }) {
 }
 
 function ThreadSheet({ ticket, onClose }: { ticket: Ticket | null; onClose: () => void }) {
-  return ticket ? <Thread key={String(ticket.id)} ticket={ticket} onClose={onClose} /> : null;
+  // kept while it closes (the motion language: the window goes down before it goes)
+  return (
+    <Presence open={!!ticket}>
+      {ticket ? <Thread key={String(ticket.id)} ticket={ticket} onClose={onClose} /> : null}
+    </Presence>
+  );
 }
 
 function Thread({ ticket, onClose }: { ticket: Ticket; onClose: () => void }) {

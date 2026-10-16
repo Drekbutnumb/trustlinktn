@@ -90,3 +90,133 @@ export function dayOf(now: Date, plus = 0): string {
   const d = new Date(now.getTime() + plus * 86_400_000);
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Tunis" }).format(d);
 }
+
+/* ---- Réputation › Litiges ---- */
+
+export type DisputeStanding = "toAnswer" | "resolved" | "closed" | "answered" | "open";
+
+/** Where one of the store's disputes stands, from the server's own flag (`to_answer`: the turn
+ * to write is the store's), never guessed from "not answered": a dispute settled with the buyer
+ * reads as settled, not as waiting for the store. */
+export function disputeStanding(d: {
+  to_answer: boolean;
+  answered: boolean;
+  status: string;
+}): DisputeStanding {
+  if (d.to_answer) return "toAnswer";
+  if (d.status === "resolved_by_agreement") return "resolved";
+  if (d.status === "closed_by_moderation") return "closed";
+  return d.answered ? "answered" : "open";
+}
+
+/* ---- Stock: a cell's name ---- */
+
+type Names = { fr: string; ar: string; en: string };
+
+/** The words of the option values (`GET /reference/catalogue` axes) in the page's language; a code
+ * the reference does not know reads as itself. */
+export function valueNamer(
+  axes: readonly { code: string; values: readonly { code: string; name: Names }[] }[] | undefined,
+  locale: string,
+): (axis: string, code: string) => string {
+  const names = new Map<string, Names>();
+  for (const a of axes ?? []) for (const v of a.values) names.set(`${a.code}:${v.code}`, v.name);
+  return (axis, code) => {
+    const n = names.get(`${axis}:${code}`);
+    return n ? (n[locale as keyof Names] ?? n.fr) : code;
+  };
+}
+
+/** A cell of the stock grid as the product window says it: "Beige · XL", never "beige / xl". */
+export function cellLabel(
+  options: Record<string, string>,
+  name: (axis: string, code: string) => string,
+): string {
+  return Object.entries(options)
+    .map(([axis, code]) => name(axis, code))
+    .join(" · ");
+}
+
+/**
+ * After a reception: the readers told that their cell is back (the server tells those who waited
+ * for a cell that was at 0, once each, in the background), by cell key, and how many in all.
+ */
+export function toldOnReception(
+  cells: readonly { options: Record<string, string>; stock: number; waiting: number }[],
+  received: Record<number, number>,
+): { keys: string[]; n: number } {
+  const keys: string[] = [];
+  let n = 0;
+  cells.forEach((c, i) => {
+    if (c.stock === 0 && (received[i] ?? 0) > 0 && c.waiting > 0) {
+      keys.push(cellKey(c.options));
+      n += c.waiting;
+    }
+  });
+  return { keys, n };
+}
+
+/** One key per cell, whatever the order of its options. */
+export function cellKey(options: Record<string, string>): string {
+  return Object.keys(options)
+    .sort()
+    .map((k) => `${k}=${options[k]}`)
+    .join("&");
+}
+
+/* ---- Marché › Les prix: the labels of the price line ---- */
+
+/** Where a label sits on its mark (0–100 % along the line): near an end it runs inward, so it
+ * never sticks out of the card; in the middle it is centred. */
+export function labelEdge(pos: number): "start" | "center" | "end" {
+  return pos < 18 ? "start" : pos > 82 ? "end" : "center";
+}
+
+/* ---- Livraison › Zones et frais ---- */
+
+export interface ZonePlan {
+  fee_plan?: string | null;
+  flat_fee?: string | null;
+  south_fee?: string | null;
+  default_delay_days?: number | null;
+  zones?: readonly {
+    governorate: string;
+    fee?: string | null;
+    delay_days?: number | null;
+    served?: boolean | null;
+  }[];
+}
+
+export interface ZoneRow {
+  code: string;
+  region: string;
+  fee: string | null;
+  delay: number | null;
+  served: boolean;
+}
+
+/**
+ * Every governorate with what the store asks there, whatever its fee plan: one fee everywhere
+ * ("flat"), another one for the South ("flat_south"), or zone by zone ("per_governorate": a
+ * governorate without its zone is not served). The delay is the zone's, else the store's.
+ */
+export function zoneRows(
+  governorates: readonly { code: string; region: string }[],
+  plan: ZonePlan,
+): ZoneRow[] {
+  const zones = new Map((plan.zones ?? []).map((z) => [z.governorate, z]));
+  const perZone = plan.fee_plan === "per_governorate";
+  return governorates.map((g) => {
+    const z = zones.get(g.code);
+    const served = perZone ? !!z && z.served !== false : z?.served !== false;
+    const fee = !served
+      ? null
+      : perZone
+        ? (z?.fee ?? null)
+        : g.region === "south" && plan.south_fee != null
+          ? plan.south_fee
+          : (plan.flat_fee ?? null);
+    const delay = served ? (z?.delay_days ?? plan.default_delay_days ?? null) : null;
+    return { code: g.code, region: g.region, fee, delay, served };
+  });
+}

@@ -2,7 +2,19 @@ import { router, useIsFocused, useLocalSearchParams, type Href } from "expo-rout
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from "react-native";
 
-import { Button, Header, Icon, Screen, Skeleton, tap, Text } from "@/components/ui";
+import {
+  Button,
+  FadeIn,
+  Header,
+  hitSlopFor,
+  Icon,
+  Screen,
+  Skeleton,
+  tap,
+  Text,
+  useReveal,
+} from "@/components/ui";
+import { useGuideAnchor } from "@/features/guide";
 import { TicketSheet, type TicketPreset } from "@/features/settings";
 import { TitleActions, useRefocus } from "@/features/shell";
 import { useCounters, useMe } from "@/lib/api";
@@ -18,8 +30,6 @@ import {
   NO_FILTER,
   proofPath,
   shareDisputeHref,
-  TOUR_PART,
-  tourSteps,
   type FeedFilter,
   type FeedRow,
   type HomePart,
@@ -27,30 +37,19 @@ import {
 import { useCardWords } from "../lookups";
 import { useFeed } from "../useFeed";
 import { cardOf } from "../web/adapters";
-import { getToursSeen, getWhy, markTourSeen, setNotInterested } from "../web/api";
+import { getWhy, setNotInterested } from "../web/api";
 import { FollowedStoresProvider, useFollowedStores } from "../web/components/FollowedStores";
-import {
-  DISPUTE_REPORT,
-  HOME_TOUR_KEY,
-  TOUR_PARAM,
-  TOUR_SETTLE_MS,
-  type HomeTourStep,
-} from "../web/litiges-data";
+import { DISPUTE_REPORT } from "../web/litiges-data";
 import type { FeedCard as Card, FeedTab, PlatformFilter } from "../web/types";
 import { AVous } from "./AVous";
 import { FeedCard, type CardActions } from "./FeedCard";
 import { FeedHeader, openClaim } from "./FeedHeader";
 import { Hub } from "./Hub";
-import { useLoad } from "./parts";
 import { Agenda, FooterLinks, MineTiles, StoreNews, WeekStats } from "./Side";
 import { ViewSwitch } from "./ViewSwitch";
-import { HomeTour, TourPart, Welcome } from "./Welcome";
 
-type TourKey = HomeTourStep["key"];
-
-/** The words a link into the home may carry (the website's `?feed=community`, `?tour=home`...). */
+/** The words a link into the home may carry (the website's `?feed=community`...). */
 type HomeParams = {
-  tour?: string;
   feed?: string;
   community?: string;
   subject?: string;
@@ -60,8 +59,7 @@ type HomeParams = {
 };
 
 /**
- * "Accueil" on the phone (drawing home-desktop, the Litiges view in one column): the welcome card
- * (a first visit), the hub's box, what is due ("À vous", the week's deadlines, "MES LITIGES"), the
+ * "Accueil" on the phone (drawing home-desktop, the Litiges view in one column): the hub's box, what is due ("À vous", the week's deadlines, "MES LITIGES"), the
  * followed stores, then the public disputes (tabs, platforms, the reading guide's filter) grouped
  * by day, with pull to refresh, the next page on reaching the end and "N nouveaux litiges" while
  * the screen is shown; the platform's week and the footer close the list. The title row holds the
@@ -70,8 +68,10 @@ type HomeParams = {
  * each time the tab is chosen again (tabs stay mounted). The stores the reader follows are one
  * list for the whole screen (the cards' "Suivre la boutique" and the verified stores).
  *
- * Links in: `/home?tour=home` starts the guided tour (the profile's replay); `/home?feed=community`
- * (and the composer's openers) opens the Communautés tab with the same words.
+ * Links in: `/home?feed=community` (and the composer's openers) opens the Communautés tab with the
+ * same words. The guide "Premiers pas" lights two parts here (`useGuideAnchor`): the public
+ * disputes' head ("feed") and "Lire un litige", the three states ("states"); the list scrolls to
+ * them when the guide shows them. (The welcome card and the home tour became the guide.)
  */
 export function HomeScreen() {
   return (
@@ -107,6 +107,8 @@ function Home() {
   const [report, setReport] = useState<(TicketPreset & { targetUrl?: string }) | null>(null);
 
   const feed = useFeed(tab, platform, focused);
+  // the first cards fade in as they replace the skeletons (the motion language)
+  const fresh = useReveal(feed.status !== "loading");
   const cards = useMemo(
     () => feed.items.map((c) => cardOf(c, words, proofPath)),
     [feed.items, words],
@@ -128,21 +130,14 @@ function Home() {
     router.replace(toCommunities as Href);
   }, [toCommunities]);
 
-  /* ---- the parts of the screen a tour step or a welcome tile points at ---- */
-  // their heights (a part with none is not on screen); their views, measured when the screen
-  // scrolls to one (a part's place moves when a card above it appears or goes)
-  const [sizes, setSizes] = useState<Partial<Record<HomePart, number>>>({});
-  const onPartSize = useCallback((part: HomePart, h: number) => {
-    setSizes((prev) => (prev[part] === h ? prev : { ...prev, [part]: h }));
-  }, []);
+  /* ---- the parts of the screen the list scrolls to ("N nouveaux litiges", the guide) ---- */
+  // their views, measured when the screen scrolls to one (a part's place moves when a card above
+  // it appears or goes)
   const headerRef = useRef<View>(null);
   const partViews = useRef<Partial<Record<HomePart, View | null>>>({});
-  const registerPart = useCallback((part: HomePart, view: View | null) => {
-    partViews.current[part] = view;
-  }, []);
   const reducedMotion = theme.reducedMotion;
   const scrollToPart = useCallback(
-    (part: HomePart) => {
+    (part: HomePart, above = 12) => {
       const view = partViews.current[part];
       const header = headerRef.current;
       if (!view || !header) return;
@@ -151,7 +146,7 @@ function Home() {
         (_x, y, _w, h) => {
           if (h === 0) return;
           listRef.current?.scrollToOffset({
-            offset: Math.max(0, y - 12),
+            offset: Math.max(0, y - above),
             animated: !reducedMotion,
           });
         },
@@ -161,68 +156,17 @@ function Home() {
     [reducedMotion],
   );
 
-  /* ---- BIENVENUE and the guided tour (key "home") ---- */
-  const seen = useLoad(getToursSeen, isSignedIn);
-  const [closed, setClosed] = useState(false);
-  const [touring, setTouring] = useState(false);
-  const [tourList, setTourList] = useState<TourKey[] | null>(null);
-  const [tourAt, setTourAt] = useState(0);
-  const showWelcome = isSignedIn && seen !== null && !seen.includes(HOME_TOUR_KEY) && !closed;
-
-  const startTour = useCallback(() => {
-    tap();
-    setTourList(null);
-    setTourAt(0);
-    setTouring(true);
-  }, []);
-  const endTour = useCallback(() => {
-    setClosed(true);
-    setTouring(false);
-    setTourList(null);
-    void markTourSeen(HOME_TOUR_KEY).catch(() => undefined);
-  }, []);
-
-  // `/home?tour=home` (the profile's "Relancer la visite"): the tour starts at once, and the word
-  // leaves the address (the tab stays mounted: a later replay asks again)
-  const wantTour = params[TOUR_PARAM] === HOME_TOUR_KEY && isSignedIn;
-  const [tourAsked, setTourAsked] = useState(false);
-  if (wantTour !== tourAsked) {
-    setTourAsked(wantTour);
-    if (wantTour) {
-      setTourList(null);
-      setTourAt(0);
-      setTouring(true);
-    }
-  }
-  useEffect(() => {
-    if (wantTour) router.setParams({ [TOUR_PARAM]: undefined });
-  }, [wantTour]);
-
-  // the steps whose part is on screen, once the screen has settled; none: the tour ends
-  useEffect(() => {
-    if (!touring || tourList) return;
-    const timer = setTimeout(() => {
-      const shown = new Set((Object.keys(sizes) as HomePart[]).filter((p) => (sizes[p] ?? 0) > 0));
-      const steps = tourSteps(shown);
-      if (steps.length === 0) {
-        endTour();
-        return;
-      }
-      setTourList(steps);
-      scrollToPart(TOUR_PART[steps[0]!]);
-    }, TOUR_SETTLE_MS);
-    return () => clearTimeout(timer);
-  }, [touring, tourList, sizes, endTour, scrollToPart]);
-
-  const tourStep = touring && tourList ? (tourList[tourAt] ?? null) : null;
-  const tourPart = tourStep ? TOUR_PART[tourStep] : null;
-  /** Another step: its part is brought into view and outlined. */
-  const goStep = (index: number) => {
-    const step = tourList?.[index];
-    if (!step) return;
-    setTourAt(index);
-    scrollToPart(TOUR_PART[step]);
-  };
+  // the guide "Premiers pas": its two parts here, brought into view when it shows them
+  const revealFeed = useCallback(() => scrollToPart("feed", 28), [scrollToPart]);
+  const feedAnchor = useGuideAnchor("feed", { reveal: revealFeed });
+  const feedRef = feedAnchor.ref;
+  const feedPartRef = useCallback(
+    (view: View | null) => {
+      partViews.current.feed = view;
+      feedRef(view);
+    },
+    [feedRef],
+  );
 
   /* ---- what the reader can do on a card ---- */
   const actions: CardActions = useMemo(
@@ -275,7 +219,6 @@ function Home() {
     void reloadCounters().catch(() => null);
   });
 
-  const partProps = { onSize: onPartSize, register: registerPart };
   const header = (
     <View ref={headerRef} style={{ gap: 12, paddingBottom: 10 }}>
       {/* the title row scrolls with the list (as on every tab), so the rows under it can reach
@@ -300,19 +243,17 @@ function Home() {
         />
         <ViewSwitch value="disputes" />
       </View>
-      {showWelcome ? <Welcome onClose={endTour} onTour={startTour} onPart={scrollToPart} /> : null}
-      <TourPart part="hub" on={tourPart === "hub"} {...partProps}>
-        <Hub />
-      </TourPart>
+      <Hub />
       <AVous refreshKey={refreshKey} />
-      <TourPart part="agenda" on={tourPart === "agenda"} {...partProps}>
-        <Agenda refreshKey={refreshKey} />
-      </TourPart>
+      <Agenda refreshKey={refreshKey} />
       <MineTiles refreshKey={refreshKey} />
-      <TourPart part="news" on={false} {...partProps}>
-        <StoreNews refreshKey={refreshKey} />
-      </TourPart>
-      <TourPart part="feed" on={tourPart === "feed"} {...partProps}>
+      <StoreNews refreshKey={refreshKey} />
+      <View
+        testID="home-part-feed"
+        ref={feedPartRef}
+        onLayout={feedAnchor.onLayout}
+        collapsable={false}
+      >
         <FeedHeader
           tab={tab}
           onTab={setPicked}
@@ -323,8 +264,9 @@ function Home() {
           cards={cards}
           filter={filter}
           onFilter={setFilter}
+          revealStates={revealFeed}
         />
-      </TourPart>
+      </View>
       {feed.newCount > 0 ? <NewPill n={feed.newCount} onPress={() => void seeNew()} /> : null}
     </View>
   );
@@ -350,7 +292,7 @@ function Home() {
     );
 
   const footer = (
-    <View style={{ gap: 22, paddingTop: 18, paddingBottom: tourStep ? 220 : 0 }}>
+    <View style={{ gap: 22, paddingTop: 18 }}>
       {feed.more ? <ActivityIndicator color={theme.colors.red} /> : null}
       <WeekStats refreshKey={refreshKey} />
       <FooterLinks />
@@ -372,22 +314,26 @@ function Home() {
         showsVerticalScrollIndicator={false}
         data={feed.status === "ready" ? rows : []}
         keyExtractor={(row) => row.key}
-        renderItem={({ item }) =>
-          item.type === "day" ? (
-            <DayRow day={item.day} count={item.count} />
-          ) : (
-            <View style={{ paddingBottom: 14 }}>
-              <FeedCard
-                card={item.card}
-                now={now}
-                actions={actions}
-                followed={
-                  item.card.target.profileId ? followed.ids.has(item.card.target.profileId) : false
-                }
-              />
-            </View>
-          )
-        }
+        renderItem={({ item }) => (
+          <FadeIn active={fresh}>
+            {item.type === "day" ? (
+              <DayRow day={item.day} count={item.count} />
+            ) : (
+              <View style={{ paddingBottom: 14 }}>
+                <FeedCard
+                  card={item.card}
+                  now={now}
+                  actions={actions}
+                  followed={
+                    item.card.target.profileId
+                      ? followed.ids.has(item.card.target.profileId)
+                      : false
+                  }
+                />
+              </View>
+            )}
+          </FadeIn>
+        )}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
         ListFooterComponent={footer}
@@ -404,9 +350,6 @@ function Home() {
           />
         }
       />
-      {touring && tourList ? (
-        <HomeTour steps={tourList} at={tourAt} onStep={goStep} onEnd={endTour} />
-      ) : null}
       <TicketSheet
         open={report !== null}
         onClose={() => setReport(null)}
@@ -426,6 +369,7 @@ function NewPill({ n, onPress }: { n: number; onPress: () => void }) {
         testID="feed-new"
         accessibilityRole="button"
         onPress={onPress}
+        hitSlop={hitSlopFor(40)}
         style={({ pressed }) => ({
           minHeight: 40,
           flexDirection: "row",

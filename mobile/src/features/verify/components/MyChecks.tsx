@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { Card, Divider, Icon, OutlineChip, Text } from "@/components/ui";
@@ -10,14 +10,26 @@ import { initialsOf, isChangeKind, isSummaryCode } from "../data";
 import { Mark, TextAction } from "./parts";
 
 /**
- * The reader's checks (`GET /me/checks`): the screen loads them each time it is back at the start
- * and on pull to refresh; nothing when signed out.
+ * The reader's checks (`GET /me/checks`): loaded on arrival and as soon as the session is back (a
+ * link opened in Vérifier shows its report before the session returns: "Suivie" needs them), then
+ * each time the screen is back at the start and on pull to refresh; nothing when signed out.
  */
 export function useMyChecks(signedIn: boolean) {
   const [checks, setChecks] = useState<Checks | null>(null);
   const reload = useCallback(async () => {
-    if (!signedIn) return setChecks(null);
+    if (!signedIn) return;
     await myChecks().then(setChecks, () => undefined);
+  }, [signedIn]);
+  useEffect(() => {
+    if (!signedIn) return;
+    let live = true;
+    myChecks().then(
+      (c) => live && setChecks(c),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
   }, [signedIn]);
   const forget = useCallback(async (id: string) => {
     setChecks((prev) =>
@@ -25,7 +37,8 @@ export function useMyChecks(signedIn: boolean) {
     );
     await forgetCheck(id).catch(() => undefined);
   }, []);
-  return { checks, reload, forget };
+  // signed out: nothing (what was read before stays out of sight)
+  return { checks: signedIn ? checks : null, reload, forget };
 }
 
 /**

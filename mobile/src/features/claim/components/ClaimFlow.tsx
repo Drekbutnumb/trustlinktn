@@ -31,7 +31,7 @@ import { disputeHref, ROUTES } from "@/lib/routes";
 import { takeSharedFiles } from "@/lib/share";
 import { useTheme } from "@/theme";
 
-import { hoursLeft, STEPS, stepDone, type StepId } from "../data";
+import { hoursLeft, START_PARAMS, STEPS, stepDone, type StepId } from "../data";
 import { useClaimForm, type ClaimForm } from "../hooks/useClaimForm";
 import { MaskScreen } from "./MaskScreen";
 import { ProofsStep } from "./ProofsStep";
@@ -40,17 +40,17 @@ import { SentView } from "./SentView";
 import { StoryStep } from "./StoryStep";
 import { WhoStep } from "./WhoStep";
 
-const PARAMS = ["about", "direction", "order", "draft", "related"] as const;
-type Params = Partial<Record<(typeof PARAMS)[number], string | string[]>>;
+type Params = Partial<Record<(typeof START_PARAMS)[number], string | string[]>>;
 
 /**
  * "Déposer une réclamation" on the phone (docs/design/claim-desktop.dc.html, the website's claim
  * window): one step per screen with a progress bar (who, what happened, the proofs, before sending),
  * the main action fixed at the bottom, the draft kept on the account while writing, the masking of a
  * screenshot in place of the form, the sent state. In the Réclamer tab and at `/disputes/new`
- * (`?about=`, `?direction=`, `?order=`, `?draft=`, `?related=`, as on the website). Files shared to
- * the app ("Partager vers TrustLinkTN": a screenshot, a receipt) wait for the next flow that opens
- * and go into its proofs (src/lib/share), after the sign-in when there was none.
+ * (`START_PARAMS`: `?about=`, `?direction=`, `?order=`, `?draft=`, `?related=`, `?proofs=`, as on
+ * the website). Files shared to the app ("Partager vers TrustLinkTN": a screenshot, a receipt) wait
+ * for the next flow that opens and go into its proofs (src/lib/share), after the sign-in when there
+ * was none.
  */
 export function ClaimFlow({ inTab = false }: { inTab?: boolean }) {
   const t = useTranslations("claim");
@@ -116,7 +116,7 @@ function Flow({
   const raw = useLocalSearchParams<Params>();
   const [params] = useState(() =>
     Object.fromEntries(
-      PARAMS.map((k) => {
+      START_PARAMS.map((k) => {
         const v = fresh ? undefined : raw[k];
         return [k, typeof v === "string" && v ? v : null];
       }),

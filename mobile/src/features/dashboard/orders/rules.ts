@@ -165,3 +165,23 @@ export function dayParts(iso: string | null | undefined): { day: string; date: D
   if (Number.isNaN(date.getTime())) return null;
   return { day: String(date.getDate()).padStart(2, "0"), date };
 }
+
+/** The states of a buyer report's claim whose own words already say whether the buyer answered
+ * ("attend la réponse", "a répondu avec d'autres preuves", "resté sans réponse"). */
+const STATE_SAYS_REPLY: readonly string[] = ["awaiting_response", "disputed", "unanswered"];
+
+/**
+ * What one row of a buyer report adds after its state: the outcome when it says something the
+ * state does not ("resté sans réponse" is not followed by "issue : sans réponse"), and whether
+ * the buyer answered when the state does not say it already. One idea, said once.
+ */
+export function reportRowExtras(item: {
+  status: string;
+  outcome?: string | null;
+  buyer_replied: boolean;
+}): { outcome: string | null; replied: boolean | null } {
+  return {
+    outcome: item.outcome && item.outcome !== item.status ? item.outcome : null,
+    replied: STATE_SAYS_REPLY.includes(item.status) ? null : item.buyer_replied,
+  };
+}

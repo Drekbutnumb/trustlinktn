@@ -7,6 +7,7 @@
  * phone keeps them, the hour of a storyline line, the date sheet's month.
  */
 import type { IconName } from "@/components/ui";
+import { dayDate } from "@/components/ui/calendar";
 
 import type { SuggestedMask } from "./web/api";
 import { ABOUT_KINDS, type AskField, type CompanyTarget, type PrivateSet } from "./web/data";
@@ -54,6 +55,13 @@ export function noteKeyOf(about: About, companyTarget: CompanyTarget): About | "
 /** The website's limits (claim window): the story and the title. */
 export const TEXT_MAX = 2000;
 export const TITLE_MAX = 120;
+
+/**
+ * The address the flow opens with: every key the website's `readStart` reads (`?about=`,
+ * `?direction=`, `?order=`, `?draft=`, `?related=`, and `?proofs=`: a purchase of "Mes preuves"
+ * whose files come in at once). A key missing here never reaches the flow.
+ */
+export const START_PARAMS = ["about", "direction", "order", "draft", "related", "proofs"] as const;
 
 /* ---------------------------------------------------------------- the screens */
 
@@ -323,3 +331,30 @@ export function isoToday(now: Date = new Date()): string {
 
 /** Days as `YYYY-MM-DD` (the date sheet's): the kit's calendar, kept here for the claim's rules. */
 export { addDays, dayDate, monthGrid, shiftMonth } from "@/components/ui/calendar";
+
+/* ---------------------------------------------------------------- the public card */
+
+/** A day of the public card as the dispute's facts show it (15/10/2026). */
+export const FACT_DAY = { day: "2-digit", month: "2-digit", year: "numeric" } as const;
+
+/**
+ * The facts of the card as the public will read it (step 4): the amount, the day (formatted, never
+ * the stored `YYYY-MM-DD`), the type; only those given.
+ */
+export function previewFacts(
+  given: { amount: string; incidentDate: string; typeName: string | null },
+  words: {
+    amount: string;
+    date: string;
+    type: string;
+    amountValue: (amount: string) => string;
+    day: (date: Date) => string;
+  },
+): { k: string; v: string }[] {
+  const { amount, incidentDate, typeName } = given;
+  return [
+    amount ? { k: words.amount, v: words.amountValue(amount) } : null,
+    incidentDate ? { k: words.date, v: words.day(dayDate(incidentDate)) } : null,
+    typeName ? { k: words.type, v: typeName } : null,
+  ].filter((f): f is { k: string; v: string } => f !== null);
+}

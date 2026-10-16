@@ -9,7 +9,6 @@ import { dashboardHref, disputeHref, orderHref, ROUTES } from "@/lib/routes";
 import type { ThemeColors } from "@/theme";
 
 import type { Deadlines, StoreNews, TodoItem } from "./web/api";
-import { HOME_TOUR, WELCOME_STEPS } from "./web/litiges-data";
 import { groupByDay, type DayKey } from "./web/rules";
 import type { CardStatus, FeedCard, PublicState } from "./web/types";
 
@@ -96,6 +95,14 @@ export function todoHref(item: Pick<TodoItem, "claim_id" | "order_id" | "kind">)
   return ROUTES.disputes;
 }
 
+/**
+ * What tells two "pour info" lines apart: a claim's case number ("Votre réclamation est en ligne"
+ * twice reads as one), none for an order (its sentence names it).
+ */
+export function infoLead(info: { kind: string; case_number?: string | null }): string | null {
+  return info.kind === "order_received" ? null : (info.case_number ?? null);
+}
+
 /** Days and hours before a deadline, and how much of the time is left (0…1). */
 export function clockOf(
   item: Pick<TodoItem, "deadline" | "started_at">,
@@ -157,41 +164,13 @@ export function agendaSub(
   return parts.length ? parts.join(" · ") : null;
 }
 
-/* ---------------------------------------------------------------- BIENVENUE and the tour */
-
-/** The parts of the phone's home a tour step or a welcome tile points at (measured on screen). */
-export type HomePart = "hub" | "agenda" | "news" | "feed";
+/* ---------------------------------------------------------------- parts of the screen */
 
 /**
- * The home tour on the phone: the website's steps (`HOME_TOUR`), each on the part of the phone's
- * one column that holds it ("Lire un litige" and "Réclamation" sit in the feed's head).
+ * The parts of the phone's home the list scrolls to (measured on screen): the public disputes'
+ * head ("N nouveaux litiges", the guide's "feed" and "states").
  */
-export const TOUR_PART: Record<(typeof HOME_TOUR)[number]["key"], HomePart> = {
-  hub: "hub",
-  feed: "feed",
-  states: "feed",
-  agenda: "agenda",
-  claim: "feed",
-};
-
-/** The tour's steps whose part is on screen, in the website's order (others are skipped). */
-export function tourSteps(shown: ReadonlySet<HomePart>): (typeof HOME_TOUR)[number]["key"][] {
-  return HOME_TOUR.map((s) => s.key).filter((k) => shown.has(TOUR_PART[k]));
-}
-
-/** Where a welcome tile goes on the phone: a part of this screen, or a screen. */
-export type WelcomeTarget = { kind: "part"; part: HomePart } | { kind: "screen"; href: string };
-
-/** The welcome tiles' links (`WELCOME_STEPS`) read on the phone: "#side-news" is a part here. */
-export function welcomeTarget(href: string): WelcomeTarget {
-  if (href === "#side-news") return { kind: "part", part: "news" };
-  return { kind: "screen", href: communitiesTarget(href) ?? href };
-}
-
-/** The welcome tiles of an account: a store's (verify, first order) or a buyer's. */
-export function welcomeSteps(accountType: string | null | undefined) {
-  return WELCOME_STEPS[accountType === "store" ? "store" : "buyer"];
-}
+export type HomePart = "feed";
 
 /* ---------------------------------------------------------------- links into the home */
 

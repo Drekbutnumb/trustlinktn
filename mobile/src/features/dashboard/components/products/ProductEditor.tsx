@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Button, Icon, Text } from "@/components/ui";
+import { Button, Icon, Text, Window } from "@/components/ui";
 import { ApiError, pickFiles, toUploadSource, uploadMedia, type PickedAsset } from "@/lib/api";
 import { useLocale, useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
@@ -379,12 +379,9 @@ export function ProductEditor({
       : [];
 
   return (
-    <Modal
-      visible
-      animationType={theme.reducedMotion ? "none" : "slide"}
-      presentationStyle="fullScreen"
-      onRequestClose={close}
-    >
+    // a full-screen window: it rises over the catalogue and goes back down (the kit's Window;
+    // the catalogue keeps it while it closes)
+    <Window open onClose={close} kind="screen" style={{ backgroundColor: theme.colors.bg }}>
       <SafeAreaView
         style={{ flex: 1, backgroundColor: theme.colors.bg }}
         testID="product-editor"
@@ -684,7 +681,7 @@ export function ProductEditor({
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
-    </Modal>
+    </Window>
   );
 }
 

@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams, type Href } from "expo-router";
+import { router, type Href } from "expo-router";
 import { useCallback, useRef, useState, type ReactNode, type RefObject } from "react";
 import { KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -21,9 +21,9 @@ import {
   Text,
   tick,
   useFieldInView,
-  useFooterInset,
   type IconName,
 } from "@/components/ui";
+import { useGuide } from "@/features/guide";
 import { useMe } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
 import { ROUTES, storeHref } from "@/lib/routes";
@@ -34,14 +34,11 @@ import {
   DASH_SUB_HREF,
   DASH_SUBS,
   TINT_VAR,
-  TOUR,
-  tourStep,
   visibleTabs,
   type DashTabId,
 } from "../shell/dashboard/data";
 import { refreshDashboardCounts, useDashHead, type DashHead } from "./head";
 import { StoreSearch } from "./StoreSearch";
-import { Tour } from "./Tour";
 
 export interface DashboardFrameProps {
   /** The tab shown (its colour group, its job line). */
@@ -76,7 +73,8 @@ const SUB_SLOP = hitSlopFor(SUB_HEIGHT);
  * three icons (the search; "⋯" = "Voir comme un acheteur", "Visite guidée"; "+" = a new product, an
  * order taken off the Marché, both in a sheet), the nine tabs in their four colour groups with
  * their numbers (a strip that scrolls sideways and stays on top), the tab's job line and its
- * sections, the tour. "Ma boutique" is for a verified store only
+ * sections. "Visite guidée" starts the guide "Premiers pas" (the store's essentials, then its chapter
+ * "Ma boutique"). "Ma boutique" is for a verified store only
  * (`has_verified_store`): anyone else sees why, and the way to "Mise en route".
  *
  *   <DashboardFrame tab="delivery" sub={sub} onSub={setSub} onRefresh={reload}>…</DashboardFrame>
@@ -141,8 +139,6 @@ function Frame({
   const tApp = useTranslations("app.dashboard");
   const tDash = useTranslations("dashboard");
   const head = useDashHead(true, ownerId);
-  const params = useLocalSearchParams<{ tour?: string }>();
-  const step = tourStep(typeof params.tour === "string" ? params.tour : null);
   const tabs = visibleTabs();
   const current = tabs.find((x) => x.id === tab);
   const tint = tokenOfVar(TINT_VAR[current?.tint ?? "red"], "redText");
@@ -151,7 +147,6 @@ function Frame({
   const [menu, setMenu] = useState<"more" | "add" | null>(null);
   const scrollRef = useRef<ScrollView>(null);
   const field = useFieldInView(scrollRef, !theme.reducedMotion);
-  const bottomInset = useFooterInset(EDGES);
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -203,10 +198,8 @@ function Frame({
     />
   );
 
-  const strip = <TabStrip tab={tab} head={head} tourTab={step !== null ? TOUR[step] : undefined} />;
+  const strip = <TabStrip tab={tab} head={head} />;
   const job = <JobLine tab={tab} tint={tint} sub={sub ?? null} onSub={onSub} />;
-  // the tour card sits above the footer, and above the phone's bottom safe area
-  const tourBottom = (footer ? 84 : 16) + bottomInset;
 
   return (
     <SafeAreaView
@@ -230,7 +223,7 @@ function Frame({
             contentContainerStyle={{
               paddingHorizontal: 16,
               paddingTop: 8,
-              paddingBottom: step !== null ? 260 : 28,
+              paddingBottom: 28,
               gap: 14,
             }}
             refreshControl={
@@ -258,16 +251,6 @@ function Frame({
         )}
         {footer ? <ScreenFooter edges={EDGES}>{footer}</ScreenFooter> : null}
       </KeyboardAvoidingView>
-      {step !== null ? (
-        <Tour
-          step={step}
-          tint={tokenOfVar(
-            TINT_VAR[tabs.find((x) => x.id === TOUR[step])?.tint ?? "red"],
-            "redText",
-          )}
-          bottom={tourBottom}
-        />
-      ) : null}
       <StoreSearch open={searching} onClose={() => setSearching(false)} />
       <FrameMenus tab={tab} open={menu} head={head} onClose={() => setMenu(null)} />
     </SafeAreaView>
@@ -344,6 +327,7 @@ function FrameMenus({
   const tApp = useTranslations("app.dashboard");
   const tEditor = useTranslations("catalogue.editor");
   const tBoard = useTranslations("orders.board");
+  const guide = useGuide();
   const slug = head?.store.slug ?? null;
   const more: MenuItem[] = [
     ...(slug
@@ -362,7 +346,7 @@ function FrameMenus({
       icon: "info",
       label: t("tour.open"),
       testID: "dashboard-tour-open",
-      go: () => router.replace(`${tabHref("today")}?tour=0` as Href),
+      go: () => guide.beginStoreTour(),
     },
   ];
   const add: MenuItem[] = [
@@ -414,18 +398,9 @@ function FrameMenus({
 }
 
 /** The nine tabs in their colour groups (a thin line between groups), each with its number. */
-function TabStrip({
-  tab,
-  head,
-  tourTab,
-}: {
-  tab: DashTabId;
-  head: DashHead | null;
-  tourTab?: DashTabId;
-}) {
+function TabStrip({ tab, head }: { tab: DashTabId; head: DashHead | null }) {
   const theme = useTheme();
   const t = useTranslations("shell.dashboard");
-  const tApp = useTranslations("app.dashboard");
   const strip = useRef<ScrollView>(null);
   const placed = useRef(false);
   const counts: Partial<Record<DashTabId, number>> = head
@@ -452,7 +427,6 @@ function TabStrip({
           const on = x.id === tab;
           const tc = tokenOfVar(TINT_VAR[x.tint], "redText");
           const n = counts[x.id] ?? 0;
-          const toured = tourTab === x.id;
           return (
             <View
               key={x.id}
@@ -480,7 +454,6 @@ function TabStrip({
               <Pressable
                 accessibilityRole="tab"
                 aria-selected={on}
-                accessibilityHint={toured ? tApp("tourOn") : undefined}
                 testID={`dashboard-tab-${x.id}`}
                 onPress={() => {
                   tick();
@@ -493,8 +466,6 @@ function TabStrip({
                   height: 46,
                   paddingHorizontal: 10,
                   borderRadius: theme.radii.md,
-                  borderWidth: toured ? 1 : 0,
-                  borderColor: theme.colors[tc],
                   backgroundColor: pressed ? theme.colors.panel2 : "transparent",
                 })}
               >

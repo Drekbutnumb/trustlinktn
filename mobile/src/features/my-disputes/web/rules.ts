@@ -29,6 +29,39 @@ export function nextFilter(current: Filter, picked: Exclude<Filter, "all">): Fil
   return current === picked ? "all" : picked;
 }
 
+/** A dispute still moving (the others are finished). */
+export const OPEN_STATUSES: ReadonlySet<string> = new Set([
+  "submitted",
+  "awaiting_response",
+  "disputed",
+]);
+
+/**
+ * The group a dispute is listed in: "à vous" when something waits for the reader (the server's
+ * to-do, a late answer included), else "en cours" while it moves, else "terminés". The numbers on
+ * top count with this same rule, so a tile never disagrees with the list under it.
+ */
+export function groupOf(status: string, todo: boolean): "due" | "open" | "done" {
+  if (todo) return "due";
+  return OPEN_STATUSES.has(status) ? "open" : "done";
+}
+
+/** The three numbers of my own disputes (tiles "À vous", "En cours", "Terminés"). */
+export function groupCounts(rows: readonly { status: string; todo: boolean }[]): {
+  to_answer: number;
+  open: number;
+  finished: number;
+} {
+  const out = { to_answer: 0, open: 0, finished: 0 };
+  for (const r of rows) {
+    const g = groupOf(r.status, r.todo);
+    if (g === "due") out.to_answer += 1;
+    else if (g === "open") out.open += 1;
+    else out.finished += 1;
+  }
+  return out;
+}
+
 /** Whether a group of the list is shown under the filter. */
 export function showsGroup(filter: Filter, group: "due" | "open" | "done"): boolean {
   return filter === "all" || filter === group;

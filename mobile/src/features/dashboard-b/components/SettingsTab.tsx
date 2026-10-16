@@ -12,6 +12,7 @@ import {
   Text,
   useToast,
 } from "@/components/ui";
+import { StoreReturnsEditor } from "@/features/setup";
 import { ApiError } from "@/lib/api";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
@@ -395,7 +396,8 @@ function MondayBox() {
   );
 }
 
-const SHOP_FIELDS = ["description", "return_policy_text"] as const;
+/** Saved with "Enregistrer"; the returns have their own editor (a ready rule or the store's words). */
+const SHOP_FIELDS = ["description"] as const;
 
 /* ---------------------------------------------------------------- La boutique */
 
@@ -503,6 +505,14 @@ function Shop() {
               {note}
             </Text>
           ) : null}
+          {/* what the store page shows under "Retours et échanges": the rule picked at the set-up,
+              or the store's own words (saved as they change, like the set-up) */}
+          <View style={{ gap: 8 }}>
+            <Text caps size={10.5} tone="muted">
+              {t("fields.return_policy_text")}
+            </Text>
+            <StoreReturnsEditor />
+          </View>
           <LinkText label={t("more")} onPress={() => go(ROUTES.setup)} />
         </View>
       </Card>

@@ -18,7 +18,7 @@ import {
   type components,
   type PickedAsset,
 } from "@/lib/api";
-import { useTranslations } from "@/lib/i18n";
+import { useFormatter, useTranslations } from "@/lib/i18n";
 import { useLookupWords } from "@/lib/lookups";
 import { parseTunisianPhone } from "@/lib/scan";
 
@@ -27,10 +27,12 @@ import {
   allowedAbout,
   answerDays,
   claimTypesFor,
+  FACT_DAY,
   isoToday,
   newDraftId,
   noteKeyOf,
   partyOf,
+  previewFacts,
   privateSetOf,
   sanitizeAmount,
   TEXT_MAX,
@@ -116,6 +118,7 @@ const NOTICE_MS = 350;
 
 export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptions) {
   const t = useTranslations("claim");
+  const format = useFormatter();
   const errors = useTranslations("errors.codes");
   const toast = useToast();
   const lookups = useLookupWords();
@@ -536,11 +539,16 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
           : target.label;
 
   const typeName = chosen ? (lookups.type(chosen.code) ?? chosen.code) : null;
-  const facts = [
-    amount ? { k: t("preview.facts.amount"), v: t("preview.amountValue", { amount }) } : null,
-    incidentDate ? { k: t("preview.facts.date"), v: incidentDate } : null,
-    typeName ? { k: t("preview.facts.type"), v: typeName } : null,
-  ].filter((f): f is { k: string; v: string } => f !== null);
+  const facts = previewFacts(
+    { amount, incidentDate, typeName },
+    {
+      amount: t("preview.facts.amount"),
+      date: t("preview.facts.date"),
+      type: t("preview.facts.type"),
+      amountValue: (a) => t("preview.amountValue", { amount: a }),
+      day: (d) => format.dateTime(d, FACT_DAY),
+    },
+  );
 
   /* ---------- actions: who ---------- */
 

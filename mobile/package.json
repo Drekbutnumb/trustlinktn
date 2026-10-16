@@ -70,6 +70,7 @@
   "jest": {
     "preset": "jest-expo",
     "setupFiles": [
+      "react-native-gesture-handler/jestSetup.js",
       "<rootDir>/jest.setup.js"
     ],
     "moduleNameMapper": {

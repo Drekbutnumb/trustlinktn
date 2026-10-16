@@ -15,15 +15,26 @@ import { Platform, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { ToastProvider } from "@/components/ui";
+import { ScreenEnter, ToastProvider, useModalScreenMotion, useStackMotion } from "@/components/ui";
 import { PermissionNotice, RootErrorBoundary, ScreenFrame } from "@/features/frame";
+import { GuideHost } from "@/features/guide";
 import { PushBridge, ShareReceiver } from "@/features/shell";
 import { AuthProvider } from "@/lib/auth";
+import { getItem, KEYS } from "@/lib/storage";
+import { dark, light } from "@/shared/tokens";
 import { I18nProvider, useAppLocale } from "@/lib/i18n";
 import { ThemeProvider, useTheme } from "@/theme";
 import { FONT_FILES } from "@/theme/fonts";
 
 void SplashScreen.preventAutoHideAsync();
+// the phone's own ground under the app from the start, in the reader's theme (no white frame
+// between two screens in dark mode); the frame keeps it in step when the theme changes
+void SystemUI.setBackgroundColorAsync(
+  getItem(KEYS.theme) === "light" ? light.colors.bg : dark.colors.bg,
+);
+
+/** The routes that are windows (a close cross, not a back arrow): they rise from the bottom. */
+const MODAL_ROUTES: readonly string[] = ["disputes/new"];
 
 /** The layout itself threw: the error screen with its own providers (the website's global-error). */
 export function ErrorBoundary(props: ErrorBoundaryProps) {
@@ -58,12 +69,15 @@ export default function RootLayout() {
 /**
  * The navigator in the theme's colours, laid out right to left in Arabic. Each screen has its own
  * error boundary (`ScreenFrame`): a render error shows the error screen in its place, the
- * navigator stays. Beside it, what comes from outside the screens: push notifications
+ * navigator stays. Over it, the guide "Premiers pas" (`GuideHost`: its windows and the lit step,
+ * signed in only). Beside it, what comes from outside the screens: push notifications
  * (`PushBridge`) and "Partager vers TrustLinkTN" (`ShareReceiver`), both drawn as nothing.
  */
 function Frame() {
   const t = useTheme();
   const { rtl, locale } = useAppLocale();
+  const stack = useStackMotion();
+  const modal = useModalScreenMotion();
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(t.colors.bg);
   }, [t.colors.bg]);
@@ -93,14 +107,30 @@ function Frame() {
       <NavThemeProvider value={navTheme}>
         <View style={{ flex: 1, direction: rtl ? "rtl" : "ltr", backgroundColor: t.colors.bg }}>
           <StatusBar style={t.mode === "dark" ? "light" : "dark"} />
+          {/* the motion language's screen changes (@/components/ui transitions.tsx): a push
+              slides in from the end side, the claim window rises from the bottom */}
           <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: t.colors.bg },
-              animation: t.reducedMotion ? "none" : "default",
-            }}
-            screenLayout={({ children }) => <ScreenFrame>{children}</ScreenFrame>}
-          />
+            screenOptions={stack}
+            screenLayout={({ children, navigation, route }) => (
+              <ScreenFrame>
+                <ScreenEnter
+                  navigation={navigation}
+                  route={route}
+                  kind={MODAL_ROUTES.includes(route.name) ? "rise" : "push"}
+                >
+                  {children}
+                </ScreenEnter>
+              </ScreenFrame>
+            )}
+          >
+            {/* the first route stays the first (only options are given here) */}
+            <Stack.Screen name="index" />
+            {MODAL_ROUTES.map((name) => (
+              <Stack.Screen key={name} name={name} options={modal} />
+            ))}
+          </Stack>
+          {/* the guide over the screens (the dimmed screen and its card, its windows) */}
+          <GuideHost />
           {/* from outside the screens: push notifications (a tap opens its page), shares to the app */}
           <PushBridge />
           <ShareReceiver />

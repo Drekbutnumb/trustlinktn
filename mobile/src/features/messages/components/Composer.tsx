@@ -28,7 +28,7 @@ import { fontFamily } from "@/theme/fonts";
 import { sendMessage, type ConversationStream, type StreamItem } from "../api";
 import { useComposer } from "../composer";
 import { PHOTO_SOURCES, READY_MAX_HEIGHT } from "../data";
-import { composerHeight, disputeFrom, GUARD_TONE, linesOf } from "../logic";
+import { boxLines, composerHeight, disputeFrom, GUARD_TONE } from "../logic";
 import { MAX_CHARS } from "../web/data";
 import { fillReply } from "../web/rules";
 
@@ -47,8 +47,17 @@ export function Composer({ conv, onSent }: { conv: Conv; onSent: (m: StreamItem)
       deliver: (body) => sendMessage(conv.id, body) as Promise<StreamItem>,
       onSent,
     });
-  // a phone's box grows by itself up to six lines; the browser preview's is sized from its lines
-  const webHeight = Platform.OS === "web" ? composerHeight(linesOf(draft, 30) * 21) : undefined;
+  const placeholder = t(
+    conv.kind === "order"
+      ? "composer.phOrder"
+      : store
+        ? "composer.phAskStore"
+        : "composer.phAskBuyer",
+  );
+  // a phone's box grows by itself up to six lines (an empty one measures its placeholder); the
+  // browser preview's is sized from its lines, the placeholder's while empty (never cut in half)
+  const webHeight =
+    Platform.OS === "web" ? composerHeight(boxLines(draft, placeholder) * 21) : undefined;
   const [pickOpen, setPickOpen] = useState(false);
   const box = useRef<TextInput>(null);
 
@@ -199,13 +208,7 @@ export function Composer({ conv, onSent }: { conv: Conv; onSent: (m: StreamItem)
           onChangeText={setDraft}
           multiline
           maxLength={MAX_CHARS}
-          placeholder={t(
-            conv.kind === "order"
-              ? "composer.phOrder"
-              : store
-                ? "composer.phAskStore"
-                : "composer.phAskBuyer",
-          )}
+          placeholder={placeholder}
           placeholderTextColor={theme.colors.faint}
           selectionColor={theme.colors.red}
           accessibilityLabel={t("composer.aria")}

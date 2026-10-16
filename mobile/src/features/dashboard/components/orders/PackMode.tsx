@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Modal, ScrollView, Share, View } from "react-native";
+import { ScrollView, Share, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ProductPhoto } from "@/components/brand";
-import { Button, Text, tick } from "@/components/ui";
+import { Button, Text, tick, Window } from "@/components/ui";
 import { PackRecorder } from "@/features/proofs";
 import { pickFiles, toUploadSource, uploadEvidence } from "@/lib/api";
 import { useLocale, useTranslations } from "@/lib/i18n";
@@ -34,15 +34,16 @@ export function PackMode({
   onDone: () => void;
 }) {
   const theme = useTheme();
+  // a full-screen window: it rises over the board and goes back down (the kit's Window)
   return (
-    <Modal
-      visible={open}
-      animationType={theme.reducedMotion ? "none" : "slide"}
-      presentationStyle="fullScreen"
-      onRequestClose={onClose}
+    <Window
+      open={open}
+      onClose={onClose}
+      kind="screen"
+      style={{ backgroundColor: theme.colors.bg }}
     >
       {open ? <Pack items={items} onClose={onClose} onDone={onDone} /> : null}
-    </Modal>
+    </Window>
   );
 }
 

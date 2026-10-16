@@ -233,6 +233,19 @@ export function storeName(result: StoreLookup): string {
 }
 
 /**
+ * Whether the reader follows the checked store, as her checks say (`GET /me/checks` `followed`:
+ * the stores she follows, the same list that tags a recent check "Suivie"); `null` while unknown
+ * (signed out, not loaded yet, or a store with nothing public).
+ */
+export function followsStore(
+  checks: { followed: readonly { store: { profile_id?: string | null } }[] } | null,
+  profileId: string | null | undefined,
+): boolean | null {
+  if (!checks || !profileId) return null;
+  return checks.followed.some((c) => c.store.profile_id === profileId);
+}
+
+/**
  * The link the report is about: a pasted listing whose public page names its seller
  * (`resolved_from`) is the seller's own page, which is what is shared, rated and reported; else
  * what was checked.
@@ -328,7 +341,11 @@ export function countsOf(map: Record<string, number> | null | undefined): [strin
     .sort((a, b) => b[1] - a[1]);
 }
 
-/** One "{n} × {label}" chip of the reports: by type, then by status, then by outcome. */
+/**
+ * One "{n} × {label}" chip of the reports: by type, then by status, then by outcome. A code found in
+ * both the statuses and the outcomes is the same fact told twice (a claim left without an answer is
+ * `unanswered` in both): it is shown once, with the statuses.
+ */
 export type CountChip = {
   key: string;
   group: "type" | "status" | "outcome";
@@ -341,10 +358,12 @@ export function countChips(
 ): CountChip[] {
   const of = (group: CountChip["group"], map: Record<string, number> | null | undefined) =>
     countsOf(map).map(([code, n]) => ({ key: `${group}-${code}`, group, code, n }));
+  const statuses = of("status", side.by_status);
+  const told = new Set(statuses.map((c) => c.code));
   return [
     ...of("type", side.by_type),
-    ...of("status", side.by_status),
-    ...of("outcome", side.by_outcome),
+    ...statuses,
+    ...of("outcome", side.by_outcome).filter((c) => !told.has(c.code)),
   ];
 }
 

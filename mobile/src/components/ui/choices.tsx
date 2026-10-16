@@ -144,6 +144,8 @@ export interface OptionRowProps {
   onPress: () => void;
   /** Before the radio (a count, a chip). */
   end?: ReactNode;
+  /** Not available now (dimmed, not tappable, said to assistive tech). */
+  disabled?: boolean;
   accessibilityLabel?: string;
   testID?: string;
 }
@@ -160,6 +162,7 @@ export function OptionRow({
   selected,
   onPress,
   end,
+  disabled = false,
   accessibilityLabel,
   testID,
 }: OptionRowProps) {
@@ -169,6 +172,8 @@ export function OptionRow({
       testID={testID}
       accessibilityRole="radio"
       aria-checked={selected}
+      aria-disabled={disabled}
+      disabled={disabled}
       accessibilityLabel={accessibilityLabel ?? (hint ? `${label}. ${hint}` : label)}
       onPress={() => {
         if (!selected) tick();
@@ -184,6 +189,7 @@ export function OptionRow({
         borderWidth: selected ? 2 : 1,
         borderColor: selected ? t.colors.text : pressed ? t.colors.lineHi : t.colors.line,
         backgroundColor: selected ? t.colors.panel2 : "transparent",
+        opacity: disabled ? 0.45 : 1,
       })}
     >
       {icon && iconTile ? (

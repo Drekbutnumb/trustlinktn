@@ -4,6 +4,7 @@ import { Animated, BackHandler, Linking, Pressable, View } from "react-native";
 
 import { PriceTag, ProductPhoto } from "@/components/brand";
 import {
+  animatedSpring,
   Button,
   buzz,
   Card,
@@ -14,10 +15,12 @@ import {
   Icon,
   Input,
   Kicker,
+  OptionRow,
   Pill,
   Screen,
   Sheet,
   Skeleton,
+  SPRINGS,
   Text,
   useToast,
 } from "@/components/ui";
@@ -44,7 +47,15 @@ import {
   type StoreShop,
 } from "../checkout/api";
 import { NEVER_SEES, NEXT_STEPS, NOTE_CHOICES, RULES, SEES } from "../checkout/data";
-import { slipFilled, stepReady, STEPS, type CheckoutState, type Step } from "../checkout/rules";
+import {
+  defaultMode,
+  missingOf,
+  slipFilled,
+  stepReady,
+  STEPS,
+  type CheckoutState,
+  type Step,
+} from "../checkout/rules";
 import { GOV_KEY, NOTE_MAX } from "../data";
 import {
   addableProducts,
@@ -52,6 +63,7 @@ import {
   expectedDay,
   firstStep,
   modeKey,
+  modeUsable,
   nextStepOf,
   pickGroup,
   storeOff,
@@ -96,7 +108,8 @@ function Checkout({ storeId }: { storeId: string }) {
   const [loadFailed, setLoadFailed] = useState(false);
   const [axes, setAxes] = useState<Record<string, Axis[]>>({});
   const [open, setOpen] = useState<Step | null>(null);
-  const [mode, setMode] = useState<string | null>(null);
+  // the mode the buyer tapped; before that, the store's only one (`defaultMode`, as the website)
+  const [picked, setMode] = useState<string | null>(null);
   const [gov, setGov] = useState<string | null>(() => getItem(GOV_KEY) || null);
   const [city, setCity] = useState("");
   const [address, setAddress] = useState("");
@@ -139,6 +152,8 @@ function Checkout({ storeId }: { storeId: string }) {
   }, [gov, storeId, attempt]);
 
   const group: BasketGroup | null = pickGroup(basket, storeId);
+  const modes = (group?.modes ?? []) as Mode[];
+  const mode = picked ?? defaultMode(modes);
 
   // Each product's options (to choose what is still missing, knowing the stock).
   const productIds = (group?.lines ?? []).map((l) => l.product.id).join(",");
@@ -196,7 +211,6 @@ function Checkout({ storeId }: { storeId: string }) {
     }, [placed]),
   );
 
-  const modes = (group?.modes ?? []) as Mode[];
   const chosenMode = modes.find((m) => m.code === mode) ?? null;
   const state: CheckoutState = {
     lines: (group?.lines ?? []).map((l) => ({
@@ -304,6 +318,7 @@ function Checkout({ storeId }: { storeId: string }) {
 
   const leave = () => goBack(ROUTES.market);
   const next = nextStepOf(step);
+  const missing = missingOf(step, state);
 
   if (!basket)
     return (
@@ -419,6 +434,19 @@ function Checkout({ storeId }: { storeId: string }) {
           onPress={() => setOpen(next)}
         />
       )}
+      {/* a greyed button is never silent: the first thing the step still needs */}
+      {missing && !blocked ? (
+        <Text
+          testID="checkout-missing"
+          size={12.5}
+          tone="muted"
+          numberOfLines={2}
+          accessibilityLiveRegion="polite"
+          style={{ textAlign: "center" }}
+        >
+          {t(`missing.${missing}`)}
+        </Text>
+      ) : null}
     </View>
   );
 
@@ -906,52 +934,27 @@ function Checkout({ storeId }: { storeId: string }) {
             {t("how")}
           </Kicker>
           <View accessibilityRole="radiogroup" accessibilityLabel={t("how")} style={{ gap: 8 }}>
+            {/* radio rows with their dot, so a single way to deliver (held already) reads as chosen */}
             {modes.map((m) => {
-              const on = mode === m.code;
-              const disabled = !!gov && !m.delivered && m.code !== "pickup";
+              const usable = modeUsable(m, gov);
               return (
-                <Pressable
+                <OptionRow
                   key={m.code}
                   testID={`mode-${m.code}`}
-                  accessibilityRole="radio"
-                  aria-checked={on}
-                  aria-disabled={disabled}
-                  disabled={disabled}
+                  icon={m.code === "pickup" ? "storefront" : m.code === "own" ? "van" : "truck"}
+                  label={t(`modes.${modeKey(m.code)}.title`)}
+                  hint={usable ? t(`modes.${modeKey(m.code)}.text`) : t("notDelivered")}
+                  selected={mode === m.code}
+                  disabled={!usable}
                   onPress={() => setMode(m.code)}
-                  style={({ pressed }) => ({
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 12,
-                    padding: 12,
-                    minHeight: 56,
-                    borderRadius: theme.radii.lg,
-                    borderWidth: 1,
-                    borderColor: on ? theme.colors.text : theme.colors.line,
-                    backgroundColor: on || pressed ? theme.colors.panel2 : "transparent",
-                    opacity: disabled ? 0.5 : 1,
-                  })}
-                >
-                  <Icon
-                    name={m.code === "pickup" ? "storefront" : m.code === "own" ? "van" : "truck"}
-                    size={18}
-                    tone="muted"
-                  />
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text weight={700} size={14}>
-                      {t(`modes.${modeKey(m.code)}.title`)}
-                    </Text>
-                    <Text size={12.5} tone="muted">
-                      {!gov || m.delivered || m.code === "pickup"
-                        ? t(`modes.${modeKey(m.code)}.text`)
-                        : t("notDelivered")}
-                    </Text>
-                  </View>
-                  {m.fee !== null ? (
-                    <Text face="mono" weight={700} size={13}>
-                      {formatDinars(m.fee, locale)} {t("dt")}
-                    </Text>
-                  ) : null}
-                </Pressable>
+                  end={
+                    m.fee !== null ? (
+                      <Text face="mono" weight={700} size={13}>
+                        {formatDinars(m.fee, locale)} {t("dt")}
+                      </Text>
+                    ) : null
+                  }
+                />
               );
             })}
           </View>
@@ -1281,10 +1284,10 @@ function Slip({
       stamp.setValue(1);
       return;
     }
+    // the motion language's spring: it settles, never bounces
     Animated.spring(stamp, {
+      ...animatedSpring(SPRINGS.rise),
       toValue: 1,
-      friction: 5,
-      tension: 120,
       useNativeDriver: true,
     }).start();
   }, [placed, stamp, theme.reducedMotion]);

@@ -5,13 +5,16 @@ import { FlatList, RefreshControl, View } from "react-native";
 import {
   Button,
   EmptyState,
+  FadeIn,
   goBack,
   Header,
   Screen,
   SearchField,
   Skeleton,
+  useReveal,
   useToast,
 } from "@/components/ui";
+import { useGuideAnchor } from "@/features/guide";
 import { useMe, useReference } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
 import { segmentsText, toSegments } from "@/lib/masked-text";
@@ -98,6 +101,8 @@ export function MyDisputesScreen() {
 
 function Loaded({ store }: { store: boolean }) {
   const t = useTranslations("myDisputes");
+  // the guide "Premiers pas" lights the head of the list up (its counts, tabs and search)
+  const anchor = useGuideAnchor("disputes-mine");
   const tApp = useTranslations("app.myDisputes");
   const tBack = useTranslations("dispute.screen");
   const tCommon = useTranslations("common.actions");
@@ -138,6 +143,8 @@ function Loaded({ store }: { store: boolean }) {
     [rows, drafts, followed, data.followedNext, counts, tab, q, filter, doneOpen, store],
   );
   const unfolded = unfoldedId(choice, items);
+  // the first rows fade in as they replace the skeletons (the motion language)
+  const fresh = useReveal(!items.some((i) => i.kind === "loading"));
 
   const pickTab = useCallback((next: Tab) => {
     setTab(next);
@@ -157,7 +164,10 @@ function Loaded({ store }: { store: boolean }) {
     setChoice(null);
   }, []);
 
-  const renderItem = ({ item }: { item: ListItem }) => {
+  const renderItem = ({ item }: { item: ListItem }) => (
+    <FadeIn active={fresh && item.kind !== "loading"}>{renderRow(item)}</FadeIn>
+  );
+  const renderRow = (item: ListItem) => {
     switch (item.kind) {
       case "head":
         return (
@@ -287,7 +297,7 @@ function Loaded({ store }: { store: boolean }) {
           />
         }
         ListHeaderComponent={
-          <View style={{ gap: 12 }}>
+          <View {...anchor} style={{ gap: 12 }}>
             <Tiles counts={counts} drafts={drafts} filter={filter} onPick={pickTile} />
             {data.moved > 0 ? <MovedBanner n={data.moved} onSeeAll={data.seeAll} /> : null}
             <TabSwitch

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Animated, View } from "react-native";
+import { Animated, Easing, Platform, View } from "react-native";
 import Svg, { Polygon, Rect } from "react-native-svg";
 
 import { Icon, Text } from "@/components/ui";
@@ -34,16 +34,23 @@ export function ShopFront({ name, stage, done }: ShopFrontProps) {
   const isOpen = stage === 3;
   const lit = isOpen || (stage === 2 && done >= 4);
   const pct = shutterPercent(stage, done);
-  const [height] = useState(() => new Animated.Value((WINDOW_H * pct) / 100));
+  // how far down the shutter comes (px): it rolls up and down as a whole (a transform, the
+  // native driver), never resized
+  const [drop] = useState(() => new Animated.Value((WINDOW_H * pct) / 100));
 
   useEffect(() => {
     const to = (WINDOW_H * pct) / 100;
     if (t.reducedMotion) {
-      height.setValue(to);
+      drop.setValue(to);
       return;
     }
-    Animated.timing(height, { toValue: to, duration: 1000, useNativeDriver: false }).start();
-  }, [pct, height, t.reducedMotion]);
+    Animated.timing(drop, {
+      toValue: to,
+      duration: 1000,
+      easing: Easing.inOut(Easing.quad),
+      useNativeDriver: Platform.OS !== "web",
+    }).start();
+  }, [pct, drop, t.reducedMotion]);
 
   const note =
     stage === 1
@@ -190,7 +197,8 @@ export function ShopFront({ name, stage, done }: ShopFrontProps) {
             top: 0,
             start: 0,
             end: 0,
-            height,
+            height: WINDOW_H,
+            transform: [{ translateY: Animated.subtract(drop, WINDOW_H) }],
             zIndex: 2,
             overflow: "hidden",
             backgroundColor: t.colors.panel2,

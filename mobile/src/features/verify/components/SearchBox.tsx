@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Pressable, TextInput, View } from "react-native";
 
 import { Button, Icon, Text, useToast } from "@/components/ui";
+import { useGuideAnchor } from "@/features/guide";
 import { useMe, useReference } from "@/lib/api";
 import { useAppLocale, useTranslations } from "@/lib/i18n";
 import { formatPhoneInput } from "@/lib/scan";
@@ -81,6 +82,8 @@ export function SearchBox({
   const theme = useTheme();
   const { rtl } = useAppLocale();
   const toast = useToast();
+  // the guide "Premiers pas" lights the box up ("Vérifier avant de payer")
+  const anchor = useGuideAnchor("check-box");
   const { me } = useMe();
   const reference = useReference();
   const ownRef = useRef<TextInput>(null);
@@ -129,7 +132,7 @@ export function SearchBox({
   };
 
   return (
-    <View style={{ gap: 10 }} accessibilityLabel={t("aria")}>
+    <View {...anchor} style={{ gap: 10 }} accessibilityLabel={t("aria")}>
       <View style={s.ring}>
         <View style={[s.box, { borderColor: focused ? theme.colors.red : theme.colors.redLine }]}>
           <View style={s.row}>

@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 
-import { Button, Input, Sheet, Text } from "@/components/ui";
+import { Button, Input, Presence, Sheet, Text } from "@/components/ui";
 import { useTranslations } from "@/lib/i18n";
 
 import { deleteList, renameList } from "../web/api";
@@ -23,15 +23,20 @@ export function ListSheet({
   onChanged: () => void;
   onDeleted: (id: string) => void;
 }) {
-  return list ? (
-    <Manage
-      key={list.id}
-      list={list}
-      onClose={onClose}
-      onChanged={onChanged}
-      onDeleted={onDeleted}
-    />
-  ) : null;
+  // kept while it closes (the motion language: the window goes down before it goes)
+  return (
+    <Presence open={!!list}>
+      {list ? (
+        <Manage
+          key={list.id}
+          list={list}
+          onClose={onClose}
+          onChanged={onChanged}
+          onDeleted={onDeleted}
+        />
+      ) : null}
+    </Presence>
+  );
 }
 
 function Manage({

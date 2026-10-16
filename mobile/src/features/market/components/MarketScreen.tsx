@@ -39,6 +39,7 @@ import {
   Title,
   useToast,
 } from "@/components/ui";
+import { useGuideAnchor } from "@/features/guide";
 import { pickFiles, useMe } from "@/lib/api";
 import { useAppLocale, useFormatter, useTranslations } from "@/lib/i18n";
 import { productHref, storeHref } from "@/lib/routes";
@@ -106,6 +107,8 @@ export function MarketScreen() {
   const { rtl } = useAppLocale();
   const params = useLocalSearchParams<{ q?: string }>();
   const { me } = useMe();
+  // the guide "Premiers pas" lights the neutral sorts up ("Le Marché")
+  const anchor = useGuideAnchor("market");
   const signedIn = me !== null;
   const market = useMarketReference();
   const { labels } = market;
@@ -580,38 +583,40 @@ export function MarketScreen() {
 
       {/* one row: the order (neutral sorts only: newest, price, the stores I follow; never
           "recommended"), "Livré à", "Filtres", "Enregistrer la recherche" */}
-      <ScrollRow gap={8}>
-        <PickChip
-          testID="market-sorts"
-          label={t(`sorts.${sort}`)}
-          a11y={`${t("sortAria")} : ${t(`sorts.${sort}`)}`}
-          onPress={() => setSheet("sort")}
-        />
-        <Pill
-          testID="market-governorate"
-          icon="mapPin"
-          label={gov ? market.govName(gov) : t("deliveredTo")}
-          accessibilityLabel={`${t("deliveredTo")} : ${gov ? market.govName(gov) : t("pickGov")}`}
-          onPress={() => setSheet("gov")}
-        />
-        <Pill
-          testID="filters-button"
-          icon="sliders"
-          label={nFilters ? t("filtersN", { n: nFilters }) : t("filters")}
-          on={nFilters > 0}
-          onPress={() => setSheet("filters")}
-        />
-        {canSave && (asked || nFilters > 0) ? (
-          <Pill
-            testID="save-search"
-            icon="bookmark"
-            label={savedKey === key ? t("searchSaved") : t("saveSearch")}
-            on={savedKey === key}
-            disabled={savedKey === key}
-            onPress={() => void saveThis()}
+      <View {...anchor}>
+        <ScrollRow gap={8}>
+          <PickChip
+            testID="market-sorts"
+            label={t(`sorts.${sort}`)}
+            a11y={`${t("sortAria")} : ${t(`sorts.${sort}`)}`}
+            onPress={() => setSheet("sort")}
           />
-        ) : null}
-      </ScrollRow>
+          <Pill
+            testID="market-governorate"
+            icon="mapPin"
+            label={gov ? market.govName(gov) : t("deliveredTo")}
+            accessibilityLabel={`${t("deliveredTo")} : ${gov ? market.govName(gov) : t("pickGov")}`}
+            onPress={() => setSheet("gov")}
+          />
+          <Pill
+            testID="filters-button"
+            icon="sliders"
+            label={nFilters ? t("filtersN", { n: nFilters }) : t("filters")}
+            on={nFilters > 0}
+            onPress={() => setSheet("filters")}
+          />
+          {canSave && (asked || nFilters > 0) ? (
+            <Pill
+              testID="save-search"
+              icon="bookmark"
+              label={savedKey === key ? t("searchSaved") : t("saveSearch")}
+              on={savedKey === key}
+              disabled={savedKey === key}
+              onPress={() => void saveThis()}
+            />
+          ) : null}
+        </ScrollRow>
+      </View>
 
       <ScrollRow gap={6}>
         <Pill label={t("all")} on={category === ""} onPress={() => pickCategory("")} />

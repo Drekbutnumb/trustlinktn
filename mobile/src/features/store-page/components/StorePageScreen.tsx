@@ -26,6 +26,7 @@ import {
   Text,
   useToast,
 } from "@/components/ui";
+import { useGuideAnchor } from "@/features/guide";
 import { TicketSheet, type TicketPreset } from "@/features/settings";
 import { toApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -226,6 +227,16 @@ function Store({
   const tabsY = useRef(0);
   const scrollY = useRef(0);
   const tabX = useRef<Partial<Record<Tab, number>>>({});
+  // the guide "Premiers pas" lights the facts record up ("Les faits de votre boutique"); the page
+  // scrolls to it when the guide shows it
+  const factsY = useRef(0);
+  const facts = useGuideAnchor("facts-record", {
+    reveal: () =>
+      scrollRef.current?.scrollTo({
+        y: Math.max(0, factsY.current - 28),
+        animated: !theme.reducedMotion,
+      }),
+  });
   const later = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {
@@ -497,7 +508,15 @@ function Store({
               </Text>
             </View>
           ) : null}
-          <FactsRecord facts={obj(p.facts)} tint={tint.deep} tintText={tintText} />
+          <View
+            {...facts}
+            onLayout={(e: LayoutChangeEvent) => {
+              factsY.current = e.nativeEvent.layout.y;
+              facts.onLayout(e);
+            }}
+          >
+            <FactsRecord facts={obj(p.facts)} tint={tint.deep} tintText={tintText} />
+          </View>
         </View>
 
         {/* 1: the tabs of its layout (sticky) */}

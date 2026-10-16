@@ -12,8 +12,11 @@ import { Platform } from "react-native";
  *
  * Website (`webOrigin()`, links shared or opened from the app):
  * 1. `EXPO_PUBLIC_WEB_ORIGIN` when set;
- * 2. in the browser preview: `http://127.0.0.1:3000`;
- * 3. otherwise the API's PC on port 3000 (so a phone opens the PC's website, never itself).
+ * 2. in the browser preview on the e2e API: that copy's website, `http://127.0.0.1:3100` (the
+ *    `PUBLIC_BASE_URL` of the 8001 API, so the links the app writes, a shared dispute, and those
+ *    the API writes, a shared report, name the same site);
+ * 3. otherwise the API's PC on port 3000 (so a phone opens the PC's website, never itself; the demo
+ *    day's pair: API 8000, website 3000).
  *
  * Files (uploads, proof, photos) use the presigned URLs the API signs with its
  * `S3_PUBLIC_ENDPOINT_URL` (mobile/README.md "Phone on the network").
@@ -21,7 +24,8 @@ import { Platform } from "react-native";
 export const API_PORT = 8000;
 export const WEB_PORT = 3000;
 export const WEB_PREVIEW_API = "http://127.0.0.1:8001";
-export const WEB_PREVIEW_SITE = "http://127.0.0.1:3000";
+/** The website of the e2e copy (`web-e2e`): the `PUBLIC_BASE_URL` of `WEB_PREVIEW_API`. */
+export const WEB_PREVIEW_SITE = "http://127.0.0.1:3100";
 const FALLBACK_HOST = "127.0.0.1";
 
 function trimSlashes(url: string): string {
@@ -58,10 +62,14 @@ export function resolveApiOrigin(inputs: OriginInputs & { hostUri?: string | nul
   return `http://${hostOfHostUri(inputs.hostUri) ?? FALLBACK_HOST}:${API_PORT}`;
 }
 
-/** Where the website is (pure): the API's PC on port 3000 unless the build says otherwise. */
+/**
+ * Where the website is (pure): the API's PC on port 3000 unless the build says otherwise; the
+ * browser preview on the e2e API pairs with that copy's website.
+ */
 export function resolveWebOrigin(inputs: OriginInputs & { apiOrigin: string }): string {
   if (inputs.env && inputs.env.trim()) return trimSlashes(inputs.env);
-  if (inputs.platform === "web") return WEB_PREVIEW_SITE;
+  if (inputs.platform === "web" && trimSlashes(inputs.apiOrigin) === WEB_PREVIEW_API)
+    return WEB_PREVIEW_SITE;
   return `http://${hostOf(inputs.apiOrigin) ?? FALLBACK_HOST}:${WEB_PORT}`;
 }
 

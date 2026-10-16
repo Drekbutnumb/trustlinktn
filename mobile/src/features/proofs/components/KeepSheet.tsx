@@ -13,11 +13,12 @@ import {
   DateSheet,
   Icon,
   IconButton,
+  type IconName,
   Input,
   Pill,
+  Presence,
   Sheet,
   Text,
-  type IconName,
 } from "@/components/ui";
 import {
   ApiError,
@@ -63,7 +64,12 @@ export function KeepSheet(props: {
   target: KeepTarget;
   onKept: (purchase: Purchase) => void;
 }) {
-  return props.open ? <KeepBody {...props} /> : null;
+  // a fresh form each time it opens, kept while it closes
+  return (
+    <Presence open={props.open}>
+      <KeepBody {...props} />
+    </Presence>
+  );
 }
 
 function KeepBody({

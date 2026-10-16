@@ -2,7 +2,7 @@ import { router, type Href } from "expo-router";
 import { Fragment } from "react";
 import { Pressable, View } from "react-native";
 
-import { Text } from "@/components/ui";
+import { hitSlopFor, Text } from "@/components/ui";
 import { HOW_WE_VERIFY } from "@/features/journey";
 import { useMe } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
@@ -47,6 +47,7 @@ export function FactLinks({ withHow = false, withCopy = false }: FactLinksProps)
               accessibilityRole="link"
               testID={`fact-link-${l.id}`}
               onPress={() => router.push(l.href as Href)}
+              hitSlop={hitSlopFor(36)}
               style={{ minHeight: 36, justifyContent: "center" }}
             >
               <Text size={12} tone="faint" style={{ textDecorationLine: "underline" }}>

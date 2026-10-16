@@ -11,6 +11,7 @@ import { Pressable, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
 import { Card, Divider, Icon, Kicker, Text, tick } from "@/components/ui";
+import { useGuideAnchor } from "@/features/guide";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
@@ -43,6 +44,8 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
   const { data, setData } = useLoad(getNotifications);
   const [saved, setSaved] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // the guide "Premiers pas" lights the groups up
+  const anchor = useGuideAnchor("notifications");
   if (!data) return <Loading rows={6} />;
   const d = data as {
     audience?: string;
@@ -77,183 +80,185 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
 
   return (
     <View style={{ gap: 14 }} testID="notifications-section">
-      <Card>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 24 }}>
-          <View style={{ flex: 1 }}>
-            <Kicker tone="muted">{t("k")}</Kicker>
+      <View {...anchor}>
+        <Card>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 24 }}>
+            <View style={{ flex: 1 }}>
+              <Kicker tone="muted">{t("k")}</Kicker>
+            </View>
+            {saved ? <Fact tone="green" label={t("saved")} stamp /> : null}
           </View>
-          {saved ? <Fact tone="green" label={t("saved")} stamp /> : null}
-        </View>
 
-        {/* the strips' heads: each channel, and its "tout" switch */}
-        <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 4, marginTop: 12 }}>
-          <View style={{ flex: 1 }} />
-          {CHANNELS.map((c) => {
-            const on = channelOn(groups, c.key);
-            return (
-              <View
-                key={c.key}
-                style={{
-                  width: COL,
-                  alignItems: "center",
-                  gap: 4,
-                  paddingTop: 8,
-                  paddingBottom: 6,
-                  backgroundColor: theme.colors.panel2,
-                  borderTopLeftRadius: theme.radii.lg,
-                  borderTopRightRadius: theme.radii.lg,
-                }}
-              >
-                <Icon name={c.icon} size={14} tone={tokenOfVar(c.color)} />
-                <Text
-                  face="mono"
-                  size={8}
-                  tone="muted"
-                  style={{ textTransform: "uppercase", letterSpacing: 0 }}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.8}
+          {/* the strips' heads: each channel, and its "tout" switch */}
+          <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 4, marginTop: 12 }}>
+            <View style={{ flex: 1 }} />
+            {CHANNELS.map((c) => {
+              const on = channelOn(groups, c.key);
+              return (
+                <View
+                  key={c.key}
+                  style={{
+                    width: COL,
+                    alignItems: "center",
+                    gap: 4,
+                    paddingTop: 8,
+                    paddingBottom: 6,
+                    backgroundColor: theme.colors.panel2,
+                    borderTopLeftRadius: theme.radii.lg,
+                    borderTopRightRadius: theme.radii.lg,
+                  }}
                 >
-                  {t(`channels.${c.key}`)}
-                </Text>
-                {available(c.key) ? (
-                  <Pressable
-                    accessibilityRole="switch"
-                    aria-checked={on}
-                    accessibilityLabel={t("allOf", { channel: t(`channels.${c.key}`) })}
-                    hitSlop={10}
-                    testID={`notif-all-${c.key}`}
-                    onPress={() => {
-                      const body = channelBody(groups, c.key);
-                      if (Object.keys(body).length) {
-                        tick();
-                        void save({ groups: body }, { groups: channelBack(groups, c.key) });
-                      }
-                    }}
-                    style={{
-                      width: 30,
-                      height: 18,
-                      borderRadius: 9,
-                      borderWidth: 1,
-                      padding: 1,
-                      borderColor: on ? theme.colors.text : theme.colors.lineHi,
-                      backgroundColor: on ? theme.colors.text : "transparent",
-                      alignItems: on ? "flex-end" : "flex-start",
-                    }}
+                  <Icon name={c.icon} size={14} tone={tokenOfVar(c.color)} />
+                  <Text
+                    face="mono"
+                    size={8}
+                    tone="muted"
+                    style={{ textTransform: "uppercase", letterSpacing: 0 }}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.8}
                   >
-                    <View
-                      style={{
-                        width: 14,
-                        height: 14,
-                        borderRadius: 7,
-                        backgroundColor: on ? theme.colors.bg : theme.colors.lineHi,
-                      }}
-                    />
-                  </Pressable>
-                ) : (
-                  <View style={{ height: 18 }} />
-                )}
-              </View>
-            );
-          })}
-        </View>
-
-        {groups.map((g) => (
-          <View key={g.code}>
-            <Divider />
-            <View style={{ flexDirection: "row", alignItems: "stretch", gap: 4 }}>
-              <View style={{ flex: 1, paddingVertical: 9, paddingEnd: 4, gap: 1 }}>
-                <Text weight={700} size={13.5}>
-                  {groupName(g.code)}
-                </Text>
-                {known(g.code) ? (
-                  <Text size={12} tone="muted">
-                    {t(`groups.${store ? "store" : "buyer"}.${g.code}.sub`)}
+                    {t(`channels.${c.key}`)}
                   </Text>
-                ) : null}
-              </View>
-              {CHANNELS.map((c) => {
-                const on = !!g[c.key];
-                const locked = !!g.locked?.includes(c.key);
-                const off = !available(c.key);
-                return (
-                  <View
-                    key={c.key}
-                    style={{
-                      width: COL,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      backgroundColor: theme.colors.panel2,
-                    }}
-                  >
+                  {available(c.key) ? (
                     <Pressable
-                      accessibilityRole="checkbox"
+                      accessibilityRole="switch"
                       aria-checked={on}
-                      aria-disabled={locked || off}
-                      accessibilityLabel={`${groupName(g.code)}, ${t(`channels.${c.key}`)}`}
-                      accessibilityHint={locked ? t("locked") : undefined}
-                      disabled={off}
-                      testID={`notif-${g.code}-${c.key}`}
+                      accessibilityLabel={t("allOf", { channel: t(`channels.${c.key}`) })}
+                      hitSlop={10}
+                      testID={`notif-all-${c.key}`}
                       onPress={() => {
-                        if (locked || off) return;
-                        tick();
-                        void save(
-                          { groups: { [g.code]: { [c.key]: !on } } },
-                          { groups: { [g.code]: { [c.key]: on } } },
-                        );
+                        const body = channelBody(groups, c.key);
+                        if (Object.keys(body).length) {
+                          tick();
+                          void save({ groups: body }, { groups: channelBack(groups, c.key) });
+                        }
                       }}
                       style={{
-                        width: 44,
-                        height: 44,
-                        alignItems: "center",
-                        justifyContent: "center",
-                        opacity: locked || off ? 0.55 : 1,
+                        width: 30,
+                        height: 18,
+                        borderRadius: 9,
+                        borderWidth: 1,
+                        padding: 1,
+                        borderColor: on ? theme.colors.text : theme.colors.lineHi,
+                        backgroundColor: on ? theme.colors.text : "transparent",
+                        alignItems: on ? "flex-end" : "flex-start",
                       }}
                     >
                       <View
                         style={{
-                          width: 24,
-                          height: 24,
-                          borderRadius: theme.radii.sm,
-                          borderWidth: 1,
-                          borderColor: on ? theme.colors.text : theme.colors.lineHi,
-                          backgroundColor: on ? theme.colors.text : "transparent",
+                          width: 14,
+                          height: 14,
+                          borderRadius: 7,
+                          backgroundColor: on ? theme.colors.bg : theme.colors.lineHi,
+                        }}
+                      />
+                    </Pressable>
+                  ) : (
+                    <View style={{ height: 18 }} />
+                  )}
+                </View>
+              );
+            })}
+          </View>
+
+          {groups.map((g) => (
+            <View key={g.code}>
+              <Divider />
+              <View style={{ flexDirection: "row", alignItems: "stretch", gap: 4 }}>
+                <View style={{ flex: 1, paddingVertical: 9, paddingEnd: 4, gap: 1 }}>
+                  <Text weight={700} size={13.5}>
+                    {groupName(g.code)}
+                  </Text>
+                  {known(g.code) ? (
+                    <Text size={12} tone="muted">
+                      {t(`groups.${store ? "store" : "buyer"}.${g.code}.sub`)}
+                    </Text>
+                  ) : null}
+                </View>
+                {CHANNELS.map((c) => {
+                  const on = !!g[c.key];
+                  const locked = !!g.locked?.includes(c.key);
+                  const off = !available(c.key);
+                  return (
+                    <View
+                      key={c.key}
+                      style={{
+                        width: COL,
+                        alignItems: "center",
+                        justifyContent: "center",
+                        backgroundColor: theme.colors.panel2,
+                      }}
+                    >
+                      <Pressable
+                        accessibilityRole="checkbox"
+                        aria-checked={on}
+                        aria-disabled={locked || off}
+                        accessibilityLabel={`${groupName(g.code)}, ${t(`channels.${c.key}`)}`}
+                        accessibilityHint={locked ? t("locked") : undefined}
+                        disabled={off}
+                        testID={`notif-${g.code}-${c.key}`}
+                        onPress={() => {
+                          if (locked || off) return;
+                          tick();
+                          void save(
+                            { groups: { [g.code]: { [c.key]: !on } } },
+                            { groups: { [g.code]: { [c.key]: on } } },
+                          );
+                        }}
+                        style={{
+                          width: 44,
+                          height: 44,
                           alignItems: "center",
                           justifyContent: "center",
+                          opacity: locked || off ? 0.55 : 1,
                         }}
                       >
-                        {on ? (
-                          <Icon
-                            name={locked ? "padlock" : "check"}
-                            size={12}
-                            strokeWidth={3}
-                            tone="bg"
-                          />
-                        ) : null}
-                      </View>
-                    </Pressable>
-                  </View>
-                );
-              })}
+                        <View
+                          style={{
+                            width: 24,
+                            height: 24,
+                            borderRadius: theme.radii.sm,
+                            borderWidth: 1,
+                            borderColor: on ? theme.colors.text : theme.colors.lineHi,
+                            backgroundColor: on ? theme.colors.text : "transparent",
+                            alignItems: "center",
+                            justifyContent: "center",
+                          }}
+                        >
+                          {on ? (
+                            <Icon
+                              name={locked ? "padlock" : "check"}
+                              size={12}
+                              strokeWidth={3}
+                              tone="bg"
+                            />
+                          ) : null}
+                        </View>
+                      </Pressable>
+                    </View>
+                  );
+                })}
+              </View>
             </View>
-          </View>
-        ))}
-        {groups.some((g) => g.locked?.length) ? (
-          <Text size={12} tone="muted" style={{ marginTop: 8 }}>
-            {t("locked")}
-          </Text>
-        ) : null}
-        {!available("email") ? (
-          <Text size={12} tone="muted" style={{ marginTop: 6 }}>
-            {t("emailNeeded")}
-          </Text>
-        ) : null}
-        {d.channels && !available("push") ? (
-          <Text size={12} tone="muted" style={{ marginTop: 6 }} testID="push-needed">
-            {tn("pushNeeded")}
-          </Text>
-        ) : null}
-      </Card>
+          ))}
+          {groups.some((g) => g.locked?.length) ? (
+            <Text size={12} tone="muted" style={{ marginTop: 8 }}>
+              {t("locked")}
+            </Text>
+          ) : null}
+          {!available("email") ? (
+            <Text size={12} tone="muted" style={{ marginTop: 6 }}>
+              {t("emailNeeded")}
+            </Text>
+          ) : null}
+          {d.channels && !available("push") ? (
+            <Text size={12} tone="muted" style={{ marginTop: 6 }} testID="push-needed">
+              {tn("pushNeeded")}
+            </Text>
+          ) : null}
+        </Card>
+      </View>
 
       <Card>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>

@@ -1,15 +1,15 @@
 /**
  * The website's right column of the Litiges view, as sections of the phone's one column: what is
  * due ("VOS ÉCHÉANCES"), "MES LITIGES", the followed stores (a horizontal strip), the platform's
- * week and the footer links. Parts that need the reader appear only when signed in. The welcome
- * card and the tour are in `Welcome.tsx`.
+ * week and the footer links. Parts that need the reader appear only when signed in. (The welcome
+ * card and the home tour became the guide "Premiers pas", `@/features/guide`.)
  */
 import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import type { DateTimeFormatOptions } from "use-intl";
 
-import { Card, Icon, ScalePressable, ScrollRow, Text, tick } from "@/components/ui";
+import { Card, hitSlopFor, Icon, ScalePressable, ScrollRow, Text, tick } from "@/components/ui";
 import { FactLinks } from "@/features/info";
 import { useCounters, useMe } from "@/lib/api";
 import { useAppLocale, useFormatter, useTranslations } from "@/lib/i18n";
@@ -147,7 +147,8 @@ export function Agenda({ refreshKey }: { refreshKey: number }) {
                 >
                   <Dot tone={it.mine ? "red" : "lineHi"} />
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text weight={700} size={13} numberOfLines={1}>
+                    {/* two lines: "La boutique confirme la commande" stays whole beside its hour */}
+                    <Text weight={700} size={13} numberOfLines={2}>
                       {t(`kind.${it.kind}`, { mine: it.mine ? "yes" : "no", n: it.count ?? 0 })}
                     </Text>
                     {sub ? (
@@ -439,6 +440,7 @@ export function StoreNews({ refreshKey }: { refreshKey: number }) {
                   // the home's list of follows changes at once, and comes back on a failure
                   void follow(s.profile_id, !on).catch(() => undefined);
                 }}
+                hitSlop={hitSlopFor(36)}
                 style={({ pressed }) => ({
                   height: 36,
                   paddingHorizontal: 12,

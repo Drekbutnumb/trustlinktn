@@ -1,12 +1,12 @@
 /**
- * Press feedback, once for the whole app: a pressable surface (Card, Chip, ListRow, OptionRow,
- * Pill, the raised tab) shrinks a little under the finger and comes back when it is let go. Never
- * when the reader asked for less motion (the theme's `reducedMotion`): then it stays still.
+ * Press feedback, once for the whole app: a pressable surface (Button, Card, Chip, ListRow,
+ * OptionRow, Pill, the raised tab) shrinks a little under the finger and comes back when it is let
+ * go, on a quick critically damped spring (`SPRINGS.press`, the native driver: the UI thread).
+ * Never when the reader asked for less motion (the theme's `reducedMotion`): then it stays still.
  */
 import { useCallback, useState } from "react";
 import {
   Animated,
-  Easing,
   Platform,
   Pressable,
   type GestureResponderEvent,
@@ -18,11 +18,18 @@ import {
 
 import { useTheme } from "@/theme";
 
-/** How small a pressed surface gets. */
+import { animatedSpring, SPRINGS } from "./motion";
+
+/** How small a pressed surface gets (a card, a chip). */
 export const PRESS_SCALE = 0.97;
+/** A pressed button (the website's --press-scale). */
+export const BUTTON_PRESS_SCALE = 0.98;
+/** A row as wide as the screen moves its edges further: it shrinks less. */
+export const ROW_PRESS_SCALE = 0.985;
 
 const NATIVE = Platform.OS !== "web";
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+const SPRING = animatedSpring(SPRINGS.press);
 
 export interface PressScale {
   /** The transform to put on the pressed view. */
@@ -42,14 +49,9 @@ export function usePressScale(to: number = PRESS_SCALE): PressScale {
         scale.setValue(1);
         return;
       }
-      Animated.timing(scale, {
-        toValue: value,
-        duration: t.durations.fast,
-        easing: Easing.out(Easing.quad),
-        useNativeDriver: NATIVE,
-      }).start();
+      Animated.spring(scale, { ...SPRING, toValue: value, useNativeDriver: NATIVE }).start();
     },
-    [scale, still, t.durations.fast],
+    [scale, still],
   );
   return {
     style: { transform: [{ scale }] },

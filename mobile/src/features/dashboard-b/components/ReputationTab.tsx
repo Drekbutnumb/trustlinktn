@@ -12,6 +12,7 @@ import {
   useToast,
   type IconName,
 } from "@/components/ui";
+import { useGuideAnchor } from "@/features/guide";
 import { refreshDashboardCounts } from "@/features/dashboard";
 import type { Tier } from "@/lib/api";
 import { apiOrigin } from "@/lib/config";
@@ -54,9 +55,11 @@ const TINT = "green" as const;
  */
 export function ReputationTab({ sub }: { sub: string | null }) {
   const rep = useLoad((signal) => getReputation(signal));
+  // the guide "Premiers pas" lights the tab's first section up
+  const anchor = useGuideAnchor("reputation");
   if (rep.data === null) return <LoadState failed={rep.failed} onRetry={() => void rep.reload()} />;
   return (
-    <View testID="reputation-tab">
+    <View {...anchor} testID="reputation-tab">
       {sub === "public" ? (
         <PublicView rep={rep.data} />
       ) : sub === "disputes" ? (

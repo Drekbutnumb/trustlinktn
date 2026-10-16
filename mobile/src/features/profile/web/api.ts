@@ -92,11 +92,6 @@ export async function postReason(postId: string, signal?: AbortSignal): Promise<
   return post.removal_reason ?? null;
 }
 
-/** "Relancer la visite": the tour counts as not seen, so the home shows it again. */
-export function replayTour(key: string) {
-  return unwrap(api.DELETE("/api/v1/me/tours/{key}", { params: { path: { key } } }));
-}
-
 /* ---- the nickname (the settings' change, from the profile editor) ---- */
 
 /** Her account settings: the nickname and when it may change again (`nickname_change_after`). */

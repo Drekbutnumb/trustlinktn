@@ -89,4 +89,21 @@ export function useAppLocale(): LocaleContextValue {
   return useContext(LocaleContext);
 }
 
+/** Letters that set a direction: Hebrew and Arabic (right to left), Latin (left to right). */
+const RTL_LETTER = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
+const LTR_LETTER = /[A-Za-z\u00C0-\u024F\u1E00-\u1EFF]/;
+
+/**
+ * The direction someone's words are written in (their first letter that has one), `null` for none
+ * (digits, signs). A one-line preview of them takes it, so a French message in an Arabic row is cut
+ * at its end ("Bonjour, appelez-moi…"), never at its start.
+ */
+export function directionOf(words: string): "ltr" | "rtl" | null {
+  for (const ch of words) {
+    if (RTL_LETTER.test(ch)) return "rtl";
+    if (LTR_LETTER.test(ch)) return "ltr";
+  }
+  return null;
+}
+
 export { useFormatter, useLocale, useNow, useTranslations } from "use-intl";

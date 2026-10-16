@@ -6,8 +6,8 @@
  * password field, the badges and the brand pieces come from the kit.
  */
 import { router, type Href } from "expo-router";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, Animated, TextInput, View } from "react-native";
+import { useEffect, useRef, type ReactNode } from "react";
+import { ActivityIndicator, TextInput, View } from "react-native";
 
 import {
   Button,
@@ -17,6 +17,7 @@ import {
   Icon,
   OkBadge,
   PhoneRow as KitPhoneRow,
+  ProgressFill,
   Text,
 } from "@/components/ui";
 import { useTranslations } from "@/lib/i18n";
@@ -406,17 +407,12 @@ export function PasswordRules({ rules }: { rules: NewPasswordRule[] }) {
   );
 }
 
-/** The strength bar: red until every rule passes, then green; its width eases unless less motion. */
+/**
+ * The strength bar: red until every rule passes, then green; its fill slides (the kit's
+ * ProgressFill) unless less motion.
+ */
 export function StrengthBar({ score, ok }: { score: number; ok: boolean }) {
   const t = useTheme();
-  const [width] = useState(() => new Animated.Value(score));
-  useEffect(() => {
-    if (t.reducedMotion) {
-      width.setValue(score);
-      return;
-    }
-    Animated.timing(width, { toValue: score, duration: 400, useNativeDriver: false }).start();
-  }, [score, width, t.reducedMotion]);
   return (
     <View
       style={{
@@ -426,17 +422,12 @@ export function StrengthBar({ score, ok }: { score: number; ok: boolean }) {
         overflow: "hidden",
       }}
     >
-      <Animated.View
+      <ProgressFill
         testID="password-strength"
-        style={{
-          position: "absolute",
-          top: 0,
-          bottom: 0,
-          start: 0,
-          borderRadius: t.radii.bar,
-          backgroundColor: ok ? t.colors.green : t.colors.red,
-          width: width.interpolate({ inputRange: [0, 100], outputRange: ["0%", "100%"] }),
-        }}
+        value={score / 100}
+        color={ok ? t.colors.green : t.colors.red}
+        radius={t.radii.bar}
+        duration={400}
       />
     </View>
   );

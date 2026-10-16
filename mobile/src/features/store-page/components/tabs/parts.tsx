@@ -6,7 +6,7 @@
 import { useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 
-import { Button, Icon, Text, type IconName } from "@/components/ui";
+import { Button, hitSlopFor, Icon, type IconName, Text } from "@/components/ui";
 import { useTranslations } from "@/lib/i18n";
 import { toSegments } from "@/lib/masked-text";
 import { useTheme, type ThemeColors } from "@/theme";
@@ -193,6 +193,7 @@ export function Seg<T extends string>({
             aria-checked={on}
             accessibilityLabel={o.label}
             onPress={() => onChange(o.key)}
+            hitSlop={hitSlopFor(38)}
             style={{
               flexDirection: "row",
               alignItems: "center",

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Animated, Platform, ScrollView, View } from "react-native";
 
-import { Icon, Kicker, SectionLabel, Text, Title } from "@/components/ui";
+import { animatedSpring, Icon, Kicker, SectionLabel, SPRINGS, Text, Title } from "@/components/ui";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
@@ -44,10 +44,11 @@ export function SentView({
   const [pop] = useState(() => new Animated.Value(theme.reducedMotion ? 1 : 0.6));
   useEffect(() => {
     if (theme.reducedMotion) return;
+    // the motion language's spring: it settles, never bounces
     Animated.spring(pop, {
+      ...animatedSpring(SPRINGS.rise),
       toValue: 1,
       useNativeDriver: Platform.OS !== "web",
-      friction: 5,
     }).start();
   }, [pop, theme.reducedMotion]);
 

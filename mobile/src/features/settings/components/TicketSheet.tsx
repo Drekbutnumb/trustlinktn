@@ -11,7 +11,7 @@ import { router, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { Button, Icon, Input, Kicker, Sheet, Text, tick } from "@/components/ui";
+import { Button, Icon, Input, Kicker, Presence, Sheet, Text, tick } from "@/components/ui";
 import { ApiError, pickDocuments, pickFiles, toUploadSource, uploadEvidence } from "@/lib/api";
 import { useLocale, useTranslations } from "@/lib/i18n";
 import { ROUTES } from "@/lib/routes";
@@ -67,8 +67,12 @@ export function TicketSheet({
   onSent?: () => void;
   preset?: TicketPreset;
 }) {
-  // a fresh ticket each time the sheet opens (closed, the window is gone)
-  return open ? <TicketWindow onClose={onClose} onSent={onSent} preset={preset ?? {}} /> : null;
+  // a fresh ticket each time the sheet opens (closed, the window is gone once it went down)
+  return (
+    <Presence open={open}>
+      <TicketWindow onClose={onClose} onSent={onSent} preset={preset ?? {}} />
+    </Presence>
+  );
 }
 
 function TicketWindow({

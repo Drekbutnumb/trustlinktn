@@ -5,10 +5,11 @@
  * every part again; the section's main action (a new ticket, a new address) sits at the bottom.
  */
 import { router, type Href } from "expo-router";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 
 import { Button, Screen, Text } from "@/components/ui";
+import { GuideSettingsRow, useGuideAnchor } from "@/features/guide";
 import { useMe } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
@@ -162,7 +163,9 @@ function Section({
         ) : section === "shop" ? (
           <ShopSection />
         ) : section === "privacy" ? (
-          <PrivacySection isStore={isStore} />
+          <GuidePart anchor="privacy">
+            <PrivacySection isStore={isStore} />
+          </GuidePart>
         ) : section === "notifications" ? (
           <NotificationsSection isStore={isStore} />
         ) : section === "delivery" ? (
@@ -176,7 +179,12 @@ function Section({
         ) : section === "tickets" ? (
           <TicketsSection />
         ) : (
-          <HelpSection onContact={() => setTicketOpen(true)} />
+          <GuidePart anchor="help">
+            <View style={{ gap: 14 }}>
+              <GuideSettingsRow />
+              <HelpSection onContact={() => setTicketOpen(true)} />
+            </View>
+          </GuidePart>
         )}
 
         <View
@@ -211,4 +219,9 @@ function Section({
       </Screen>
     </UndoProvider>
   );
+}
+
+/** A section's part the guide "Premiers pas" lights up (its `anchor`, the website's `data-guide`). */
+function GuidePart({ anchor, children }: { anchor: string; children: ReactNode }) {
+  return <View {...useGuideAnchor(anchor)}>{children}</View>;
 }

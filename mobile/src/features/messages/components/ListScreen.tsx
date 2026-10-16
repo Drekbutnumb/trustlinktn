@@ -3,7 +3,19 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, FlatList, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Button, EmptyState, Header, Icon, SearchField, Skeleton, Text } from "@/components/ui";
+import {
+  Button,
+  EmptyState,
+  FadeIn,
+  Header,
+  Icon,
+  OwnWords,
+  SearchField,
+  Skeleton,
+  Text,
+  useReveal,
+} from "@/components/ui";
+import { useGuideAnchor, type GuideAnchorProps } from "@/features/guide";
 import { useCounters, useMe } from "@/lib/api";
 import { useFormatter, useTranslations } from "@/lib/i18n";
 import { dashboardHref, ROUTES } from "@/lib/routes";
@@ -76,10 +88,14 @@ function Messages({ isStore }: { isStore: boolean }) {
   const app = useTranslations("app.messages");
   const theme = useTheme();
   const { reload: reloadCounters } = useCounters();
+  // the guide "Premiers pas" lights the first conversation up (or the empty state)
+  const anchor = useGuideAnchor("messages");
   const [filter, setFilter] = useState<Filter>("all");
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState<ConversationPage | null>(null);
+  // the first rows fade in as they replace the skeletons (the motion language)
+  const fresh = useReveal(page !== null);
   const [tick, setTick] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   // "Voir plus": the older conversations, page by page, kept under the first page that the 30 s
@@ -258,9 +274,12 @@ function Messages({ isStore }: { isStore: boolean }) {
       <FlatList
         data={items}
         keyExtractor={(c) => c.id}
-        renderItem={({ item }) => (
-          <Row c={item} onOpen={() => router.push(`/messages/${item.id}` as Href)} />
-        )}
+        renderItem={({ item, index }) => {
+          const row = <Row c={item} onOpen={() => router.push(`/messages/${item.id}` as Href)} />;
+          return (
+            <FadeIn active={fresh}>{index === 0 ? <View {...anchor}>{row}</View> : row}</FadeIn>
+          );
+        }}
         ListHeaderComponent={<View style={{ paddingHorizontal: 16, paddingTop: 8 }}>{header}</View>}
         ListEmptyComponent={
           page === null ? (
@@ -268,7 +287,7 @@ function Messages({ isStore }: { isStore: boolean }) {
               <SkeletonRows />
             </View>
           ) : nothingYet ? (
-            <NoConversation isStore={isStore} />
+            <NoConversation isStore={isStore} anchor={anchor} />
           ) : (
             <Text size={13.5} tone="muted" style={{ paddingHorizontal: 18, paddingVertical: 26 }}>
               {t(query || filter !== "all" ? "noRows" : "noRowsYet")}
@@ -325,7 +344,9 @@ function Row({ c, onOpen }: { c: ConversationRow; onOpen: () => void }) {
   const step = order ? railOf(order.status, false) : -1;
   const last = c.last;
   const mine = !!last && last.side === c.side;
-  const lastText = last ? `${mine ? t("you") : ""}${last.text || t("photo")}` : "";
+  // "Vous : " then the words in their own direction (a photo says so in the app's words)
+  const lastWho = last && mine ? t("you").trim() : null;
+  const lastWords = last ? last.text || t("photo") : "";
   const seed = store ? partySeed(c.other, c.id) : c.id;
   const when = last ? whenOf(last.at, now) : null;
   const whenText = !when
@@ -385,14 +406,19 @@ function Row({ c, onOpen }: { c: ConversationRow; onOpen: () => void }) {
             ? t("kind.order", { ref: order.reference, name: what })
             : t("kind.question", { name: what })}
         </Text>
-        <Text
-          size={13}
-          weight={c.unread ? 700 : 400}
-          tone={c.unread ? "text" : "muted"}
-          numberOfLines={1}
-        >
-          {lastText}
-        </Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+          {lastWho ? (
+            <Text size={13} weight={c.unread ? 700 : 400} tone={c.unread ? "text" : "muted"}>
+              {lastWho}
+            </Text>
+          ) : null}
+          <OwnWords
+            size={13}
+            weight={c.unread ? 700 : 400}
+            tone={c.unread ? "text" : "muted"}
+            words={lastWords}
+          />
+        </View>
         {order || c.to_answer ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 5 }}>
             {order ? <MiniRail step={step} /> : null}
@@ -448,10 +474,10 @@ function Row({ c, onOpen }: { c: ConversationRow; onOpen: () => void }) {
 }
 
 /** No conversation yet (website `NoConversation`): how one starts, and where to start one. */
-function NoConversation({ isStore }: { isStore: boolean }) {
+function NoConversation({ isStore, anchor }: { isStore: boolean; anchor: GuideAnchorProps }) {
   const t = useTranslations("messages");
   return (
-    <View testID="messages-empty">
+    <View {...anchor} testID="messages-empty">
       <EmptyState
         icon="chat"
         title={t("none.k")}

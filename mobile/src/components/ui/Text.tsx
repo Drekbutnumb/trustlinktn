@@ -1,8 +1,9 @@
+import type { ReactNode } from "react";
 import { Text as RNText, type TextProps as RNTextProps, type TextStyle } from "react-native";
 
-import { useAppLocale } from "@/lib/i18n";
+import { directionOf, useAppLocale } from "@/lib/i18n";
 import { useTheme, type ThemeColors } from "@/theme";
-import { fontFamily, type FontFace, type FontWeight } from "@/theme/fonts";
+import { familyFor, type FontFace, type FontWeight } from "@/theme/fonts";
 
 export interface TextProps extends RNTextProps {
   /** display = Space Grotesk (titles, numbers), sans = IBM Plex Sans, mono = JetBrains Mono. */
@@ -36,7 +37,7 @@ export function Text({
       {...rest}
       style={[
         {
-          fontFamily: fontFamily(caps ? "mono" : face, weight, rtl),
+          fontFamily: familyFor(caps ? "mono" : face, weight, rtl, ownWords(rest.children)),
           fontSize: caps ? Math.min(size, 11) : size,
           lineHeight:
             lineHeight ??
@@ -49,6 +50,36 @@ export function Text({
         style,
       ]}
     />
+  );
+}
+
+/** The words a text draws itself (its strings and numbers; a nested text picks its own face). */
+export function ownWords(children: ReactNode): string | null {
+  if (typeof children === "string" || typeof children === "number") return String(children);
+  if (!Array.isArray(children)) return null;
+  const words = children.filter((c) => typeof c === "string" || typeof c === "number").join("");
+  return words || null;
+}
+
+/**
+ * Someone's own words on one line (a message's preview after "Vous :"): written in their own
+ * direction, so they are cut at their end in either language (a French message in an Arabic row read
+ * "…, appelez-moi au" with its greeting cut off).
+ */
+export function OwnWords({
+  words,
+  style,
+  ...props
+}: Omit<TextProps, "children"> & { words: string }) {
+  const direction = directionOf(words);
+  return (
+    <Text
+      numberOfLines={1}
+      {...props}
+      style={[{ flexShrink: 1 }, direction ? { writingDirection: direction } : null, style]}
+    >
+      {words}
+    </Text>
   );
 }
 

@@ -4,10 +4,9 @@
  * amber -> green) and the three rules, red with a cross until met, then green with a check. Once
  * the focus left and every rule passes it folds into one green line, "Mot de passe solide".
  */
-import { useEffect, useState } from "react";
-import { Animated, Easing, View } from "react-native";
+import { View } from "react-native";
 
-import { Icon, Text } from "@/components/ui";
+import { Icon, ProgressFill, Text } from "@/components/ui";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme, type Theme, type ThemeColors } from "@/theme";
 
@@ -48,19 +47,6 @@ export function PasswordPanel({
 }) {
   const t = useTranslations("signup.profile.password");
   const th = useTheme();
-  const width = useState(() => new Animated.Value(check.score))[0];
-  useEffect(() => {
-    if (th.reducedMotion) {
-      width.setValue(check.score);
-      return;
-    }
-    Animated.timing(width, {
-      toValue: check.score,
-      duration: 450,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    }).start();
-  }, [check.score, width, th.reducedMotion]);
 
   const frame = !hasPassword ? th.colors.line2 : check.allOk ? th.colors.okLine : th.colors.accLine;
   return (
@@ -100,13 +86,12 @@ export function PasswordPanel({
       <View
         style={{ height: 8, borderRadius: 4, backgroundColor: th.colors.line2, overflow: "hidden" }}
       >
-        <Animated.View
-          style={{
-            height: 8,
-            borderRadius: 4,
-            backgroundColor: barColor(th, check.level),
-            width: width.interpolate({ inputRange: [0, 100], outputRange: ["0%", "100%"] }),
-          }}
+        {/* the fill slides from the start side (a transform), never resized */}
+        <ProgressFill
+          value={check.score / 100}
+          color={barColor(th, check.level)}
+          radius={4}
+          duration={450}
         />
       </View>
       <View style={{ gap: 7 }}>

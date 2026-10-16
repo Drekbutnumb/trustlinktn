@@ -3,7 +3,8 @@ import { useMemo, useState } from "react";
 import { Pressable, Share, View } from "react-native";
 
 import { PriceTag, ProductPhoto } from "@/components/brand";
-import { Button, Divider, Icon, Input, Pill, Segmented, Text } from "@/components/ui";
+import { Button, Divider, Icon, Input, Pill, Presence, Segmented, Text } from "@/components/ui";
+import { useGuideAnchor } from "@/features/guide";
 import { webOrigin } from "@/lib/config";
 import { useAppLocale, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
@@ -61,6 +62,8 @@ export function CatalogueScreen() {
   const lang = useLocale();
   const isStore = useIsStore();
   const errorText = useErrorText();
+  // the guide "Premiers pas" lights the products up (the cards, the table or the empty state)
+  const anchor = useGuideAnchor("products");
   const params = useLocalSearchParams<{ product?: string; name?: string; tags?: string }>();
   const editing = typeof params.product === "string" && params.product ? params.product : null;
   const [status, setStatus] = useState<StatusFilter>("all");
@@ -335,9 +338,11 @@ export function CatalogueScreen() {
             onRetry={() => void page.reload()}
           />
         ) : rows.length === 0 ? (
-          <Empty onAdd={() => open("new")} />
+          <View {...anchor}>
+            <Empty onAdd={() => open("new")} />
+          </View>
         ) : layout === "cards" ? (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+          <View {...anchor} style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
             {rows.map((r) => (
               <ProductCard
                 key={r.id}
@@ -351,13 +356,15 @@ export function CatalogueScreen() {
             ))}
           </View>
         ) : (
-          <Table
-            rows={rows}
-            onOpen={open}
-            selected={selected}
-            onToggle={toggle}
-            onMore={setActionsFor}
-          />
+          <View {...anchor}>
+            <Table
+              rows={rows}
+              onOpen={open}
+              selected={selected}
+              onToggle={toggle}
+              onMore={setActionsFor}
+            />
+          </View>
         )}
         {cursor ? (
           <Button label={t("more")} variant="secondary" block onPress={() => void loadMore()} />
@@ -365,15 +372,18 @@ export function CatalogueScreen() {
         {isStore ? <OriginalsBlock round={round} /> : null}
       </View>
       <ProductActions row={actionsFor} onClose={() => setActionsFor(null)} handlers={handlers} />
-      {editing && ref ? (
-        <ProductEditor
-          id={editing}
-          reference={ref as Reference}
-          onClose={close}
-          onCreated={(id) => router.setParams({ product: id, name: undefined, tags: undefined })}
-          prefill={prefill}
-        />
-      ) : null}
+      {/* the editor rises over the screen, and goes down before it goes */}
+      <Presence open={!!(editing && ref)}>
+        {editing && ref ? (
+          <ProductEditor
+            id={editing}
+            reference={ref as Reference}
+            onClose={close}
+            onCreated={(id) => router.setParams({ product: id, name: undefined, tags: undefined })}
+            prefill={prefill}
+          />
+        ) : null}
+      </Presence>
     </DashboardFrame>
   );
 }

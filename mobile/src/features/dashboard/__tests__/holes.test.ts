@@ -11,6 +11,7 @@ import {
   publicSide,
   SWITCHABLE,
   toggled,
+  urgentNow,
   visibleGroups,
 } from "../logic";
 import { doneKey, prefillOf, readDone } from "../web/tools";
@@ -137,6 +138,20 @@ describe("Aujourd'hui", () => {
       { key: "tonight", tasks: [{ key: "a" }, { key: "b" }] },
     ]);
     expect(visibleGroups(groups, new Set(["a"]))[0]!.tasks).toEqual([{ key: "b" }]);
+  });
+
+  it("never heads the page with a task just done (in its 'Annuler' time)", () => {
+    const confirm = { key: "confirm:ORD-1" };
+    const ship = { key: "ship:ORD-2" };
+    const groups = [{ key: "tonight", tasks: [confirm, ship] }];
+    expect(urgentNow(confirm, groups, new Set())).toBe(confirm);
+    // done a second ago: the next one still to do
+    expect(
+      urgentNow(confirm, visibleGroups(groups, new Set([confirm.key])), new Set([confirm.key])),
+    ).toBe(ship);
+    // nothing left
+    expect(urgentNow(confirm, [], new Set([confirm.key]))).toBeNull();
+    expect(urgentNow(null, groups, new Set())).toBeNull();
   });
 
   it("says what the public sees: the disputes and the ones to answer", () => {

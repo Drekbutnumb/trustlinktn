@@ -4,6 +4,7 @@ import { Pressable, Share, View } from "react-native";
 
 import { PriceTag } from "@/components/brand";
 import { Button, Card, Divider, Pill, Segmented, Sheet, Text } from "@/components/ui";
+import { useGuideAnchor } from "@/features/guide";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
 import { ROUTES, dashboardHref } from "@/lib/routes";
@@ -74,6 +75,8 @@ function Board() {
   const isStore = useIsStore();
   const errorText = useErrorText();
   const params = useLocalSearchParams<{ new?: string }>();
+  // the guide "Premiers pas" lights the board's columns up ("Les commandes, du début à la fin")
+  const anchor = useGuideAnchor("board");
   const [source, setSource] = useState<Source>("all");
   const [gov, setGov] = useState<string | null>(null);
   const [round, setRound] = useState(0);
@@ -170,30 +173,32 @@ function Board() {
       testID="store-orders"
     >
       <View style={{ gap: 14 }} testID="orders-board">
-        <Segmented
-          testID="board-columns"
-          options={BOARD_COLUMNS.map((k) => ({
-            id: k,
-            label: t(`col.${k}.title`),
-            count: data?.columns.find((c) => c.key === k)?.count ?? 0,
-          }))}
-          value={shown}
-          onChange={setColumn}
-        />
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          <Pill
-            icon="sliders"
-            label={filters ? tMarket("filtersN", { n: filters }) : tMarket("filters")}
-            onPress={() => setFiltering(true)}
-            testID="board-filters"
+        <View {...anchor} style={{ gap: 14 }}>
+          <Segmented
+            testID="board-columns"
+            options={BOARD_COLUMNS.map((k) => ({
+              id: k,
+              label: t(`col.${k}.title`),
+              count: data?.columns.find((c) => c.key === k)?.count ?? 0,
+            }))}
+            value={shown}
+            onChange={setColumn}
           />
-          <Pill
-            icon="box"
-            label={t("pack.k")}
-            count={toPrepare.length}
-            onPress={() => setPack(true)}
-            testID="pack-open"
-          />
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            <Pill
+              icon="sliders"
+              label={filters ? tMarket("filtersN", { n: filters }) : tMarket("filters")}
+              onPress={() => setFiltering(true)}
+              testID="board-filters"
+            />
+            <Pill
+              icon="box"
+              label={t("pack.k")}
+              count={toPrepare.length}
+              onPress={() => setPack(true)}
+              testID="pack-open"
+            />
+          </View>
         </View>
 
         {!data ? (

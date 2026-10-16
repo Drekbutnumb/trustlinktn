@@ -10,7 +10,7 @@ import { Animated, Linking, Pressable, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 
 import { Seal } from "@/components/brand";
-import { Button, Icon, Kicker, Text } from "@/components/ui";
+import { animatedSpring, Button, Icon, Kicker, SPRINGS, Text } from "@/components/ui";
 import { useFormatter, useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
@@ -597,7 +597,8 @@ export function Unlocks({ words }: { words: (id: (typeof UNLOCKS)[number]) => st
     Animated.stagger(
       130,
       pops.map((v) =>
-        Animated.spring(v, { toValue: 1, friction: 7, tension: 140, useNativeDriver: true }),
+        // the motion language's spring: each settles, never bounces
+        Animated.spring(v, { ...animatedSpring(SPRINGS.rise), toValue: 1, useNativeDriver: true }),
       ),
     ).start();
   }, [pops, t.reducedMotion]);

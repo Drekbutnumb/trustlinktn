@@ -6,6 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
+    "backgroundColor": "#0a0c10",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "tn.trustlink.app"

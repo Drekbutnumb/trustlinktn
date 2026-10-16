@@ -291,6 +291,12 @@ export function orderHref(id: string): string {
   return `${ROUTES.orders}/${encodeURIComponent(id)}`;
 }
 
+/** One order of my store, in the store's view (`?as=store`): every link from "Ma boutique" says so,
+ * or the page first asks the buyer's side and logs its 404. */
+export function storeOrderHref(id: string): string {
+  return `${orderHref(id)}?as=store`;
+}
+
 /** A store's public page (drawing store-desktop). */
 export function storeHref(slug: string): string {
   return `${ROUTES.stores}/${encodeURIComponent(slug)}`;

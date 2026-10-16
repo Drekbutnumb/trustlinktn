@@ -19,6 +19,7 @@ import {
   countsOf,
   detectedPlatform,
   dropsUpload,
+  followsStore,
   humanize,
   initialsOf,
   isClaimStatus,
@@ -328,6 +329,33 @@ describe("the report", () => {
       "status-unanswered",
       "outcome-refunded",
     ]);
+  });
+
+  it("tells a fact found in both the statuses and the outcomes once", () => {
+    // a claim left without an answer is `unanswered` as a status and as an outcome
+    const chips = countChips({
+      by_type: {},
+      by_status: { unanswered: 3, disputed: 1 },
+      by_outcome: { unanswered: 3, refunded: 1 },
+    });
+    expect(chips.map((c) => c.key)).toEqual([
+      "status-unanswered",
+      "status-disputed",
+      "outcome-refunded",
+    ]);
+  });
+
+  it("knows a store the reader already follows from her checks", () => {
+    const checks = {
+      followed: [{ store: { profile_id: "p-chic" } }],
+      recent: [{ store: { profile_id: "p-best" } }],
+    };
+    expect(followsStore(checks, "p-chic")).toBe(true);
+    // checked, not followed
+    expect(followsStore(checks, "p-best")).toBe(false);
+    // unknown: signed out or not loaded yet, or a store with nothing public
+    expect(followsStore(null, "p-chic")).toBeNull();
+    expect(followsStore(checks, null)).toBeNull();
   });
 
   it("words a known claim status, humanizes any other", () => {

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { Button, Card, Divider, Icon, SectionLabel, Skeleton, Text } from "@/components/ui";
+import { useGuideAnchor } from "@/features/guide";
 import type { Tier } from "@/lib/api";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
@@ -24,6 +25,7 @@ import {
   taskTone,
   taskValues,
   tokenOfVar,
+  urgentNow,
   visibleGroups,
 } from "../logic";
 import {
@@ -80,6 +82,8 @@ function Today({ round }: { round: number }) {
   const locale = useLocale();
   const format = useFormatter();
   const errorText = useErrorText();
+  // the guide "Premiers pas" lights the four tiles up ("Aujourd'hui")
+  const anchor = useGuideAnchor("today");
   const [again, setAgain] = useState(0);
   const key = `${round}-${again}`;
   const today = useLoad((s) => getToday(s), key);
@@ -170,7 +174,11 @@ function Today({ round }: { round: number }) {
   const count = groups.reduce((n, g) => n + g.tasks.length, 0);
   const snoozed = today.data?.snoozed ?? 0;
   const g = glance.data;
-  const first = g?.most_urgent as Task | null | undefined;
+  const first = urgentNow(
+    g?.most_urgent as Task | null | undefined,
+    groups as { tasks: Task[] }[],
+    waiting,
+  );
   const dt = t("dt");
   const delta = g ? deltaKey(g.orders_today, g.orders_yesterday) : null;
   // a tile shows the phone's short line; its accessible name says the website's whole line
@@ -243,7 +251,9 @@ function Today({ round }: { round: number }) {
         <HeadSkeleton />
       )}
 
-      {tiles.length ? <Tiles tiles={tiles} /> : glance.error ? null : <TilesSkeleton />}
+      <View {...anchor}>
+        {tiles.length ? <Tiles tiles={tiles} /> : glance.error ? null : <TilesSkeleton />}
+      </View>
 
       <View style={{ gap: 12 }}>
         {/* the count only once the queue is read (never "· 0" beside skeletons) */}

@@ -8,7 +8,7 @@ import { router, type Href } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, View, type ViewStyle } from "react-native";
 
-import { Button, Icon, Sheet, Text } from "@/components/ui";
+import { Button, Icon, Presence, Sheet, Text } from "@/components/ui";
 import { useFormatter, useTranslations } from "@/lib/i18n";
 import { ROUTES } from "@/lib/routes";
 import { useTheme } from "@/theme";
@@ -37,7 +37,12 @@ export interface ProofPickerProps {
 }
 
 export function ProofPicker(props: ProofPickerProps) {
-  return props.open ? <PickerBody {...props} /> : null;
+  // a fresh pick each time it opens, kept while it closes
+  return (
+    <Presence open={props.open}>
+      <PickerBody {...props} />
+    </Presence>
+  );
 }
 
 function PickerBody({

@@ -9,7 +9,7 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { PriceTag } from "@/components/brand";
-import { Button, Icon, IconButton, Text } from "@/components/ui";
+import { Button, hitSlopFor, Icon, IconButton, Text } from "@/components/ui";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars, totalOf } from "@/lib/money";
 import { useTheme } from "@/theme";
@@ -421,6 +421,7 @@ export function FeedCard({ card, labels, signedIn, onOpen, ago, onMenu, reported
           accessibilityRole="button"
           accessibilityLabel={`${own ? t("askOwn") : t("ask")} · ${t("comments", { n: card.comments })}`}
           onPress={() => onOpen(card.id, "thread")}
+          hitSlop={hitSlopFor(42)}
           style={({ pressed }) => ({
             flexDirection: "row",
             alignItems: "center",

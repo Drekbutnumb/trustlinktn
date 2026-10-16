@@ -2,7 +2,17 @@ import { router, type Href } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from "react-native";
 
-import { Button, EmptyState, Header, Icon, Screen, tap, Text } from "@/components/ui";
+import {
+  Button,
+  EmptyState,
+  FadeIn,
+  Header,
+  Icon,
+  Screen,
+  tap,
+  Text,
+  useReveal,
+} from "@/components/ui";
 import {
   listNotifications,
   markAllNotificationsRead,
@@ -52,6 +62,8 @@ export function NotificationsScreen() {
   const { isSignedIn, loading: meLoading } = useMe();
   const { counters, reload: reloadCounters } = useCounters();
   const [list, setList] = useState<ListState>({ status: "loading" });
+  // the first rows fade in as they replace the waiting (the motion language)
+  const fresh = useReveal(list.status !== "loading");
   const [attempt, setAttempt] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [more, setMore] = useState<"idle" | "loading" | "error">("idle");
@@ -257,20 +269,22 @@ export function NotificationsScreen() {
         data={rows}
         keyExtractor={(row) => row.key}
         ListHeaderComponent={summary}
-        renderItem={({ item }) =>
-          item.type === "day" ? (
-            <DayHeader group={item.group} at={item.at} />
-          ) : (
-            <Row
-              item={item.item}
-              group={item.group}
-              first={item.first}
-              last={item.last}
-              now={now}
-              onOpen={() => void readOne(item.item)}
-            />
-          )
-        }
+        renderItem={({ item }) => (
+          <FadeIn active={fresh}>
+            {item.type === "day" ? (
+              <DayHeader group={item.group} at={item.at} />
+            ) : (
+              <Row
+                item={item.item}
+                group={item.group}
+                first={item.first}
+                last={item.last}
+                now={now}
+                onOpen={() => void readOne(item.item)}
+              />
+            )}
+          </FadeIn>
+        )}
         ListEmptyComponent={
           list.status === "loading" ? (
             <View style={{ paddingVertical: 32 }}>

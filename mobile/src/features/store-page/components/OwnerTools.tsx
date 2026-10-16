@@ -9,7 +9,17 @@ import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { Button, Divider, Icon, Input, ListRow, Sheet, Text, useToast } from "@/components/ui";
+import {
+  Button,
+  Divider,
+  hitSlopFor,
+  Icon,
+  Input,
+  ListRow,
+  Sheet,
+  Text,
+  useToast,
+} from "@/components/ui";
 import { pickFiles, toApiError, toUploadSource } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
 import { dashboardHref } from "@/lib/routes";
@@ -61,6 +71,7 @@ export function OwnerModes({ mode, onMode }: { mode: OwnerMode; onMode: (m: Owne
               accessibilityRole="radio"
               aria-checked={on}
               onPress={() => onMode(m.key)}
+              hitSlop={hitSlopFor(40)}
               style={{
                 flex: 1,
                 flexDirection: "row",

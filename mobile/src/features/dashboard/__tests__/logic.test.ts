@@ -40,7 +40,7 @@ import {
 } from "../logic";
 import type { BoardItem } from "../orders/api";
 import type { Task } from "../web/api";
-import { DASH_SUBS, subOf, TOUR, tourStep, visibleTabs } from "../shell/dashboard/data";
+import { DASH_SUBS, subOf, visibleTabs } from "../shell/dashboard/data";
 
 const item = (over: Partial<BoardItem>): BoardItem =>
   ({
@@ -107,16 +107,12 @@ describe("the frame's data (synced from the website)", () => {
     const tabs = visibleTabs();
     expect(tabs).toHaveLength(9);
     expect(tabs.filter((t) => t.sep).map((t) => t.id)).toEqual(["orders", "analysis", "delivery"]);
-    expect(TOUR[0]).toBe("today");
   });
 
   it("keeps a known section and falls back to the first", () => {
     expect(subOf("delivery", "cash")).toBe("cash");
     expect(subOf("delivery", "nope")).toBe(DASH_SUBS.delivery![0]);
     expect(subOf("today", "x")).toBeNull();
-    expect(tourStep("3")).toBe(3);
-    expect(tourStep("99")).toBeNull();
-    expect(tourStep(null)).toBeNull();
   });
 });
 

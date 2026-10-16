@@ -10,7 +10,7 @@ import { useTheme, type ThemeColors } from "@/theme";
 
 import { tick } from "./haptics";
 import { Icon, type IconName } from "./Icon";
-import { ScalePressable } from "./press";
+import { ROW_PRESS_SCALE, ScalePressable } from "./press";
 import { SurfaceProvider } from "./surface";
 import { Text } from "./Text";
 
@@ -422,6 +422,7 @@ export function ListRow({
   return (
     <ScalePressable
       testID={testID}
+      pressScale={ROW_PRESS_SCALE}
       accessibilityRole={onPress ? "button" : undefined}
       onPress={
         onPress

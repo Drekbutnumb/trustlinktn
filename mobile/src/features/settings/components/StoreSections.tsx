@@ -8,7 +8,7 @@
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
-import { Button, Input, Sheet, Text, useToast } from "@/components/ui";
+import { Button, Input, Presence, Sheet, Text, useToast } from "@/components/ui";
 import { api, unwrap } from "@/lib/api";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { dashboardHref, ROUTES, storeHref } from "@/lib/routes";
@@ -180,17 +180,19 @@ export function ShopSection() {
           reload();
         }}
       />
-      {removing && s.business_phone ? (
-        <RemoveNumberSheet
-          profileId={s.profile_id}
-          phone={s.business_phone}
-          onClose={() => setRemoving(false)}
-          onDone={() => {
-            setRemoving(false);
-            reload();
-          }}
-        />
-      ) : null}
+      <Presence open={removing && !!s.business_phone}>
+        {removing && s.business_phone ? (
+          <RemoveNumberSheet
+            profileId={s.profile_id}
+            phone={s.business_phone}
+            onClose={() => setRemoving(false)}
+            onDone={() => {
+              setRemoving(false);
+              reload();
+            }}
+          />
+        ) : null}
+      </Presence>
       <IdentitySheet open={identity} onClose={() => setIdentity(false)} />
     </View>
   );

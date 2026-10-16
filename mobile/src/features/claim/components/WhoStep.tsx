@@ -3,6 +3,7 @@ import { router, type Href } from "expo-router";
 import { View } from "react-native";
 
 import { Button, Card, Icon, Input, Label, Pill, Text } from "@/components/ui";
+import { useGuideAnchor } from "@/features/guide";
 import { useTranslations } from "@/lib/i18n";
 import { disputeHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
@@ -16,12 +17,14 @@ import { ChoiceRow } from "./parts";
 /**
  * Step 1 · Qui (the website's part 1): a store, a number or a wallet (Numéro / D17 / Flouci), a
  * delivery company (or, for a verified store, one of its agents), a buyer (a verified store only).
- * A target taken from an order is never typed or shown in full ("Changer" unlocks it).
+ * A target taken from an order is never typed or shown in full ("Changer" unlocks it). The choice
+ * of who it is about is the guide's "claim-window" part (the claim window's first part).
  */
 export function WhoStep({ form }: { form: ClaimForm }) {
   const t = useTranslations("claim");
   const tApp = useTranslations("app.claim");
   const theme = useTheme();
+  const anchor = useGuideAnchor("claim-window");
   const { about } = form;
   const typed = about !== "company" || form.companyTarget === "agent";
   const placeholder =
@@ -38,6 +41,7 @@ export function WhoStep({ form }: { form: ClaimForm }) {
   return (
     <View style={{ gap: 16 }}>
       <View
+        {...anchor}
         style={{ gap: 8 }}
         accessibilityRole="radiogroup"
         accessibilityLabel={t("who.aboutAria")}

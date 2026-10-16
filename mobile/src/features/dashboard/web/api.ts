@@ -151,6 +151,8 @@ export interface Reputation {
     public_state: string | null;
     status: string;
     answered: boolean;
+    /** the turn to write is the store's */
+    to_answer: boolean;
     deadline: string | null;
     opened_at: string;
   }[];
@@ -449,6 +451,10 @@ export const acceptFaq = (key: string, answer: string) =>
   );
 export const dismissFaq = (key: string) =>
   unwrap(api.POST("/api/v1/me/store/faq-proposals/{key}/dismiss", { params: { path: { key } } }));
+
+/** The option axes and their values' words (Stock names its cells as the product window does). */
+export const optionAxes = async (signal?: AbortSignal) =>
+  (await unwrap(api.GET("/api/v1/reference/catalogue", { signal }))).option_axes;
 
 /** The preparation delays a store can choose (lookup `preparation_delays`, the catalogue reference). */
 export const preparationDelays = async (signal?: AbortSignal) =>

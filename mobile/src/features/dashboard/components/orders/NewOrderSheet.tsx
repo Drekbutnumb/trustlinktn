@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 
-import { Button, Input, Label, Pill, Sheet, Text } from "@/components/ui";
+import { Button, Input, Label, Pill, Presence, Sheet, Text } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
@@ -36,7 +36,12 @@ export function NewOrderSheet({
   onCreated: () => void;
 }) {
   const ready = useNoScreenCaptureFirst(open);
-  return open && ready ? <NewOrder onClose={onClose} onCreated={onCreated} /> : null;
+  // a fresh order each time it opens, kept while it closes (its window keeps the phone's block)
+  return (
+    <Presence open={open && ready}>
+      <NewOrder onClose={onClose} onCreated={onCreated} />
+    </Presence>
+  );
 }
 
 function NewOrder({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {

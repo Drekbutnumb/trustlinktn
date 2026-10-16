@@ -2,6 +2,7 @@ import { router, type Href } from "expo-router";
 import { Pressable, View } from "react-native";
 
 import { Card, Divider, Icon, Kicker, ListRow, Text, Title } from "@/components/ui";
+import { useGuideAnchor } from "@/features/guide";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
@@ -45,62 +46,66 @@ export function LockedView({ store, name, onVerify }: LockedViewProps) {
           ? tr("hero.refused.title")
           : tr("hero.refused.titleModerator");
   const locked = new Set(store.locked_actions);
+  // the guide "Premiers pas" lights the hero up ("Vérifiez votre boutique d'abord")
+  const anchor = useGuideAnchor("setup-verify");
 
   return (
     <>
-      <Card accent={tone} testID="setup-hero" accessibilityRole="summary">
-        <View style={{ gap: 10 }}>
-          <Kicker tone={tone}>{tr(`hero.${state}.kicker`)}</Kicker>
-          <Title size={24} lineHeight={29}>
-            {title}
-          </Title>
-          <Text tone="muted" size={14.5} lineHeight={22}>
-            {state === "refused" && reason
-              ? `${tr("hero.refused.reason", { reason })} ${tr("hero.refused.text")}`
-              : tr(`hero.${state}.text`)}
-          </Text>
-          <View style={{ gap: 8, marginTop: 4 }}>
-            {how.map((step) => (
-              <View
-                key={step.key}
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 12,
-                  padding: 12,
-                  borderRadius: t.radii.strip,
-                  borderWidth: 1,
-                  borderColor: t.colors.line,
-                  backgroundColor: t.colors.input,
-                }}
-              >
-                <Text face="mono" weight={700} size={12} tone={tone} style={{ width: 16 }}>
-                  {step.mark}
-                </Text>
-                <View style={{ flex: 1 }}>
-                  <Text weight={700} size={14}>
-                    {tr(`hero.how.${step.key}.k`)}
-                  </Text>
-                  <Text size={12.5} tone="muted" lineHeight={17}>
-                    {step.key === "copy" && code
-                      ? tr("hero.how.copy.vCode", { code })
-                      : tr(`hero.how.${step.key}.v`)}
-                  </Text>
-                </View>
-              </View>
-            ))}
-          </View>
-          {state === "locked" ? (
-            <Text size={12.5} tone="faint">
-              {tr("hero.locked.foot")}
+      <View {...anchor}>
+        <Card accent={tone} testID="setup-hero" accessibilityRole="summary">
+          <View style={{ gap: 10 }}>
+            <Kicker tone={tone}>{tr(`hero.${state}.kicker`)}</Kicker>
+            <Title size={24} lineHeight={29}>
+              {title}
+            </Title>
+            <Text tone="muted" size={14.5} lineHeight={22}>
+              {state === "refused" && reason
+                ? `${tr("hero.refused.reason", { reason })} ${tr("hero.refused.text")}`
+                : tr(`hero.${state}.text`)}
             </Text>
-          ) : null}
-          {/* "Faire appel" next to the footer's "Contacter un modérateur" (a moderator's refusal) */}
-          {state === "refused" && store.verification.state === "refused" ? (
-            <RefusalAppeal challengeId={store.verification.challenge_id} place="hero" />
-          ) : null}
-        </View>
-      </Card>
+            <View style={{ gap: 8, marginTop: 4 }}>
+              {how.map((step) => (
+                <View
+                  key={step.key}
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 12,
+                    padding: 12,
+                    borderRadius: t.radii.strip,
+                    borderWidth: 1,
+                    borderColor: t.colors.line,
+                    backgroundColor: t.colors.input,
+                  }}
+                >
+                  <Text face="mono" weight={700} size={12} tone={tone} style={{ width: 16 }}>
+                    {step.mark}
+                  </Text>
+                  <View style={{ flex: 1 }}>
+                    <Text weight={700} size={14}>
+                      {tr(`hero.how.${step.key}.k`)}
+                    </Text>
+                    <Text size={12.5} tone="muted" lineHeight={17}>
+                      {step.key === "copy" && code
+                        ? tr("hero.how.copy.vCode", { code })
+                        : tr(`hero.how.${step.key}.v`)}
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+            {state === "locked" ? (
+              <Text size={12.5} tone="faint">
+                {tr("hero.locked.foot")}
+              </Text>
+            ) : null}
+            {/* "Faire appel" next to the footer's "Contacter un modérateur" (a moderator's refusal) */}
+            {state === "refused" && store.verification.state === "refused" ? (
+              <RefusalAppeal challengeId={store.verification.challenge_id} place="hero" />
+            ) : null}
+          </View>
+        </Card>
+      </View>
 
       <ShopFront name={name} stage={1} done={0} />
 

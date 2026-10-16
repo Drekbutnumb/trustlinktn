@@ -5,7 +5,7 @@
  */
 import { useState } from "react";
 
-import { Button, Input, Sheet, Text } from "@/components/ui";
+import { Button, Input, Presence, Sheet, Text } from "@/components/ui";
 import { useTranslations } from "@/lib/i18n";
 
 import { appealReady } from "../logic";
@@ -28,16 +28,21 @@ export function AppealSheet({
   onClose: () => void;
   onDone: () => void;
 }) {
-  return id ? (
-    <AppealWindow
-      key={id}
-      target={target}
-      id={id}
-      title={title}
-      onClose={onClose}
-      onDone={onDone}
-    />
-  ) : null;
+  // kept while it closes (the motion language: the window goes down before it goes)
+  return (
+    <Presence open={!!id}>
+      {id ? (
+        <AppealWindow
+          key={id}
+          target={target}
+          id={id}
+          title={title}
+          onClose={onClose}
+          onDone={onDone}
+        />
+      ) : null}
+    </Presence>
+  );
 }
 
 function AppealWindow({

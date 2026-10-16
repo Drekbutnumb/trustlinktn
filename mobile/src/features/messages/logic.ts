@@ -141,6 +141,12 @@ export function linesOf(text: string, perLine: number): number {
   return text.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(line.length / perLine)), 0);
 }
 
+/** The lines of the browser preview's box: the draft's, the placeholder's while it is empty (an
+ * "Écrire au sujet de cette commande" on two lines is never cut in half). */
+export function boxLines(draft: string, placeholder: string, perLine = 30): number {
+  return linesOf(draft || placeholder, perLine);
+}
+
 /**
  * Where the context sheet's product box leads (website ContextColumn): the store opens the product's
  * sheet in "Ma boutique"; the buyer gets "Commander" (in stock and published only) and "Voir le

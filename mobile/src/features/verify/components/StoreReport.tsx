@@ -57,7 +57,16 @@ import { ShareSheet } from "./ShareSheet";
  * sit in the screen's footer. A pasted listing whose public page names its seller (`resolved_from`)
  * says so on top ("Annonce de …"): the report and the share card are then the seller's own page.
  */
-export function StoreReport({ result, input }: { result: StoreLookup; input: string }) {
+export function StoreReport({
+  result,
+  input,
+  follows = null,
+}: {
+  result: StoreLookup;
+  input: string;
+  /** Whether the reader already follows it (`followsStore` of her checks); `null` = unknown. */
+  follows?: boolean | null;
+}) {
   const t = useTranslations("verify.report");
   const tiers = useTranslations("tiers");
   const statuses = useTranslations("verify.statuses");
@@ -66,7 +75,9 @@ export function StoreReport({ result, input }: { result: StoreLookup; input: str
   const theme = useTheme();
   const { isSignedIn } = useMe();
   const [why, setWhy] = useState(false);
-  const [followed, setFollowed] = useState(false);
+  // her own tap wins; until then what her checks say ("Suivie" when she already follows it)
+  const [tapped, setTapped] = useState<boolean | null>(null);
+  const followed = tapped ?? follows ?? false;
   const [sharing, setSharing] = useState(false);
   const [ticket, setTicket] = useState(false);
   const store = result.store;
@@ -114,8 +125,8 @@ export function StoreReport({ result, input }: { result: StoreLookup; input: str
   const follow = async () => {
     if (!store?.profile_id) return;
     const next = !followed;
-    setFollowed(next);
-    await followStore(store.profile_id, next).catch(() => setFollowed(!next));
+    setTapped(next);
+    await followStore(store.profile_id, next).catch(() => setTapped(!next));
   };
 
   return (

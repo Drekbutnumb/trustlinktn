@@ -23,6 +23,7 @@ import {
   Skeleton,
   Text,
 } from "@/components/ui";
+import { useGuideAnchor, useGuideStep, type GuideAnchorProps } from "@/features/guide";
 import { useMe } from "@/lib/api";
 import { useFormatter, useTranslations } from "@/lib/i18n";
 import { storeHref } from "@/lib/routes";
@@ -105,6 +106,19 @@ function Locker({ store }: { store: boolean }) {
   const [round, setRound] = useState(0);
   const [adding, setAdding] = useState(false);
   const reload = useCallback(() => setRound((n) => n + 1), []);
+  // the guide "Premiers pas" lights the list (or its empty state) up; its step "Filmez vos colis"
+  // shows a store's "Mes envois"
+  const anchor = useGuideAnchor("proofs");
+  const guideStep = useGuideStep();
+  const [guided, setGuided] = useState<string | null>(null);
+  if (guideStep !== guided) {
+    setGuided(guideStep);
+    if (guideStep === "packing" && store && side !== "store") {
+      setSide("store");
+      setItems(null);
+      setCursor(null);
+    }
+  }
 
   useEffect(() => {
     const c = new AbortController();
@@ -207,9 +221,9 @@ function Locker({ store }: { store: boolean }) {
           <Skeleton height={140} />
         </>
       ) : items.length === 0 ? (
-        <Empty side={side} onAdd={() => setAdding(true)} />
+        <Empty side={side} onAdd={() => setAdding(true)} anchor={anchor} />
       ) : (
-        <View style={{ gap: 12 }} testID="proofs-list">
+        <View {...anchor} style={{ gap: 12 }} testID="proofs-list">
           {items.map((p) => (
             <PurchaseCard
               key={p.id}
@@ -242,11 +256,20 @@ function Locker({ store }: { store: boolean }) {
   );
 }
 
-function Empty({ side, onAdd }: { side: Side; onAdd: () => void }) {
+function Empty({
+  side,
+  onAdd,
+  anchor,
+}: {
+  side: Side;
+  onAdd: () => void;
+  anchor: GuideAnchorProps;
+}) {
   const t = useTranslations("proofs.empty");
   const theme = useTheme();
   return (
     <View
+      {...anchor}
       testID="proofs-empty"
       style={{
         gap: 8,

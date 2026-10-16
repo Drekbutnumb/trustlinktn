@@ -415,6 +415,21 @@ export function visibleGroups<G extends { tasks: readonly { key: string }[] }>(
 }
 
 /**
+ * "La plus pressée : …": the glance's most urgent task, unless it was just done and waits for its
+ * "Annuler" time (gone from the queue, so gone from the headline too): then the first task still in
+ * the queue (`visibleGroups`, the server's order: tonight, tomorrow, later), or none.
+ */
+export function urgentNow<T extends { key: string }>(
+  first: T | null | undefined,
+  groups: readonly { tasks: readonly T[] }[],
+  waiting: ReadonlySet<string>,
+): T | null {
+  if (!first) return null;
+  if (!waiting.has(first.key)) return first;
+  return groups[0]?.tasks[0] ?? null;
+}
+
+/**
  * "Ce que le public voit": the public disputes (all, resolved with the buyer, still open) and how
  * many wait for the store's answer, as the store's page says them (never a score).
  */

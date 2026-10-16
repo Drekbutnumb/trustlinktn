@@ -5,10 +5,10 @@
  * an account" notice.
  */
 import { router, type Href } from "expo-router";
-import { Fragment, useEffect, useState, type ReactNode } from "react";
-import { ActivityIndicator, Animated, Easing, Pressable, View } from "react-native";
+import { Fragment, type ReactNode } from "react";
+import { ActivityIndicator, Pressable, View } from "react-native";
 
-import { Button, ErrorLine, Icon, Text, type IconName } from "@/components/ui";
+import { Button, ErrorLine, Icon, ProgressFill, Text, type IconName } from "@/components/ui";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme, type ThemeColors } from "@/theme";
 
@@ -321,19 +321,6 @@ export function TextLink({
 /** The phone's progress bar: one screen per part, filled to `value` (0..1). */
 export function ProgressBar({ value, label }: { value: number; label: string }) {
   const t = useTheme();
-  const width = useState(() => new Animated.Value(value))[0];
-  useEffect(() => {
-    if (t.reducedMotion) {
-      width.setValue(value);
-      return;
-    }
-    Animated.timing(width, {
-      toValue: value,
-      duration: t.durations.slow,
-      easing: Easing.bezier(...(t.easings.out as unknown as [number, number, number, number])),
-      useNativeDriver: false,
-    }).start();
-  }, [value, width, t.reducedMotion, t.durations.slow, t.easings.out]);
   return (
     <View
       accessibilityRole="progressbar"
@@ -341,14 +328,8 @@ export function ProgressBar({ value, label }: { value: number; label: string }) 
       accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }}
       style={{ height: 4, borderRadius: 2, backgroundColor: t.colors.line2, overflow: "hidden" }}
     >
-      <Animated.View
-        style={{
-          height: 4,
-          borderRadius: 2,
-          backgroundColor: t.colors.red,
-          width: width.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }),
-        }}
-      />
+      {/* the fill slides from the start side (a transform), never resized */}
+      <ProgressFill value={value} color={t.colors.red} radius={2} duration={t.durations.slow} />
     </View>
   );
 }

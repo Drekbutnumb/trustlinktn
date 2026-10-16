@@ -1,7 +1,7 @@
 /**
  * The phone home's pure rules: the hub's detection, the feed's filter and rows, "À vous"'s links
- * and clock, the reading of lookup words, the agenda's lines, the welcome card, the tour and the
- * links into the home. (The website's own rules synced in `web/` are tested in frontend/.)
+ * and clock, the reading of lookup words, the agenda's lines and the links into the home (the
+ * welcome card and the home tour became the guide "Premiers pas", `@/features/guide`). (The website's own rules synced in `web/` are tested in frontend/.)
  */
 import { describe, expect, it } from "@jest/globals";
 
@@ -13,14 +13,12 @@ import {
   communitiesTarget,
   feedRows,
   filterCards,
+  infoLead,
   NEWS_TONE,
   NO_FILTER,
   proofPath,
   shareDisputeHref,
   todoHref,
-  tourSteps,
-  welcomeSteps,
-  welcomeTarget,
 } from "../data";
 import { detect, hubKindOf, parseTunisianPhone } from "../detect";
 import { nameIn } from "../names";
@@ -223,6 +221,15 @@ describe("À vous", () => {
     expect(clockOf({ deadline: null, started_at: null }, now)).toBeNull();
   });
 
+  it("tells two 'pour info' claims apart by their case number, never an order", () => {
+    const published = { kind: "claim_published", case_number: "TL-2026-0357" };
+    expect(infoLead(published)).toBe("TL-2026-0357");
+    expect(infoLead({ ...published, case_number: "TL-2026-0361" })).toBe("TL-2026-0361");
+    // the order's sentence names it (#reference)
+    expect(infoLead({ kind: "order_received", case_number: null })).toBeNull();
+    expect(infoLead({ kind: "claim_verified" })).toBeNull();
+  });
+
   it("draws the week's bars on the website's scale", () => {
     expect(barHeight(0, 10)).toBe(2);
     expect(barHeight(10, 10)).toBe(38);
@@ -285,37 +292,7 @@ describe("the agenda and the followed stores' news", () => {
   });
 });
 
-describe("the welcome card, the tour and the links in", () => {
-  it("skips the tour's steps whose part is not on screen", () => {
-    expect(tourSteps(new Set(["hub", "feed", "agenda", "news"] as const))).toEqual([
-      "hub",
-      "feed",
-      "states",
-      "agenda",
-      "claim",
-    ]);
-    // nothing due: no agenda; the reading guide and the claim button sit in the feed's head
-    expect(tourSteps(new Set(["hub", "feed"] as const))).toEqual([
-      "hub",
-      "feed",
-      "states",
-      "claim",
-    ]);
-    expect(tourSteps(new Set())).toEqual([]);
-  });
-
-  it("reads the welcome tiles on the phone", () => {
-    expect(welcomeTarget("#side-news")).toEqual({ kind: "part", part: "news" });
-    expect(welcomeTarget("/check")).toEqual({ kind: "screen", href: "/check" });
-    expect(welcomeTarget("/home?feed=community")).toEqual({
-      kind: "screen",
-      href: "/communities",
-    });
-    expect(welcomeSteps("store").map((s) => s.key)).toEqual(["verify", "firstOrder", "community"]);
-    expect(welcomeSteps("buyer").map((s) => s.key)).toEqual(["check", "follow", "community"]);
-    expect(welcomeSteps(null).map((s) => s.key)).toEqual(["check", "follow", "community"]);
-  });
-
+describe("the links in", () => {
   it("sends the website's communities view to the Communautés tab, with its words", () => {
     expect(communitiesTarget("/home?feed=community")).toBe("/communities");
     expect(communitiesTarget("/home?feed=community&community=mode-tunis")).toBe(

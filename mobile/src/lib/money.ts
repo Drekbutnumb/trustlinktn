@@ -13,13 +13,26 @@ export function dinars(value: string | number | null | undefined): number | null
   return Number.isFinite(n) ? Math.round(n * 1000) / 1000 : null;
 }
 
+/** The number locale of a page language: Arabic pages keep Latin digits (Tunisian usage). */
+function numberLocale(locale: string): string {
+  return locale === "ar" ? "ar-TN-u-nu-latn" : locale;
+}
+
 /** "89", "89,5", "1 250" in French; the locale decides separators. Never more than 3 decimals. */
 export function formatDinars(value: string | number | null | undefined, locale: string): string {
   const n = dinars(value);
   if (n === null) return "";
-  return new Intl.NumberFormat(locale === "ar" ? "ar-TN-u-nu-latn" : locale, {
-    maximumFractionDigits: 3,
-  }).format(n);
+  return new Intl.NumberFormat(numberLocale(locale), { maximumFractionDigits: 3 }).format(n);
+}
+
+/**
+ * Any other number said in a sentence (a median of days, an average of stars, a percentage):
+ * "4,2" and "1,5" in French, never the "4.2" of a raw value; at most `decimals` decimals.
+ */
+export function formatNumber(value: number, locale: string, decimals = 1): string {
+  return new Intl.NumberFormat(numberLocale(locale), { maximumFractionDigits: decimals }).format(
+    value,
+  );
 }
 
 /** Price + delivery fee (+ nothing else: no fee is ever taken by the site). */
