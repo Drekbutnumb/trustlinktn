@@ -14,6 +14,7 @@ import { Button, Card, Icon, OutlineChip, Screen, SectionLabel, Text } from "@/c
 import { LevelMap } from "@/features/levels";
 import { webOrigin } from "@/lib/config";
 import { useTranslations } from "@/lib/i18n";
+import { useThresholds } from "@/lib/thresholds";
 import { useTheme } from "@/theme";
 
 import { JOURNEY_STEPS, PUBLIC_STATES, WEBSITE_SECTION, type JourneyStep } from "../data";
@@ -153,6 +154,7 @@ function Rise({ index, children }: { index: number; children: ReactNode }) {
 function StepCard({ step, index }: { step: JourneyStep; index: number }) {
   const theme = useTheme();
   const t = useTranslations("journey.steps");
+  const thresholds = useThresholds();
   const Demo = DEMOS[step.id];
   return (
     <Rise index={index}>
@@ -165,7 +167,7 @@ function StepCard({ step, index }: { step: JourneyStep; index: number }) {
           {t(`${step.id}.title`)}
         </Text>
         <Text size={14} tone="muted" lineHeight={20}>
-          {t.rich(`${step.id}.text`, { b: bold })}
+          {t.rich(`${step.id}.text`, { b: bold, ...thresholds })}
         </Text>
       </Card>
     </Rise>

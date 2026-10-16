@@ -96,6 +96,10 @@ test("a buyer goes through Réclamer up to the review; a photo is needed to send
     await page.getByTestId("claim-next").click();
     await expect(flow).toContainText("Étape 4 sur 4");
     await expect(page.getByTestId("claim-check-photo")).not.toHaveAttribute("role", "button");
+    // the last check: who will see what, understood
+    await expect(page.getByTestId("claim-send")).toBeDisabled();
+    await page.getByTestId("claim-consent").click();
+    await expect(page.getByTestId("claim-consent")).toHaveAttribute("aria-checked", "true");
     await expect(page.getByTestId("claim-send")).toBeEnabled();
     // the draft is kept on the account while writing
     await expect(page.getByTestId("claim-saved")).toBeVisible();

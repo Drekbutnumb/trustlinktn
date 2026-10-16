@@ -72,14 +72,15 @@ export function draftChecks(
   minPhotos: number,
   today: string,
 ): DraftCheck[] {
-  const date = data.incidentDate ?? "";
+  // a draft is saved JSON (the website or the phone wrote it): read only strings
+  const str = (v: unknown): string => (typeof v === "string" ? v : "");
+  const date = str(data.incidentDate);
   return [
-    { key: "target", ok: (data.targetInput ?? "").trim().length > 0 },
+    { key: "target", ok: str(data.targetInput).trim().length > 0 },
     {
       key: "story",
       ok:
-        (data.title ?? "").trim().length >= TITLE_MIN &&
-        (data.text ?? "").trim().length >= TEXT_MIN,
+        str(data.title).trim().length >= TITLE_MIN && str(data.text).trim().length >= TEXT_MIN,
     },
     { key: "date", ok: !!date && date <= today },
     { key: "photo", ok: photos >= Math.max(1, minPhotos) },

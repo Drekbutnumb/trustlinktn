@@ -66,6 +66,7 @@ export function Input({ ref, label, hint, error, mono, style, multiline, ...rest
         ref={ref}
         placeholderTextColor={t.colors.faint}
         selectionColor={t.colors.red}
+        {...rest}
         multiline={multiline}
         onFocus={(e) => {
           setFocused(true);
@@ -92,7 +93,6 @@ export function Input({ ref, label, hint, error, mono, style, multiline, ...rest
           },
           style,
         ]}
-        {...rest}
       />
       {error ? (
         <Text size={12.5} tone="redText" accessibilityRole="alert">
@@ -167,7 +167,7 @@ export function Segmented<T extends string>({
               <Text size={13} weight={700} tone={on ? "text" : "muted"}>
                 {o.label}
               </Text>
-              {o.count ? (
+              {o.count !== undefined && o.count !== null ? (
                 <Text face="mono" size={11} tone="muted">
                   {o.count}
                 </Text>

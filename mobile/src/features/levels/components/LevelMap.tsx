@@ -11,6 +11,7 @@ import Svg, { Defs, LinearGradient, Path, Polygon, Rect, Stop } from "react-nati
 
 import { Text } from "@/components/ui";
 import { useAppLocale, useTranslations } from "@/lib/i18n";
+import { useThresholds } from "@/lib/thresholds";
 import { useTheme } from "@/theme";
 
 import {
@@ -163,6 +164,7 @@ function Axis() {
 function LevelRow({ tier, result }: { tier: LevelTier; result: boolean }) {
   const theme = useTheme();
   const t = useTranslations("levels");
+  const thresholds = useThresholds();
   const tTiers = useTranslations("tiers");
   const branch = tier.kind === "branch";
   const color = theme.colors[colorKey(tier.color)];
@@ -220,13 +222,13 @@ function LevelRow({ tier, result }: { tier: LevelTier; result: boolean }) {
           </Text>
           {tier.kind === "main" ? (
             <Text face="mono" size={10.5} tone="faint">
-              {t(`tiers.${tier.code}.count`)}
+              {t(`tiers.${tier.code}.count`, thresholds)}
             </Text>
           ) : null}
           {result ? <ResultTag label={t("scanResult")} /> : null}
         </View>
         <Text size={12.5} tone="muted" lineHeight={18}>
-          {t(`tiers.${tier.code}.text`)}
+          {t(`tiers.${tier.code}.text`, thresholds)}
         </Text>
       </View>
     </View>

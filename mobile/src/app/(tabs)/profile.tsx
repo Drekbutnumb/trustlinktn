@@ -22,6 +22,7 @@ import {
   Bell,
   hubMenuFor,
   menuTarget,
+  ownProfileHref,
   PreferencesCard,
   useAudience,
   useRefocus,
@@ -99,7 +100,7 @@ export default function ProfileTab() {
       refreshing={refreshing}
     >
       {me ? (
-        <Card onPress={() => me.nickname && router.push(`/profile/${me.nickname}` as Href)}>
+        <Card onPress={() => router.push(ownProfileHref(me) as Href)}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <Avatar name={me.nickname ?? me.display_name ?? "?"} size={48} />
             <View style={{ flex: 1, gap: 2 }}>

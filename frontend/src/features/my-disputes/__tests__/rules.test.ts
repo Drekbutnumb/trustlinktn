@@ -54,6 +54,9 @@ describe("draftChecks", () => {
       ["date", false],
       ["photo", false],
     ]);
+    // a draft written elsewhere with odd values: read as missing, never a crash
+    const odd = { title: 12, text: null, incidentDate: 5, targetInput: ["x"] } as unknown;
+    expect(draftChecks(odd as typeof full, 1, 1, TODAY).filter((c) => c.ok)).toHaveLength(1);
     // a story too short, a date in the future, fewer photos than the setting asks
     const checks = draftChecks({ ...full, text: "Trop court." }, 1, 2, TODAY);
     expect(checks.find((c) => c.key === "story")?.ok).toBe(false);

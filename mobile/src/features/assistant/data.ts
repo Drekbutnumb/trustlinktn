@@ -7,7 +7,7 @@
  * `actionHref`, `MODULE_PAGES`). The phone keeps its rules: a route without a screen, or a screen
  * of a switchable module that is off, shows no button. Lists are data: one item = one line.
  */
-import { dashboardHref, ROUTES } from "@/lib/routes";
+import { dashboardHref, ROUTES, settingsHref } from "@/lib/routes";
 
 import type { AssistantEngine } from "./types";
 
@@ -42,7 +42,8 @@ export type ActionTarget =
   | { kind: "app"; pathname: string; query?: Record<string, string> }
   | { kind: "web"; pathname: string; hash?: string };
 
-const app = (pathname: string): ActionTarget => ({ kind: "app", pathname });
+const app = (pathname: string, query?: Record<string, string>): ActionTarget =>
+  query ? { kind: "app", pathname, query } : { kind: "app", pathname };
 const web = (pathname: string, hash?: string): ActionTarget =>
   hash ? { kind: "web", pathname, hash } : { kind: "web", pathname };
 
@@ -58,8 +59,8 @@ export const ACTION_ROUTES: Readonly<Record<string, ActionTarget | null>> = {
   // The scanner is the Vérifier tab (the website: its landing page).
   "/check": app(ROUTES.check),
   "/check?tab=phone": app(ROUTES.check),
-  // Delivery companies have no page on the phone (nor a built one on the website).
-  "/check?tab=delivery": null,
+  // The delivery companies, as on the website (/delivery).
+  "/check?tab=delivery": app(ROUTES.delivery),
   "/claims/new": app(ROUTES.newClaim),
   "/communities": app(ROUTES.communities),
   "/signin": app(ROUTES.signIn),
@@ -78,12 +79,13 @@ export const ACTION_ROUTES: Readonly<Record<string, ActionTarget | null>> = {
   "/help/tiers": app("/how-we-verify"),
   // Moderator pages stay on the website (mobile/CLAUDE.md).
   "/moderation": web(ROUTES.moderation),
+  // Paramètres › Aide, "Ma boutique" and its trust card, as on the website.
+  "/help": app(settingsHref("help")),
+  "/me/stores": app(ROUTES.dashboard),
+  "/store/card": app(dashboardHref("reputation"), { sub: "card" }),
   // No page anywhere yet: always hidden.
-  "/help": null,
-  "/me/stores": null,
   "/me/appeals": null,
   "/store/photos": null,
-  "/store/card": null,
 };
 
 const ROUTE_TABLE = new Map(Object.entries(ACTION_ROUTES));

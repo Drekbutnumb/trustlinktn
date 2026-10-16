@@ -74,6 +74,7 @@ const FILES = [
   "src/lib/money.ts",
   "src/lib/routes.ts",
   "src/lib/tiers.ts",
+  "src/lib/thresholds.ts",
   {
     // the same sign-in calls; the phone says which platform it is (Paramètres > Sessions)
     file: "src/lib/api/auth.ts",

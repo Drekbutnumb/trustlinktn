@@ -102,11 +102,20 @@ describe("actionTarget: backend route -> phone screen or website page", () => {
     });
   });
 
+  it("opens the delivery companies, the help, Ma boutique and its trust card as the website does", () => {
+    expect(actionTarget("/check?tab=delivery")).toEqual({ kind: "app", pathname: "/delivery" });
+    expect(actionTarget("/help")).toEqual({ kind: "app", pathname: "/settings/help" });
+    expect(actionTarget("/me/stores")).toEqual({ kind: "app", pathname: "/dashboard" });
+    expect(actionTarget("/store/card")).toEqual({
+      kind: "app",
+      pathname: "/dashboard/reputation",
+      query: { sub: "card" },
+    });
+  });
+
   it("has no page for unknown routes or routes without a page", () => {
     for (const route of [
-      "/help",
       "/me/appeals",
-      "/check?tab=delivery",
       "/nowhere",
       "",
       "https://x.test/check",
