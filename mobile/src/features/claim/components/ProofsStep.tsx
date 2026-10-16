@@ -454,53 +454,88 @@ function ProofTile({
   const pct = Math.round(proof.ratio * 100);
   return (
     <View style={{ gap: 4 }}>
-      <Pressable
-        testID={`claim-proof-${n}`}
-        accessibilityRole="button"
-        accessibilityLabel={tApp("proofOpen", { n })}
-        onPress={onOpen}
-        style={{
-          aspectRatio: 1,
-          borderRadius: theme.radii.md,
-          borderWidth: 1,
-          borderColor: toMask ? theme.colors.warnText : theme.colors.line,
-          backgroundColor: theme.colors.panel2,
-          overflow: "hidden",
-        }}
-      >
-        {picture ? (
-          <Image
-            source={{ uri: picture }}
-            style={{ flex: 1, opacity: uploading ? 0.45 : 1 }}
-            contentFit="cover"
-            accessibilityIgnoresInvertColors
-            onError={() => setFailed(picture)}
-          />
-        ) : (
-          <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-            <Icon
-              name={
-                proof.image ? "picture" : proof.mime.startsWith("video/") ? "image" : "clipboard"
-              }
-              size={26}
-              tone="faint"
-            />
-          </View>
-        )}
-        <View
+      {/* the remove button sits beside the tile, never inside it (no button in a button) */}
+      <View style={{ aspectRatio: 1 }}>
+        <Pressable
+          testID={`claim-proof-${n}`}
+          accessibilityRole="button"
+          accessibilityLabel={tApp("proofOpen", { n })}
+          onPress={onOpen}
           style={{
-            position: "absolute",
-            top: 6,
-            start: 6,
-            paddingHorizontal: 5,
-            borderRadius: theme.radii.xs,
-            backgroundColor: theme.colors.paper,
+            flex: 1,
+            borderRadius: theme.radii.md,
+            borderWidth: 1,
+            borderColor: toMask ? theme.colors.warnText : theme.colors.line,
+            backgroundColor: theme.colors.panel2,
+            overflow: "hidden",
           }}
         >
-          <Text face="mono" weight={700} size={11}>
-            {`P${n}`}
-          </Text>
-        </View>
+          {picture ? (
+            <Image
+              source={{ uri: picture }}
+              style={{ flex: 1, opacity: uploading ? 0.45 : 1 }}
+              contentFit="cover"
+              accessibilityIgnoresInvertColors
+              onError={() => setFailed(picture)}
+            />
+          ) : (
+            <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+              <Icon
+                name={
+                  proof.image ? "picture" : proof.mime.startsWith("video/") ? "image" : "clipboard"
+                }
+                size={26}
+                tone="faint"
+              />
+            </View>
+          )}
+          <View
+            style={{
+              position: "absolute",
+              top: 6,
+              start: 6,
+              paddingHorizontal: 5,
+              borderRadius: theme.radii.xs,
+              backgroundColor: theme.colors.paper,
+            }}
+          >
+            <Text face="mono" weight={700} size={11}>
+              {`P${n}`}
+            </Text>
+          </View>
+          {uploading ? (
+            <View style={{ position: "absolute", start: 8, end: 8, bottom: 8, gap: 4 }}>
+              <Text face="mono" size={10.5} weight={700}>
+                {tApp("uploading", { p: pct })}
+              </Text>
+              <View
+                style={{
+                  height: 4,
+                  borderRadius: theme.radii.bar,
+                  backgroundColor: theme.colors.lineHi,
+                }}
+              >
+                <View
+                  style={{
+                    width: `${Math.max(4, pct)}%`,
+                    height: 4,
+                    borderRadius: theme.radii.bar,
+                    backgroundColor: theme.colors.red,
+                  }}
+                />
+              </View>
+            </View>
+          ) : toMask || proof.masked ? (
+            <View style={{ position: "absolute", bottom: 6, start: 6 }}>
+              <Chip
+                size="sm"
+                variant={proof.masked ? "green" : "warn"}
+                icon={proof.masked ? "check" : "eyeOff"}
+                label={proof.masked ? String(proof.boxes.length) : String(proof.suggestions.length)}
+              />
+            </View>
+          ) : null}
+        </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t("removeAria", { n })}
@@ -522,39 +557,7 @@ function ProofTile({
         >
           <Icon name="close" size={13} />
         </Pressable>
-        {uploading ? (
-          <View style={{ position: "absolute", start: 8, end: 8, bottom: 8, gap: 4 }}>
-            <Text face="mono" size={10.5} weight={700}>
-              {tApp("uploading", { p: pct })}
-            </Text>
-            <View
-              style={{
-                height: 4,
-                borderRadius: theme.radii.bar,
-                backgroundColor: theme.colors.lineHi,
-              }}
-            >
-              <View
-                style={{
-                  width: `${Math.max(4, pct)}%`,
-                  height: 4,
-                  borderRadius: theme.radii.bar,
-                  backgroundColor: theme.colors.red,
-                }}
-              />
-            </View>
-          </View>
-        ) : toMask || proof.masked ? (
-          <View style={{ position: "absolute", bottom: 6, start: 6 }}>
-            <Chip
-              size="sm"
-              variant={proof.masked ? "green" : "warn"}
-              icon={proof.masked ? "check" : "eyeOff"}
-              label={proof.masked ? String(proof.boxes.length) : String(proof.suggestions.length)}
-            />
-          </View>
-        ) : null}
-      </Pressable>
+      </View>
       <Text size={11.5} weight={600} tone="muted" numberOfLines={1}>
         {proof.name || kindName}
       </Text>
