@@ -132,6 +132,22 @@ export function BuyFacts() {
           </Text>
         </Text>
       ))}
+      {/* every verified store that chose to be listed, both kinds side by side */}
+      <Pressable
+        accessibilityRole="link"
+        testID="market-directory"
+        onPress={() => router.push(ROUTES.stores as Href)}
+        style={({ pressed }) => ({
+          minHeight: 44,
+          justifyContent: "center",
+          alignSelf: "flex-start",
+          opacity: pressed ? 0.7 : 1,
+        })}
+      >
+        <Text size={13.5} weight={700}>
+          {t("directory")} ›
+        </Text>
+      </Pressable>
     </View>
   );
 }

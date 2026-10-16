@@ -81,3 +81,8 @@ export function checkDraft(text: string, signal?: AbortSignal) {
 }
 
 export const uploadPhoto = uploadMedia;
+
+/** An order's conversation: opens it, or finds the one that exists (only its buyer or its store). */
+export function openOrderConversation(orderId: string) {
+  return unwrap(api.POST("/api/v1/me/conversations", { body: { order_id: orderId } }));
+}

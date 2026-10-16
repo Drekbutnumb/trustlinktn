@@ -132,8 +132,13 @@ while the app is open stays quiet (in the list, a toast, no sound); a tap opens 
 Vérifier with it; pictures, videos or PDFs open "Déposer une réclamation" with them in the proofs (after the
 sign-in if needed; they wait 30 minutes). The share target is the `expo-share-intent` plugin in `app.json`.
 
-The `development` profile of `eas.json` (`developmentClient: true`) also needs the `expo-dev-client` package,
-which is not installed (ask before adding it); `npx expo run:android` and the `preview` APK do not need it.
+The `development` profile of `eas.json` (`developmentClient: true`) uses the `expo-dev-client` package
+(installed); `npx expo run:android` and the `preview` APK work with or without it.
+
+**Mes preuves (the in-app recorder)**: "Filmer le déballage" / "Filmer l'emballage" open the phone's own camera
+for videos only, limited to the server's longest recording. Android saves MP4, which the server takes. An
+iPhone saves `.mov`, which the server's `proof_recording_mimes` setting does not take yet: the app says so and
+offers "Ajouter des fichiers" instead (open question in `docs/open-questions.md`).
 
 ## Commands
 

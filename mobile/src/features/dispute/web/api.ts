@@ -91,12 +91,16 @@ export function previewPublicText(text: string, claimId: string | null) {
 
 export type PublicPreviewOut = Awaited<ReturnType<typeof previewPublicText>>;
 
-/** Upload the files, then post the entry with them (an entry always carries a proof). */
+/**
+ * Upload the files, then post the entry with them (an entry always carries a proof). `kept`: the
+ * evidence ids of files kept in "Mes preuves" (the same files, no re-upload).
+ */
 export async function postEntry(
   claimId: string,
   entryType: EntryType,
   text: string,
   files: File[],
+  kept: readonly string[] = [],
 ): Promise<void> {
   const evidence = [];
   for (const file of files) {
@@ -105,7 +109,7 @@ export async function postEntry(
   await unwrap(
     api.POST("/api/v1/claims/{claim_id}/entries", {
       params: { path: { claim_id: claimId } },
-      body: { entry_type: entryType, text, evidence_ids: evidence.map((e) => e.id) },
+      body: { entry_type: entryType, text, evidence_ids: [...evidence.map((e) => e.id), ...kept] },
     }),
   );
 }

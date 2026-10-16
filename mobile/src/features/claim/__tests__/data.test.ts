@@ -256,9 +256,13 @@ describe("the address and the draft", () => {
       draft: null,
       order,
       related: null,
+      proofs: null,
     });
     expect(readStart(get({ direction: "to_delivery" })).about).toBe("company");
     expect(readStart(get({ order: "not-a-uuid" })).order).toBeNull();
+    // a purchase of "Mes preuves" whose files come in at once (an id only)
+    expect(readStart(get({ about: "store", proofs: order })).proofs).toBe(order);
+    expect(readStart(get({ proofs: "../x" })).proofs).toBeNull();
   });
 
   it("keeps the same draft keys as the website, so a draft opens in either", () => {

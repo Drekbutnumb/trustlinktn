@@ -27,6 +27,10 @@ export type OrderChip = (typeof ORDER_CHIPS)[number];
 export const ORDERS_SEARCH_DEBOUNCE_MS = 250;
 /** A deadline (`confirm_by`) counts down on screen, read again this often (website: 30 s). */
 export const COUNTDOWN_MS = 30_000;
+/** An open order looks for new messages this often while its screen is in front (website: 15 s). */
+export const TALK_POLL_MS = 15_000;
+/** The newest items of the order's thread shown on the order page (website: 8). */
+export const TALK_ITEMS = 8;
 
 /** The route line's icon for a step not reached yet (drawing orders-desktop), in `STEPS` order. */
 export const STEP_ICONS: readonly IconName[] = ["orders", "verify", "orders", "truck", "home"];

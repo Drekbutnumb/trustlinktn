@@ -144,7 +144,13 @@ function DisputeHead({ crumb }: { crumb?: string }) {
 /** What the reader can do; a null action is not offered (module off, not allowed). */
 interface DisputeActions {
   preview: (text: string) => Promise<PublicPreview>;
-  publish: (kind: ComposerKind, text: string, files: PickedAsset[]) => Promise<void>;
+  /** `kept`: evidence ids of files from "Mes preuves" (the same files, no re-upload). */
+  publish: (
+    kind: ComposerKind,
+    text: string,
+    files: PickedAsset[],
+    kept?: string[],
+  ) => Promise<void>;
   draft: (() => Promise<string>) | null;
   propose: ((outcome: string) => Promise<void>) | null;
   answerProposal: ((accept: boolean) => Promise<void>) | null;
@@ -288,9 +294,17 @@ function Loaded({
         masked: out.masked_kinds.length > 0,
       };
     },
-    publish: (kind, text, files) =>
+    publish: (kind, text, files, kept) =>
       claimId
-        ? after(publishEntry(claimId, entryTypeFor(kind, claim?.allowed_entry_types), text, files))
+        ? after(
+            publishEntry(
+              claimId,
+              entryTypeFor(kind, claim?.allowed_entry_types),
+              text,
+              files,
+              kept,
+            ),
+          )
         : Promise.resolve(),
     draft: claimId ? () => draftReply(claimId) : null,
     propose:
@@ -583,8 +597,8 @@ function DisputePage(props: {
           side={side}
           late={turn?.late ?? false}
           onPreview={actions.preview}
-          onPublish={async (text, files) => {
-            await actions.publish(composer, text, files);
+          onPublish={async (text, files, kept) => {
+            await actions.publish(composer, text, files, kept);
             toast.show(tApp("published"), "success");
           }}
           onDraft={actions.draft}

@@ -451,3 +451,33 @@ Taken by the helpers without the user (rule: never stop to ask). Each one can be
 - The website's full ticket window (any subject, choosing what is reported) is not rebuilt here, only the 'idea' preset that this screen uses. It belongs in a shared shell sheet
 - The error ticket was not sent during the visual check, because sending submits a real form. The sheet opens, loads the 4 reasons and fills the link; jest covers the send rules
 - Screenshots are not blocked on the private number report: that needs expo-screen-capture and a development build (an open question already in docs/open-questions.md)
+
+## proofs (Mes preuves, the in-app recorder; added 2026-10-16)
+
+**Choices taken:**
+
+- The recorder opens the phone's own camera for videos only (expo-image-picker, already installed), limited to the server's longest recording; `pickFiles({ camera: true, videos: true })` would let Android's camera take a photo
+- No live recording clock: the phone's camera app films, so the sheet shows the limit (2:00) before starting
+- It asks for the camera before opening a recording session, so a refusal wastes no session
+- "Mes preuves" is reached from Mes commandes (a link under the title), the order's proofs block and the Vérifier receipt sheet; not from the Profil menu (the website's left menu has no entry either)
+- Screenshots stay allowed on Mes preuves: they are the user's own files, as in the claim flow
+- Phone-only words in `proofs/messages.json` (camera refused, cannot film, video cancelled, wrong video format, how to film, the keep sheet's source buttons and date labels): the website's camera words speak of the browser
+
+**Not done:**
+
+- An iPhone saves `.mov`, which the server's `proof_recording_mimes` setting does not take: the app says so and offers "Ajouter des fichiers" (Android, the first target, records MP4)
+- No real recording was made in the preview (to keep the e2e database clean); tests cover the flow
+
+## messages in an order (added 2026-10-16)
+
+**Choices taken:**
+
+- One composer hook (`messages/composer.ts`) for a conversation and for the box inside an order; it treats `accusation_not_allowed` as a label word and handles `conversation_closed`
+- The order's thread refreshes every 15 s while the screen is in front; the first message opens the conversation; "Écrire un message" focuses the box (Messages when there is no box)
+
+## directory, footer pages, listing link (added 2026-10-16)
+
+**Choices taken:**
+
+- `/stores` lists verified stores of both kinds side by side in a neutral order, as on the website; `/rules`, `/privacy`, `/help` share the website's words
+- Vérifier shows the listing's seller when the public listing names one (Tayara); otherwise the website's "link not resolved" line

@@ -2,7 +2,8 @@
  * The reader's own block (website `Composer`, drawing "the composer"), on the phone: the thread
  * ends on a short "your turn" row, and writing happens in a sheet — text and at least one proof
  * (camera, gallery, a PDF or a picture from the phone's files: "Choisir un fichier", the website's
- * `PROOF_TYPES`, or a screenshot pasted from the clipboard: the website's Ctrl V), numbers shown
+ * `PROOF_TYPES`, a screenshot pasted from the clipboard: the website's Ctrl V, or files kept in
+ * "Mes preuves": "Depuis mes preuves", the same evidence without a re-upload), numbers shown
  * as "sera masqué", the public preview before publishing (label words stop it), "Aidez-moi à
  * rédiger", and the settlement proposal on a reply turn.
  */
@@ -12,6 +13,7 @@ import { useEffect, useState } from "react";
 import { AppState, Platform, Pressable, View } from "react-native";
 
 import { Button, buzz, Icon, Input, OutlineChip, Sheet, Text } from "@/components/ui";
+import { FromLocker, type PickableFile } from "@/features/proofs";
 import {
   acceptsMime,
   isDocumentAsset,
@@ -21,6 +23,7 @@ import {
   type PickedAsset,
 } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
+import { useLookupWords } from "@/lib/lookups";
 import { useTheme } from "@/theme";
 
 import { PROOF_TYPES, SETTLE_OPTIONS } from "../data";
@@ -138,7 +141,8 @@ export interface ComposerSheetProps {
   /** The answer comes after the deadline (it reopens the dispute). */
   late: boolean;
   onPreview: (text: string) => Promise<PublicPreview>;
-  onPublish: (text: string, files: PickedAsset[]) => Promise<void>;
+  /** `kept`: evidence ids of files from "Mes preuves" (the same files, no re-upload). */
+  onPublish: (text: string, files: PickedAsset[], kept?: string[]) => Promise<void>;
   /** "Aidez-moi à rédiger" (null when the AI module is off). */
   onDraft: (() => Promise<string>) | null;
   /** "Proposer un accord" (a reply turn only). */
@@ -154,6 +158,9 @@ export function ComposerSheet(props: ComposerSheetProps) {
   const c = theme.colors;
   const [text, setText] = useState("");
   const [files, setFiles] = useState<PickedAsset[]>([]);
+  // files kept in "Mes preuves", sent as they are (their evidence ids)
+  const [kept, setKept] = useState<PickableFile[]>([]);
+  const kindWords = useLookupWords();
   const [drafted, setDrafted] = useState(false);
   const [draftOff, setDraftOff] = useState(false);
   const [preview, setPreview] = useState<PublicPreview | null>(null);
@@ -164,8 +171,9 @@ export function ComposerSheet(props: ComposerSheetProps) {
 
   const voice = composerVoice(props.kind, props.side);
   const labels = preview?.labels ?? [];
-  const ready = canSend(text, files.length, labels);
-  const missing = missingKey(text, files.length, labels);
+  const proofCount = files.length + kept.length;
+  const ready = canSend(text, proofCount, labels);
+  const missing = missingKey(text, proofCount, labels);
   const numbers = numbersIn(text);
   const cta = ctaKey(props.kind, props.side, !!preview && ready);
 
@@ -255,10 +263,15 @@ export function ComposerSheet(props: ComposerSheetProps) {
     }
     setBusy("publish");
     try {
-      await props.onPublish(text.trim(), files);
+      await props.onPublish(
+        text.trim(),
+        files,
+        kept.map((f) => f.evidence.id),
+      );
       buzz("success");
       setText("");
       setFiles([]);
+      setKept([]);
       setPreview(null);
       setDrafted(false);
       props.onClose();
@@ -487,6 +500,44 @@ export function ComposerSheet(props: ComposerSheetProps) {
             </Pressable>
           </View>
         ))}
+        {kept.map((f) => {
+          const name = kindWords.kind(f.evidence.kind) ?? f.evidence.kind;
+          return (
+            <View
+              key={f.id}
+              testID="composer-kept"
+              style={{
+                height: 44,
+                maxWidth: "100%",
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 6,
+                paddingStart: 10,
+                paddingEnd: 2,
+                borderRadius: theme.radii.md,
+                borderWidth: 1,
+                borderColor: c.lineHi,
+                backgroundColor: c.paper,
+              }}
+            >
+              <Icon name="bookmark" size={13} tone="muted" strokeWidth={2.2} />
+              <Text size={12.5} weight={600} numberOfLines={1} style={{ flexShrink: 1 }}>
+                {name}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("removeProof", { name })}
+                onPress={() => {
+                  setKept((list) => list.filter((x) => x.id !== f.id));
+                  setPreview(null);
+                }}
+                style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}
+              >
+                <Icon name="close" size={12} tone="muted" strokeWidth={2.8} />
+              </Pressable>
+            </View>
+          );
+        })}
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         <Button
@@ -509,6 +560,15 @@ export function ComposerSheet(props: ComposerSheetProps) {
           icon="clipboard"
           variant="outline"
           onPress={() => void pick("file")}
+        />
+        {/* "Depuis mes preuves": files kept in the proof locker, the same evidence */}
+        <FromLocker
+          style={{ height: 42 }}
+          exclude={kept.map((f) => f.evidence.id)}
+          onPick={(picked) => {
+            setKept((list) => [...list, ...picked.filter((p) => !list.some((x) => x.id === p.id))]);
+            setPreview(null);
+          }}
         />
       </View>
       {pasteOn && clipImage ? (
@@ -540,7 +600,7 @@ export function ComposerSheet(props: ComposerSheetProps) {
             <Segments segments={preview.segments} />
           </Text>
           <Text size={12.5} tone="muted">
-            {t("previewNote", { proofs: files.length, masked: preview.masked ? "yes" : "no" })}
+            {t("previewNote", { proofs: proofCount, masked: preview.masked ? "yes" : "no" })}
           </Text>
         </View>
       ) : null}

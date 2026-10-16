@@ -255,8 +255,12 @@ Each has the choice taken for now, so nothing waits. Answer any time; one line i
 - The language follows the phone (Arabic / English) unless the reader picks one; French otherwise. Arabic lays out
   right to left without a restart.
 - Push notifications, receiving shares from other apps and blocking screenshots on private screens need a
-  development build of the app (approved: EAS cloud build or local Android tools) and one more Expo package each
-  (`expo-notifications`, a share-intent plugin, `expo-screen-capture`): to ask before adding them.
+  development build of the app. **The packages were approved by the user 2026-10-16 and are built** (`expo-notifications`,
+  `expo-document-picker`, `expo-screen-capture`, `expo-share-intent`, `expo-dev-client`; mobile/README "What needs a real build").
+  Push still needs two steps of yours: the EAS project id and Firebase (README).
+- **iPhone recordings**: an iPhone camera saves `.mov` (video/quicktime); the setting `proof_recording_mimes` takes webm
+  and mp4 only, so the app refuses it with a clear line and offers "Ajouter des fichiers". Choice taken: keep it (Android
+  is the first target). Add `video/quicktime` to the setting when iPhones matter.
 - **For you (licence):** Java 17 and the Android command-line tools are unpacked (no installer, no admin). The
   next step installs SDK 36, build tools, NDK 27.1 and an emulator (5-7 GB) and needs you to accept Google's Android
   SDK licences: run `mobilescriptsandroid-setup.cmd` once. Then the app can be built and run on the emulator (and
@@ -265,7 +269,7 @@ Each has the choice taken for now, so nothing waits. Answer any time; one line i
 - `mobile/eas.json` has three build profiles: development (dev client), preview (an APK that carries everything,
   for the jury phone, demo tools on), production.
 
-## Holes found 2026-10-16 that need you (DECIDED 2026-10-16, except ffmpeg, real codes and the app packages: docs/decisions.md "The holes' product decisions")
+## Holes found 2026-10-16 that need you (DECIDED 2026-10-16: docs/decisions.md "The holes' product decisions"; ffmpeg, real codes and the app packages approved by the user the same day and built)
 
 The website (search over six angles, merged; packages in `docs/build-notes/2026-10-16-holes/`):
 

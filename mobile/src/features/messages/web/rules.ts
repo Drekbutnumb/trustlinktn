@@ -106,3 +106,29 @@ export function otherName(other: { kind: string; name?: string | null }): string
   if (!other.name) return null;
   return other.kind === "buyer" && !other.name.startsWith("@") ? `@${other.name}` : other.name;
 }
+
+/** A hint under the composer: its words (`messages.composer.<key>`) and how strong it is. */
+export interface Guard {
+  key: "guardLabel" | "guardNumberStore" | "guardNumberBuyer" | "guardPayFirst";
+  /** `block`: the message cannot leave (a label word); `warn`: it leaves, the hint says how. */
+  tone: "block" | "warn";
+}
+
+/**
+ * The composer's hints for a draft, in the order they show (one place for the Messages page and
+ * the order page): a label word found by the content check blocks sending; a phone number will be
+ * masked; a store's draft that asks to be paid first leaves with a warning for the buyer. Hints
+ * only: the server decides.
+ */
+export function guardsOf(draft: string, side: "buyer" | "store", labels: boolean): Guard[] {
+  const store = side === "store";
+  const out: Guard[] = [];
+  if (labels) out.push({ key: "guardLabel", tone: "block" });
+  if (hasPhone(draft))
+    out.push({ key: store ? "guardNumberStore" : "guardNumberBuyer", tone: "warn" });
+  if (store && looksPayFirst(draft)) out.push({ key: "guardPayFirst", tone: "warn" });
+  return out;
+}
+
+/** The API refuses a message for a label word (`422 accusation_not_allowed`, older `content_blocked`). */
+export const LABEL_ERRORS = ["accusation_not_allowed", "content_blocked"] as const;

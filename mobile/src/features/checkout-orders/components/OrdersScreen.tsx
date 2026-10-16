@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, SectionList, View } from "react-native";
 
 import { PriceTag, ProductPhoto } from "@/components/brand";
+import { ProofsLink } from "@/features/proofs";
 import {
   Badge,
   Button,
@@ -164,6 +165,8 @@ function Orders() {
         title={t("title")}
         backLabel={t("one.back")}
         back={() => goBack("/profile")}
+        // the website's link beside the title; a phone's title row has no room for it
+        below={<ProofsLink />}
       />
       <ScrollView
         horizontal

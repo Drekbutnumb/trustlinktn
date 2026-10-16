@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useToast } from "@/components/ui";
+import { keptFilesOf, storeLinkOf, type PickableFile } from "@/features/proofs";
 import {
   lookupStore,
   toApiError,
@@ -103,7 +104,10 @@ export interface OpenNotice {
 
 export interface UseClaimFormOptions {
   verifiedStore: boolean;
-  /** The address the flow opened with (`?about=`, `?direction=`, `?order=`, `?draft=`, `?related=`). */
+  /**
+   * The address the flow opened with (`?about=`, `?direction=`, `?order=`, `?draft=`, `?related=`,
+   * `?proofs=`: a purchase of "Mes preuves" whose files come in at once).
+   */
   params: Readonly<Record<string, string | null | undefined>>;
 }
 
@@ -310,6 +314,7 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
 
   // What the flow needs, and where it starts: a draft, an order, or nothing.
   const restoreProofs = proofs.restore;
+  const addKeptProofs = proofs.addKept;
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
@@ -355,6 +360,17 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
         }
       } else if (start.order) {
         await fromOrder(start.order, start.about, true, signal);
+      }
+      // opened from a purchase of "Mes preuves" (`?proofs=`): its usable files come in at once
+      // (the same evidence, no re-upload); a purchase outside names its store by its link
+      if (start.proofs) {
+        const kept = await keptFilesOf(start.proofs).catch(() => [] as PickableFile[]);
+        if (signal.aborted) return;
+        if (kept.length) {
+          addKeptProofs(kept.map((f) => f.evidence));
+          const link = storeLinkOf(kept);
+          if (link && start.about === "store") setTargetInput((v) => (v.trim() ? v : link));
+        }
       }
       if (!signal.aborted) loaded.current = true;
     };
@@ -658,6 +674,19 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
     [addProofs],
   );
 
+  /**
+   * "Depuis mes preuves": files kept in the locker join the proofs (no re-upload); a purchase
+   * outside the platform fills the store's link when none is typed yet (still confirmed).
+   */
+  const takeKept = useCallback(
+    (files: readonly PickableFile[]) => {
+      addKeptProofs(files.map((f) => f.evidence));
+      const link = storeLinkOf(files);
+      if (link && about === "store" && !target && !targetInput.trim()) setTargetInput(link);
+    },
+    [addKeptProofs, about, target, targetInput],
+  );
+
   const changeProofKind = proofs.changeKind;
   const changeKind = useCallback(
     (key: string, kind: string) => {
@@ -802,6 +831,7 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
     proofs: all,
     refused: proofs.refused,
     addFiles,
+    takeKept,
     removeProof: proofs.remove,
     changeKind,
     saveMasks: proofs.saveMasks,

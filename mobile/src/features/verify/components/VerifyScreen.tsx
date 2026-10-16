@@ -4,7 +4,7 @@ import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, TextInput, View } from "react-native";
 
-import { Button, Icon, Screen, Text, useToast } from "@/components/ui";
+import { Button, Screen, Text, useToast } from "@/components/ui";
 import { TitleActions } from "@/features/shell";
 import {
   ApiError,
@@ -17,7 +17,6 @@ import {
 } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
 import { ROUTES, RECEIPT_PARAM, addReceiptHref, deliveryCompanyHref } from "@/lib/routes";
-import { useTheme } from "@/theme";
 
 import {
   MIN_SCAN_MS,
@@ -25,13 +24,16 @@ import {
   pastedText,
   phoneAction,
   recentStores,
+  reportLink,
   searchFolded,
   storeName,
   stripOf,
   targetOf,
   type StripStep,
+  type UnresolvedWhy,
 } from "../data";
 import { Idle } from "./Idle";
+import { LinkUnresolved } from "./ListingLink";
 import { useMyChecks } from "./MyChecks";
 import { PhoneReport } from "./PhoneReport";
 import { ReceiptSheet } from "./ReceiptSheet";
@@ -46,7 +48,7 @@ export type VerifyState =
   | { step: "scanning"; kind: "store" | "phone"; target: string }
   | { step: "store"; result: StoreLookup; input: string }
   | { step: "phone"; result: PhoneLookup }
-  | { step: "unresolved"; input: string }
+  | { step: "unresolved"; input: string; why: UnresolvedWhy | null }
   | { step: "signIn" }
   | { step: "error"; code: string };
 
@@ -72,7 +74,6 @@ function stripStep(state: VerifyState): StripStep {
 export function VerifyScreen() {
   const t = useTranslations("verify");
   const tApp = useTranslations("app.verify");
-  const theme = useTheme();
   const toast = useToast();
   const { me, isSignedIn } = useMe();
   const reference = useReference();
@@ -117,7 +118,7 @@ export function VerifyScreen() {
       } else {
         const result = await lookupStore(target.value);
         next = result.link_unresolved
-          ? { step: "unresolved", input: target.value }
+          ? { step: "unresolved", input: target.value, why: result.unresolved ?? null }
           : { step: "store", result, input: target.value };
       }
     } catch (error) {
@@ -253,7 +254,8 @@ export function VerifyScreen() {
               ? setReceipt("open")
               : router.push({
                   pathname: ROUTES.signIn,
-                  params: { next: addReceiptHref(state.input) },
+                  // a pasted listing: the proof of purchase is the seller's own page's
+                  params: { next: addReceiptHref(reportLink(state.result, state.input)) },
                 } as Href)
           }
         />
@@ -334,48 +336,11 @@ export function VerifyScreen() {
         )
       ) : null}
       {state.step === "unresolved" ? (
-        <View
-          testID="verify-unresolved"
-          accessibilityRole="alert"
-          style={{
-            flexDirection: "row",
-            gap: 12,
-            borderWidth: 1,
-            borderStyle: "dashed",
-            borderColor: theme.colors.line,
-            borderRadius: theme.radii.md,
-            paddingHorizontal: 14,
-            paddingVertical: 12,
-          }}
-        >
-          <Icon name="link" size={16} tone="muted" strokeWidth={2.2} />
-          <View style={{ flex: 1, gap: 6 }}>
-            <Text weight={700} size={15}>
-              {t("unresolvedTitle")}
-            </Text>
-            <Text size={13.5} tone="muted" lineHeight={20}>
-              {t("unresolved")}
-            </Text>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 }}>
-              <Button
-                testID="verify-paste-page"
-                label={t("pastePage")}
-                icon="clipboard"
-                variant="outline"
-                size="md"
-                onPress={() => void pastePage()}
-              />
-              <Button
-                testID="verify-send-shot"
-                label={t("sendShot")}
-                icon="picture"
-                variant="subtle"
-                size="md"
-                onPress={() => fileClaim("store", `${ROUTES.newClaim}?about=store`)}
-              />
-            </View>
-          </View>
-        </View>
+        <LinkUnresolved
+          why={state.why}
+          onPastePage={() => void pastePage()}
+          onSendShot={() => fileClaim("store", `${ROUTES.newClaim}?about=store`)}
+        />
       ) : null}
       {state.step === "error" ? (
         <Text size={14} tone="redText" accessibilityRole="alert" testID="verify-error">
@@ -404,7 +369,7 @@ export function VerifyScreen() {
             setReceipt("closed");
             setReceiptFor(null);
           }}
-          input={state.input}
+          input={reportLink(state.result, state.input)}
           storeName={storeName(state.result)}
           known={!!state.result.store?.profile_id}
           onFileInstead={() => {

@@ -10,7 +10,7 @@ import { Pressable, View } from "react-native";
 import type { DateTimeFormatOptions } from "use-intl";
 
 import { Card, Icon, ScalePressable, ScrollRow, Text, tick } from "@/components/ui";
-import { HOW_WE_VERIFY } from "@/features/journey";
+import { FactLinks } from "@/features/info";
 import { useCounters, useMe } from "@/lib/api";
 import { useAppLocale, useFormatter, useTranslations } from "@/lib/i18n";
 import { ROUTES, scanReportHref } from "@/lib/routes";
@@ -308,6 +308,7 @@ export function StoreNews({ refreshKey }: { refreshKey: number }) {
   const card = useTranslations("home.card");
   const format = useFormatter();
   const theme = useTheme();
+  const { rtl } = useAppLocale();
   const { isSignedIn } = useMe();
   const news = useLoad(getStoreNews, isSignedIn, refreshKey);
   const stores = useLoad(getSuggestedStores, true, refreshKey);
@@ -327,7 +328,34 @@ export function StoreNews({ refreshKey }: { refreshKey: number }) {
       new: price(n.price_new),
     });
   return (
-    <Section title={items.length ? t("title") : sug("title")} testID="side-news">
+    <Section
+      title={items.length ? t("title") : sug("title")}
+      testID="side-news"
+      action={
+        // "Tout voir": the whole directory of verified stores (both kinds, neutral order)
+        <Pressable
+          accessibilityRole="link"
+          testID="side-news-all"
+          onPress={() => router.push(ROUTES.stores as Href)}
+          // drawn as high as the section's label, 44 px to the finger
+          hitSlop={{ top: 7, bottom: 7 }}
+          style={{
+            minHeight: 30,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 3,
+            paddingStart: 8,
+          }}
+        >
+          <Text size={13} weight={600} tone="muted">
+            {sug("all")}
+          </Text>
+          <View style={{ transform: [{ scaleX: rtl ? -1 : 1 }] }}>
+            <Icon name="chevronRight" size={13} tone="muted" strokeWidth={2.4} />
+          </View>
+        </Pressable>
+      }
+    >
       {items.length ? (
         <ScrollRow testID="store-news">
           {items.slice(0, 6).map((n, i) => (
@@ -576,24 +604,15 @@ export function WeekStats({ refreshKey }: { refreshKey: number }) {
 
 /* ---------------------------------------------------------------- footer */
 
-/** "Comment on vérifie" (the app's own page of the website's landing section) and the copyright line. */
+/**
+ * The footer line (website LitigesSide's FooterLinks): "Comment on vérifie" (the app's own page of
+ * the landing section), the fact pages ("Aide" follows `helpHref`) and the copyright line.
+ */
 export function FooterLinks() {
-  const t = useTranslations("home.side.footer");
   return (
-    <View style={{ gap: 2, paddingTop: 4 }}>
-      <Pressable
-        accessibilityRole="link"
-        testID="home-how-we-verify"
-        onPress={() => router.push(HOW_WE_VERIFY as Href)}
-        style={{ minHeight: 36, justifyContent: "center", alignSelf: "flex-start" }}
-      >
-        <Text size={12} tone="faint" style={{ textDecorationLine: "underline" }}>
-          {t("how")}
-        </Text>
-      </Pressable>
-      <Text size={12} tone="faint">
-        {t("copy")}
-      </Text>
+    <View style={{ paddingTop: 4 }} testID="home-footer">
+      {/* the drawing's footer: Comment on vérifie · Règles des litiges · Confidentialité · Aide */}
+      <FactLinks withHow withCopy />
     </View>
   );
 }

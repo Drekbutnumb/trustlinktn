@@ -1,9 +1,10 @@
 import * as Clipboard from "expo-clipboard";
 import { router, useLocalSearchParams, type Href } from "expo-router";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Linking, Pressable, View } from "react-native";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Linking, Pressable, View, type TextInput } from "react-native";
 
 import { PriceTag, ProductPhoto } from "@/components/brand";
+import { OrderProofs } from "@/features/proofs";
 import {
   Avatar,
   Button,
@@ -175,6 +176,8 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
   const now = useNow();
   const leftWords = useLeftWords();
   const facts = useStoreFacts(!store && order ? ((order as MyOrder).store?.slug ?? null) : null);
+  // the message box's field (null while the conversation is closed or there is none)
+  const messageField = useRef<TextInput>(null);
 
   const load = useCallback(
     (signal?: AbortSignal) =>
@@ -306,11 +309,15 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
     ? `${profileHref(o.buyer.nickname)}?order=${encodeURIComponent(o.id)}`
     : null;
 
-  const write = () =>
+  // "Écrire un message": the message box is on this screen (it takes the focus); without it (a
+  // closed conversation) the conversation opens in Messages
+  const write = () => {
+    if (messageField.current) return messageField.current.focus();
     void act(async () => {
       const c = await openOrderConversation(o.id);
-      router.push(`/messages?c=${(c as { id: string }).id}` as Href);
+      router.push(`${ROUTES.messages}?c=${(c as { id: string }).id}` as Href);
     });
+  };
   const copy = async (value: string) => {
     await Clipboard.setStringAsync(value);
     toast.show(tApp("copied"), "success");
@@ -583,41 +590,15 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
             {t("talk.kept")}
           </Text>
         </View>
-        {o.last_message ? (
-          <OrderTalk orderId={o.id} store={store} them={them} onOpen={write} />
-        ) : null}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("talk.write")}
-          onPress={write}
-          disabled={busy}
-          style={({ pressed }) => ({
-            marginTop: 8,
-            padding: 12,
-            gap: 8,
-            borderRadius: theme.radii.strip,
-            borderWidth: 1,
-            borderColor: pressed ? theme.colors.lineHi : theme.colors.line,
-            backgroundColor: theme.colors.panel,
-          })}
-        >
-          <Text size={14.5} tone="faint" style={{ minHeight: 40 }}>
-            {t(store ? "talk.phStore" : "talk.ph")}
-          </Text>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <Text size={11.5} tone="faint" style={{ flex: 1 }}>
-              {t("talk.hint")}
-            </Text>
-            <Button
-              testID="order-write"
-              size="sm"
-              icon="chat"
-              label={t("talk.write")}
-              disabled={busy}
-              onPress={write}
-            />
-          </View>
-        </Pressable>
+        <OrderTalk
+          orderId={o.id}
+          store={store}
+          them={them}
+          hasMessages={!!o.last_message}
+          // an order typed in the order book for a buyer without an account has no conversation
+          canTalk={!store || !!o.buyer}
+          inputRef={messageField}
+        />
       </View>
 
       {/* the amount for the delivery person */}
@@ -643,6 +624,9 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
       </Card>
 
       {store ? buyerSide() : storeSide()}
+
+      {/* "Mes preuves" for this order: private to each side (the proof locker) */}
+      <OrderProofs orderId={o.id} side={store ? "store" : "buyer"} status={o.status} />
 
       {/* a problem */}
       <Card style={{ gap: 8 }}>

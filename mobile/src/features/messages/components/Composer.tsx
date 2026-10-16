@@ -6,7 +6,7 @@
  */
 import { Image } from "expo-image";
 import { router, type Href } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 
 import {
@@ -19,21 +19,16 @@ import {
   Divider,
   type IconName,
 } from "@/components/ui";
-import { ApiError, pickFiles, type PickedAsset } from "@/lib/api";
+import { pickFiles, type PickedAsset } from "@/lib/api";
 import { useAppLocale, useFormatter, useTranslations } from "@/lib/i18n";
 import { dashboardHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
 import { fontFamily } from "@/theme/fonts";
 
-import {
-  checkDraft,
-  sendMessage,
-  uploadPickedPhoto,
-  type ConversationStream,
-  type StreamItem,
-} from "../api";
-import { CHECK_DEBOUNCE_MS, PHOTO_SOURCES, READY_MAX_HEIGHT } from "../data";
-import { canSendDraft, composerHeight, disputeFrom, guardsOf, linesOf } from "../logic";
+import { sendMessage, type ConversationStream, type StreamItem } from "../api";
+import { useComposer } from "../composer";
+import { PHOTO_SOURCES, READY_MAX_HEIGHT } from "../data";
+import { composerHeight, disputeFrom, GUARD_TONE, linesOf } from "../logic";
 import { MAX_CHARS } from "../web/data";
 import { fillReply } from "../web/rules";
 
@@ -41,66 +36,21 @@ type Conv = ConversationStream["conversation"];
 
 export function Composer({ conv, onSent }: { conv: Conv; onSent: (m: StreamItem) => void }) {
   const t = useTranslations("messages");
-  const errors = useTranslations("errors.codes");
   const format = useFormatter();
   const theme = useTheme();
   const { rtl } = useAppLocale();
   const store = conv.side === "store";
-  const [draft, setDraft] = useState("");
-  const [photo, setPhoto] = useState<PickedAsset | null>(null);
-  const [labels, setLabels] = useState(false);
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // one logic with the order page's box: the hints, the label-word check, sending, the refusals
+  const { draft, setDraft, photo, setPhoto, guards, canSend, sending, error, setError, send } =
+    useComposer({
+      side: store ? "store" : "buyer",
+      deliver: (body) => sendMessage(conv.id, body) as Promise<StreamItem>,
+      onSent,
+    });
   // a phone's box grows by itself up to six lines; the browser preview's is sized from its lines
   const webHeight = Platform.OS === "web" ? composerHeight(linesOf(draft, 30) * 21) : undefined;
   const [pickOpen, setPickOpen] = useState(false);
   const box = useRef<TextInput>(null);
-
-  // label words: the community's check, a little after typing stops (a hint; the server decides)
-  useEffect(() => {
-    const text = draft.trim();
-    const c = new AbortController();
-    const timer = setTimeout(() => {
-      if (!text) return setLabels(false);
-      checkDraft(text, c.signal).then(
-        (r) => setLabels((r.label_words ?? []).length > 0),
-        () => undefined,
-      );
-    }, CHECK_DEBOUNCE_MS);
-    return () => {
-      clearTimeout(timer);
-      c.abort();
-    };
-  }, [draft]);
-
-  const guards = guardsOf(draft, store, labels);
-  const canSend = canSendDraft(draft, !!photo, labels, sending);
-
-  const send = async () => {
-    if (!canSend) return;
-    setSending(true);
-    setError(null);
-    // what is typed while the message travels stays in the box
-    const text = draft;
-    const picked = photo;
-    try {
-      const media = picked ? await uploadPickedPhoto(picked) : null;
-      const m = await sendMessage(conv.id, { body: text.trim() || undefined, media_id: media?.id });
-      setDraft((d) => (d === text ? "" : d));
-      setPhoto((p) => (p === picked ? null : p));
-      onSent(m as StreamItem);
-    } catch (e) {
-      if (e instanceof ApiError && e.code === "content_blocked") setLabels(true);
-      else
-        setError(
-          e instanceof ApiError && errors.has(e.code as never)
-            ? errors(e.code as never)
-            : t("composer.failed"),
-        );
-    } finally {
-      setSending(false);
-    }
-  };
 
   const vars = {
     pseudo: conv.other.name,
@@ -189,8 +139,8 @@ export function Composer({ conv, onSent }: { conv: Conv; onSent: (m: StreamItem)
           accessibilityLiveRegion="polite"
           style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
         >
-          <Icon name="flag" size={13} tone={g.tone} />
-          <Text size={12.5} weight={600} tone={g.tone} style={{ flex: 1 }}>
+          <Icon name="flag" size={13} tone={GUARD_TONE[g.tone]} />
+          <Text size={12.5} weight={600} tone={GUARD_TONE[g.tone]} style={{ flex: 1 }}>
             {t(`composer.${g.key}`)}
           </Text>
         </View>

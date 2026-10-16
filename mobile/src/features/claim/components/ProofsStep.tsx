@@ -15,6 +15,7 @@ import {
   Text,
   useToast,
 } from "@/components/ui";
+import { FromLocker } from "@/features/proofs";
 import { EVIDENCE_ACCEPT, pickDocuments, pickFiles, type PickOptions } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
@@ -30,7 +31,8 @@ const COLUMNS = 3;
  * Step 3 · Les preuves (the website's part 3): what the picked type asks for (a tick per kind,
  * "Ajouter" sends a photo with that kind), the camera and the gallery for free files, "Choisir un
  * fichier" for a PDF (or a photo, a video) kept in the phone's files (the website's file input,
- * the same accepted types: `EVIDENCE_ACCEPT`), the
+ * the same accepted types: `EVIDENCE_ACCEPT`), "Depuis mes preuves" (files kept in the proof
+ * locker, the same evidence), the
  * thumbnails with their upload progress and masking state, the refused files with their reason. A
  * tap opens the proof: its zones, what it shows (its kind), "Masquer", "Retirer".
  */
@@ -126,6 +128,12 @@ export function ProofsStep({
         label={tApp("file")}
         hint={tApp("fileHint")}
         onPress={() => void add("file", null)}
+      />
+      {/* "Depuis mes preuves": files kept in the proof locker, the same evidence (no re-upload) */}
+      <FromLocker
+        orderId={form.order?.id ?? null}
+        exclude={form.proofs.map((p) => p.id).filter(Boolean)}
+        onPick={form.takeKept}
       />
 
       {form.refused.map((r) => (

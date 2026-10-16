@@ -15,6 +15,7 @@ import { useTheme, type ThemeColors } from "@/theme";
 
 import { absoluteUrl, type StreamItem } from "../api";
 import { EVENT_ICON } from "../web/data";
+import { PayFirstNote } from "./PayFirstNote";
 
 export type Message = Extract<StreamItem, { type: "message" }>;
 export type Event = Extract<StreamItem, { type: "event" }>;
@@ -228,7 +229,7 @@ export function Bubble({
           <MetaAction label={t("report")} onPress={onReport} testID="message-report" />
         ) : null}
       </View>
-      {!mine && m.pay_first && buyerSide ? <PayFirstWarning /> : null}
+      {!mine && m.pay_first && buyerSide ? <PayFirstNote /> : null}
     </View>
   );
 }
@@ -254,41 +255,5 @@ function MetaAction({
         {label}
       </Text>
     </Pressable>
-  );
-}
-
-/** Under a store's message that asks to be paid first, for the buyer (drawing `.ms-warn`). */
-export function PayFirstWarning() {
-  const t = useTranslations("messages");
-  const theme = useTheme();
-  return (
-    <View
-      accessibilityRole="alert"
-      testID="pay-first-warning"
-      style={{
-        flexDirection: "row",
-        gap: 10,
-        marginTop: 3,
-        paddingHorizontal: 13,
-        paddingVertical: 11,
-        borderRadius: theme.radii.strip,
-        borderWidth: 1.5,
-        borderStyle: "dashed",
-        borderColor: theme.colors.warnText,
-        backgroundColor: theme.colors.bg,
-      }}
-    >
-      <View style={{ paddingTop: 2 }}>
-        <Icon name="shield" size={16} tone="warnText" />
-      </View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text size={13} weight={700}>
-          {t("warn.title")}
-        </Text>
-        <Text size={13} tone="muted">
-          {t("warn.text")}
-        </Text>
-      </View>
-    </View>
   );
 }

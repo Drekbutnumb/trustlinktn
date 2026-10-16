@@ -1,0 +1,29 @@
+{
+  "fr": {
+    "directory": {
+      "back": "Retour",
+      "filters": "Filtres",
+      "filtersN": "Filtres · {n}",
+      "show": "Voir les boutiques",
+      "clear": "Effacer"
+    }
+  },
+  "ar": {
+    "directory": {
+      "back": "رجوع",
+      "filters": "تصفية",
+      "filtersN": "تصفية · {n}",
+      "show": "عرض المتاجر",
+      "clear": "مسح"
+    }
+  },
+  "en": {
+    "directory": {
+      "back": "Back",
+      "filters": "Filters",
+      "filtersN": "Filters · {n}",
+      "show": "Show the stores",
+      "clear": "Clear"
+    }
+  }
+}

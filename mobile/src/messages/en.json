@@ -124,6 +124,13 @@
     "hint": "Local only: sign in with one tap as an account of the seed.",
     "signedInAs": "Signed in as {name}"
   },
+  "directory": {
+    "back": "Back",
+    "filters": "Filters",
+    "filtersN": "Filters · {n}",
+    "show": "Show the stores",
+    "clear": "Clear"
+  },
   "dispute": {
     "tapToOpen": "tap to open",
     "camera": "Take a photo",
@@ -147,6 +154,9 @@
   "home": {
     "tourFeed": "Claims against stores and delivery companies, evidence masked, with the store's answer. Sorted by date, never recommended. Tap a card to open it.",
     "tourStates": "Not verified: automatic checks passed. Final review: the last review is under way. Verified by a moderator: only this one counts in a store's level. Tap “Reading a dispute” to filter the feed."
+  },
+  "info": {
+    "back": "Back"
   },
   "journey": {
     "back": "Back",
@@ -193,6 +203,29 @@
     },
     "movedLine": "{n, plural, one {# dispute moved since your visit} other {# disputes moved since your visit}}",
     "seen": "Seen"
+  },
+  "proofs": {
+    "back": "Back",
+    "keep": {
+      "camera": "Take a photo",
+      "gallery": "Gallery",
+      "file": "A file",
+      "dayPick": "Choose the date",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "prevMonth": "Previous month",
+      "nextMonth": "Next month"
+    },
+    "recorder": {
+      "phoneHow": "The phone's camera opens: start recording right away and film without cutting, {time} at most. Then confirm the video: it is sent at once.",
+      "filming": "The camera is open…",
+      "errors": {
+        "camera_denied": "The camera is not allowed. Allow it in the phone's settings, then try again.",
+        "no_recorder": "This phone's camera can't film here. Add the video from the gallery (without the server's time).",
+        "cancelled": "No video was kept. Start again when you are ready.",
+        "invalid_file_type": "This video is not in an accepted format (MP4). Add it with “Add files” (without the server's time)."
+      }
+    }
   },
   "publicLinks": {
     "back": "Back",

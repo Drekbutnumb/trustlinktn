@@ -3,7 +3,8 @@ import {
   canSendDraft,
   composerHeight,
   disputeFrom,
-  guardsOf,
+  GUARD_TONE,
+  isLabelRefusal,
   linesOf,
   kindTone,
   mergeStream,
@@ -16,6 +17,7 @@ import {
 } from "../logic";
 import {
   fillReply,
+  guardsOf,
   hasPhone,
   initials,
   looksPayFirst,
@@ -96,18 +98,22 @@ describe("the list row", () => {
 });
 
 describe("the composer", () => {
-  it("shows the hints the website shows", () => {
-    expect(guardsOf("taille 38", false, false)).toEqual([]);
-    expect(guardsOf("appelez le 20 123 418", false, false).map((g) => g.key)).toEqual([
+  it("shows the hints the website shows (its own guardsOf), in their colours", () => {
+    expect(guardsOf("taille 38", "buyer", false)).toEqual([]);
+    expect(guardsOf("appelez le 20 123 418", "buyer", false).map((g) => g.key)).toEqual([
       "guardNumberBuyer",
     ]);
-    expect(guardsOf("payez par D17 au 20 123 418", true, true).map((g) => g.key)).toEqual([
-      "guardLabel",
-      "guardNumberStore",
-      "guardPayFirst",
-    ]);
+    const store = guardsOf("payez par D17 au 20 123 418", "store", true);
+    expect(store.map((g) => g.key)).toEqual(["guardLabel", "guardNumberStore", "guardPayFirst"]);
+    expect(store.map((g) => GUARD_TONE[g.tone])).toEqual(["redText", "warnText", "warnText"]);
     // a buyer writing "D17" gets no pay-first hint: the warning is about a store asking
-    expect(guardsOf("D17 ?", false, false)).toEqual([]);
+    expect(guardsOf("D17 ?", "buyer", false)).toEqual([]);
+  });
+
+  it("knows the server's label-word refusals, old and new", () => {
+    expect(isLabelRefusal("accusation_not_allowed")).toBe(true);
+    expect(isLabelRefusal("content_blocked")).toBe(true);
+    expect(isLabelRefusal("conversation_closed")).toBe(false);
   });
 
   it("sends words or a photo, never a label word, never twice", () => {
@@ -115,6 +121,8 @@ describe("the composer", () => {
     expect(canSendDraft("", true, false, false)).toBe(true);
     expect(canSendDraft("bonjour", false, true, false)).toBe(false);
     expect(canSendDraft("bonjour", false, false, true)).toBe(false);
+    // a conversation the server said is closed takes nothing more
+    expect(canSendDraft("bonjour", false, false, false, true)).toBe(false);
   });
 
   it("grows the box between one line and six", () => {

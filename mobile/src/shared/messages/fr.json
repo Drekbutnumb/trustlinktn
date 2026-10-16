@@ -687,6 +687,11 @@
       "evidence": "Preuves privées",
       "claims": "Réclamations immuables",
       "reply": "Droit de réponse pour tous"
+    },
+    "links": {
+      "rules": "Règles des litiges",
+      "privacy": "Confidentialité",
+      "help": "Aide"
     }
   },
   "errors": {
@@ -805,7 +810,9 @@
       "invalid_ready_reply": "Une réponse prête a un nom court et un texte.",
       "ready_replies_full": "Vous avez déjà le nombre maximum de réponses prêtes.",
       "own_store": "C'est votre propre boutique.",
-      "store_page_not_found": "Cette boutique est introuvable."
+      "store_page_not_found": "Cette boutique est introuvable.",
+      "conversation_closed": "Cette conversation est fermée : elle reste lisible, on n'y écrit plus.",
+      "buyer_without_account": "Cet acheteur n'a pas de compte sur TrustLinkTN : pas de conversation possible."
     }
   },
   "signup": {
@@ -1785,7 +1792,9 @@
         "users": "Comptes",
         "community": "Communautés",
         "ai": "IA",
-        "system": "Système"
+        "system": "Système",
+        "identity": "Identités",
+        "buyerReports": "Rapports acheteurs"
       },
       "jobs": {
         "overview": {
@@ -1835,6 +1844,14 @@
         "system": {
           "title": "Système.",
           "text": "Les réglages et les listes modifiables, les transporteurs, les tâches de fond, le journal."
+        },
+        "identity": {
+          "title": "Identités.",
+          "text": "Les liens proposés entre numéros, pages et boutiques : confirmer ou refuser, lire un groupe, lier ou délier, toujours avec une raison écrite."
+        },
+        "buyerReports": {
+          "title": "Rapports acheteurs.",
+          "text": "Retrouver qui a lu un rapport à partir de son code, les comptes qui vérifient bien plus de numéros que leurs commandes, retirer ou rendre l'accès."
         }
       },
       "subsAria": "Parties de cette section",
@@ -1856,7 +1873,9 @@
         "reviews": "Avis",
         "stores": "Boutiques",
         "ai": "IA",
-        "system": "Système"
+        "system": "Système",
+        "identity": "Identités",
+        "buyerReports": "Rapports acheteurs"
       },
       "toolbar": {
         "aria": "Outils de la page",
@@ -3609,7 +3628,8 @@
         "title": "BOUTIQUES VÉRIFIÉES",
         "note": "Annuaire des boutiques vérifiées qui l'ont choisi. Rien n'est payé ni classé.",
         "follow": "À suivre",
-        "more": "À suivre aussi"
+        "more": "À suivre aussi",
+        "all": "Tout voir"
       },
       "footer": {
         "how": "Comment on vérifie",
@@ -4253,7 +4273,23 @@
         "store_required": "Indiquez la boutique de cette commande.",
         "not_a_store": "Ce lien n'est pas celui d'une boutique.",
         "generic": "L'envoi n'a pas abouti. Réessayez."
+      },
+      "fromLocker": {
+        "kept": "Gardé dans Mes preuves · le même fichier, sans le renvoyer",
+        "inLocker": "Votre preuve d'achat est gardée dans Mes preuves"
       }
+    },
+    "listing": {
+      "from": "Annonce de {seller}",
+      "how": "vendeur nommé par la page publique de l'annonce sur {platform, select, facebook {Facebook} tayara {Tayara} other {la plateforme}}, lue le {date}"
+    },
+    "unresolvedListingTitle": "Cette annonce n'a pas pu être reliée à une boutique.",
+    "unresolvedWhy": {
+      "not_allowed": "{platform, select, facebook {Facebook} tayara {Tayara} tiktok {TikTok} instagram {Instagram} other {Cette plateforme}} n'autorise pas la lecture automatique de ses pages : TrustLinkTN ne les ouvre pas. Sur l'annonce, touchez le nom du vendeur, puis collez ici le lien de son profil ou de sa page.",
+      "not_read": "La page publique n'a pas pu être lue pour l'instant. Collez le lien du profil ou de la page du vendeur (sur l'annonce, touchez son nom), ou réessayez plus tard.",
+      "seller_hidden": "La page publique de cette annonce ne montre pas le vendeur sans connexion. Sur l'annonce, touchez le nom du vendeur, puis collez ici le lien de son profil ou de sa page.",
+      "no_shop": "Cette annonce n'est pas publiée par une boutique : elle n'a pas de page de boutique sur {platform, select, facebook {Facebook} tayara {Tayara} other {la plateforme}}. Vérifiez le numéro affiché sur l'annonce (connecté), ou envoyez une capture d'écran.",
+      "gone": "Cette annonce n'existe plus sur {platform, select, facebook {Facebook} tayara {Tayara} other {la plateforme}}. Collez le lien du profil ou de la page du vendeur, si vous l'avez."
     }
   },
   "myDisputes": {
@@ -5546,7 +5582,8 @@
       "level": {
         "b": "Le même niveau pour toutes les boutiques,",
         "text": "qu'elles vendent ici ou seulement sur Instagram."
-      }
+      },
+      "directory": "L'annuaire des boutiques vérifiées"
     },
     "priceAria": "{price} dinars",
     "save": "Enregistrer",
@@ -6411,7 +6448,9 @@
       "removed": "message retiré par un modérateur",
       "ph": "Un message à la boutique, sur cette commande.",
       "phStore": "Un message à l'acheteur, sur cette commande.",
-      "hint": "On s'écrit seulement autour de cette commande."
+      "hint": "On s'écrit seulement autour de cette commande.",
+      "open": "Ouvrir dans Messages",
+      "noAccount": "Pas de conversation ici : cet acheteur n'a pas de compte sur TrustLinkTN."
     },
     "back": {
       "unreachable": "injoignable",
@@ -6771,7 +6810,11 @@
       "report": "Un message signalé est lu par un modérateur. Rien d'autre."
     },
     "simpleReading": "lecture simple, sans IA",
-    "more": "Voir plus"
+    "more": "Voir plus",
+    "orderBox": {
+      "closed": "Cette conversation est fermée.",
+      "readable": "Elle reste lisible ici et dans Messages."
+    }
   },
   "profile": {
     "title": "Profil",
@@ -8087,6 +8130,10 @@
         "account_suspended": {
           "k": "Compte suspendu",
           "stops": "Votre compte ne peut plus agir sur le site. Vous pouvez faire appel."
+        },
+        "buyer_checks_revoked": {
+          "k": "Rapports acheteurs retirés",
+          "stops": "Quand vous vérifiez un numéro, vous ne voyez plus de rapport acheteur. Vos autres vérifications, vos commandes et votre boutique continuent. Vous pouvez faire appel."
         }
       },
       "state": {
@@ -10844,6 +10891,10 @@
         "account_suspended": {
           "title": "Compte suspendu",
           "effect": "Ne peut plus se connecter ; ses sessions sont fermées."
+        },
+        "buyer_checks_revoked": {
+          "title": "Rapports acheteurs retirés",
+          "effect": "Ne peut plus lire de rapport acheteur ; ses autres vérifications et ses commandes continuent."
         }
       }
     },
@@ -14210,7 +14261,8 @@
     "sanctions": {
       "filing_suspended": "Dépôt de réclamations suspendu",
       "lookups_suspended": "Vérifications suspendues",
-      "account_suspended": "Compte suspendu"
+      "account_suspended": "Compte suspendu",
+      "buyer_checks_revoked": "Rapports acheteurs retirés"
     },
     "sources": {
       "staff": "Décidée par l'équipe",
@@ -14634,6 +14686,832 @@
       "address": "Adresse masquée",
       "name": "Nom masqué",
       "other": "Info masquée"
+    }
+  },
+  "directory": {
+    "title": "Boutiques vérifiées",
+    "intro": "L'annuaire des boutiques vérifiées qui ont choisi d'y figurer : celles qui ont une page ailleurs et celles nées sur TrustLinkTN, côte à côte, avec les mêmes règles. Chaque carte montre des faits, jamais un classement.",
+    "loading": "Chargement…",
+    "error": "L'annuaire ne répond pas pour l'instant.",
+    "retry": "Réessayer",
+    "more": "Voir plus",
+    "end": "C'est toute la liste.",
+    "moreError": "La suite n'a pas pu être chargée.",
+    "sortAria": "Ordre de la liste",
+    "sortNote": "Ordre neutre · rien n'est payé ni recommandé",
+    "sorts": {
+      "name": "Par nom",
+      "followers": "Par abonnés",
+      "active": "Activité récente"
+    },
+    "empty": {
+      "filtered": "Aucune boutique de l'annuaire ne correspond à ces filtres.",
+      "none": "L'annuaire est vide pour l'instant.",
+      "text": "Une boutique absente d'ici n'a simplement pas choisi d'y figurer. Vérifiez-la par son lien dans Vérifier.",
+      "check": "Aller à Vérifier"
+    },
+    "filters": {
+      "clear": "Effacer les filtres",
+      "searchLabel": "Chercher une boutique",
+      "search": "Nom ou lien de la boutique",
+      "platformLabel": "Plateforme",
+      "allPlatforms": "Toutes les plateformes",
+      "native": "Née sur TrustLinkTN",
+      "communityLabel": "Communauté",
+      "allCommunities": "Toutes les communautés"
+    },
+    "card": {
+      "bornHere": "née sur TrustLinkTN",
+      "since": "vérifiée depuis {date}",
+      "mine": "Votre boutique",
+      "following": "Suivie",
+      "claimsK": "Litiges des acheteurs",
+      "claims": "{reviewed, plural, =0 {aucun litige examiné} one {# litige examiné} other {# litiges examinés}}",
+      "underReview": "{n} en examen",
+      "ordersK": "Commandes confirmées",
+      "orders": "{n, plural, =0 {aucune pour l'instant} one {# reçue et confirmée} other {# reçues et confirmées}}",
+      "ratingsK": "Avis avec preuve d'achat",
+      "ratings": "{average} / 5 · {n, plural, one {# avis} other {# avis}}",
+      "noRatings": "aucun pour l'instant",
+      "followersK": "Abonnés",
+      "followers": "{n, plural, =0 {aucun} one {# abonné} other {# abonnés}}",
+      "postsK": "Publications",
+      "posts": "{n, plural, =0 {aucune} one {# publication} other {# publications}}",
+      "postsIn": "Publie dans",
+      "open": "Voir la boutique",
+      "openReport": "Voir son rapport dans Vérifier"
+    },
+    "kinds": {
+      "social": {
+        "tag": "Vérifiée",
+        "text": "Sa page Facebook, Instagram, TikTok ou Tayara porte le code que TrustLinkTN lui a donné : la page est bien à elle."
+      },
+      "native": {
+        "tag": "Vérifiée sur TrustLinkTN",
+        "text": "Née sur TrustLinkTN : son numéro (par SMS) et son e-mail sont confirmés. Elle peut aussi prouver ses pages ailleurs, avec le même code."
+      }
+    },
+    "side": {
+      "howK": "Comment cet annuaire est fait",
+      "how": {
+        "optIn": "Seules les boutiques vérifiées qui ont publié leur carte y figurent : elles l'ont choisi, et peuvent en sortir.",
+        "neutral": "L'ordre est neutre : par nom, par abonnés ou par activité récente. Rien n'est payé, rien n'est recommandé.",
+        "noClaims": "Jamais classé par les litiges : chaque carte montre l'état des preuves tel qu'il est.",
+        "facts": "Les faits viennent de TrustLinkTN : commandes, litiges, avis. La boutique ne peut ni les modifier ni les cacher.",
+        "people": "Les personnes, les acheteurs et les livreurs ne sont jamais listés."
+      },
+      "kindsK": "Les deux badges",
+      "same": "Les deux sortes de boutique ont les mêmes outils et le même poids de faits.",
+      "absentK": "Une boutique n'est pas ici ?",
+      "absent": "Ça ne dit rien d'elle : elle n'a pas publié sa carte. Collez son lien dans Vérifier pour voir ses faits.",
+      "check": "Vérifier une boutique"
+    }
+  },
+  "info": {
+    "demo": "Projet de fin d'études, démonstration locale : ces pages disent comment l'application fonctionne. Ce ne sont pas des conditions juridiques.",
+    "days": "{n, plural, one {# jour} other {# jours}}",
+    "links": {
+      "how": "Comment on vérifie",
+      "rules": "Règles des litiges",
+      "privacy": "Confidentialité",
+      "help": "Aide",
+      "copy": "© 2026 TrustLinkTN · projet de fin d'études"
+    },
+    "side": {
+      "onPage": "Sur cette page",
+      "more": "Les autres pages"
+    },
+    "rules": {
+      "title": "Règles des litiges",
+      "lead": "Un litige est un fil de faits entre deux parties, pas une accusation. Voici comment il avance, du dépôt à l'issue.",
+      "step": "Étape {n}",
+      "titles": {
+        "file": "Déposer une réclamation",
+        "public": "Ce que le public voit",
+        "turns": "Les tours et leurs délais",
+        "end": "Comment un litige se termine",
+        "appeal": "Faire appel"
+      },
+      "file": {
+        "what": "Une réclamation, c'est un titre, ce qui s'est passé et des preuves. Le type est facultatif : un modérateur le classe ensuite.",
+        "photo": "{state, select, known {Il faut au moins {n, plural, one {# photo ou capture d'écran} other {# photos ou captures d'écran}} ; un PDF ou une vidéo seuls ne suffisent pas.} other {Il faut au moins une photo ou une capture d'écran ; un PDF ou une vidéo seuls ne suffisent pas.}}",
+        "immutable": "Une réclamation déposée ne s'efface pas et ne se modifie pas : une correction est une nouvelle entrée.",
+        "others": "{state, select, known {Quelqu'un qui a vécu la même chose ne commente pas : il dépose sa propre réclamation. À partir de {n} personnes indépendantes, les signalements sont « corroborés ».} other {Quelqu'un qui a vécu la même chose ne commente pas : il dépose sa propre réclamation, et les signalements indépendants se recoupent.}}",
+        "go": "Déposer une réclamation"
+      },
+      "public": {
+        "intro": "Le dépôt reste privé. Un litige contre une boutique ou une société de livraison devient ensuite public, en copie masquée : noms, numéros, adresses et visages cachés, l'acheteur affiché comme « Acheteur ». Son état décrit les preuves :",
+        "states": {
+          "unverified": {
+            "k": "Non vérifié",
+            "v": "Les vérifications automatiques des preuves sont passées. Il ne compte pas dans le niveau de la boutique."
+          },
+          "final_review": {
+            "k": "Revue finale",
+            "v": "{state, select, known {L'IA a lu les preuves avec une confiance d'au moins {n} % ; un modérateur doit encore confirmer. Il ne compte pas non plus.} other {L'IA a lu les preuves ; un modérateur doit encore confirmer. Il ne compte pas non plus.}}"
+          },
+          "verified": {
+            "k": "Vérifié par un modérateur",
+            "v": "Un modérateur a confirmé que la boutique ou le numéro signalé apparaît dans les preuves. Seul cet état compte dans le niveau de la boutique."
+          }
+        },
+        "ai": "L'IA ne bloque, ne cache, n'écarte ni ne juge jamais un litige, et ne décide jamais d'une issue : un modérateur décide.",
+        "private": "Les signalements de personnes, d'acheteurs, de livreurs ou de numéros restent privés : jamais listés ni publiés."
+      },
+      "turns": {
+        "answer": "{state, select, one {La partie signalée répond avec une preuve ; elle a {days} pour répondre.} range {La partie signalée répond avec une preuve ; elle a de {min} à {max} jours pour répondre, selon le type de réclamation.} other {La partie signalée répond avec une preuve, dans le délai du type de réclamation.}}",
+        "turns": "{state, select, known {Ensuite, les deux parties écrivent chacune à leur tour. Une réponse passe le tour à l'autre, qui a {days} pour écrire le sien.} other {Ensuite, les deux parties écrivent chacune à leur tour. Une réponse passe le tour à l'autre, qui a un délai pour écrire le sien.}}",
+        "ajout": "Chaque partie garde, pour chaque tour, un ajout pour un fait ou une preuve oubliés, même pendant le tour de l'autre.",
+        "rounds": "{state, select, known {Chaque partie a au plus {n, plural, one {# réponse} other {# réponses}} ; ensuite un modérateur décide.} other {Le nombre de réponses par partie est limité ; ensuite un modérateur décide.}}",
+        "late": "Un tour en retard n'est pas fermé : les modérateurs sont prévenus.",
+        "proof": "Chaque entrée demande une preuve. Rien ne se modifie ni ne s'efface : les entrées restent dans l'ordre."
+      },
+      "end": {
+        "intro": "Une issue dit ce qui s'est passé, jamais qui a raison. Elle s'affiche des deux côtés.",
+        "groups": {
+          "both_parties": {
+            "k": "D'un commun accord",
+            "v": "Une partie propose une issue, l'autre l'accepte ou la refuse. Une partie seule ne ferme jamais un litige."
+          },
+          "system": {
+            "k": "Quand le délai passe",
+            "v": "L'absence de réponse dans le délai est notée. Une réponse tardive avec une preuve rouvre le litige."
+          },
+          "moderator": {
+            "k": "Par un modérateur",
+            "v": "Toujours avec une raison écrite. Elle ne change ensuite que par un appel."
+          }
+        }
+      },
+      "appeal": {
+        "window": "{state, select, known {Après une décision d'un modérateur, chaque partie peut faire appel pendant {days}.} other {Après une décision d'un modérateur, chaque partie peut faire appel, dans le délai fixé par la plateforme.}}",
+        "other": "Un autre modérateur revoit le litige : jamais celui qui a décidé, jamais une partie."
+      },
+      "numbers": "Les délais et les seuils de cette page viennent des réglages de la plateforme : un administrateur peut les changer."
+    },
+    "privacy": {
+      "title": "Confidentialité",
+      "lead": "Qui voit quoi sur TrustLinkTN, chose par chose.",
+      "whoKicker": "Chose par chose",
+      "whoK": "Qui voit quoi",
+      "whoAria": "Qui le voit",
+      "rows": {
+        "originals": {
+          "k": "Vos preuves originales",
+          "v": "Non floutées. Les voient : vous, la partie signalée (seulement après qu'un modérateur a approuvé la réclamation) et l'équipe de modération. Personne d'autre, jamais."
+        },
+        "masked": {
+          "k": "Les copies masquées d'un litige public",
+          "v": "Seulement pour les litiges contre une boutique ou une société de livraison. Noms, numéros, adresses et visages y sont cachés. Un texte masqué peut devenir public tout seul ; la copie masquée d'un fichier, seulement après qu'un modérateur a confirmé son masquage. Une vidéo n'est jamais publique. L'acheteur y apparaît comme « Acheteur »."
+        },
+        "phone": {
+          "k": "Votre numéro de téléphone",
+          "v": "Jamais montré à personne d'autre, même masqué. Une exception : dans une commande, la boutique de cette commande voit votre numéro et votre adresse de livraison, avec votre accord ; chaque affichage est enregistré et vous est montré."
+        },
+        "identity": {
+          "k": "Votre nom complet et votre e-mail",
+          "v": "Privés et gardés chiffrés. Votre pseudo, lui, est public."
+        },
+        "storeNumber": {
+          "k": "Le numéro d'une boutique",
+          "v": "Une boutique montre seulement son numéro professionnel, confirmé par SMS, jamais celui de la personne."
+        },
+        "people": {
+          "k": "Les signalements sur une personne",
+          "v": "Acheteurs, livreurs, numéros : jamais listés, suggérés ni classés, et jamais publics. On y accède seulement en tapant le numéro complet."
+        },
+        "buyerReport": {
+          "k": "Le rapport acheteur",
+          "v": "Une boutique vérifiée qui tape votre numéro complet voit seulement les réclamations examinées : leur nombre, les boutiques différentes, le mois, le type, le statut, l'issue et si vous avez répondu. Jamais qui a signalé, ni les preuves, ni les réclamations écartées. Le rapport est filigrané et chaque consultation est enregistrée."
+        },
+        "buyerRecord": {
+          "k": "Votre fiche d'acheteur",
+          "v": "Vos commandes terminées et comment elles se sont passées. Une boutique la voit seulement dans une commande confirmée avec vous, filigranée et enregistrée ; vous voyez qui l'a regardée."
+        },
+        "storeFacts": {
+          "k": "La fiche de faits d'une boutique",
+          "v": "Publique et tenue par TrustLinkTN, à partir des faits : commandes, litiges, réponses. La boutique ne peut ni la modifier, ni la cacher, ni la trier."
+        },
+        "conversations": {
+          "k": "Les conversations",
+          "v": "Seulement autour d'un produit ou d'une commande, entre ses deux côtés. Un modérateur en lit une seulement à travers un message signalé ou un litige."
+        },
+        "score": {
+          "k": "Le score interne",
+          "v": "Il sert aux calculs de TrustLinkTN : aucune page et aucune API ne le montrent. Le public voit l'état des preuves, jamais un nombre."
+        }
+      },
+      "who": {
+        "you": "Vous",
+        "other": "L'autre partie",
+        "staff": "Modérateurs",
+        "everyone": "Tout le monde",
+        "verifiedStores": "Boutiques vérifiées",
+        "orderStore": "La boutique de la commande",
+        "concerned": "La personne concernée",
+        "nobody": "Personne"
+      },
+      "keptKicker": "Sécurité",
+      "keptK": "Comment c'est gardé",
+      "kept": {
+        "numbers": "Les numéros de téléphone sont gardés chiffrés, avec une empreinte pour les retrouver ; jamais en clair.",
+        "passwords": "Les mots de passe sont gardés avec argon2id : personne ne peut les relire.",
+        "logged": "Chaque affichage d'un numéro, d'une adresse, d'un rapport acheteur ou d'une fiche d'acheteur est enregistré."
+      },
+      "dataKicker": "Vos données",
+      "dataK": "Exporter ou supprimer",
+      "data": {
+        "text": "Exporter vos données ou supprimer votre compte se fait dans Paramètres › Confidentialité.",
+        "link": "Ouvrir Paramètres › Confidentialité"
+      },
+      "rule": "La règle : des faits montrés, des personnes protégées. Aucune étiquette sur personne."
+    },
+    "help": {
+      "title": "Aide",
+      "lead": "Les réponses aux questions qu'on pose le plus. L'assistant, en bas de chaque page, répond aussi.",
+      "topicsAria": "Questions fréquentes",
+      "askKicker": "Toujours une question ?",
+      "askK": "Écrire à un modérateur",
+      "ask": {
+        "signedIn": "Un ticket va à l'équipe de modération ; la réponse arrive dans « Mes tickets ».",
+        "guest": "Un ticket est lié à un compte : connectez-vous pour écrire à un modérateur.",
+        "contact": "Contacter un modérateur",
+        "signIn": "Se connecter",
+        "order": "Un problème avec une commande ? C'est un litige : ouvrez-le depuis la commande, il part avec tout ce qui existe déjà."
+      }
+    }
+  },
+  "proofs": {
+    "title": "Mes preuves",
+    "link": "Mes preuves",
+    "lead": "Gardez les preuves d'un achat avant tout problème : la confirmation de la commande, le reçu, le lien de la boutique et la date, la vidéo du déballage. Elles restent privées et s'ajoutent à un litige en un geste, sans les renvoyer.",
+    "private": "Privé : vous et l'équipe de modération",
+    "add": "Ajouter un achat",
+    "tabsAria": "Achats ou envois",
+    "tabs": {
+      "buyer": "Mes achats",
+      "store": "Mes envois"
+    },
+    "failed": "Impossible de charger vos preuves.",
+    "retry": "Réessayer",
+    "more": "Voir plus",
+    "empty": {
+      "title": "Rien de gardé pour l'instant",
+      "text": "Avant tout problème, gardez :",
+      "storeText": "Les vidéos d'emballage de vos commandes apparaissent ici. Filmez-les depuis Ma boutique › Commandes.",
+      "items": {
+        "confirmation": "la confirmation de la commande (capture de la discussion)",
+        "payment": "le reçu du paiement (D17, Flouci, mandat…), s'il y en a un",
+        "link": "le lien de la boutique et la date de l'achat",
+        "unboxing": "la vidéo du déballage, filmée ici avec l'heure de nos serveurs"
+      },
+      "cta": "Ajouter un achat"
+    },
+    "card": {
+      "source": {
+        "market": "Commande Marché",
+        "book": "Commande confirmée par la boutique",
+        "outside": "Achat hors plateforme"
+      },
+      "unnamed": "Achat",
+      "on": "Acheté le {date}",
+      "files": "{n, plural, =0 {aucun fichier} one {# fichier} other {# fichiers}} sur {max}",
+      "openOrder": "Voir la commande",
+      "openStore": "Page de la boutique",
+      "note": "Note privée",
+      "notePlaceholder": "Ce que vous voulez retenir : prix convenu, taille, numéro de suivi…",
+      "saveNote": "Enregistrer",
+      "cancel": "Annuler",
+      "editNote": "Modifier la note",
+      "addNote": "Ajouter une note",
+      "addFiles": "Ajouter des fichiers",
+      "filmUnboxing": "Filmer le déballage",
+      "filmPacking": "Filmer l'emballage",
+      "dispute": "Ouvrir un litige avec ces preuves",
+      "remove": "Retirer de Mes preuves",
+      "removeConfirm": "Retirer cet achat ? Les fichiers restent dans vos litiges.",
+      "removeYes": "Retirer",
+      "full": "{max} fichiers au plus : cet achat est complet.",
+      "failed": "Ça n'a pas marché. Réessayez."
+    },
+    "file": {
+      "video": "Vidéo",
+      "level": "Niveau {n}",
+      "captured": "Filmé ici",
+      "times": "Serveur : {start} → {end}",
+      "hash": "Empreinte {hash}",
+      "fitsNo": "Plus longue que l'enregistrement : un modérateur la regarde.",
+      "rating": {
+        "pending": "Preuve d'achat envoyée · un modérateur la vérifie",
+        "published": "Preuve d'achat vérifiée",
+        "rejected": "Preuve d'achat non retenue"
+      },
+      "inClaim": "Dans un litige",
+      "openAria": "Ouvrir {name}",
+      "remove": "Retirer de cet achat",
+      "removeAria": "Retirer {name} de cet achat"
+    },
+    "keep": {
+      "close": "Fermer",
+      "titleNew": "Ajouter un achat",
+      "titleFiles": "Ajouter des fichiers",
+      "titleOrder": "Garder une preuve",
+      "lead": "Les fichiers restent privés. Ils s'ajoutent à un litige plus tard, sans les renvoyer.",
+      "store": "Lien de la boutique",
+      "storePh": "instagram.com/… ou facebook.com/…",
+      "storeHint": "Une page Facebook, Instagram, TikTok ou Tayara.",
+      "label": "Ce que vous avez acheté",
+      "labelPh": "Robe noire, taille M",
+      "day": "Date de l'achat",
+      "note": "Note privée (facultatif)",
+      "kindK": "Type de fichier",
+      "drop": "Choisir des fichiers",
+      "dropHint": "captures, photos, PDF ou vidéos",
+      "uploading": "Envoi…",
+      "removeAria": "Retirer {name}",
+      "needOne": "Donnez le lien de la boutique ou quelques mots sur l'achat.",
+      "limit": "{n} fichiers au plus par achat.",
+      "save": "Garder",
+      "saving": "Enregistrement…",
+      "errors": {
+        "generic": "Ça n'a pas marché. Réessayez.",
+        "not_a_store": "Ce lien n'est pas une page de boutique (Facebook, Instagram, TikTok, Tayara).",
+        "store_or_label_required": "Donnez le lien de la boutique ou quelques mots sur l'achat.",
+        "invalid_date": "La date ne peut pas être dans le futur.",
+        "proof_files_full": "Cet achat a déjà tous ses fichiers.",
+        "kind_not_kept": "Ce type de fichier ne se garde pas ici.",
+        "evidence_invalid": "Un fichier n'est pas prêt. Retirez-le et ajoutez-le à nouveau.",
+        "file_too_large": "Fichier trop lourd.",
+        "invalid_file_type": "Format non accepté (images, PDF ou vidéos)."
+      }
+    },
+    "recorder": {
+      "titleUnboxing": "Filmer le déballage",
+      "titlePacking": "Filmer l'emballage",
+      "subtitle": "Une vidéo enregistrée en direct, avec l'heure de nos serveurs.",
+      "leadUnboxing": "Montrez le colis fermé et son étiquette, puis ouvrez-le et montrez l'article, sans couper.",
+      "leadPacking": "Montrez l'article, sa mise dans le colis, la fermeture et l'étiquette, sans couper.",
+      "preview": "Image de la caméra",
+      "rec": "REC",
+      "left": "encore {time}",
+      "sending": "Envoi de la vidéo…",
+      "done": {
+        "title": "Vidéo gardée",
+        "text": "Enregistrée de {start} à {end} (heure du serveur). Empreinte {hash}.",
+        "private": "Privée, jamais publique. Vous pouvez l'ajouter à un litige depuis Mes preuves."
+      },
+      "how": "Le début et la fin viennent de nos serveurs et l'empreinte du fichier est calculée à l'envoi : la vidéo compte comme preuve enregistrée en direct.",
+      "private": "Elle reste privée (une vidéo n'est jamais publique).",
+      "camera": "Activer la caméra",
+      "retry": "Réessayer",
+      "asking": "Autorisez la caméra et le micro…",
+      "start": "Commencer l'enregistrement",
+      "stop": "Arrêter et envoyer",
+      "again": "Filmer à nouveau",
+      "close": "Fermer",
+      "errors": {
+        "camera_denied": "La caméra n'est pas autorisée. Autorisez-la dans votre navigateur, puis réessayez.",
+        "no_recorder": "Ce navigateur ne peut pas filmer. Ajoutez la vidéo depuis vos fichiers (sans l'heure du serveur).",
+        "empty_recording": "La vidéo est vide. Réessayez.",
+        "recording_too_late": "L'enregistrement a duré plus que permis. Recommencez.",
+        "recording_expired": "La session a expiré. Recommencez.",
+        "order_state_invalid": "L'emballage se filme quand la commande est confirmée ou expédiée.",
+        "proof_files_full": "Cet achat a déjà tous ses fichiers.",
+        "rate_limited": "Trop d'enregistrements aujourd'hui. Réessayez demain.",
+        "generic": "La vidéo n'a pas pu être envoyée. Réessayez."
+      }
+    },
+    "picker": {
+      "button": "Depuis mes preuves",
+      "title": "Depuis mes preuves",
+      "lead": "Les mêmes fichiers, sans les renvoyer. Un fichier ajouté à un litige y reste.",
+      "close": "Fermer",
+      "failed": "Impossible de charger vos preuves.",
+      "retry": "Réessayer",
+      "loading": "Chargement…",
+      "empty": "Aucun fichier à ajouter. Gardez vos preuves dans Mes preuves avant tout problème.",
+      "openLocker": "Ouvrir Mes preuves",
+      "pickAria": "Choisir {name}",
+      "add": "{n, plural, =0 {Ajouter} one {Ajouter # fichier} other {Ajouter # fichiers}}"
+    },
+    "order": {
+      "k": "Mes preuves",
+      "leadBuyer": "Gardez la confirmation, le reçu et la vidéo du déballage : privés, prêts pour un litige.",
+      "leadStore": "La vidéo de l'emballage reste avec la commande, privée, prête pour un litige.",
+      "kept": "{n, plural, one {# fichier gardé, privé} other {# fichiers gardés, privés}}",
+      "keep": "Garder une preuve",
+      "filmUnboxing": "Filmer le déballage",
+      "filmPacking": "Filmer l'emballage",
+      "see": "Mes preuves"
+    },
+    "pack": {
+      "film": "Filmer l'emballage",
+      "kept": "Vidéo gardée",
+      "close": "Fermer la caméra",
+      "title": "Emballage · {ref}",
+      "aria": "Filmer l'emballage de la commande {ref}"
+    }
+  },
+  "modBuyerReports": {
+    "denied": "Ces pages sont pour les modérateurs.",
+    "back": "Retour à la liste",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "copyId": "Copier l'identifiant",
+    "copied": "Identifiant copié",
+    "noNickname": "sans pseudo",
+    "noAccount": "compte introuvable",
+    "noStore": "aucune boutique",
+    "verified": "Vérifiée",
+    "verifiedHere": "Vérifiée sur TrustLinkTN",
+    "parts": {
+      "flags": "Signalements du soir",
+      "trace": "Tracer un code"
+    },
+    "statuses": {
+      "open": "À décider",
+      "cleared": "Expliqué",
+      "revoked": "Accès retiré"
+    },
+    "numbers": {
+      "checks": "Vérifications",
+      "checksSub": "rapports acheteurs lus en {days} jours",
+      "numbers": "Numéros",
+      "numbersSub": "numéros différents",
+      "orders": "Commandes",
+      "ordersSub": "commandes en {days} jours",
+      "ratio": "Par commande",
+      "ratioSub": "vérifications pour une commande"
+    },
+    "revocation": {
+      "title": "Rapports acheteurs retirés",
+      "since": "depuis le",
+      "until": "jusqu'au",
+      "untilBack": "jusqu'à ce qu'un modérateur les rende"
+    },
+    "errors": {
+      "generic": "La demande n'a pas abouti. Réessayez.",
+      "network": "Pas de connexion au serveur.",
+      "already_revoked": "Les rapports acheteurs de ce compte sont déjà retirés.",
+      "not_revoked": "Les rapports acheteurs de ce compte ne sont pas retirés.",
+      "flag_decided": "Ce signalement a déjà été décidé.",
+      "reason_required": "Écrivez la raison (quelques mots au moins).",
+      "admin_only": "Réservé à un administrateur pour ce compte.",
+      "self_sanction": "Vous ne pouvez pas décider pour votre propre compte."
+    },
+    "decisions": {
+      "revoke": "Retirer les rapports acheteurs",
+      "clear": "Classer : expliqué",
+      "restore": "Rendre les rapports acheteurs"
+    },
+    "dialog": {
+      "revoke": {
+        "title": "Retirer les rapports acheteurs de {store}",
+        "effect": "Ses vérifications d'un numéro ne montrent plus que le côté boutique, jamais de rapport acheteur. Ses autres vérifications et ses commandes restent. La boutique est prévenue, lit la raison et peut faire appel."
+      },
+      "clear": {
+        "title": "Classer le signalement de {store}",
+        "effect": "Le signalement est fermé et gardé. Le scan du soir ne le relève pas de nouveau avant un moment."
+      },
+      "restore": {
+        "title": "Rendre les rapports acheteurs à {store}",
+        "effect": "Ses vérifications montrent de nouveau les rapports acheteurs. La décision est gardée dans le journal."
+      }
+    },
+    "reasons": {
+      "revoke": {
+        "leaked": "Une capture d'un rapport acheteur lu par ce compte a été publiée hors de TrustLinkTN.",
+        "checksNoOrders": "{checks} rapports acheteurs lus en 30 jours pour {orders} commandes.",
+        "sameNumberAgain": "Le même numéro vérifié de nombreuses fois sans commande liée."
+      },
+      "clear": {
+        "groupOrders": "Commandes groupées d'un même quartier, expliquées par la boutique.",
+        "newStore": "Boutique qui démarre : vérifications avant ses premières commandes, volume normal depuis.",
+        "explained": "Les vérifications correspondent à des commandes notées ailleurs, montrées par la boutique."
+      },
+      "restore": {
+        "otherPhone": "La boutique a montré que la capture venait d'un autre téléphone.",
+        "explained": "Recours accepté : les faits montrent que le rapport n'a pas été diffusé par ce compte."
+      }
+    },
+    "reason": {
+      "ready": "Raisons prêtes",
+      "field": "Raison écrite",
+      "placeholder": "Les faits qui justifient la décision.",
+      "count": "{n} / {max}",
+      "tooShort": "Au moins {min} caractères",
+      "sendHint": "pour valider",
+      "shownTo": {
+        "revoke": "Montrée à la boutique, qui peut faire appel.",
+        "clear": "Gardée avec le signalement et dans le journal.",
+        "restore": "Gardée dans le journal."
+      }
+    },
+    "done": {
+      "revoke": "Rapports acheteurs retirés : {store}",
+      "clear": "Signalement classé : {store}",
+      "restore": "Rapports acheteurs rendus : {store}",
+      "next": "Le suivant est ouvert.",
+      "empty": "Plus rien n'attend."
+    },
+    "keys": {
+      "move": "déplacer",
+      "open": "ouvrir",
+      "revoke": "retirer",
+      "clear": "classer"
+    },
+    "trace": {
+      "title": "Tracer un code",
+      "text": "Chaque rapport acheteur lu par une boutique porte un code. Tapez celui d'une capture qui circule pour savoir quel compte l'a lu.",
+      "placeholder": "Le code du rapport",
+      "label": "Code du rapport acheteur",
+      "go": "Tracer",
+      "logged": "Chaque recherche est enregistrée dans le journal. Le code n'apparaît pas dans l'adresse.",
+      "empty": {
+        "title": "Tapez un code",
+        "text": "Le code est imprimé sur chaque rapport acheteur, à côté du nom de la boutique qui l'a lu."
+      },
+      "none": {
+        "title": "Aucun rapport ne porte ce code",
+        "text": "Vérifiez les lettres et les chiffres de la capture."
+      },
+      "found": "Rapport",
+      "when": "Lu le",
+      "number": "Le numéro vérifié",
+      "numberGone": "numéro absent du registre",
+      "sameNumber": "{n, plural, one {vérifié # fois par ce compte} other {vérifié # fois par ce compte}}",
+      "openGroup": "Ouvrir son groupe",
+      "checks": "Ses vérifications",
+      "total": "{n, plural, one {# rapport acheteur lu depuis l'ouverture du compte} other {# rapports acheteurs lus depuis l'ouverture du compte}}",
+      "flagged": "Le scan du soir a signalé ce compte.",
+      "openFlag": "Ouvrir le signalement",
+      "told": "La boutique est prévenue de toute décision."
+    },
+    "flags": {
+      "filtersAria": "Filtrer par état",
+      "rule": "Signalé quand un compte lit au moins {min} rapports acheteurs en {days} jours, plus de {ratio} fois ses commandes.",
+      "none": {
+        "open": "Aucun compte signalé.",
+        "cleared": "Aucun signalement classé.",
+        "revoked": "Aucun accès retiré."
+      },
+      "listAria": "Comptes signalés",
+      "gone": "Ce signalement n'est plus dans cette liste.",
+      "empty": {
+        "title": "Aucun compte signalé",
+        "text": "Chaque nuit, les vérifications des boutiques sont comparées à leurs commandes. Un écart trop grand arrive ici."
+      },
+      "title": "{store}",
+      "scanned": "Compté le",
+      "who": "Qui vérifie",
+      "numbers": "Vérifications et commandes",
+      "decided": {
+        "cleared": "Classé par {who} le",
+        "revoked": "Accès retiré par {who} le"
+      },
+      "never": "Un signalement est un fait pour l'équipe : il n'est montré à personne d'autre."
+    },
+    "row": {
+      "numbers": "{checks} vérifications · {orders} commandes"
+    },
+    "help": {
+      "code": "Chaque rapport acheteur affiché à une boutique porte un code, enregistré avec la vérification : une capture qui circule mène au compte qui l'a lue.",
+      "scan": "Chaque nuit, les vérifications de chaque compte sur 30 jours sont comparées à ses commandes ; un écart trop grand est signalé ici (seuils dans les réglages).",
+      "revoke": "Retirer l'accès : la boutique ne voit plus de rapport acheteur, garde ses autres vérifications, est prévenue et peut faire appel. Un modérateur peut le rendre.",
+      "keys": "Signalements"
+    }
+  },
+  "modIdentity": {
+    "denied": "Ces pages sont pour les modérateurs.",
+    "back": "Retour à la liste",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "copyId": "Copier l'identifiant",
+    "copied": "Identifiant copié",
+    "system": "le système",
+    "parts": {
+      "suggestions": "Suggestions",
+      "groups": "Groupes"
+    },
+    "filters": {
+      "all": "Toutes",
+      "aria": "Filtrer par raison"
+    },
+    "suggestions": {
+      "search": "Chercher un nom, une page, un numéro masqué",
+      "searchAria": "Chercher dans les suggestions",
+      "count": "{n, plural, =0 {aucune suggestion} one {# suggestion en attente} other {# suggestions en attente}}",
+      "noMatch": "Aucune suggestion ne correspond.",
+      "listAria": "Suggestions de liens",
+      "gone": "Cette suggestion a déjà été décidée.",
+      "empty": {
+        "title": "Aucune suggestion en attente",
+        "text": "Les photos partagées et les numéros ou liens lus dans les preuves des plaignants arrivent ici. Aucun ne fusionne sans vous."
+      }
+    },
+    "row": {
+      "fromClaim": "lu dans une preuve",
+      "sameGroup": "déjà dans le même groupe"
+    },
+    "done": {
+      "confirm": "Lien confirmé : {a} et {b}",
+      "reject": "Suggestion refusée : {a} et {b}",
+      "remove": "Lien retiré : {a} et {b}",
+      "link": "Lien ajouté : {a} et {b}",
+      "next": "La suivante est ouverte.",
+      "empty": "Plus rien n'attend.",
+      "split": "Le groupe s'est séparé en {n} groupes."
+    },
+    "decisions": {
+      "confirm": "Confirmer le lien",
+      "reject": "Refuser",
+      "remove": "Retirer le lien",
+      "link": "Lier à un autre identifiant"
+    },
+    "dialog": {
+      "confirm": {
+        "title": "Confirmer le lien entre {a} et {b}",
+        "effect": "Les deux groupes n'en font plus qu'un : leurs faits et leur niveau sont recalculés ensemble. La décision et sa raison restent dans l'historique."
+      },
+      "reject": {
+        "title": "Refuser le lien entre {a} et {b}",
+        "effect": "Rien ne fusionne. La suggestion reste dans l'historique comme refusée et le système ne la proposera plus."
+      },
+      "remove": {
+        "title": "Retirer le lien entre {a} et {b}",
+        "effect": "Le lien est retiré mais gardé dans l'historique. Si plus rien ne relie les deux côtés, le groupe se sépare et les niveaux sont recalculés."
+      },
+      "link": {
+        "effect": "{a} et {b} seront dans le même groupe : leurs faits et leur niveau sont recalculés ensemble."
+      }
+    },
+    "reasons": {
+      "confirm": {
+        "sameNumber": "Le même numéro apparaît sur {a} et sur {b}.",
+        "samePhotos": "Les mêmes photos d'origine (pas des photos de catalogue) sont publiées par {a} et {b}.",
+        "sameOwner": "Le propriétaire vérifié de {a} indique aussi gérer {b}."
+      },
+      "reject": {
+        "stockPhoto": "Photo de catalogue utilisée par beaucoup de boutiques : elle ne relie pas {a} et {b}.",
+        "otherPerson": "Le numéro lu dans la preuve est celui d'une autre personne, pas de {a}.",
+        "courierNumber": "Le numéro lu est celui du livreur ou de la société de livraison."
+      },
+      "remove": {
+        "wrongLink": "Le lien entre {a} et {b} reposait sur une lecture erronée.",
+        "recycledNumber": "Le numéro a changé de propriétaire : il ne relie plus {a} et {b}.",
+        "courierNumber": "Ce numéro est celui d'un livreur, pas de {a}."
+      },
+      "link": {
+        "numberInBio": "Le numéro {b} est écrit dans la bio de {a}.",
+        "samePayment": "Les reçus de paiement envoyés à {a} portent le compte {b}.",
+        "ownerSaid": "Le propriétaire vérifié de {a} a confirmé gérer {b}."
+      }
+    },
+    "reason": {
+      "ready": "Raisons prêtes",
+      "field": "Raison écrite",
+      "placeholder": "Les faits qui justifient la décision.",
+      "count": "{n} / {max}",
+      "tooShort": "Au moins {min} caractères",
+      "shownTo": "Gardée dans l'historique du groupe et le journal.",
+      "sendHint": "pour valider"
+    },
+    "keys": {
+      "move": "déplacer",
+      "open": "ouvrir",
+      "confirm": "confirmer",
+      "reject": "refuser"
+    },
+    "case": {
+      "title": "{a} et {b}",
+      "proposed": "Proposé le",
+      "sameGroup": "Ces deux identifiants sont déjà dans le même groupe par d'autres liens : confirmer garde la preuve de ce lien, sans rien fusionner.",
+      "ends": "Les deux identifiants",
+      "why": "Pourquoi ce lien est proposé",
+      "source": "Origine : {source}.",
+      "openClaim": "Ouvrir la réclamation",
+      "openFile": "Ouvrir la preuve",
+      "never": "Une suggestion ne fusionne rien et ne change aucun niveau tant qu'un modérateur ne l'a pas confirmée."
+    },
+    "statuses": {
+      "active": "Lien",
+      "suggested": "En attente",
+      "removed": "Retiré"
+    },
+    "member": {
+      "value": "Valeur",
+      "page": "Page",
+      "store": "Boutique",
+      "verified": "Vérifiée",
+      "verifiedHere": "Vérifiée sur TrustLinkTN",
+      "noNickname": "sans pseudo",
+      "account": "Compte",
+      "source": "Vu d'abord",
+      "groupSize": "{n, plural, one {# identifiant dans son groupe} other {# identifiants dans son groupe}}",
+      "openGroup": "Ouvrir le groupe"
+    },
+    "sources": {
+      "evidence": "lu dans une preuve d'un plaignant",
+      "image": "la même photo sur les deux",
+      "moderator": "un modérateur",
+      "demo": "les données de démonstration",
+      "claim": "une réclamation",
+      "listing": "une annonce",
+      "none": "non précisée"
+    },
+    "actions": {
+      "merge": "Fusion",
+      "split": "Séparation",
+      "link": "Lien ajouté",
+      "unlink": "Lien retiré",
+      "confirm": "Suggestion confirmée",
+      "reject": "Suggestion refusée"
+    },
+    "matchedBy": {
+      "id": "identifiant",
+      "phone": "numéro",
+      "link": "lien",
+      "handle": "@pseudo de page",
+      "store": "nom de boutique",
+      "account": "pseudo de compte"
+    },
+    "errors": {
+      "generic": "La demande n'a pas abouti. Réessayez.",
+      "network": "Pas de connexion au serveur.",
+      "edge_not_suggested": "Ce lien n'est plus une suggestion : il a déjà été décidé.",
+      "edge_not_active": "Seul un lien actif peut être retiré.",
+      "already_linked": "Ces deux identifiants sont déjà liés par un modérateur.",
+      "self_link": "Choisissez deux identifiants différents.",
+      "reason_required": "Écrivez la raison (quelques mots au moins).",
+      "invalid_identifier": "Ce numéro ou ce lien n'est pas reconnu.",
+      "invalid_phone": "Ce numéro n'est pas valide."
+    },
+    "group": {
+      "title": "Groupe {id}",
+      "members": "{n, plural, one {# identifiant} other {# identifiants}}",
+      "links": "{n, plural, =0 {aucun lien} one {# lien} other {# liens}}",
+      "waiting": "{n, plural, one {# suggestion} other {# suggestions}}",
+      "claims": "{n, plural, =0 {aucune réclamation} one {# réclamation} other {# réclamations}}",
+      "logged": "Les numéros s'affichent en entier : cette lecture est enregistrée dans le journal.",
+      "membersTitle": "Identifiants du groupe",
+      "liveTitle": "Liens",
+      "liveEmpty": "Aucun lien : cet identifiant est seul dans son groupe.",
+      "waitingTitle": "Suggestions en attente",
+      "waitingEmpty": "Aucune suggestion en attente sur ce groupe.",
+      "removedTitle": "Liens retirés ou refusés",
+      "historyTitle": "Historique",
+      "historyEmpty": "Rien n'a encore changé dans ce groupe.",
+      "change": "groupes : {before} → {after}",
+      "claimsTitle": "Réclamations sur ce groupe",
+      "claimsEmpty": "Aucune réclamation ne vise ces identifiants."
+    },
+    "edge": {
+      "made": "Créé par {source} le",
+      "confirmed": "Confirmé par {who} le",
+      "refused": "Refusé par",
+      "removed": "Retiré par",
+      "otherGroup": "Ouvrir l'autre groupe ({n, plural, one {# identifiant} other {# identifiants}})"
+    },
+    "claimStatuses": {
+      "submitted": "à vérifier",
+      "awaiting_response": "attend la réponse",
+      "disputed": "les deux ont répondu",
+      "resolved_by_agreement": "résolue",
+      "unanswered": "sans réponse",
+      "closed_by_moderation": "close par un modérateur",
+      "removed_by_moderation": "retirée"
+    },
+    "link": {
+      "title": "Lier à un autre identifiant",
+      "text": "Un numéro ou un lien de boutique que vous savez appartenir au même propriétaire.",
+      "from": "Depuis",
+      "to": "Vers",
+      "types": {
+        "phone": "Un numéro",
+        "profile": "Un lien de boutique"
+      },
+      "placeholders": {
+        "phone": "+216 20 123 456",
+        "profile": "instagram.com/nom.de.la.page"
+      },
+      "added": "Ajouté au registre s'il n'y est pas encore."
+    },
+    "groups": {
+      "search": "Identifiant, numéro, lien, @page, boutique",
+      "searchAria": "Chercher un groupe",
+      "go": "Chercher",
+      "hint": "Un numéro complet, un lien de boutique, un @pseudo de page, le nom d'une boutique, le pseudo d'un compte ou un identifiant. La recherche reste hors de l'adresse.",
+      "none": "Rien ne correspond.",
+      "listAria": "Résultats",
+      "empty": {
+        "title": "Ouvrez un groupe",
+        "text": "Cherchez un numéro, une page ou une boutique, ou ouvrez un groupe depuis une suggestion."
+      }
+    },
+    "help": {
+      "where": "Les suggestions viennent des photos publiées par deux pages et des numéros, @pages et liens lus dans les preuves des plaignants (jamais leur propre numéro).",
+      "never": "Rien ne fusionne sans un modérateur. Chaque décision demande une raison écrite et reste dans l'historique du groupe et le journal.",
+      "keys": "Suggestions"
     }
   }
 }

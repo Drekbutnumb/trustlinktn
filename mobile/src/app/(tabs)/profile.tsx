@@ -31,6 +31,7 @@ import {
 import { logout, useCounters, useMe } from "@/lib/api";
 import { DEMO_TOOLS, webOrigin } from "@/lib/config";
 import { useTranslations } from "@/lib/i18n";
+import { helpHref } from "@/lib/routes";
 
 /**
  * Profil: the account hub of the phone. The website keeps these in its left menu, its account
@@ -43,6 +44,7 @@ export default function ProfileTab() {
   const tMenu = useTranslations("shell.menu");
   const tAccount = useTranslations("shell.account");
   const tBell = useTranslations("shell.bell");
+  const tLinks = useTranslations("info.links");
   const { me, isSignedIn, reload: reloadMe } = useMe();
   const { counters, reload: reloadCounters } = useCounters();
   const { audience, staff } = useAudience();
@@ -78,6 +80,17 @@ export default function ProfileTab() {
     if (target.kind === "web") void Linking.openURL(target.url).catch(() => undefined);
     else router.push(target.href as Href);
   };
+
+  // the footer line of the website ("Aide" follows `helpHref`): Paramètres › Aide signed in, the
+  // public help page for a guest; both lead on to "Règles des litiges" and "Confidentialité"
+  const helpRow = (
+    <ListRow
+      testID="menu-help"
+      icon="info"
+      title={tLinks("help")}
+      onPress={() => router.push(helpHref(isSignedIn) as Href)}
+    />
+  );
 
   const kind = !me
     ? null
@@ -167,9 +180,13 @@ export default function ProfileTab() {
             title={tAccount("moderator")}
             onPress={() => setTicketOpen(true)}
           />
+          <Divider inset={44} />
+          {helpRow}
           <AssistantRow />
         </Card>
-      ) : null}
+      ) : (
+        <Card padded={false}>{helpRow}</Card>
+      )}
       <TicketSheet open={ticketOpen} onClose={() => setTicketOpen(false)} />
 
       <View style={{ gap: 8 }}>

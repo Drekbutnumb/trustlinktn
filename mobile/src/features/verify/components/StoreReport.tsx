@@ -26,6 +26,7 @@ import {
   photoSummary,
   ratedCriteria,
   reportCounts,
+  reportLink,
   rowOpens,
   shareFacts,
   storeName,
@@ -43,6 +44,7 @@ import {
   tokenKey,
   VerifiedTag,
 } from "./parts";
+import { ListingFrom } from "./ListingLink";
 import { ReportErrorSheet } from "./ReportErrorSheet";
 import { StoreHome } from "./StoreHome";
 import { ShareSheet } from "./ShareSheet";
@@ -52,7 +54,8 @@ import { ShareSheet } from "./ShareSheet";
  * and why, the timeline, the reviewed reports (each public one opens its thread) and their counts by
  * type, status and outcome, identity, the store's answers, photos, orders and ratings — never mixed
  * into one score. Facts only. Its actions ("Déposer une réclamation", "Ajouter une preuve d'achat")
- * sit in the screen's footer.
+ * sit in the screen's footer. A pasted listing whose public page names its seller (`resolved_from`)
+ * says so on top ("Annonce de …"): the report and the share card are then the seller's own page.
  */
 export function StoreReport({ result, input }: { result: StoreLookup; input: string }) {
   const t = useTranslations("verify.report");
@@ -71,6 +74,9 @@ export function StoreReport({ result, input }: { result: StoreLookup; input: str
   const { reviewed, under, answered, settled } = reportCounts(result);
   const name = storeName(result);
   const initials = initialsOf(name);
+  // a pasted listing: the seller's own page is what is shared (and rated, and reported)
+  const resolved = result.resolved_from ?? null;
+  const link = reportLink(result, input);
   const month = (iso: string) => format.dateTime(new Date(iso), { month: "long", year: "numeric" });
 
   const brief = (line: BriefLine): string => {
@@ -114,6 +120,7 @@ export function StoreReport({ result, input }: { result: StoreLookup; input: str
 
   return (
     <View style={{ gap: 14 }} testID="store-report">
+      {resolved ? <ListingFrom from={resolved} seller={name} /> : null}
       {/* header */}
       <View style={{ gap: 12 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
@@ -402,7 +409,7 @@ export function StoreReport({ result, input }: { result: StoreLookup; input: str
       <ShareSheet
         open={sharing}
         onClose={() => setSharing(false)}
-        input={input}
+        input={link}
         initials={initials}
         name={name}
         level={tiers(`${tier}.label`)}

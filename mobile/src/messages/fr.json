@@ -124,6 +124,13 @@
     "hint": "En local seulement : se connecter en un geste avec un compte du seed.",
     "signedInAs": "Connecté en tant que {name}"
   },
+  "directory": {
+    "back": "Retour",
+    "filters": "Filtres",
+    "filtersN": "Filtres · {n}",
+    "show": "Voir les boutiques",
+    "clear": "Effacer"
+  },
   "dispute": {
     "tapToOpen": "toucher pour ouvrir",
     "camera": "Prendre une photo",
@@ -147,6 +154,9 @@
   "home": {
     "tourFeed": "Les réclamations contre des boutiques et des sociétés de livraison, preuves masquées, avec la réponse de la boutique. Classées par date, jamais recommandées. Touchez une carte pour l'ouvrir.",
     "tourStates": "Non vérifié : contrôles automatiques passés. Revue finale : dernière revue en cours. Vérifié par un modérateur : seul celui-ci compte dans le niveau d'une boutique. Touchez « Lire un litige » pour filtrer le fil."
+  },
+  "info": {
+    "back": "Retour"
   },
   "journey": {
     "back": "Retour",
@@ -193,6 +203,29 @@
     },
     "movedLine": "{n, plural, one {# litige a bougé depuis votre visite} other {# litiges ont bougé depuis votre visite}}",
     "seen": "Vu"
+  },
+  "proofs": {
+    "back": "Retour",
+    "keep": {
+      "camera": "Prendre une photo",
+      "gallery": "Galerie",
+      "file": "Un fichier",
+      "dayPick": "Choisir la date",
+      "today": "Aujourd'hui",
+      "yesterday": "Hier",
+      "prevMonth": "Mois précédent",
+      "nextMonth": "Mois suivant"
+    },
+    "recorder": {
+      "phoneHow": "La caméra du téléphone s'ouvre : lancez l'enregistrement tout de suite et filmez sans couper, {time} au plus. Validez ensuite la vidéo : elle part aussitôt.",
+      "filming": "La caméra est ouverte…",
+      "errors": {
+        "camera_denied": "La caméra n'est pas autorisée. Autorisez-la dans les réglages du téléphone, puis réessayez.",
+        "no_recorder": "La caméra de ce téléphone ne peut pas filmer ici. Ajoutez la vidéo depuis la galerie (sans l'heure du serveur).",
+        "cancelled": "Aucune vidéo n'a été gardée. Recommencez quand vous êtes prêt.",
+        "invalid_file_type": "Cette vidéo n'est pas dans un format accepté (MP4). Ajoutez-la avec « Ajouter des fichiers » (sans l'heure du serveur)."
+      }
+    }
   },
   "publicLinks": {
     "back": "Retour",

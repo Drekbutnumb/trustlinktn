@@ -1,0 +1,77 @@
+{
+  "fr": {
+    "proofs": {
+      "back": "Retour",
+      "keep": {
+        "camera": "Prendre une photo",
+        "gallery": "Galerie",
+        "file": "Un fichier",
+        "dayPick": "Choisir la date",
+        "today": "Aujourd'hui",
+        "yesterday": "Hier",
+        "prevMonth": "Mois précédent",
+        "nextMonth": "Mois suivant"
+      },
+      "recorder": {
+        "phoneHow": "La caméra du téléphone s'ouvre : lancez l'enregistrement tout de suite et filmez sans couper, {time} au plus. Validez ensuite la vidéo : elle part aussitôt.",
+        "filming": "La caméra est ouverte…",
+        "errors": {
+          "camera_denied": "La caméra n'est pas autorisée. Autorisez-la dans les réglages du téléphone, puis réessayez.",
+          "no_recorder": "La caméra de ce téléphone ne peut pas filmer ici. Ajoutez la vidéo depuis la galerie (sans l'heure du serveur).",
+          "cancelled": "Aucune vidéo n'a été gardée. Recommencez quand vous êtes prêt.",
+          "invalid_file_type": "Cette vidéo n'est pas dans un format accepté (MP4). Ajoutez-la avec « Ajouter des fichiers » (sans l'heure du serveur)."
+        }
+      }
+    }
+  },
+  "ar": {
+    "proofs": {
+      "back": "رجوع",
+      "keep": {
+        "camera": "التقاط صورة",
+        "gallery": "المعرض",
+        "file": "ملف",
+        "dayPick": "اختيار التاريخ",
+        "today": "اليوم",
+        "yesterday": "أمس",
+        "prevMonth": "الشهر السابق",
+        "nextMonth": "الشهر التالي"
+      },
+      "recorder": {
+        "phoneHow": "تُفتح كاميرا الهاتف: ابدأ التسجيل فورًا وصوّر دون انقطاع، {time} على الأكثر. ثم أكّد الفيديو: يُرسَل على الفور.",
+        "filming": "الكاميرا مفتوحة…",
+        "errors": {
+          "camera_denied": "الكاميرا غير مسموح بها. اسمح بها في إعدادات الهاتف ثم أعد المحاولة.",
+          "no_recorder": "لا تستطيع كاميرا هذا الهاتف التصوير هنا. أضف الفيديو من المعرض (دون توقيت الخادم).",
+          "cancelled": "لم يُحفظ أي فيديو. أعد المحاولة عندما تكون جاهزًا.",
+          "invalid_file_type": "هذا الفيديو ليس بصيغة مقبولة (MP4). أضفه عبر «إضافة ملفات» (دون توقيت الخادم)."
+        }
+      }
+    }
+  },
+  "en": {
+    "proofs": {
+      "back": "Back",
+      "keep": {
+        "camera": "Take a photo",
+        "gallery": "Gallery",
+        "file": "A file",
+        "dayPick": "Choose the date",
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "prevMonth": "Previous month",
+        "nextMonth": "Next month"
+      },
+      "recorder": {
+        "phoneHow": "The phone's camera opens: start recording right away and film without cutting, {time} at most. Then confirm the video: it is sent at once.",
+        "filming": "The camera is open…",
+        "errors": {
+          "camera_denied": "The camera is not allowed. Allow it in the phone's settings, then try again.",
+          "no_recorder": "This phone's camera can't film here. Add the video from the gallery (without the server's time).",
+          "cancelled": "No video was kept. Start again when you are ready.",
+          "invalid_file_type": "This video is not in an accepted format (MP4). Add it with “Add files” (without the server's time)."
+        }
+      }
+    }
+  }
+}

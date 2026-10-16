@@ -1,8 +1,10 @@
 import { Image } from "expo-image";
+import { router, type Href } from "expo-router";
 import { useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { Button, Icon, Input, Kicker, Pill, Sheet, Text } from "@/components/ui";
+import { FromLocker, type PickableFile } from "@/features/proofs";
 import {
   acceptsMime,
   ApiError,
@@ -18,6 +20,7 @@ import {
 } from "@/lib/api";
 import { useFormatter, useTranslations } from "@/lib/i18n";
 import { useLookupWords } from "@/lib/lookups";
+import { ROUTES } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
 import { sendRating, uploadReceipt, type Rating } from "../api";
@@ -52,8 +55,9 @@ interface Picked {
 /**
  * "Ajouter une preuve d'achat" (website ReceiptWindow; no window is drawn): a store bought from
  * outside the Marché. The reader sends a photo of the receipt, the delivery slip or the parcel
- * label — taken now, picked from the gallery, or a photo / PDF from the phone's files ("Choisir une
- * photo ou un PDF", the website's `RECEIPT_ACCEPT`) — with the four marks of how it went (`POST /ratings`
+ * label — taken now, picked from the gallery, a photo / PDF from the phone's files ("Choisir une
+ * photo ou un PDF", the website's `RECEIPT_ACCEPT`) or one already kept in "Mes preuves" ("Depuis
+ * mes preuves": the same file, no re-upload) — with the four marks of how it went (`POST /ratings`
  * with the receipt's `evidence_id`). It waits for a moderator, who checks that the store, the amount
  * and the date match; the photo stays private. One file backs one rating only. A store not on
  * record gets a notice and "Déposer une réclamation" instead. Mount it only while open: each
@@ -88,6 +92,8 @@ export function ReceiptSheet({
   const kinds = useMemo(() => receiptKinds(reference.data ?? null), [reference.data]);
   const [kind, setKind] = useState<string | null>(null);
   const [file, setFile] = useState<Picked | null>(null);
+  // or a receipt already kept in "Mes preuves" (the same file, no re-upload)
+  const [kept, setKept] = useState<PickableFile | null>(null);
   const [marks, setMarks] = useState<ReceiptMarks>(NO_MARKS);
   const [comment, setComment] = useState("");
   const [picking, setPicking] = useState(false);
@@ -98,7 +104,11 @@ export function ReceiptSheet({
   const uploaded = useRef<{ file: Picked; kind: string; evidence: Evidence } | null>(null);
 
   const picked = chosenKind(kind, kinds);
-  const ready = receiptReady({ hasFile: !!file, kind: picked, marks });
+  const ready = receiptReady({
+    hasFile: !!file || !!kept,
+    kind: kept ? kept.evidence.kind : picked,
+    marks,
+  });
   const busy = progress !== null;
 
   const kindName = (code: string) =>
@@ -139,6 +149,7 @@ export function ReceiptSheet({
         source,
         document: isDocumentAsset(asset),
       });
+      setKept(null);
     } catch {
       setError(t("errors.generic"));
     } finally {
@@ -147,20 +158,27 @@ export function ReceiptSheet({
   };
 
   const send = async () => {
-    if (!ready || busy || !file || !picked) return;
+    if (!ready || busy) return;
     setError(null);
     setProgress(0);
     try {
-      const kept = uploaded.current;
-      const evidence =
-        kept && kept.file === file && kept.kind === picked
-          ? kept.evidence
-          : await uploadReceipt(file.source, picked, (p) => setProgress(p.ratio));
-      uploaded.current = { file, kind: picked, evidence };
+      let evidenceId: string;
+      if (kept) {
+        evidenceId = kept.evidence.id;
+      } else {
+        if (!file || !picked) return;
+        const last = uploaded.current;
+        const evidence =
+          last && last.file === file && last.kind === picked
+            ? last.evidence
+            : await uploadReceipt(file.source, picked, (p) => setProgress(p.ratio));
+        uploaded.current = { file, kind: picked, evidence };
+        evidenceId = evidence.id;
+      }
       setProgress(1);
       const rating = await sendRating({
         store_url: input,
-        evidence_id: evidence.id,
+        evidence_id: evidenceId,
         matches_photos: marks.matches_photos!,
         delivery_time: marks.delivery_time!,
         communication: marks.communication!,
@@ -171,7 +189,10 @@ export function ReceiptSheet({
     } catch (e) {
       const code = e instanceof ApiError ? e.code : "network_error";
       // The same bytes already back a rating: this file can't be used again.
-      if (dropsUpload(code)) uploaded.current = null;
+      if (dropsUpload(code)) {
+        uploaded.current = null;
+        setKept(null);
+      }
       setError(errorText(code));
     } finally {
       setProgress(null);
@@ -230,6 +251,18 @@ export function ReceiptSheet({
                 {t("pending.text")}
               </Text>
             ) : null}
+            <Text
+              size={13}
+              weight={700}
+              accessibilityRole="link"
+              testID="receipt-in-locker"
+              onPress={() => {
+                onClose();
+                router.push(ROUTES.proofs as Href);
+              }}
+            >
+              {t("fromLocker.inLocker")} ›
+            </Text>
           </View>
         </View>
       ) : !known ? (
@@ -325,6 +358,41 @@ export function ReceiptSheet({
                 </View>
                 <Icon name="check" size={16} tone="green" strokeWidth={2.4} />
               </View>
+            ) : kept ? (
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 12,
+                  padding: 10,
+                  borderWidth: 1,
+                  borderColor: theme.colors.line,
+                  borderRadius: theme.radii.md,
+                }}
+                testID="receipt-kept"
+              >
+                <View
+                  style={{
+                    width: 56,
+                    height: 56,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    borderRadius: theme.radii.sm,
+                    backgroundColor: theme.colors.panel2,
+                  }}
+                >
+                  <Icon name="bookmark" size={20} tone="muted" />
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text size={14} weight={700} numberOfLines={1}>
+                    {kindName(kept.evidence.kind)}
+                  </Text>
+                  <Text size={12} tone="muted">
+                    {t("fromLocker.kept")}
+                  </Text>
+                </View>
+                <Icon name="check" size={16} tone="green" strokeWidth={2.4} />
+              </View>
             ) : null}
             <View style={{ flexDirection: "row", gap: 8 }}>
               {[
@@ -335,7 +403,7 @@ export function ReceiptSheet({
                 <Pressable
                   key={p.label}
                   accessibilityRole="button"
-                  accessibilityLabel={file ? `${t("drop.change")} · ${p.label}` : p.label}
+                  accessibilityLabel={file || kept ? `${t("drop.change")} · ${p.label}` : p.label}
                   disabled={picking || busy}
                   onPress={() => void pick(p.from)}
                   testID={p.from === "file" ? "receipt-document" : `receipt-${p.from}`}
@@ -361,8 +429,19 @@ export function ReceiptSheet({
                 </Pressable>
               ))}
             </View>
+            <FromLocker
+              kinds={kinds}
+              images
+              max={1}
+              exclude={kept ? [kept.evidence.id] : []}
+              onPick={(chosen) => {
+                setKept(chosen[0] ?? null);
+                setFile(null);
+                setError(null);
+              }}
+            />
             <Text size={12} tone="muted">
-              {file ? t("drop.change") : tApp("photoOnly")}
+              {file || kept ? t("drop.change") : tApp("photoOnly")}
             </Text>
             <Text size={12} tone="faint" lineHeight={18}>
               {t("private")}

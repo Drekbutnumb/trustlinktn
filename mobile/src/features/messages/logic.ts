@@ -1,14 +1,15 @@
 /**
  * The phone's own pure rules for Messages (tested in `__tests__/logic.test.ts`). The website's rules
- * (the rail, the days, the hints, the ready replies) come from `./web/rules` (synced); here only what
- * the website keeps inside its components: the row's time, the other side's tint, the composer's
- * guards, the stream as list rows, the report's rules.
+ * (the rail, the days, the composer's hints `guardsOf`, the ready replies) come from `./web/rules`
+ * (synced); here only what the website keeps inside its components: the row's time, the other
+ * side's tint, the hints' colours and when "Envoyer" works, the stream as list rows, the report's
+ * rules.
  */
 import { dashboardHref, productHref, ROUTES } from "@/lib/routes";
 import type { ThemeColors } from "@/theme";
 
 import type { StreamItem } from "./web/api";
-import { hasPhone, looksPayFirst, withDays } from "./web/rules";
+import { LABEL_ERRORS, withDays, type Guard } from "./web/rules";
 
 /** The six store tints (tokens `tint<Name>` / `tint<Name>Deep`), as on the website. */
 export const TINTS = ["Sable", "Terracotta", "Olive", "Ocean", "Prune", "Ardoise"] as const;
@@ -63,29 +64,32 @@ export function whenOf(iso: string, now: number): WhenLabel {
   return { kind: "date", at };
 }
 
-/** The composer's hints under the box (website Composer `guards`): a hint, the server decides. */
-export interface Guard {
-  key: "guardLabel" | "guardNumberStore" | "guardNumberBuyer" | "guardPayFirst";
-  tone: "redText" | "warnText";
-}
+/**
+ * The colour token of a composer's hint (the website's `GUARD_TONE`): a held-back word in red, a
+ * warning in amber. The hints themselves are the website's `guardsOf` (`./web/rules`).
+ */
+export const GUARD_TONE = { block: "redText", warn: "warnText" } as const satisfies Record<
+  Guard["tone"],
+  keyof ThemeColors
+>;
 
-export function guardsOf(draft: string, store: boolean, labels: boolean): Guard[] {
-  const out: Guard[] = [];
-  if (labels) out.push({ key: "guardLabel", tone: "redText" });
-  if (hasPhone(draft))
-    out.push({ key: store ? "guardNumberStore" : "guardNumberBuyer", tone: "warnText" });
-  if (store && looksPayFirst(draft)) out.push({ key: "guardPayFirst", tone: "warnText" });
-  return out;
-}
-
-/** "Envoyer" works with words or a photo, never with a label word, never twice at once. */
+/**
+ * "Envoyer" works with words or a photo, never with a label word, never twice at once, never in a
+ * conversation the server said is closed (the website's `useComposer`).
+ */
 export function canSendDraft(
   draft: string,
   hasPhoto: boolean,
   labels: boolean,
   sending: boolean,
+  closed = false,
 ): boolean {
-  return (draft.trim().length > 0 || hasPhoto) && !labels && !sending;
+  return (draft.trim().length > 0 || hasPhoto) && !labels && !sending && !closed;
+}
+
+/** The server held a message back for a label word (`accusation_not_allowed`, older `content_blocked`). */
+export function isLabelRefusal(code: string): boolean {
+  return (LABEL_ERRORS as readonly string[]).includes(code);
 }
 
 /** The conversation as list rows: a day chip before each Tunisian day, then events and messages. */

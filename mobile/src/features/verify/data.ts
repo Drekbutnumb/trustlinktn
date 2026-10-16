@@ -219,9 +219,52 @@ export function reportCounts(result: StoreLookup) {
   };
 }
 
-/** The store's name as the report shows it: its own, else its handle, else what was checked. */
+/**
+ * The store's name as the report shows it: its own, else the seller a pasted listing names
+ * (`resolved_from.seller_name`), else its handle, else what was checked.
+ */
 export function storeName(result: StoreLookup): string {
-  return result.store?.name ?? result.store?.current_handle ?? result.display;
+  return (
+    result.store?.name ??
+    result.resolved_from?.seller_name ??
+    result.store?.current_handle ??
+    result.display
+  );
+}
+
+/**
+ * The link the report is about: a pasted listing whose public page names its seller
+ * (`resolved_from`) is the seller's own page, which is what is shared, rated and reported; else
+ * what was checked.
+ */
+export function reportLink(result: Pick<StoreLookup, "resolved_from">, input: string): string {
+  return result.resolved_from?.seller_url ?? input;
+}
+
+/** Why a listing or a share link was not matched to a store (`unresolved`), or null. */
+export type UnresolvedWhy = NonNullable<StoreLookup["unresolved"]>;
+
+/**
+ * The unresolved panel's words (the website's LinkUnresolved): the title says whether it was a
+ * listing; the text says why (`verify.unresolvedWhy.<reason>`, with its platform), or the short
+ * links' sentence (`verify.unresolved`) for a short link or an older answer without a reason.
+ */
+export function unresolvedWords(why: UnresolvedWhy | null): {
+  title: "unresolvedListingTitle" | "unresolvedTitle";
+  text:
+    | { key: "unresolved" }
+    | { key: `unresolvedWhy.${Exclude<UnresolvedWhy["reason"], "short_link">}`; platform: string };
+  reason: UnresolvedWhy["reason"];
+} {
+  const reason = why?.reason ?? "short_link";
+  return {
+    title: why?.listing ? "unresolvedListingTitle" : "unresolvedTitle",
+    text:
+      why && why.reason !== "short_link"
+        ? { key: `unresolvedWhy.${why.reason}`, platform: why.platform }
+        : { key: "unresolved" },
+    reason,
+  };
 }
 
 /** Two letters for the store's mark. */

@@ -57,6 +57,8 @@ export const EVIDENCE_MIME_LIMIT_KEY = {
   "image/heic": "evidence_max_image_mb",
   "video/mp4": "evidence_max_video_mb",
   "video/quicktime": "evidence_max_video_mb",
+  // what a browser's camera recorder writes (the proof locker's recorder; Chrome, Firefox)
+  "video/webm": "evidence_max_video_mb",
   "application/pdf": "evidence_max_pdf_mb",
 } as const satisfies Record<string, string>;
 
@@ -80,6 +82,7 @@ const MIME_BY_EXTENSION: Record<string, EvidenceMime> = {
   mp4: "video/mp4",
   m4v: "video/mp4",
   mov: "video/quicktime",
+  webm: "video/webm",
   pdf: "application/pdf",
 };
 

@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ProductPhoto } from "@/components/brand";
 import { Button, Text, tick } from "@/components/ui";
+import { PackRecorder } from "@/features/proofs";
 import { pickFiles, toUploadSource, uploadEvidence } from "@/lib/api";
 import { useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
@@ -18,7 +19,8 @@ type Shot = "busy" | "ok" | "failed";
 /**
  * "Mode préparation" (the website's PackMode): today's parcels in big on the whole screen; ticked
  * when packed, the photo before shipping taken with the camera (private evidence kept with the
- * order), the label shared to print, then the shipments of what is packed.
+ * order), the label shared to print, the packing video filmed in the app ("Filmer l'emballage",
+ * the proof locker's recorder), then the shipments of what is packed.
  */
 export function PackMode({
   open,
@@ -184,6 +186,12 @@ function Pack({
                     }
                   />
                 </View>
+                {/* the packing video filmed here, kept private with the order (the proof locker) */}
+                <PackRecorder
+                  orderId={o.id}
+                  reference={o.reference}
+                  style={{ alignSelf: "stretch" }}
+                />
               </View>
             );
           })
