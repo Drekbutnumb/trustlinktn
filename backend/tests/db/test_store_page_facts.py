@@ -334,7 +334,9 @@ async def test_the_store_cannot_edit_hide_or_curate_its_record(api, session, chi
     for path, ops in schema.items():
         for method in ops:
             if method != "get":
-                assert "fact" not in path and "record" not in path.replace("/me/record", "")
+                # the proof locker's video recordings are not the store's record
+                plain = path.replace("/me/record", "").replace("/me/proofs/recordings", "")
+                assert "fact" not in path and "record" not in plain
     # Sending the record to the page's owner route changes nothing: its fields are not accepted.
     forged = {
         "facts": {"orders": {"finished_total": 999}},
