@@ -56,7 +56,9 @@ export function useFooterAction(spec: FooterActionSpec | null): void {
   useEffect(() => {
     set(
       owner,
-      on ? { owner, label, ready, busy, icon, iconEnd, testID, press: () => press.current?.() } : null,
+      on
+        ? { owner, label, ready, busy, icon, iconEnd, testID, press: () => press.current?.() }
+        : null,
     );
   }, [set, owner, on, label, ready, busy, icon, iconEnd, testID]);
   useEffect(() => () => set(owner, null), [set, owner]);

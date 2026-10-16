@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { Button, Icon, Input, Text } from "@/components/ui";
+import { Button, DateSheet, Icon, Input, Text } from "@/components/ui";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
 import { dayDate, TEXT_MAX, TITLE_MAX } from "../data";
 import type { ClaimForm, ClaimType } from "../hooks/useClaimForm";
-import { DateSheet } from "./DateSheet";
 import { FieldLabel, Notice } from "./parts";
 
 /** Step 2 · Ce qui s'est passé: the story (and the helper), the title, the date, the amount, the type. */
@@ -120,7 +119,12 @@ export function StoryStep({ form }: { form: ClaimForm }) {
           })}
         >
           <Icon name="calendar" size={17} tone="muted" />
-          <Text face="mono" size={14} tone={form.incidentDate ? "text" : "faint"} style={{ flex: 1 }}>
+          <Text
+            face="mono"
+            size={14}
+            tone={form.incidentDate ? "text" : "faint"}
+            style={{ flex: 1 }}
+          >
             {form.incidentDate
               ? format.dateTime(dayDate(form.incidentDate), { dateStyle: "long" })
               : tApp("pickDate")}
@@ -165,6 +169,15 @@ export function StoryStep({ form }: { form: ClaimForm }) {
           value={form.incidentDate}
           today={form.today}
           onPick={form.setIncidentDate}
+          title={t("story.date")}
+          labels={{
+            today: tApp("today"),
+            yesterday: tApp("yesterday"),
+            prevMonth: tApp("prevMonth"),
+            nextMonth: tApp("nextMonth"),
+          }}
+          testID="claim-date-sheet"
+          dayTestIDPrefix="claim-day"
         />
       ) : null}
     </View>
@@ -182,7 +195,7 @@ function TypeChip({ type, on, onPress }: { type: ClaimType; on: boolean; onPress
     <Pressable
       testID={`claim-type-${type.code}`}
       accessibilityRole="button"
-      accessibilityState={{ selected: on }}
+      aria-selected={on}
       onPress={onPress}
       style={{
         minHeight: 40,

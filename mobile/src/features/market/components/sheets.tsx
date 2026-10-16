@@ -4,7 +4,18 @@
  */
 import { Pressable, View } from "react-native";
 
-import { Button, Divider, Icon, Input, Label, ListRow, Sheet, SwitchRow, Text } from "@/components/ui";
+import {
+  Button,
+  Divider,
+  Icon,
+  Input,
+  Label,
+  ListRow,
+  Pill,
+  Sheet,
+  SwitchRow,
+  Text,
+} from "@/components/ui";
 import { groupGovernorates } from "@/lib/governorates";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
@@ -13,16 +24,25 @@ import { CONDITIONS, PHOTO_SOURCES } from "../data";
 import type { Governorate } from "../hooks";
 import { cleanPrice } from "../logic";
 import type { Labels } from "../web/components/labels";
-import { FilterChip } from "./parts";
 
 /** A row of a picking list: the name, a check on the chosen one. */
-function PickRow({ label, on, onPress, testID }: { label: string; on: boolean; onPress: () => void; testID?: string }) {
+function PickRow({
+  label,
+  on,
+  onPress,
+  testID,
+}: {
+  label: string;
+  on: boolean;
+  onPress: () => void;
+  testID?: string;
+}) {
   const t = useTheme();
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityState={{ selected: on }}
+      aria-selected={on}
       onPress={onPress}
       style={({ pressed }) => ({
         flexDirection: "row",
@@ -126,7 +146,7 @@ export function FiltersSheet({
         <Label>{t("condition")}</Label>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {CONDITIONS.map((c) => (
-            <FilterChip
+            <Pill
               key={c}
               label={labels.condition(c)}
               on={value.condition === c}
@@ -143,7 +163,11 @@ export function FiltersSheet({
         mono
         testID="price-max"
       />
-      <SwitchRow label={t("inStock")} value={value.inStock} onChange={(on) => onChange({ ...value, inStock: on })} />
+      <SwitchRow
+        label={t("inStock")}
+        value={value.inStock}
+        onChange={(on) => onChange({ ...value, inStock: on })}
+      />
     </Sheet>
   );
 }

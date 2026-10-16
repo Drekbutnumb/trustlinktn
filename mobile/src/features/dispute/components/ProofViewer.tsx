@@ -59,7 +59,12 @@ export function ProofViewer({
   };
 
   return (
-    <Sheet open={open} onClose={close} title={current ? t("k", { n: current.proof.number }) : undefined} testID="dispute-viewer">
+    <Sheet
+      open={open}
+      onClose={close}
+      title={current ? t("k", { n: current.proof.number }) : undefined}
+      testID="dispute-viewer"
+    >
       {current ? (
         <>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -89,15 +94,26 @@ export function ProofViewer({
           <Pane item={current} srcOf={srcOf} />
           {other ? <Pane item={other} srcOf={srcOf} /> : null}
           {proofs.length > 1 ? (
-            <View style={{ gap: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: theme.colors.line2 }}>
+            <View
+              style={{
+                gap: 8,
+                paddingTop: 10,
+                borderTopWidth: 1,
+                borderTopColor: theme.colors.line2,
+              }}
+            >
               <K>{t("compare")}</K>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 6 }}
+              >
                 {proofs.map((p, i) =>
                   i === index ? null : (
                     <Pressable
                       key={p.proof.number}
                       accessibilityRole="button"
-                      accessibilityState={{ selected: i === compare }}
+                      aria-selected={i === compare}
                       accessibilityLabel={`P${p.proof.number} · ${p.proof.kindLabel}`}
                       onPress={() => setCompare(compare === i ? null : i)}
                       style={{
@@ -112,7 +128,12 @@ export function ProofViewer({
                         backgroundColor: i === compare ? theme.colors.panel2 : "transparent",
                       }}
                     >
-                      <Text face="mono" size={12} weight={700} tone={i === compare ? "text" : "muted"}>
+                      <Text
+                        face="mono"
+                        size={12}
+                        weight={700}
+                        tone={i === compare ? "text" : "muted"}
+                      >
                         P{p.proof.number}
                       </Text>
                     </Pressable>
@@ -130,7 +151,15 @@ export function ProofViewer({
   );
 }
 
-function NavButton({ label, icon, onPress }: { label: string; icon: "arrowLeft" | "chevronRight"; onPress: () => void }) {
+function NavButton({
+  label,
+  icon,
+  onPress,
+}: {
+  label: string;
+  icon: "arrowLeft" | "chevronRight";
+  onPress: () => void;
+}) {
   const theme = useTheme();
   const { rtl } = useAppLocale();
   return (
@@ -156,7 +185,13 @@ function NavButton({ label, icon, onPress }: { label: string; icon: "arrowLeft" 
   );
 }
 
-function Pane({ item, srcOf }: { item: ViewerProof; srcOf: (src: string | null) => string | null }) {
+function Pane({
+  item,
+  srcOf,
+}: {
+  item: ViewerProof;
+  srcOf: (src: string | null) => string | null;
+}) {
   const t = useTranslations("dispute");
   const format = useFormatter();
   const theme = useTheme();

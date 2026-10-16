@@ -8,6 +8,7 @@ import { router, type Href } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
+import { PriceTag, ProductPhoto } from "@/components/brand";
 import { Button, Sheet, Skeleton, Text } from "@/components/ui";
 import { useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
@@ -16,7 +17,7 @@ import { useTheme } from "@/theme";
 
 import { getBasket, removeBasketLine, type Basket } from "../api";
 import type { Labels } from "../web/components/labels";
-import { PriceTag, ProductPhoto } from "./parts";
+import { usePriceTag } from "./parts";
 
 const OFF = new Set(["first_order_pending", "store_paused", "store_closed"]);
 
@@ -35,6 +36,7 @@ export function BasketSheet({
   onChange: (count: number) => void;
 }) {
   const t = useTranslations("market.basket");
+  const price = usePriceTag();
   const errors = useTranslations("errors.codes");
   const locale = useLocale();
   const theme = useTheme();
@@ -80,6 +82,7 @@ export function BasketSheet({
             return (
               <View
                 key={g.store.profile_id}
+                testID="basket-group"
                 style={{
                   borderWidth: 1,
                   borderColor: theme.colors.line,
@@ -111,7 +114,9 @@ export function BasketSheet({
                       ) : null}
                       <Text size={12.5} tone={l.missing_options.length ? "warnText" : "muted"}>
                         {l.missing_options.length
-                          ? t("toChoose", { list: l.missing_options.map((a) => labels.axis(a)).join(", ") })
+                          ? t("toChoose", {
+                              list: l.missing_options.map((a) => labels.axis(a)).join(", "),
+                            })
                           : Object.entries(l.options ?? {})
                               .map(([a, v]) => labels.value(a, String(v)))
                               .join(", ")}
@@ -124,6 +129,7 @@ export function BasketSheet({
                       </Text>
                       <Pressable
                         accessibilityRole="button"
+                        testID="basket-remove"
                         disabled={removing === l.id}
                         hitSlop={10}
                         onPress={async () => {
@@ -132,9 +138,18 @@ export function BasketSheet({
                           await load();
                           setRemoving(null);
                         }}
-                        style={{ minHeight: 32, justifyContent: "center", opacity: removing === l.id ? 0.5 : 1 }}
+                        style={{
+                          minHeight: 32,
+                          justifyContent: "center",
+                          opacity: removing === l.id ? 0.5 : 1,
+                        }}
                       >
-                        <Text size={12.5} weight={700} tone="muted" style={{ textDecorationLine: "underline" }}>
+                        <Text
+                          size={12.5}
+                          weight={700}
+                          tone="muted"
+                          style={{ textDecorationLine: "underline" }}
+                        >
                           {t("remove")}
                         </Text>
                       </Pressable>
@@ -152,9 +167,13 @@ export function BasketSheet({
                   }}
                 >
                   <Text size={12.5} tone="muted" style={{ flex: 1 }}>
-                    {g.delivery ? (g.delivery.delivered ? t("toCourier") : t("notDelivered")) : t("pickGov")}
+                    {g.delivery
+                      ? g.delivery.delivered
+                        ? t("toCourier")
+                        : t("notDelivered")
+                      : t("pickGov")}
                   </Text>
-                  <PriceTag price={g.delivery?.total ?? g.subtotal} size="sm" />
+                  <PriceTag {...price(g.delivery?.total ?? g.subtotal)} size="sm" />
                 </View>
                 {blocked === "first_order_pending" ? (
                   <Text size={12.5} tone="warnText">

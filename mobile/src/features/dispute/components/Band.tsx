@@ -62,10 +62,17 @@ export function Band(props: BandProps) {
   const viewSwitch = party && view.state !== "private";
   const noteKey = bandNoteKey(view, asPublic);
   const longDate = (iso: string) =>
-    format.dateTime(new Date(iso), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    format.dateTime(new Date(iso), {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
   const deadlineValues: Record<string, string | number> = {};
   for (const [key, value] of Object.entries(deadline?.values ?? {})) {
-    deadlineValues[key] = typeof value === "string" && ISO_DATE_TIME.test(value) ? longDate(value) : value;
+    deadlineValues[key] =
+      typeof value === "string" && ISO_DATE_TIME.test(value) ? longDate(value) : value;
   }
 
   return (
@@ -129,7 +136,11 @@ export function Band(props: BandProps) {
                 {view.target.name}
               </Text>
               {view.target.verified ? (
-                <View accessible accessibilityRole="image" accessibilityLabel={t("band.verifiedStore")}>
+                <View
+                  accessible
+                  accessibilityRole="image"
+                  accessibilityLabel={t("band.verifiedStore")}
+                >
                   <Icon name="verify" size={14} tone="redText" strokeWidth={2.4} />
                 </View>
               ) : null}
@@ -139,7 +150,7 @@ export function Band(props: BandProps) {
           <Pressable
             testID="dispute-fold"
             accessibilityRole="button"
-            accessibilityState={{ expanded: !folded }}
+            aria-expanded={!folded}
             accessibilityLabel={folded ? t("band.unfold") : t("band.fold")}
             onPress={() => onFold(!folded)}
             style={({ pressed }) => ({
@@ -157,7 +168,9 @@ export function Band(props: BandProps) {
           </Pressable>
         </View>
 
-        <View style={{ paddingTop: 10, paddingBottom: 12, paddingStart: 14, paddingEnd: 12, gap: 10 }}>
+        <View
+          style={{ paddingTop: 10, paddingBottom: 12, paddingStart: 14, paddingEnd: 12, gap: 10 }}
+        >
           <Text face="display" weight={700} size={17} numberOfLines={3} accessibilityRole="header">
             {title}
           </Text>
@@ -180,7 +193,9 @@ export function Band(props: BandProps) {
                 ))}
               </View>
               <Text size={12} weight={600} tone="muted">
-                {step >= 5 ? t("band.done") : t("band.stepLabel", { n: step + 1, name: t(`band.steps.${STEPS[step]}`) })}
+                {step >= 5
+                  ? t("band.done")
+                  : t("band.stepLabel", { n: step + 1, name: t(`band.steps.${STEPS[step]}`) })}
               </Text>
             </View>
           </View>
@@ -259,7 +274,12 @@ export function Band(props: BandProps) {
               />
             ) : null}
             {props.onShare ? (
-              <Ghost testID="dispute-share" icon="share" accessibilityLabel={t("band.share")} onPress={props.onShare} />
+              <Ghost
+                testID="dispute-share"
+                icon="share"
+                accessibilityLabel={t("band.share")}
+                onPress={props.onShare}
+              />
             ) : null}
             <View style={{ flex: 1 }} />
             {viewSwitch ? (
@@ -274,10 +294,17 @@ export function Band(props: BandProps) {
               />
             ) : (
               <View
-                accessibilityHint={party ? t("band.viewTitle.private") : t("band.viewTitle.outside")}
+                accessibilityHint={
+                  party ? t("band.viewTitle.private") : t("band.viewTitle.outside")
+                }
                 style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40 }}
               >
-                <Icon name={party ? "padlock" : "eyeOff"} size={13} tone="muted" strokeWidth={2.2} />
+                <Icon
+                  name={party ? "padlock" : "eyeOff"}
+                  size={13}
+                  tone="muted"
+                  strokeWidth={2.2}
+                />
                 <Text size={12} tone="muted">
                   {t(`band.viewTag.${viewTagKey(view)}`)}
                 </Text>
@@ -286,11 +313,15 @@ export function Band(props: BandProps) {
           </View>
         </View>
 
-        {folded ? <FoldedCard view={view} hidden={hidden} next={next} onUnfold={() => onFold(false)} /> : null}
+        {folded ? (
+          <FoldedCard view={view} hidden={hidden} next={next} onUnfold={() => onFold(false)} />
+        ) : null}
       </View>
 
       {noteKey && !folded ? (
-        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 7, marginHorizontal: 4 }}>
+        <View
+          style={{ flexDirection: "row", alignItems: "flex-start", gap: 7, marginHorizontal: 4 }}
+        >
           <View style={{ marginTop: 2 }}>
             <Icon name="info" size={14} tone="muted" strokeWidth={2.2} />
           </View>
@@ -320,12 +351,18 @@ function FoldedCard({
   const theme = useTheme();
   const c = theme.colors;
   const stats = sideStats(view);
-  const date = (iso: string) => format.dateTime(new Date(iso), { day: "2-digit", month: "2-digit" });
+  const date = (iso: string) =>
+    format.dateTime(new Date(iso), { day: "2-digit", month: "2-digit" });
   const facts: [string, string][] = [
     [t("folded.type"), view.typeLabel ?? "—"],
     [t("folded.amount"), view.amount ? `${view.amount} ${view.currency}` : "—"],
     [t("folded.incident"), date(view.incidentDate)],
-    [t("folded.case"), view.caseNumber ? t("folded.caseValue", { case: view.caseNumber, date: date(view.createdAt) }) : "—"],
+    [
+      t("folded.case"),
+      view.caseNumber
+        ? t("folded.caseValue", { case: view.caseNumber, date: date(view.createdAt) })
+        : "—",
+    ],
   ];
 
   return (
@@ -344,11 +381,22 @@ function FoldedCard({
       {!hidden ? (
         <>
           <Facts items={facts} />
-          <View style={{ flexDirection: "row", borderWidth: 1, borderColor: c.line2, borderRadius: theme.radii.tile }}>
+          <View
+            style={{
+              flexDirection: "row",
+              borderWidth: 1,
+              borderColor: c.line2,
+              borderRadius: theme.radii.tile,
+            }}
+          >
             {(["buyer", "seller"] as const).map((side, i) => {
               const s = stats[side];
               const name =
-                side === "buyer" ? (view.viewer === "reporter" ? t("sides.you") : t("sides.buyer")) : (view.target?.name ?? "");
+                side === "buyer"
+                  ? view.viewer === "reporter"
+                    ? t("sides.you")
+                    : t("sides.buyer")
+                  : (view.target?.name ?? "");
               return (
                 <View
                   key={side}
@@ -362,8 +410,21 @@ function FoldedCard({
                   }}
                 >
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
-                    <View style={{ width: 14, height: 3, borderRadius: theme.radii.bar, backgroundColor: c[side] }} />
-                    <Text size={13.5} weight={700} tone={side} numberOfLines={1} style={{ flexShrink: 1 }}>
+                    <View
+                      style={{
+                        width: 14,
+                        height: 3,
+                        borderRadius: theme.radii.bar,
+                        backgroundColor: c[side],
+                      }}
+                    />
+                    <Text
+                      size={13.5}
+                      weight={700}
+                      tone={side}
+                      numberOfLines={1}
+                      style={{ flexShrink: 1 }}
+                    >
                       {name}
                     </Text>
                   </View>
@@ -380,7 +441,15 @@ function FoldedCard({
               );
             })}
           </View>
-          <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8, marginHorizontal: 2 }}>
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 8,
+              marginHorizontal: 2,
+            }}
+          >
             <K>{t("folded.lastEvent")}</K>
             <Vr height={12} />
             <Text size={12.5} tone="textSoft">
@@ -418,7 +487,9 @@ function FoldedCard({
             <Icon name={next.icon} size={17} tone={next.tone} strokeWidth={2.3} />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
-            <K tone={next.tone}>{next.key === "ending" ? next.text : t(`folded.next.${next.key}`)}</K>
+            <K tone={next.tone}>
+              {next.key === "ending" ? next.text : t(`folded.next.${next.key}`)}
+            </K>
             <Text size={13.5} tone="textSoft">
               {next.key === "ending" ? next.endingTitle : next.text}
             </Text>
@@ -428,13 +499,30 @@ function FoldedCard({
           {next.deal ? (
             <>
               <Button size="sm" label={t("folded.accept")} onPress={next.deal.accept} />
-              <Button size="sm" variant="outline" label={t("folded.decline")} onPress={next.deal.decline} />
+              <Button
+                size="sm"
+                variant="outline"
+                label={t("folded.decline")}
+                onPress={next.deal.decline}
+              />
             </>
           ) : null}
           {next.cta ? (
-            <Button size="sm" variant={next.cta.red ? "primary" : "outline"} label={next.cta.label} onPress={next.cta.run} />
+            <Button
+              size="sm"
+              variant={next.cta.red ? "primary" : "outline"}
+              label={next.cta.label}
+              onPress={next.cta.run}
+            />
           ) : null}
-          <Button size="sm" variant="subtle" label={t("folded.openThread")} iconEnd="chevronDown" onPress={onUnfold} haptic={false} />
+          <Button
+            size="sm"
+            variant="subtle"
+            label={t("folded.openThread")}
+            iconEnd="chevronDown"
+            onPress={onUnfold}
+            haptic={false}
+          />
         </View>
       </View>
     </View>

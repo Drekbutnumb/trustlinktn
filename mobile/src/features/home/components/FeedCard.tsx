@@ -4,7 +4,18 @@ import { router, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Share, View } from "react-native";
 
-import { Icon, ListRow, Sheet, Skeleton, Text, useToast, type IconName } from "@/components/ui";
+import {
+  Icon,
+  ListRow,
+  OutlineChip,
+  Sheet,
+  Skeleton,
+  tap,
+  Text,
+  tick,
+  useToast,
+  type IconName,
+} from "@/components/ui";
 import { webOrigin } from "@/lib/config";
 import { toSegments } from "@/lib/masked-text";
 import { disputeHref } from "@/lib/routes";
@@ -16,7 +27,7 @@ import { getThread, type DisputeThread } from "../web/api";
 import { STEPS, stepOf } from "../web/data";
 import { agoOf } from "../web/rules";
 import type { FeedCard as Card } from "../web/types";
-import { Dot, Flat, Masked, OutlineChip, Rise, tap } from "./parts";
+import { Dot, Flat, Masked, Rise } from "./parts";
 
 /** What the reader can do on a card; a null action is not offered (signed out). */
 export interface CardActions {
@@ -46,7 +57,8 @@ export function FeedCard({ card, now, actions }: { card: Card; now: Date; action
   const [followed, setFollowed] = useState(false);
 
   const look = STATE_TONE[card.state];
-  const date = (iso: string) => format.dateTime(new Date(iso), { day: "2-digit", month: "2-digit" });
+  const date = (iso: string) =>
+    format.dateTime(new Date(iso), { day: "2-digit", month: "2-digit" });
   const ago = agoOf(card.at, now);
   const agoText =
     ago.key === "date"
@@ -216,7 +228,9 @@ export function FeedCard({ card, now, actions }: { card: Card; now: Date; action
               )}
             </View>
             <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+              <View
+                style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}
+              >
                 {card.target.href ? (
                   <Pressable
                     accessibilityRole="link"
@@ -258,7 +272,9 @@ export function FeedCard({ card, now, actions }: { card: Card; now: Date; action
                     dashed={look.dashed}
                   />
                 </View>
-                {card.mine ? <OutlineChip label={t(`mine.${card.mine}`)} tone="redText" border="redText" /> : null}
+                {card.mine ? (
+                  <OutlineChip label={t(`mine.${card.mine}`)} tone="redText" border="redText" />
+                ) : null}
               </View>
             </View>
             <Pressable
@@ -322,10 +338,16 @@ export function FeedCard({ card, now, actions }: { card: Card; now: Date; action
                   borderRadius: 11,
                   alignItems: "center",
                   justifyContent: "center",
-                  backgroundColor: card.mine === "reporter" ? theme.colors.red : theme.colors.panel2,
+                  backgroundColor:
+                    card.mine === "reporter" ? theme.colors.red : theme.colors.panel2,
                 }}
               >
-                <Icon name="user" size={13} tone={card.mine === "reporter" ? "onRed" : "muted"} strokeWidth={2.4} />
+                <Icon
+                  name="user"
+                  size={13}
+                  tone={card.mine === "reporter" ? "onRed" : "muted"}
+                  strokeWidth={2.4}
+                />
               </View>
               <Text size={13} style={{ flex: 1 }} numberOfLines={1}>
                 <Text size={13} weight={700} tone="buyer">
@@ -335,16 +357,28 @@ export function FeedCard({ card, now, actions }: { card: Card; now: Date; action
                   {" · "}
                   {card.mine === "reporter"
                     ? t("youNote")
-                    : t("claimantFacts", { entries: card.claimant.entries, proofs: card.claimant.proofs })}
+                    : t("claimantFacts", {
+                        entries: card.claimant.entries,
+                        proofs: card.claimant.proofs,
+                      })}
                 </Text>
               </Text>
             </View>
             <Masked segments={card.title} face="display" weight={700} size={18} lineHeight={23} />
-            <Masked segments={card.story} size={14.5} lineHeight={22} numberOfLines={open ? undefined : 3} />
+            <Masked
+              segments={card.story}
+              size={14.5}
+              lineHeight={22}
+              numberOfLines={open ? undefined : 3}
+            />
           </View>
 
           {card.proofs.length > 0 ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 8 }}
+            >
               {card.proofs.slice(0, 4).map((p) => (
                 <Pressable
                   key={p.number}
@@ -360,7 +394,14 @@ export function FeedCard({ card, now, actions }: { card: Card; now: Date; action
                     overflow: "hidden",
                   }}
                 >
-                  <View style={{ height: 74, backgroundColor: theme.colors.input, alignItems: "center", justifyContent: "center" }}>
+                  <View
+                    style={{
+                      height: 74,
+                      backgroundColor: theme.colors.input,
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
                     {p.src ? (
                       <Image
                         source={{ uri: absoluteUrl(p.src) }}
@@ -399,7 +440,12 @@ export function FeedCard({ card, now, actions }: { card: Card; now: Date; action
                       </View>
                     ) : null}
                   </View>
-                  <Text size={12} weight={700} numberOfLines={1} style={{ paddingHorizontal: 9, paddingVertical: 7 }}>
+                  <Text
+                    size={12}
+                    weight={700}
+                    numberOfLines={1}
+                    style={{ paddingHorizontal: 9, paddingVertical: 7 }}
+                  >
                     {p.kindLabel}
                   </Text>
                 </Pressable>
@@ -486,7 +532,8 @@ export function FeedCard({ card, now, actions }: { card: Card; now: Date; action
                 borderWidth: 1,
                 borderColor: theme.colors.line,
                 borderStartWidth: 3,
-                borderStartColor: card.ending.by === "both_parties" ? theme.colors.green : theme.colors.blue,
+                borderStartColor:
+                  card.ending.by === "both_parties" ? theme.colors.green : theme.colors.blue,
               }}
             >
               <Icon
@@ -564,15 +611,26 @@ export function FeedCard({ card, now, actions }: { card: Card; now: Date; action
             iconEnd="chevronDown"
             flip={open}
             onPress={() => {
-              tap("select");
+              tick();
               setOpen((o) => !o);
             }}
           />
-          <Flat label={t("open")} iconEnd={rtl ? "arrowLeft" : "arrowRight"} strong onPress={openPage} />
+          <Flat
+            testID="feed-card-open"
+            label={t("open")}
+            iconEnd={rtl ? "arrowLeft" : "arrowRight"}
+            strong
+            onPress={openPage}
+          />
         </View>
       </Pressable>
 
-      <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title={t("menu.more")} testID="feed-card-menu">
+      <Sheet
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        title={t("menu.more")}
+        testID="feed-card-menu"
+      >
         <View style={{ marginHorizontal: -16, marginTop: -6 }}>
           {menu.map((m) => (
             <ListRow
@@ -623,7 +681,12 @@ function ThreadInShort({ caseNumber }: { caseNumber: string }) {
   return (
     <View
       testID="thread-in-short"
-      style={{ gap: 10, paddingStart: 12, borderStartWidth: 2, borderStartColor: theme.colors.line2 }}
+      style={{
+        gap: 10,
+        paddingStart: 12,
+        borderStartWidth: 2,
+        borderStartColor: theme.colors.line2,
+      }}
     >
       {thread.entries.map((e) => (
         <View key={e.number} style={{ gap: 2 }}>
@@ -632,7 +695,9 @@ function ThreadInShort({ caseNumber }: { caseNumber: string }) {
               {e.side === "claimant" ? t("buyer") : thread.respondent.name}
             </Text>
             <OutlineChip
-              label={t(`kind.${e.kind === "opening" ? "claim" : e.kind === "correction" ? "addition" : "reply"}`)}
+              label={t(
+                `kind.${e.kind === "opening" ? "claim" : e.kind === "correction" ? "addition" : "reply"}`,
+              )}
             />
             <Text face="mono" size={11.5} tone="faint">
               {format.dateTime(new Date(e.at), { day: "2-digit", month: "2-digit" })}

@@ -36,7 +36,8 @@ export function EndingBlock({
 
   const toneKey = END_TOKEN[ending.kind];
   const tone = c[toneKey];
-  const day = (iso: string | null) => (iso ? format.dateTime(new Date(iso), { day: "2-digit", month: "2-digit" }) : "—");
+  const day = (iso: string | null) =>
+    iso ? format.dateTime(new Date(iso), { day: "2-digit", month: "2-digit" }) : "—";
   const outcome = words(ending.outcome);
   const party = partyOf(view.viewer) && !asPublic;
   const proofs = flatProofs(view);
@@ -47,8 +48,14 @@ export function EndingBlock({
       ? [
           [t("ending.facts.filed"), day(view.createdAt)],
           [t("ending.facts.agreed"), day(ending.at)],
-          [t("ending.facts.duration"), t("ending.days", { n: daysBetween(view.createdAt, ending.at ?? view.createdAt) })],
-          [t("ending.facts.proofs"), t("ending.proofCount", { n: proofs.length, both: sidesGave > 1 ? "yes" : "no" })],
+          [
+            t("ending.facts.duration"),
+            t("ending.days", { n: daysBetween(view.createdAt, ending.at ?? view.createdAt) }),
+          ],
+          [
+            t("ending.facts.proofs"),
+            t("ending.proofCount", { n: proofs.length, both: sidesGave > 1 ? "yes" : "no" }),
+          ],
         ]
       : [
           [t("ending.facts.filed"), day(view.createdAt)],
@@ -60,7 +67,11 @@ export function EndingBlock({
               ? t("ending.appealFiled")
               : ending.appealUntil
                 ? t("ending.appealUntil", {
-                    date: format.dateTime(new Date(ending.appealUntil), { weekday: "short", day: "numeric", month: "short" }),
+                    date: format.dateTime(new Date(ending.appealUntil), {
+                      weekday: "short",
+                      day: "numeric",
+                      month: "short",
+                    }),
                   })
                 : "—",
           ],
@@ -90,7 +101,17 @@ export function EndingBlock({
         overflow: "hidden",
       }}
     >
-      <View style={{ position: "absolute", top: 0, start: 24, end: 24, height: 2, backgroundColor: tone, opacity: 0.7 }} />
+      <View
+        style={{
+          position: "absolute",
+          top: 0,
+          start: 24,
+          end: 24,
+          height: 2,
+          backgroundColor: tone,
+          opacity: 0.7,
+        }}
+      />
       <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
         <View
           style={{
@@ -103,11 +124,18 @@ export function EndingBlock({
             justifyContent: "center",
           }}
         >
-          <Icon name={ending.kind === "resolved" ? "check" : "scale"} size={26} tone={toneKey} strokeWidth={2.4} />
+          <Icon
+            name={ending.kind === "resolved" ? "check" : "scale"}
+            size={26}
+            tone={toneKey}
+            strokeWidth={2.4}
+          />
         </View>
         <View style={{ flex: 1, gap: 3 }}>
           <K tone={toneKey}>
-            {ending.kind === "resolved" ? t("ending.k.resolved", { date: day(ending.at) }) : t("ending.k.decided", { date: day(ending.at) })}
+            {ending.kind === "resolved"
+              ? t("ending.k.resolved", { date: day(ending.at) })
+              : t("ending.k.decided", { date: day(ending.at) })}
           </K>
           <Text face="display" weight={700} size={22} lineHeight={26}>
             {ending.kind === "resolved" ? t("ending.resolvedTitle", { outcome }) : outcome}
@@ -118,7 +146,14 @@ export function EndingBlock({
         {ending.kind === "resolved" ? t("ending.sub.resolved") : t("ending.sub.decided")}
       </Text>
       {ending.kind === "decided" && ending.reason ? (
-        <View style={{ borderStartWidth: 2, borderStartColor: tone, paddingStart: 12, paddingVertical: 4 }}>
+        <View
+          style={{
+            borderStartWidth: 2,
+            borderStartColor: tone,
+            paddingStart: 12,
+            paddingVertical: 4,
+          }}
+        >
           <Text size={13.5} tone="muted">
             <Text size={13.5} weight={700}>
               {t("ending.reason")}{" "}
@@ -134,7 +169,12 @@ export function EndingBlock({
             {foot}
           </Text>
           {ending.kind === "decided" && ending.canAppeal && !ending.appealed && onAppeal ? (
-            <Button testID="dispute-appeal" label={t("ending.appeal")} variant="outline" onPress={onAppeal} />
+            <Button
+              testID="dispute-appeal"
+              label={t("ending.appeal")}
+              variant="outline"
+              onPress={onAppeal}
+            />
           ) : null}
         </View>
       ) : null}

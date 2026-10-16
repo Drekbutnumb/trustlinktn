@@ -82,11 +82,7 @@ test("Comptes de démo: a buyer, then a store; the account menu and its counters
 });
 
 test("switching from a buyer to a store reloads the account menu's counters", async ({ page, request }) => {
-  // APP BUG (src/features/demo/index.tsx): the switch reloads `useMe` only; `useCounters` keeps the
-  // previous account's numbers (signed in -> signed in never resets the counters resource), so Ma
-  // boutique shows no counter and Mes litiges the buyer's number until the app restarts. Remove
-  // `test.fail()` once the switch also reloads the counters.
-  test.fail();
+  // the switch reloads the new account's counters too (src/features/demo/index.tsx)
   await requireDevTools(request);
   await page.goto("/profile");
   await switchTo(page, "buyer_amira", "Amira (buyer)");

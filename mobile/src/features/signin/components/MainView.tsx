@@ -29,7 +29,16 @@ export interface MainViewProps {
   onErrorShown: (shown: boolean) => void;
 }
 
-export function MainView({ method, last, onMethod, onSignedIn, onForgot, onDemoTarget, onRefused, onErrorShown }: MainViewProps) {
+export function MainView({
+  method,
+  last,
+  onMethod,
+  onSignedIn,
+  onForgot,
+  onDemoTarget,
+  onRefused,
+  onErrorShown,
+}: MainViewProps) {
   const t = useTranslations("signin.card");
   const theme = useTheme();
   const pulse = usePulse();
@@ -37,7 +46,15 @@ export function MainView({ method, last, onMethod, onSignedIn, onForgot, onDemoT
     <View style={{ gap: 22 }}>
       <View style={{ gap: 8 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <Animated.View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: theme.colors.red, opacity: pulse }} />
+          <Animated.View
+            style={{
+              width: 7,
+              height: 7,
+              borderRadius: 4,
+              backgroundColor: theme.colors.red,
+              opacity: pulse,
+            }}
+          />
           <Label tone="redText" weight={600}>
             {t("eyebrow")}
           </Label>
@@ -69,7 +86,10 @@ export function MainView({ method, last, onMethod, onSignedIn, onForgot, onDemoT
             onErrorShown={onErrorShown}
           />
         ) : (
-          <SmsTab onSignedIn={(restored) => onSignedIn("sms", restored)} onDemoTarget={onDemoTarget} />
+          <SmsTab
+            onSignedIn={(restored) => onSignedIn("sms", restored)}
+            onDemoTarget={onDemoTarget}
+          />
         )}
       </View>
     </View>
@@ -97,7 +117,11 @@ function MethodTabs({
       slide.setValue(index);
       return;
     }
-    Animated.timing(slide, { toValue: index, duration: 300, useNativeDriver: Platform.OS !== "web" }).start();
+    Animated.timing(slide, {
+      toValue: index,
+      duration: 300,
+      useNativeDriver: Platform.OS !== "web",
+    }).start();
   }, [index, slide, theme.reducedMotion]);
   const half = Math.max(0, (width - 8) / 2);
 
@@ -128,7 +152,14 @@ function MethodTabs({
             borderWidth: 1,
             borderColor: theme.colors.lineHi,
             backgroundColor: theme.colors.paper,
-            transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [0, rtl ? -half : half] }) }],
+            transform: [
+              {
+                translateX: slide.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [0, rtl ? -half : half],
+                }),
+              },
+            ],
           }}
         />
       ) : null}
@@ -140,12 +171,23 @@ function MethodTabs({
             testID={`method-${m}`}
             accessibilityRole="tab"
             accessibilityLabel={t(`tabs.${m}`)}
-            accessibilityState={{ selected: active }}
             aria-selected={active}
             onPress={() => onSelect(m)}
-            style={{ flex: 1, height: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}
+            style={{
+              flex: 1,
+              height: 44,
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 8,
+            }}
           >
-            <Icon name={m === "password" ? "lock" : "message"} size={15} strokeWidth={2.3} tone={active ? "text" : "muted"} />
+            <Icon
+              name={m === "password" ? "lock" : "message"}
+              size={15}
+              strokeWidth={2.3}
+              tone={active ? "text" : "muted"}
+            />
             <Text size={14.5} weight={700} tone={active ? "text" : "muted"}>
               {t(`tabs.${m}`)}
             </Text>

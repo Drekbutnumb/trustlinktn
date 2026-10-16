@@ -16,21 +16,16 @@ export const ORDER_GROUPS = ["toYou", "onTheWay", "done"] as const;
 /** The four facts above the list (words `orders.facts.<id>`). */
 export const ORDER_FACTS = ["toYou", "onTheWay", "cash", "done"] as const;
 
-/** The line icon a product placeholder shows for its category (the website's brand ProductPhoto). */
-export const CATEGORY_ICONS: Record<string, IconName> = {
-  fashion: "dress",
-  beauty: "sparkles",
-  home: "box",
-  electronics: "phone",
-  food_craft: "bag",
-  kids: "star",
-  books: "clipboard",
-};
-
 /** The route line's icon for a step not reached yet (drawing orders-desktop), in `STEPS` order. */
 export const STEP_ICONS: readonly IconName[] = ["orders", "verify", "orders", "truck", "home"];
 /** The status whose time each step of the route line shows, in `STEPS` order. */
-export const STEP_STATUS = ["pending_confirmation", "confirmed", "shipped", "delivered", "received"] as const;
+export const STEP_STATUS = [
+  "pending_confirmation",
+  "confirmed",
+  "shipped",
+  "delivered",
+  "received",
+] as const;
 
 /** What a store can display, inside the order only (each display logged and shown to the buyer). */
 export const CONTACT_FIELDS = ["phone", "address"] as const;

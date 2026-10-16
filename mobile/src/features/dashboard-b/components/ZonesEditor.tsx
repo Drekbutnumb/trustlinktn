@@ -22,7 +22,8 @@ import { labelOf } from "../setup/data";
 import { useStoreSetup } from "../setup/hooks/useStoreSetup";
 import { Choice } from "./parts";
 
-const isDescribed = (code: string): code is DescribedMode => (DESCRIBED_MODES as readonly string[]).includes(code);
+const isDescribed = (code: string): code is DescribedMode =>
+  (DESCRIBED_MODES as readonly string[]).includes(code);
 
 /**
  * "Modifier les zones et les frais" (website: Livraison › Zones, the set-up's own delivery editor,
@@ -51,7 +52,8 @@ export function ZonesEditor() {
   const delivery = setup.delivery;
   const change = setup.changeDelivery;
   const errors = setup.errors;
-  const showGrid = (gridOpen ?? delivery.fee_plan === ZONES_PLAN) && delivery.fee_plan === ZONES_PLAN;
+  const showGrid =
+    (gridOpen ?? delivery.fee_plan === ZONES_PLAN) && delivery.fee_plan === ZONES_PLAN;
   const modeOrder = reference.delivery_modes.map((m) => m.code);
   const feeError = errors.fee_plan ?? errors.flat_fee ?? errors.south_fee;
   const errorText = (code?: string) =>
@@ -61,7 +63,10 @@ export function ZonesEditor() {
   const feeLabel = (code: string): string => {
     if (isPricedPlan(code)) {
       const fees = planFees(delivery, reference);
-      return t(`plans.${code}`, { fee: formatFee(fees.flat, locale), south: formatFee(fees.south, locale) });
+      return t(`plans.${code}`, {
+        fee: formatFee(fees.flat, locale),
+        south: formatFee(fees.south, locale),
+      });
     }
     const plan = reference.fee_plans.find((p) => p.code === code);
     return plan ? labelOf(plan.name, locale) : code;
@@ -121,7 +126,7 @@ export function ZonesEditor() {
         <FieldError text={errorText(feeError)} />
         <Pressable
           accessibilityRole="button"
-          accessibilityState={{ expanded: showGrid }}
+          aria-expanded={showGrid}
           onPress={() => {
             if (delivery.fee_plan !== ZONES_PLAN) pickPlan(ZONES_PLAN);
             else setGridOpen(!showGrid);
@@ -177,14 +182,17 @@ export function ZonesEditor() {
       ) : null}
 
       {setup.saving !== "idle" ? (
-        <Text size={13} tone={setup.saving === "error" ? "redText" : "muted"} accessibilityLiveRegion="polite">
+        <Text
+          size={13}
+          tone={setup.saving === "error" ? "redText" : "muted"}
+          accessibilityLiveRegion="polite"
+        >
           {tEditors(setup.saving)}
         </Text>
       ) : null}
     </View>
   );
 }
-
 
 function FieldError({ text }: { text: string | null }) {
   if (!text) return null;

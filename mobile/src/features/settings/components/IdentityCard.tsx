@@ -68,7 +68,9 @@ export function IdentityCard({ s, isStore }: { s: Settings | null; isStore: bool
         </View>
         {created ? (
           <Text size={13} tone="muted">
-            {t("since", { date: format.dateTime(new Date(created), { month: "long", year: "numeric" }) })}
+            {t("since", {
+              date: format.dateTime(new Date(created), { month: "long", year: "numeric" }),
+            })}
           </Text>
         ) : null}
 
@@ -94,7 +96,12 @@ export function IdentityCard({ s, isStore }: { s: Settings | null; isStore: bool
                   backgroundColor: pressed ? theme.colors.panel2 : "transparent",
                 })}
               >
-                <Icon name={ok ? "check" : "close"} size={11} strokeWidth={3} tone={ok ? "green" : "warnText"} />
+                <Icon
+                  name={ok ? "check" : "close"}
+                  size={11}
+                  strokeWidth={3}
+                  tone={ok ? "green" : "warnText"}
+                />
                 <Text size={12} weight={700} tone={ok ? "green" : "warnText"}>
                   {t(`checks.${c.key}.on`)}
                 </Text>
@@ -107,9 +114,25 @@ export function IdentityCard({ s, isStore }: { s: Settings | null; isStore: bool
           <Svg width={64} height={64} viewBox="0 0 84 84">
             {[-84, 6, 96, 186].map((r, i) => (
               // the website's dash of 44 on a ring of 34: about 74 degrees per quarter
-              <Path key={r} d={ringArc(r, 74)} fill="none" stroke={quarter(i)} strokeWidth={6} strokeLinecap="round" />
+              <Path
+                key={r}
+                d={ringArc(r, 74)}
+                fill="none"
+                stroke={quarter(i)}
+                strokeWidth={6}
+                strokeLinecap="round"
+              />
             ))}
-            <Rect x={31} y={40} width={22} height={17} rx={4} fill={theme.colors.panel2} stroke={theme.colors.text} strokeWidth={2.6} />
+            <Rect
+              x={31}
+              y={40}
+              width={22}
+              height={17}
+              rx={4}
+              fill={theme.colors.panel2}
+              stroke={theme.colors.text}
+              strokeWidth={2.6}
+            />
             <Path
               d={count === 4 ? "M35 40v-5a7 7 0 0 1 14 0v5" : "M35 40v-6a7 7 0 0 1 13.2-3.3"}
               fill="none"
@@ -117,14 +140,21 @@ export function IdentityCard({ s, isStore }: { s: Settings | null; isStore: bool
               strokeWidth={2.6}
               strokeLinecap="round"
             />
-            <Path d="M42 46.5v4" stroke={theme.colors.text} strokeWidth={2.6} strokeLinecap="round" />
+            <Path
+              d="M42 46.5v4"
+              stroke={theme.colors.text}
+              strokeWidth={2.6}
+              strokeLinecap="round"
+            />
           </Svg>
           <View style={{ flex: 1, gap: 2 }}>
             <Text face="display" weight={700} size={22}>
               {t("score", { n: count })}
             </Text>
             <Text size={12.5} tone="muted">
-              {missing.length ? t("missing", { what: t(`checks.${missing[0]}.short`) }) : t("allDone")}
+              {missing.length
+                ? t("missing", { what: t(`checks.${missing[0]}.short`) })
+                : t("allDone")}
             </Text>
           </View>
         </View>

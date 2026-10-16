@@ -6,13 +6,24 @@
 import { useState } from "react";
 import { View } from "react-native";
 
-import { Button, Card, Icon, Text, useToast } from "@/components/ui";
+import { Button, Card, Icon, Kicker, Text, useToast } from "@/components/ui";
 import { useFormatter, useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
 import { isPhoneDevice, protectionOf } from "../logic";
 import { listSessions, revokeOthers, revokeSession, saveSecurity, type Settings } from "../web/api";
-import { Block, Fact, Kicker, Loading, Locked, Row, Toggle, useErrorText, useLoad, Value, type Loaded } from "./parts";
+import {
+  Block,
+  Fact,
+  Loading,
+  Locked,
+  Row,
+  Toggle,
+  useErrorText,
+  useLoad,
+  Value,
+  type Loaded,
+} from "./parts";
 
 type Session = {
   id: string;
@@ -33,8 +44,8 @@ export function SecuritySection({ s, store = false }: { s: Loaded<Settings>; sto
   const [now] = useState(() => Date.now());
   const [alertOn, setAlertOn] = useState<boolean | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const rows = ((sessions.data?.items ?? []) as unknown[]) as Session[];
-  const alert = alertOn ?? ((protectionOf(s.data)?.alert ?? true) === true);
+  const rows = (sessions.data?.items ?? []) as unknown[] as Session[];
+  const alert = alertOn ?? (protectionOf(s.data)?.alert ?? true) === true;
   const current = rows.find((r) => r.current);
   const run = async (id: string, work: () => Promise<unknown>) => {
     setBusy(id);
@@ -54,7 +65,7 @@ export function SecuritySection({ s, store = false }: { s: Loaded<Settings>; sto
         <View style={{ gap: 10 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <View style={{ flex: 1 }}>
-              <Kicker>{t("devices")}</Kicker>
+              <Kicker tone="muted">{t("devices")}</Kicker>
             </View>
           </View>
           {!sessions.data ? <Loading rows={2} /> : null}
@@ -86,7 +97,15 @@ export function SecuritySection({ s, store = false }: { s: Loaded<Settings>; sto
                       }}
                     />
                   </View>
-                  <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8 }}>
+                  <View
+                    style={{
+                      flex: 1,
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 10,
+                      paddingVertical: 8,
+                    }}
+                  >
                     <View
                       style={{
                         width: 44,
@@ -103,7 +122,10 @@ export function SecuritySection({ s, store = false }: { s: Loaded<Settings>; sto
                     </View>
                     <View style={{ flex: 1, gap: 2 }}>
                       <Text weight={700} size={14} numberOfLines={2}>
-                        {t("deviceName", { browser: row.device?.browser ?? "?", system: row.device?.system ?? "?" })}
+                        {t("deviceName", {
+                          browser: row.device?.browser ?? "?",
+                          system: row.device?.system ?? "?",
+                        })}
                       </Text>
                       <Text face="mono" size={11.5} tone="muted">
                         {row.current ? t("now") : at ? format.relativeTime(new Date(at), now) : ""}
@@ -162,11 +184,21 @@ export function SecuritySection({ s, store = false }: { s: Loaded<Settings>; sto
             />
           }
         />
-        {store ? <Row k={t("sms.k")} sub={t("sms.sub")} testID="sms-sensitive" end={<Locked label={t("sms.always")} />} /> : null}
+        {store ? (
+          <Row
+            k={t("sms.k")}
+            sub={t("sms.sub")}
+            testID="sms-sensitive"
+            end={<Locked label={t("sms.always")} />}
+          />
+        ) : null}
         <Row k={t("last.k")} sub={t("last.sub")}>
           <Value>
             {current?.last_used_at
-              ? format.dateTime(new Date(current.last_used_at), { dateStyle: "short", timeStyle: "short" })
+              ? format.dateTime(new Date(current.last_used_at), {
+                  dateStyle: "short",
+                  timeStyle: "short",
+                })
               : "—"}
           </Value>
         </Row>

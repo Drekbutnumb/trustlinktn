@@ -28,7 +28,11 @@ export function refreshDashboardCounts(): Promise<DashHead | null> {
 
 /** The head of the signed-in store (`ownerId` = the account's id), loaded when `enabled`. */
 export function useDashHead(enabled: boolean, ownerId: string | null): DashHead | null {
-  const state = useSyncExternalStore(headResource.subscribe, headResource.getSnapshot, headResource.getServerSnapshot);
+  const state = useSyncExternalStore(
+    headResource.subscribe,
+    headResource.getSnapshot,
+    headResource.getServerSnapshot,
+  );
   useEffect(() => {
     if (!enabled) return;
     if (owner !== ownerId) {

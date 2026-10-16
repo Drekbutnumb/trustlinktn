@@ -7,7 +7,15 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { AccessibilityInfo, StyleSheet } from "react-native";
 import { useEffect } from "react";
 
-import { dark, durations, easings, light, radii, type ThemeColors, type ThemeShadows } from "@/shared/tokens";
+import {
+  dark,
+  durations,
+  easings,
+  light,
+  radii,
+  type ThemeColors,
+  type ThemeShadows,
+} from "@/shared/tokens";
 import { getItem, KEYS, setItem } from "@/lib/storage";
 
 export type ThemeMode = "dark" | "light";

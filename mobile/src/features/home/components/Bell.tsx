@@ -1,13 +1,11 @@
 import { router, type Href } from "expo-router";
 import { Pressable, View } from "react-native";
 
-import { Icon, Text } from "@/components/ui";
+import { Icon, tap, Text } from "@/components/ui";
 import { useCounters } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
 import { ROUTES } from "@/lib/routes";
 import { useTheme } from "@/theme";
-
-import { tap } from "./parts";
 
 /**
  * The bell of the title row (home-desktop: the bell and its red number): the phone opens the full

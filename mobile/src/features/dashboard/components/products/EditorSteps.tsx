@@ -7,7 +7,8 @@ import { Image } from "expo-image";
 import { useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 
-import { Button, Card, Icon, Input, Label, SwitchRow, Text } from "@/components/ui";
+import { mediaUrl, ProductPhoto } from "@/components/brand";
+import { Button, Card, Icon, Input, Label, Pill, SwitchRow, Text } from "@/components/ui";
 import { groupGovernorates } from "@/lib/governorates";
 import { useAppLocale, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
@@ -18,7 +19,7 @@ import { limitOf, type Product, type ProductPatch, type Reference } from "../../
 import { DELIVERY_TERMS, TIPS, WARRANTIES, type ProductStatus } from "../../catalogue/data";
 import { gridOf, keepChosen, setCell, totalStock, type Cell } from "../../catalogue/rules";
 import { digits, photoSlots, priceText, promoEndsOf, tagFrom } from "../../logic";
-import { absoluteUrl, Pill, PillRow, ProductPhoto, Spinner } from "../parts";
+import { PillRow, Spinner } from "../parts";
 
 export type Names = { fr: string; ar: string; en: string };
 export type Governorate = { code: string; name: Names };
@@ -61,7 +62,14 @@ export function PhotosStep({
         {slots.map((p, i) =>
           p ? (
             <View key={p.id} style={{ width: 100, height: 128 }}>
-              <ProductPhoto url={p.thumb_url ?? p.url} seed={p.id} width={100} height={128} />
+              <ProductPhoto
+                url={p.thumb_url ?? p.url}
+                seed={p.id}
+                category={null}
+                width={100}
+                height={128}
+                iconSize={43}
+              />
               {i === 0 ? (
                 <View
                   style={{
@@ -136,8 +144,20 @@ export function PhotosStep({
       ) : null}
       {free ? (
         <View style={{ gap: 8 }}>
-          <Button label={tApp("camera")} variant="outline" icon="image" block onPress={() => onPick(true)} />
-          <Button label={tApp("gallery")} variant="outline" icon="plus" block onPress={() => onPick(false)} />
+          <Button
+            label={tApp("camera")}
+            variant="outline"
+            icon="image"
+            block
+            onPress={() => onPick(true)}
+          />
+          <Button
+            label={tApp("gallery")}
+            variant="outline"
+            icon="plus"
+            block
+            onPress={() => onPick(false)}
+          />
         </View>
       ) : null}
       <View
@@ -180,8 +200,8 @@ export function BaseStep({ ctx }: { ctx: StepCtx }) {
         <PillRow>
           {reference.categories.map((c) => (
             <Pill
+              size="sm"
               key={c.code}
-              small
               label={name(c.name, c.code)}
               on={form.category_code === c.code}
               onPress={() => change({ category_code: c.code, type_code: null })}
@@ -189,7 +209,9 @@ export function BaseStep({ ctx }: { ctx: StepCtx }) {
           ))}
         </PillRow>
         <Text size={12} tone="muted">
-          {t("forbidden", { list: reference.forbidden.map((f) => name(f.name, f.code)).join(", ") })}
+          {t("forbidden", {
+            list: reference.forbidden.map((f) => name(f.name, f.code)).join(", "),
+          })}
         </Text>
         {category?.sensitive ? (
           <Text size={12.5} tone="warnText">
@@ -204,8 +226,8 @@ export function BaseStep({ ctx }: { ctx: StepCtx }) {
             .filter((ty) => ty.category_code === form.category_code)
             .map((ty) => (
               <Pill
+                size="sm"
                 key={ty.code}
-                small
                 label={name(ty.name, ty.code)}
                 on={form.type_code === ty.code}
                 onPress={() => change({ type_code: ty.code })}
@@ -218,8 +240,8 @@ export function BaseStep({ ctx }: { ctx: StepCtx }) {
         <PillRow>
           {reference.conditions.map((c) => (
             <Pill
+              size="sm"
               key={c.code}
-              small
               label={name(c.name, c.code)}
               on={(form.condition_code ?? "new") === c.code}
               onPress={() => change({ condition_code: c.code })}
@@ -232,11 +254,13 @@ export function BaseStep({ ctx }: { ctx: StepCtx }) {
         <PillRow>
           {WARRANTIES.map((m) => (
             <Pill
+              size="sm"
               key={m}
-              small
               label={m ? t("months", { n: m }) : t("none")}
               on={(form.warranty_months ?? 0) === m}
-              onPress={() => change({ warranty_months: m || null, warranty_by: m ? "store" : null })}
+              onPress={() =>
+                change({ warranty_months: m || null, warranty_by: m ? "store" : null })
+              }
             />
           ))}
         </PillRow>
@@ -307,7 +331,7 @@ export function VariantsStep({
                     key={v.code}
                     accessibilityRole="button"
                     accessibilityLabel={name(v.name, v.code)}
-                    accessibilityState={{ selected: on }}
+                    aria-selected={on}
                     onPress={toggle}
                     style={{
                       width: 40,
@@ -319,10 +343,22 @@ export function VariantsStep({
                     }}
                   >
                     {/* the colour itself is the product's data (its hex), not a theme colour */}
-                    <View style={{ flex: 1, borderRadius: 16, backgroundColor: v.hex ?? theme.colors.panel2 }} />
+                    <View
+                      style={{
+                        flex: 1,
+                        borderRadius: 16,
+                        backgroundColor: v.hex ?? theme.colors.panel2,
+                      }}
+                    />
                   </Pressable>
                 ) : (
-                  <Pill key={v.code} small label={name(v.name, v.code)} on={on} onPress={toggle} />
+                  <Pill
+                    size="sm"
+                    key={v.code}
+                    label={name(v.name, v.code)}
+                    on={on}
+                    onPress={toggle}
+                  />
                 );
               })}
             </View>
@@ -353,7 +389,9 @@ export function VariantsStep({
                             label={t("cellAria", { row: r.row, col: c.col })}
                             onChange={(v) => {
                               const opts: Record<string, string> =
-                                axes.length > 1 ? { [axes[0]]: r.row, [axes[1]]: c.col } : { [axes[0]]: r.row };
+                                axes.length > 1
+                                  ? { [axes[0]]: r.row, [axes[1]]: c.col }
+                                  : { [axes[0]]: r.row };
                               editCells(setCell(cells, axes, opts, Number(v || 0)));
                             }}
                           />
@@ -367,7 +405,9 @@ export function VariantsStep({
           ))}
         </View>
       ) : (
-        <View style={{ borderRadius: theme.radii.md, backgroundColor: theme.colors.bg, padding: 12 }}>
+        <View
+          style={{ borderRadius: theme.radii.md, backgroundColor: theme.colors.bg, padding: 12 }}
+        >
           <Text size={13} tone="muted">
             {t("pickBoth")}
           </Text>
@@ -460,7 +500,11 @@ export function PriceStep({ ctx }: { ctx: StepCtx }) {
             hint={t("promoNote")}
             value={promoOn}
             onChange={(on) =>
-              change(on ? { promo_price: String(form.price ?? "") } : { promo_price: null, promo_ends_at: null })
+              change(
+                on
+                  ? { promo_price: String(form.price ?? "") }
+                  : { promo_price: null, promo_ends_at: null },
+              )
             }
           />
           {promoOn ? (
@@ -508,7 +552,9 @@ export function DescStep({ ctx }: { ctx: StepCtx }) {
       <Input
         label={t("fields.description")}
         value={form.description ?? ""}
-        onChangeText={(v) => change({ description: v.slice(0, limitOf(reference, "description_max", 4000)) })}
+        onChangeText={(v) =>
+          change({ description: v.slice(0, limitOf(reference, "description_max", 4000)) })
+        }
         placeholder={t("fields.descriptionPh")}
         multiline
         style={{ minHeight: 130 }}
@@ -521,7 +567,9 @@ export function DescStep({ ctx }: { ctx: StepCtx }) {
             key={`${f.field ?? f.label}-${i}`}
             label={f.label}
             value={f.value}
-            onChangeText={(v) => change({ facts: facts.map((x, k) => (k === i ? { ...x, value: v } : x)) })}
+            onChangeText={(v) =>
+              change({ facts: facts.map((x, k) => (k === i ? { ...x, value: v } : x)) })
+            }
           />
         ))}
         <Text weight={700} size={13}>
@@ -532,12 +580,16 @@ export function DescStep({ ctx }: { ctx: StepCtx }) {
             .filter((f) => !facts.some((x) => x.field === f.code))
             .map((f) => (
               <Pill
+                size="sm"
                 key={f.code}
-                small
                 icon="plus"
                 label={name(f.name, f.code)}
                 on={false}
-                onPress={() => change({ facts: [...facts, { field: f.code, label: name(f.name, f.code), value: "" }] })}
+                onPress={() =>
+                  change({
+                    facts: [...facts, { field: f.code, label: name(f.name, f.code), value: "" }],
+                  })
+                }
               />
             ))}
         </PillRow>
@@ -644,8 +696,8 @@ export function DeliveryStep({ ctx, governorates }: { ctx: StepCtx; governorates
         <PillRow>
           {reference.parcel_sizes.map((p) => (
             <Pill
+              size="sm"
               key={p.code}
-              small
               label={name(p.name, p.code)}
               on={parcel === p.code}
               onPress={() => change({ parcel_size_code: p.code })}
@@ -661,8 +713,8 @@ export function DeliveryStep({ ctx, governorates }: { ctx: StepCtx; governorates
         <PillRow>
           {(reference.preparation_delays ?? []).map((p) => (
             <Pill
+              size="sm"
               key={p.code}
-              small
               label={name(p.name, p.code)}
               on={(form.preparation_code ?? "h24") === p.code}
               onPress={() => change({ preparation_code: p.code })}
@@ -697,14 +749,16 @@ export function DeliveryStep({ ctx, governorates }: { ctx: StepCtx; governorates
                 const off = excluded.includes(r.code);
                 return (
                   <Pill
+                    size="sm"
                     key={r.code}
-                    small
                     label={name(r.name, r.code)}
                     on={false}
                     strike={off}
                     onPress={() =>
                       change({
-                        excluded_governorates: off ? excluded.filter((x) => x !== r.code) : [...excluded, r.code],
+                        excluded_governorates: off
+                          ? excluded.filter((x) => x !== r.code)
+                          : [...excluded, r.code],
                       })
                     }
                   />
@@ -753,7 +807,7 @@ export function PublishStep({
           <Pressable
             key={w}
             accessibilityRole="radio"
-            accessibilityState={{ checked: on }}
+            aria-checked={on}
             onPress={() => setWhen(w)}
             style={{
               borderRadius: theme.radii.lg,
@@ -814,20 +868,32 @@ export function BuyerPreview({ ctx, product }: { ctx: StepCtx; product: Product 
   const lang = useLocale();
   const theme = useTheme();
   const { form, name, category } = ctx;
-  const cover = absoluteUrl(product?.photos[0]?.url);
+  const cover = mediaUrl(product?.photos[0]?.url);
   return (
     <View style={{ gap: 10 }} testID="editor-preview">
       <Text caps size={10.5} tone="warnText">
         {t("previewK")}
       </Text>
       <View
-        style={{ borderRadius: theme.radii.lg, borderWidth: 1, borderColor: theme.colors.line, overflow: "hidden" }}
+        style={{
+          borderRadius: theme.radii.lg,
+          borderWidth: 1,
+          borderColor: theme.colors.line,
+          overflow: "hidden",
+        }}
       >
         <View style={{ height: 240 }}>
           {cover ? (
             <Image source={{ uri: cover }} style={{ flex: 1 }} contentFit="cover" />
           ) : (
-            <ProductPhoto seed={product?.id ?? "new"} width="100%" height={240} radius={0} />
+            <ProductPhoto
+              seed={product?.id ?? "new"}
+              category={null}
+              width="100%"
+              height={240}
+              iconSize={43}
+              radius={0}
+            />
           )}
           <View
             style={{
@@ -841,7 +907,8 @@ export function BuyerPreview({ ctx, product }: { ctx: StepCtx; product: Product 
             }}
           >
             <Text face="mono" weight={700} size={13} tone="bg">
-              {form.price ? formatDinars(String(form.promo_price ?? form.price), lang) : "—"} {t("dt")}
+              {form.price ? formatDinars(String(form.promo_price ?? form.price), lang) : "—"}{" "}
+              {t("dt")}
             </Text>
           </View>
         </View>

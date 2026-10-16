@@ -8,18 +8,39 @@
  * the sticky main action while something is new, the website's link shared from the sheet.
  */
 import { router, type Href } from "expo-router";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { FlatList, Pressable, RefreshControl, useWindowDimensions, View } from "react-native";
+import { useEffect, useMemo, useState } from "react";
+import { FlatList, RefreshControl, useWindowDimensions, View } from "react-native";
 
-import { Button, Card, EmptyState, Icon, Input, Screen, Sheet, Skeleton, Text, Title, useToast } from "@/components/ui";
+import {
+  Button,
+  Card,
+  EmptyState,
+  Header,
+  Icon,
+  Input,
+  Screen,
+  SearchField,
+  Sheet,
+  Skeleton,
+  Text,
+  useToast,
+} from "@/components/ui";
 import { useCounters, useMe } from "@/lib/api";
 import { apiOrigin } from "@/lib/config";
 import { productHref } from "@/lib/routes";
 import { getItem, setItem } from "@/lib/storage";
-import { useAppLocale, useLocale, useTranslations } from "@/lib/i18n";
+import { useLocale, useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
-import { createList, markSeen, removeGone, savedItems, updateSaved, watchList, type SavedKind } from "../web/api";
+import {
+  createList,
+  markSeen,
+  removeGone,
+  savedItems,
+  updateSaved,
+  watchList,
+  type SavedKind,
+} from "../web/api";
 import {
   itemId,
   LAYOUT_KEY,
@@ -36,7 +57,7 @@ import {
   type WatchRow,
 } from "../logic";
 import { ItemSheet, useFailToast } from "./ItemSheet";
-import { KindTabs, LayoutSwitch, ListsRow, SearchField, SinceStrip, type ListChip } from "./parts";
+import { KindTabs, LayoutSwitch, ListsRow, SinceStrip, type ListChip } from "./parts";
 import { SavedItem } from "./SavedItem";
 
 const GUTTER = 16;
@@ -53,35 +74,12 @@ export function SavedScreen() {
   return <SignedOut loading={loading} />;
 }
 
-/** The title row: back, "Enregistrés", and what sits at its end. */
-function TopBar({ end }: { end?: ReactNode }) {
-  const tr = useTranslations("saved");
-  const ta = useTranslations("app.saved");
-  const { rtl } = useAppLocale();
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={ta("back")}
-        onPress={() => (router.canGoBack() ? router.back() : router.replace("/profile" as Href))}
-        style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", marginStart: -10 }}
-      >
-        <Icon name={rtl ? "arrowRight" : "arrowLeft"} size={20} />
-      </Pressable>
-      <Title size={26} style={{ flex: 1 }} accessibilityRole="header" numberOfLines={1}>
-        {tr("title")}
-      </Title>
-      {end}
-    </View>
-  );
-}
-
 function SignedOut({ loading }: { loading: boolean }) {
   const tr = useTranslations("saved");
   const ta = useTranslations("app.saved");
   return (
     <Screen edges={["top", "bottom"]} testID="saved-signed-out">
-      <TopBar />
+      <Header back backLabel={ta("back")} fallback="/profile" title={tr("title")} />
       {loading ? (
         <View style={{ gap: 12 }}>
           <Skeleton height={46} />
@@ -177,7 +175,12 @@ function Saved() {
   const sheetItem = sheetKey ? (items.find((i) => str(i.key) === sheetKey) ?? null) : null;
   const origin = apiOrigin();
   const chips: ListChip[] = [
-    { id: null, name: tr("lists.all"), count: num(counts.all), swatches: swatchesOf(everything, null, origin) },
+    {
+      id: null,
+      name: tr("lists.all"),
+      count: num(counts.all),
+      swatches: swatchesOf(everything, null, origin),
+    },
     ...lists.map((l) => ({
       id: str(l.id),
       name: str(l.name),
@@ -210,7 +213,13 @@ function Saved() {
 
   const header = (
     <View style={{ gap: 14, paddingBottom: 14 }}>
-      <TopBar end={<LayoutSwitch value={layout} onChange={setLayout} />} />
+      <Header
+        back
+        backLabel={ta("back")}
+        fallback="/profile"
+        title={tr("title")}
+        end={<LayoutSwitch value={layout} onChange={setLayout} />}
+      />
       <View
         style={{
           alignSelf: "flex-start",
@@ -230,12 +239,20 @@ function Saved() {
           {tr("private")}
         </Text>
       </View>
-      <SearchField value={q} onChange={setQ} />
+      <SearchField
+        testID="saved-search"
+        value={q}
+        onChangeText={setQ}
+        placeholder={tr("searchPh")}
+        clearLabel={ta("clearSearch")}
+      />
       <SinceStrip
         since={since}
         busy={busy === "gone"}
         onRemoveGone={() =>
-          void act("gone", removeGone, (r) => toast.show(ta("goneRemoved", { n: num(obj(r).removed) }), "success"))
+          void act("gone", removeGone, (r) =>
+            toast.show(ta("goneRemoved", { n: num(obj(r).removed) }), "success"),
+          )
         }
       />
       <KindTabs value={kind} counts={counts} onChange={setKind} />
@@ -279,7 +296,12 @@ function Saved() {
       <Text
         size={12}
         tone="faint"
-        style={{ paddingTop: 12, borderTopWidth: 1, borderStyle: "dashed", borderTopColor: t.colors.lineHi }}
+        style={{
+          paddingTop: 12,
+          borderTopWidth: 1,
+          borderStyle: "dashed",
+          borderTopColor: t.colors.lineHi,
+        }}
       >
         {tr("onlyCount")}
       </Text>
@@ -329,7 +351,9 @@ function Saved() {
             onMore={(it) => setSheetKey(str(it.key))}
             onNote={(it) => setSheetKey(str(it.key))}
             onAlert={(it) =>
-              void act("alert", () => updateSaved("product", itemId(it), { alert_price: !(it.alert_price === true) }))
+              void act("alert", () =>
+                updateSaved("product", itemId(it), { alert_price: !(it.alert_price === true) }),
+              )
             }
           />
         )}
@@ -373,7 +397,11 @@ function Saved() {
             onPress={() => {
               const name = (newList ?? "").trim();
               if (!name) return;
-              void act("newList", () => createList(name), () => setNewList(null));
+              void act(
+                "newList",
+                () => createList(name),
+                () => setNewList(null),
+              );
             }}
           />
         }
@@ -401,7 +429,11 @@ function Watch({ rows }: { rows: WatchRow[] }) {
         {tr("k")}
       </Text>
       {rows.map((r) => (
-        <Card key={r.id} onPress={() => router.push(productHref(r.id) as Href)} style={{ gap: 4, borderRadius: t.radii.lg }}>
+        <Card
+          key={r.id}
+          onPress={() => router.push(productHref(r.id) as Href)}
+          style={{ gap: 4, borderRadius: t.radii.lg }}
+        >
           <Text size={14} weight={700} numberOfLines={1}>
             {r.name}
           </Text>

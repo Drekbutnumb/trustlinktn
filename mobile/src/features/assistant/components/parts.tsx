@@ -4,47 +4,36 @@
  * sources, the engine line with the thumbs, the typing row, the failed send, the help topics
  * and the composer. Tap targets are 44 px; a long press on an answer copies it.
  */
-import * as Haptics from "expo-haptics";
 import { useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, Platform, Pressable, TextInput, View } from "react-native";
-import Svg, { Path, Rect } from "react-native-svg";
+import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
 
-import { Icon, Text } from "@/components/ui";
+import { LogoMark as BrandLogoMark } from "@/components/brand";
+import { Icon, tap, Text, tick } from "@/components/ui";
 import { useAppLocale, useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 import { fontFamily } from "@/theme/fonts";
 
 import { ASSISTANT_MESSAGE_MAX } from "../api";
-import { actionLink, engineLabelKey, TOPICS_SHOWN, type ActionContext, type ActionLink } from "../data";
+import {
+  actionLink,
+  engineLabelKey,
+  TOPICS_SHOWN,
+  type ActionContext,
+  type ActionLink,
+} from "../data";
 import type { AssistantReply, ChatError, HelpTopic, UserMessage } from "../types";
-
-/* ------------------------------------------------------------------ */
-/* Touch feedback                                                        */
-/* ------------------------------------------------------------------ */
-
-/** A light tick for chips and thumbs (no haptics in the browser preview). */
-export function tick(): void {
-  if (Platform.OS !== "web") void Haptics.selectionAsync();
-}
-
-/** The send's tap. */
-export function tap(): void {
-  if (Platform.OS !== "web") void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-}
 
 /* ------------------------------------------------------------------ */
 /* The mark and the glyphs the kit has not got                          */
 /* ------------------------------------------------------------------ */
 
-/** The two-links mark (the website's `LogoMark`), with the green "online" dot of its button. */
+/** The brand's two-links mark with the green "online" dot of the assistant's button. */
 export function LogoMark({ size = 22, online = false }: { size?: number; online?: boolean }) {
   const t = useTheme();
   return (
     <View style={{ width: size, height: size }}>
-      <Svg width={size} height={size} viewBox="0 0 34 34" fill="none">
-        <Rect x={2} y={9} width={18} height={16} rx={8} stroke={t.colors.red} strokeWidth={2.8} />
-        <Rect x={14} y={9} width={18} height={16} rx={8} stroke={t.colors.text} strokeWidth={2.8} />
-      </Svg>
+      <BrandLogoMark size={size} strokeWidth={2.8} />
       {online ? (
         <View
           style={{
@@ -81,7 +70,17 @@ const GLYPHS = {
 export type GlyphName = keyof typeof GLYPHS;
 
 /** The website's lucide icons the kit's table has not got (thumbs, send, arrow up-right). */
-export function Glyph({ name, size = 16, color, flip = false }: { name: GlyphName; size?: number; color: string; flip?: boolean }) {
+export function Glyph({
+  name,
+  size = 16,
+  color,
+  flip = false,
+}: {
+  name: GlyphName;
+  size?: number;
+  color: string;
+  flip?: boolean;
+}) {
   return (
     <View style={flip ? { transform: [{ scaleX: -1 }] } : undefined}>
       <Svg
@@ -141,7 +140,9 @@ function Bubble({
     borderWidth: 1,
     borderColor: style.border,
     backgroundColor: style.bg,
-    ...(look === "user" ? { borderBottomEndRadius: t.radii.xs } : { borderBottomStartRadius: t.radii.xs }),
+    ...(look === "user"
+      ? { borderBottomEndRadius: t.radii.xs }
+      : { borderBottomStartRadius: t.radii.xs }),
   };
   if (onLongPress) {
     return (
@@ -190,7 +191,11 @@ export function Greeting() {
 export function UserRow({ message }: { message: UserMessage }) {
   const t = useTranslations("assistant");
   return (
-    <Bubble look="user" accessibilityLabel={`${t("you")} : ${message.text}`} testID="assistant-user">
+    <Bubble
+      look="user"
+      accessibilityLabel={`${t("you")} : ${message.text}`}
+      testID="assistant-user"
+    >
       <BubbleText>{message.text}</BubbleText>
     </Bubble>
   );
@@ -201,7 +206,10 @@ export function PendingRow({ text }: { text: string }) {
   const t = useTheme();
   return (
     <Bubble look="assistant" testID="assistant-pending">
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }} accessibilityLiveRegion="polite">
+      <View
+        style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+        accessibilityLiveRegion="polite"
+      >
         <ActivityIndicator size="small" color={t.colors.muted} />
         <BubbleText tone="muted">{text}</BubbleText>
       </View>
@@ -265,7 +273,15 @@ export interface AnswerRowProps {
  * screens or the website; a route without a page, or to a module that is off, shows none), the
  * suggestion chips, the sources and the engine line with the thumbs.
  */
-export function AnswerRow({ message, busy, context, onSuggestion, onFeedback, onAction, onCopy }: AnswerRowProps) {
+export function AnswerRow({
+  message,
+  busy,
+  context,
+  onSuggestion,
+  onFeedback,
+  onAction,
+  onCopy,
+}: AnswerRowProps) {
   const t = useTranslations("assistant");
   const tApp = useTranslations("app.assistant");
   const theme = useTheme();
@@ -288,7 +304,10 @@ export function AnswerRow({ message, busy, context, onSuggestion, onFeedback, on
       </Bubble>
 
       {links.length > 0 ? (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }} accessibilityLabel={t("actions")}>
+        <View
+          style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}
+          accessibilityLabel={t("actions")}
+        >
           {links.map(({ id, label, link }) => (
             <Pressable
               key={id}
@@ -321,7 +340,10 @@ export function AnswerRow({ message, busy, context, onSuggestion, onFeedback, on
       ) : null}
 
       {message.suggestions.length > 0 ? (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }} accessibilityLabel={t("suggestions")}>
+        <View
+          style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}
+          accessibilityLabel={t("suggestions")}
+        >
           {message.suggestions.map((suggestion) => (
             <SuggestionChip
               key={suggestion}
@@ -339,7 +361,15 @@ export function AnswerRow({ message, busy, context, onSuggestion, onFeedback, on
         </Text>
       ) : null}
 
-      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8, rowGap: 2 }}>
+      <View
+        style={{
+          flexDirection: "row",
+          flexWrap: "wrap",
+          alignItems: "center",
+          columnGap: 8,
+          rowGap: 2,
+        }}
+      >
         <Text size={11.5} tone="faint" testID="assistant-engine">
           {t("suggestion")}
           {engineKey ? ` · ${t(engineKey)}` : ""}
@@ -371,12 +401,22 @@ export function AnswerRow({ message, busy, context, onSuggestion, onFeedback, on
 }
 
 /** A question chip (a suggestion, a help topic): a tap sends it. */
-export function SuggestionChip({ label, busy, onPress, testID }: { label: string; busy: boolean; onPress: () => void; testID?: string }) {
+export function SuggestionChip({
+  label,
+  busy,
+  onPress,
+  testID,
+}: {
+  label: string;
+  busy: boolean;
+  onPress: () => void;
+  testID?: string;
+}) {
   const theme = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: busy }}
+      aria-disabled={busy}
       onPress={() => {
         if (busy) return;
         tick();
@@ -418,12 +458,17 @@ function Thumb({
   onPress: () => void;
 }) {
   const theme = useTheme();
-  const color = pressed ? (glyph === "thumbsUp" ? theme.colors.green : theme.colors.redText) : theme.colors.faint;
+  const color = pressed
+    ? glyph === "thumbsUp"
+      ? theme.colors.green
+      : theme.colors.redText
+    : theme.colors.faint;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ selected: pressed, disabled: pending }}
+      aria-selected={pressed}
+      aria-disabled={pending}
       onPress={() => {
         if (pending) return;
         tick();
@@ -492,7 +537,12 @@ export function TopicsBlock({
             tick();
             onAll();
           }}
-          style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start", paddingHorizontal: 4 }}
+          style={{
+            minHeight: 44,
+            justifyContent: "center",
+            alignSelf: "flex-start",
+            paddingHorizontal: 4,
+          }}
           testID="assistant-topics-all"
         >
           <Text size={13.5} weight={700}>
@@ -505,12 +555,20 @@ export function TopicsBlock({
 }
 
 /** One topic of "Toutes les questions" (the title wraps; a tap asks it). */
-export function TopicRow({ topic, busy, onPress }: { topic: HelpTopic; busy: boolean; onPress: () => void }) {
+export function TopicRow({
+  topic,
+  busy,
+  onPress,
+}: {
+  topic: HelpTopic;
+  busy: boolean;
+  onPress: () => void;
+}) {
   const theme = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: busy }}
+      aria-disabled={busy}
       onPress={() => {
         if (busy) return;
         tick();
@@ -618,7 +676,8 @@ export function Composer({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t("send")}
-        accessibilityState={{ disabled: !canSend, busy: sending }}
+        aria-disabled={!canSend}
+        aria-busy={sending}
         disabled={!canSend}
         onPress={submit}
         testID="assistant-send"

@@ -4,22 +4,26 @@ import Svg, { Line } from "react-native-svg";
 
 import { useTheme, type ThemeColors } from "@/theme";
 
+export interface DashedLineProps {
+  /** Down a cell's side instead of across. */
+  vertical?: boolean;
+  /** A colour token (default `lineHi`). */
+  tone?: keyof ThemeColors;
+  /** Its thickness in px. */
+  weight?: number;
+  style?: ViewStyle;
+}
+
 /**
- * A dashed rule (the drawing's `border-dashed` lines of the record ticket). React Native draws a
- * dashed border on one side only unreliably, so the line is drawn: across (`vertical` false) or
- * down a cell's side.
+ * A dashed rule (the drawings' tear lines and ticket rules). React Native draws a dashed border on
+ * one side unreliably, so the line is drawn, at the length it is given.
  */
-export function Dashed({
+export function DashedLine({
   vertical = false,
   tone = "lineHi",
   weight = 1.5,
   style,
-}: {
-  vertical?: boolean;
-  tone?: keyof ThemeColors;
-  weight?: number;
-  style?: ViewStyle;
-}) {
+}: DashedLineProps) {
   const t = useTheme();
   const [len, setLen] = useState(0);
   return (

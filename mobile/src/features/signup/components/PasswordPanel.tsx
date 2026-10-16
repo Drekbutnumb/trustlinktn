@@ -39,7 +39,13 @@ function barColor(t: Theme, level: PasswordLevel): string {
   }
 }
 
-export function PasswordPanel({ check, hasPassword }: { check: PasswordCheck; hasPassword: boolean }) {
+export function PasswordPanel({
+  check,
+  hasPassword,
+}: {
+  check: PasswordCheck;
+  hasPassword: boolean;
+}) {
   const t = useTranslations("signup.profile.password");
   const th = useTheme();
   const width = useState(() => new Animated.Value(check.score))[0];
@@ -70,15 +76,30 @@ export function PasswordPanel({ check, hasPassword }: { check: PasswordCheck; ha
         backgroundColor: th.colors.input,
       }}
     >
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 12,
+        }}
+      >
         <Text size={13} weight={700}>
           {t("strength")}
         </Text>
-        <Text face="mono" size={12.5} weight={700} tone={LEVEL_TONE[check.level]} testID="password-level">
+        <Text
+          face="mono"
+          size={12.5}
+          weight={700}
+          tone={LEVEL_TONE[check.level]}
+          testID="password-level"
+        >
           {t(`levels.${check.level}`)}
         </Text>
       </View>
-      <View style={{ height: 8, borderRadius: 4, backgroundColor: th.colors.line2, overflow: "hidden" }}>
+      <View
+        style={{ height: 8, borderRadius: 4, backgroundColor: th.colors.line2, overflow: "hidden" }}
+      >
         <Animated.View
           style={{
             height: 8,
@@ -113,7 +134,9 @@ export function PasswordPanel({ check, hasPassword }: { check: PasswordCheck; ha
               )}
             </View>
             <Text size={13} weight={600} tone={rule.ok ? "green" : "redText"} style={{ flex: 1 }}>
-              {rule.id === "length" ? t("rules.length", { min: PASSWORD_MIN }) : t(`rules.${rule.id}`)}
+              {rule.id === "length"
+                ? t("rules.length", { min: PASSWORD_MIN })
+                : t(`rules.${rule.id}`)}
             </Text>
           </View>
         ))}

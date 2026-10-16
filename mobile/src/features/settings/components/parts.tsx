@@ -3,7 +3,6 @@
  * on / off switch, the padlock for what never changes, the coloured fact chip, the section's
  * card, the error words, and one loader that the screen's pull to refresh reloads.
  */
-import * as Haptics from "expo-haptics";
 import { router, type Href } from "expo-router";
 import {
   Children,
@@ -15,9 +14,20 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Platform, Pressable, Switch as RNSwitch, View } from "react-native";
+import { Pressable, Switch as RNSwitch, View } from "react-native";
 
-import { Button, Card, Divider, EmptyState, Icon, Skeleton, Text, type IconName } from "@/components/ui";
+import {
+  Button,
+  Card,
+  Divider,
+  EmptyState,
+  Header,
+  Icon,
+  Skeleton,
+  Text,
+  tick,
+  type IconName,
+} from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { useAppLocale, useTranslations } from "@/lib/i18n";
 import { useTheme, type ThemeColors } from "@/theme";
@@ -70,12 +80,8 @@ export function useLoad<T>(load: (signal: AbortSignal) => Promise<T>, enabled = 
 /** The words of an API error code, or the section's own "failed" sentence. */
 export function useErrorText(fallback: string): (e: unknown) => string {
   const errors = useTranslations("errors.codes");
-  return (e) => (e instanceof ApiError && errors.has(e.code as never) ? errors(e.code as never) : fallback);
-}
-
-/** A light tick under the finger (switches, choices); not in the browser preview. */
-export function tick(): void {
-  if (Platform.OS !== "web") void Haptics.selectionAsync();
+  return (e) =>
+    e instanceof ApiError && errors.has(e.code as never) ? errors(e.code as never) : fallback;
 }
 
 /* ---------------------------------------------------------------- layout */
@@ -126,17 +132,12 @@ export function Row({
         </View>
         {end}
       </View>
-      {children ? <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>{children}</View> : null}
+      {children ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+          {children}
+        </View>
+      ) : null}
     </View>
-  );
-}
-
-/** A small mono capital label ("APPAREILS CONNECTÉS"). */
-export function Kicker({ children, tone = "muted" }: { children: ReactNode; tone?: keyof ThemeColors }) {
-  return (
-    <Text caps size={10.5} weight={600} tone={tone}>
-      {children}
-    </Text>
   );
 }
 
@@ -150,7 +151,15 @@ export function Value({ children }: { children: ReactNode }) {
 }
 
 /** A fact next to a value ("à confirmer", "confirmé par SMS"), in its colour. */
-export function Fact({ tone, label, stamp = false }: { tone: "green" | "warn"; label: string; stamp?: boolean }) {
+export function Fact({
+  tone,
+  label,
+  stamp = false,
+}: {
+  tone: "green" | "warn";
+  label: string;
+  stamp?: boolean;
+}) {
   const t = useTheme();
   const c = tone === "green" ? "green" : "warnText";
   return (
@@ -164,7 +173,13 @@ export function Fact({ tone, label, stamp = false }: { tone: "green" | "warn"; l
         transform: stamp ? [{ rotate: "-3deg" }] : undefined,
       }}
     >
-      <Text size={11} weight={700} tone={c} face={stamp ? "mono" : "sans"} style={stamp ? { textTransform: "uppercase", letterSpacing: 0.8 } : undefined}>
+      <Text
+        size={11}
+        weight={700}
+        tone={c}
+        face={stamp ? "mono" : "sans"}
+        style={stamp ? { textTransform: "uppercase", letterSpacing: 0.8 } : undefined}
+      >
         {label}
       </Text>
     </View>
@@ -277,23 +292,7 @@ export function Loading({ rows = 3 }: { rows?: number }) {
 /** The title row of a settings screen: back, then the title. */
 export function TopBar({ title, end }: { title: string; end?: ReactNode }) {
   const ta = useTranslations("app.settings");
-  const { rtl } = useAppLocale();
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={ta("back")}
-        onPress={() => (router.canGoBack() ? router.back() : router.replace("/profile" as Href))}
-        style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", marginStart: -10 }}
-      >
-        <Icon name={rtl ? "arrowRight" : "arrowLeft"} size={20} />
-      </Pressable>
-      <Text face="display" weight={700} size={26} style={{ flex: 1 }} accessibilityRole="header" numberOfLines={1}>
-        {title}
-      </Text>
-      {end}
-    </View>
-  );
+  return <Header back backLabel={ta("back")} fallback="/profile" title={title} end={end} />;
 }
 
 /** Signed out: settings need an account. */
@@ -311,7 +310,15 @@ export function SignedOut({ loading }: { loading: boolean }) {
 }
 
 /** The icon tile of a section, in its colour. */
-export function IconTile({ name, tone, size = 40 }: { name: IconName; tone: keyof ThemeColors; size?: number }) {
+export function IconTile({
+  name,
+  tone,
+  size = 40,
+}: {
+  name: IconName;
+  tone: keyof ThemeColors;
+  size?: number;
+}) {
   const t = useTheme();
   return (
     <View

@@ -6,7 +6,7 @@
 import { type ReactNode } from "react";
 import { Pressable, Text as RNText, View, type ViewStyle } from "react-native";
 
-import { Icon, Text, type IconName } from "@/components/ui";
+import { Icon, OutlineChip, Text, type IconName } from "@/components/ui";
 import { useAppLocale, useTranslations } from "@/lib/i18n";
 import { useTheme, type ThemeColors } from "@/theme";
 
@@ -36,52 +36,17 @@ export function Vr({ height = 14 }: { height?: number }) {
   return <View style={{ width: 1, height, backgroundColor: t.colors.line }} />;
 }
 
-/** The quiet bordered chip of the page (`.chip`). */
-export function SmallChip({ label, tone = "muted", border }: { label: string; tone?: Tone; border?: Tone }) {
-  const t = useTheme();
-  return (
-    <View
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        height: 21,
-        paddingHorizontal: 7,
-        borderRadius: t.radii.xs,
-        borderWidth: 1,
-        borderColor: t.colors[border ?? "line"],
-      }}
-    >
-      <Text size={11} weight={700} tone={tone} numberOfLines={1}>
-        {label}
-      </Text>
-    </View>
-  );
-}
-
 /** Where the dispute stands: a dot in the status colour and its word. */
 export function StatusChip({ status, testID }: { status: StatusKey; testID?: string }) {
-  const t = useTheme();
   const tb = useTranslations("dispute.band.status");
   return (
-    <View
+    <OutlineChip
+      size="lg"
+      tone="text"
+      dot={STATUS_TOKEN[status]}
+      label={tb(status)}
       testID={testID}
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-        height: 26,
-        paddingHorizontal: 9,
-        borderRadius: t.radii.xs,
-        borderWidth: 1,
-        borderColor: t.colors.line,
-        alignSelf: "flex-start",
-      }}
-    >
-      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.colors[STATUS_TOKEN[status]] }} />
-      <Text size={12} weight={700}>
-        {tb(status)}
-      </Text>
-    </View>
+    />
   );
 }
 
@@ -122,13 +87,30 @@ export function Facts({ items }: { items: readonly (readonly [string, string])[]
 }
 
 /** The thread's rail: the avatar (or icon) and the line under it, in the speaker's colour. */
-export function Rail({ children, line, color }: { children: ReactNode; line: boolean; color: string }) {
+export function Rail({
+  children,
+  line,
+  color,
+}: {
+  children: ReactNode;
+  line: boolean;
+  color: string;
+}) {
   const t = useTheme();
   return (
     <View style={{ width: 36, alignItems: "center" }}>
       {children}
       {line ? (
-        <View style={{ marginTop: 6, minHeight: 14, width: 2, flex: 1, borderRadius: t.radii.bar, backgroundColor: color }} />
+        <View
+          style={{
+            marginTop: 6,
+            minHeight: 14,
+            width: 2,
+            flex: 1,
+            borderRadius: t.radii.bar,
+            backgroundColor: color,
+          }}
+        />
       ) : null}
     </View>
   );
@@ -170,7 +152,11 @@ export function Segments({ segments }: { segments: Segment[] }) {
           <RNText
             key={i}
             accessibilityLabel={tm(segment.what)}
-            style={{ backgroundColor: t.colors.mask, color: t.colors.mask, borderRadius: t.radii.tag }}
+            style={{
+              backgroundColor: t.colors.mask,
+              color: t.colors.mask,
+              borderRadius: t.radii.tag,
+            }}
           >
             {"           "}
           </RNText>
@@ -208,7 +194,7 @@ export function Ghost({
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ selected: on }}
+      aria-selected={on}
       onPress={onPress}
       hitSlop={4}
       style={({ pressed }) => [
@@ -229,8 +215,20 @@ export function Ghost({
       ]}
     >
       {icon ? (
-        <View style={icon === "arrowLeft" || icon === "chevronRight" ? { transform: [{ scaleX: rtl ? -1 : 1 }] } : undefined}>
-          <Icon name={icon} size={16} tone={on ? "text" : "muted"} fill={iconFill} strokeWidth={2.3} />
+        <View
+          style={
+            icon === "arrowLeft" || icon === "chevronRight"
+              ? { transform: [{ scaleX: rtl ? -1 : 1 }] }
+              : undefined
+          }
+        >
+          <Icon
+            name={icon}
+            size={16}
+            tone={on ? "text" : "muted"}
+            fill={iconFill}
+            strokeWidth={2.3}
+          />
         </View>
       ) : null}
       {label ? (

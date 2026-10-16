@@ -24,7 +24,8 @@ export function useOutcomeWords(): (code: string) => string {
   const t = useTranslations("dispute.outcome");
   const fromApi = useFromApi();
   return useCallback(
-    (code: string) => fromApi("outcomes", code) ?? (t.has(code as never) ? t(code as never) : t("other")),
+    (code: string) =>
+      fromApi("outcomes", code) ?? (t.has(code as never) ? t(code as never) : t("other")),
     [fromApi, t],
   );
 }
@@ -37,7 +38,8 @@ export function useLabels(): Labels {
   return useMemo(
     () => ({
       kind: (code: string) =>
-        fromApi("evidenceKinds", code) ?? (EVIDENCE_KINDS.includes(code) ? tk(code as never) : tk("other")),
+        fromApi("evidenceKinds", code) ??
+        (EVIDENCE_KINDS.includes(code) ? tk(code as never) : tk("other")),
       type: (code: string) =>
         fromApi("claimTypes", code) ??
         (t.has(`types.${code}` as never) ? t(`types.${code}` as never) : t("types.other")),

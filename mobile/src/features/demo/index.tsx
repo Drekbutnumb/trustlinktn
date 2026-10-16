@@ -2,7 +2,14 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { Card, Chip, Divider, Label, ListRow, Text, useToast } from "@/components/ui";
-import { devLoginAs, devPersonas, toApiError, useMe, type DevPersona } from "@/lib/api";
+import {
+  devLoginAs,
+  devPersonas,
+  toApiError,
+  useCounters,
+  useMe,
+  type DevPersona,
+} from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
 
 /**
@@ -15,6 +22,8 @@ export function DemoPersonas() {
   const tDemo = useTranslations("demo");
   const toast = useToast();
   const { me, reload } = useMe();
+  // one signed-in account replaces another: its counters, not the previous account's
+  const { reload: reloadCounters } = useCounters();
   const [personas, setPersonas] = useState<DevPersona[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -52,7 +61,11 @@ export function DemoPersonas() {
               testID={`persona-${p.key}`}
               title={p.label}
               subtitle={p.kind}
-              end={me && p.account?.user_id === me.id ? <Chip label="✓" variant="green" size="sm" /> : null}
+              end={
+                me && p.account?.user_id === me.id ? (
+                  <Chip label="✓" variant="green" size="sm" />
+                ) : null
+              }
               chevron={busy === null}
               onPress={async () => {
                 if (busy) return;
@@ -60,10 +73,17 @@ export function DemoPersonas() {
                 try {
                   await devLoginAs(p.key);
                   await reload();
+                  await reloadCounters();
                   toast.show(t("signedInAs", { name: p.label }), "success");
                 } catch (error) {
                   const code = toApiError(error).code;
-                  const known = ["persona_not_found", "no_account", "account_inactive", "rate_limited", "network_error"];
+                  const known = [
+                    "persona_not_found",
+                    "no_account",
+                    "account_inactive",
+                    "rate_limited",
+                    "network_error",
+                  ];
                   toast.show(
                     known.includes(code) ? tErr(code as "unknown") : tErr("unknown", { code }),
                     "error",

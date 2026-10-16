@@ -54,7 +54,12 @@ export function PrivacyPill({ privacy }: { privacy: Privacy }) {
         backgroundColor: isPrivate ? th.colors.panel2 : "transparent",
       }}
     >
-      <Icon name={isPrivate ? "lock" : "eye"} size={isPrivate ? 12 : 13} strokeWidth={2.4} tone={isPrivate ? "muted" : "text"} />
+      <Icon
+        name={isPrivate ? "lock" : "eye"}
+        size={isPrivate ? 12 : 13}
+        strokeWidth={2.4}
+        tone={isPrivate ? "muted" : "text"}
+      />
       <Text size={11.5} weight={700} tone={isPrivate ? "muted" : "text"} lineHeight={14}>
         {t(privacy)}
       </Text>
@@ -101,14 +106,27 @@ export function Field({
   const leftToRight = ltr || mono;
   return (
     <View style={{ gap: 8 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 12,
+        }}
+      >
         <Text size={14} weight={700} style={{ flexShrink: 1 }}>
           {label}
         </Text>
         {privacy ? <PrivacyPill privacy={privacy} /> : null}
       </View>
       {/* A link, a nickname or a password reads left to right in every language: "@" first. */}
-      <View style={{ position: "relative", justifyContent: "center", direction: leftToRight ? "ltr" : undefined }}>
+      <View
+        style={{
+          position: "relative",
+          justifyContent: "center",
+          direction: leftToRight ? "ltr" : undefined,
+        }}
+      >
         <TextInput
           ref={inputRef}
           testID={testID}
@@ -156,7 +174,11 @@ export function Field({
           </View>
         ) : null}
         {trailing ? (
-          <View style={{ position: "absolute", end: 3, top: 0, bottom: 0, justifyContent: "center" }}>{trailing}</View>
+          <View
+            style={{ position: "absolute", end: 3, top: 0, bottom: 0, justifyContent: "center" }}
+          >
+            {trailing}
+          </View>
         ) : null}
       </View>
       {note}
@@ -176,7 +198,14 @@ export function FieldHint({ children }: { children: ReactNode }) {
 /** A server (or format) error under a field: announced when it appears. */
 export function FieldError({ children }: { children: ReactNode }) {
   return (
-    <Text size={12.5} weight={600} tone="redText" accessibilityRole="alert" accessibilityLiveRegion="polite" testID="field-error">
+    <Text
+      size={12.5}
+      weight={600}
+      tone="redText"
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+      testID="field-error"
+    >
       {children}
     </Text>
   );

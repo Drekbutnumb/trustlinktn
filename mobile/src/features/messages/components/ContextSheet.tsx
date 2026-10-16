@@ -8,6 +8,7 @@ import { router, type Href } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { Linking, View } from "react-native";
 
+import { PriceTag } from "@/components/brand";
 import { Button, Icon, Label, Sheet, Text } from "@/components/ui";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
@@ -19,11 +20,19 @@ import { STEP_STATUS } from "../data";
 import { partySeed } from "../logic";
 import { RAIL, RULES } from "../web/data";
 import { initials, otherName, railOf, stepState } from "../web/rules";
-import { Kv, Node, Perf, PriceTag, TintTile, Thumb, VerifiedTag } from "./parts";
+import { Kv, Node, Perf, TintTile, Thumb, VerifiedTag } from "./parts";
 
 type Conv = ConversationStream["conversation"];
 
-export function ContextSheet({ conv, open, onClose }: { conv: Conv; open: boolean; onClose: () => void }) {
+export function ContextSheet({
+  conv,
+  open,
+  onClose,
+}: {
+  conv: Conv;
+  open: boolean;
+  onClose: () => void;
+}) {
   const t = useTranslations("messages");
   const go = (href: string) => {
     onClose();
@@ -39,7 +48,15 @@ export function ContextSheet({ conv, open, onClose }: { conv: Conv; open: boolea
   );
 }
 
-function Box({ children, testID, strong }: { children: ReactNode; testID?: string; strong?: boolean }) {
+function Box({
+  children,
+  testID,
+  strong,
+}: {
+  children: ReactNode;
+  testID?: string;
+  strong?: boolean;
+}) {
   const t = useTheme();
   return (
     <View
@@ -78,7 +95,10 @@ function OrderSlip({ conv, go }: { conv: Conv; go: (href: string) => void }) {
   const reveal = async () => {
     setBusy(true);
     try {
-      const [phone, address] = await Promise.all([showContact(o.id, "phone"), showContact(o.id, "address")]);
+      const [phone, address] = await Promise.all([
+        showContact(o.id, "phone"),
+        showContact(o.id, "address"),
+      ]);
       setContact({
         phone: String((phone as { value?: string }).value ?? ""),
         address: String((address as { value?: string }).value ?? ""),
@@ -108,7 +128,13 @@ function OrderSlip({ conv, go }: { conv: Conv; go: (href: string) => void }) {
               paddingBottom: 4,
             }}
           >
-            <Text face="mono" size={10.5} weight={700} tone="stepBlue" style={{ letterSpacing: 1, textTransform: "uppercase" }}>
+            <Text
+              face="mono"
+              size={10.5}
+              weight={700}
+              tone="stepBlue"
+              style={{ letterSpacing: 1, textTransform: "uppercase" }}
+            >
               {t(`rail.${RAIL[step]}`)}
             </Text>
           </View>
@@ -117,10 +143,16 @@ function OrderSlip({ conv, go }: { conv: Conv; go: (href: string) => void }) {
       <Text face="mono" size={18} weight={600} style={{ marginTop: 6, marginBottom: 8 }} selectable>
         {o.reference}
       </Text>
-      <Kv k={t("ctx.article")} v={`${line?.name ?? "—"}${(o.lines?.length ?? 0) > 1 ? ` + ${(o.lines?.length ?? 1) - 1}` : ""}`} />
+      <Kv
+        k={t("ctx.article")}
+        v={`${line?.name ?? "—"}${(o.lines?.length ?? 0) > 1 ? ` + ${(o.lines?.length ?? 1) - 1}` : ""}`}
+      />
       <Kv k={t("ctx.option")} v={options || "—"} />
       <Kv k={t("ctx.price")} v={`${formatDinars(o.subtotal, locale)} ${dt}`} />
-      <Kv k={t("ctx.delivery")} v={`${formatDinars(o.fee ?? 0, locale)} ${dt}${place ? ` · ${place}` : ""}`} />
+      <Kv
+        k={t("ctx.delivery")}
+        v={`${formatDinars(o.fee ?? 0, locale)} ${dt}${place ? ` · ${place}` : ""}`}
+      />
       <Kv k={t("ctx.total")} v={`${formatDinars(o.total, locale)} ${dt}`} mono />
       {store && !conv.closed ? (
         <>
@@ -132,12 +164,24 @@ function OrderSlip({ conv, go }: { conv: Conv; go: (href: string) => void }) {
             v={contact?.phone || "+216 •• ••• •••"}
             mono
             hint={contact?.phone ? tApp("call") : undefined}
-            onPress={contact?.phone ? () => void Linking.openURL(`tel:${contact.phone!.replace(/\s/g, "")}`) : undefined}
+            onPress={
+              contact?.phone
+                ? () => void Linking.openURL(`tel:${contact.phone!.replace(/\s/g, "")}`)
+                : undefined
+            }
           />
           <Kv k={t("ctx.address")} v={contact?.address || "••••••"} />
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 8 }}>
             {contact ? null : (
-              <Button label={t("ctx.show")} variant="outline" size="sm" icon="eye" loading={busy} onPress={() => void reveal()} testID="conversation-contact" />
+              <Button
+                label={t("ctx.show")}
+                variant="outline"
+                size="sm"
+                icon="eye"
+                loading={busy}
+                onPress={() => void reveal()}
+                testID="conversation-contact"
+              />
             )}
             <Text size={11.5} tone="faint" style={{ flex: 1 }}>
               {t(contact ? "ctx.shownNote" : "ctx.showNote")}
@@ -150,9 +194,17 @@ function OrderSlip({ conv, go }: { conv: Conv; go: (href: string) => void }) {
         const st = stepState(step, i);
         const when = at[STEP_STATUS[s]];
         return (
-          <View key={s} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 4 }}>
+          <View
+            key={s}
+            style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 4 }}
+          >
             <Node st={st} size={10} />
-            <Text size={13} weight={st === 1 ? 700 : 400} tone={st ? "text" : "faint"} style={{ flex: 1 }}>
+            <Text
+              size={13}
+              weight={st === 1 ? 700 : 400}
+              tone={st ? "text" : "faint"}
+              style={{ flex: 1 }}
+            >
               {t(`rail.${s}`)}
             </Text>
             <Text face="mono" size={11} tone="faint">
@@ -167,7 +219,9 @@ function OrderSlip({ conv, go }: { conv: Conv; go: (href: string) => void }) {
         <Button
           block
           variant={store && o.status === "pending_confirmation" ? "primary" : "outline"}
-          label={t(store && o.status === "pending_confirmation" ? "ctx.confirmOrder" : "ctx.seeOrder")}
+          label={t(
+            store && o.status === "pending_confirmation" ? "ctx.confirmOrder" : "ctx.seeOrder",
+          )}
           onPress={() => go(store ? `${orderHref(o.id)}?as=store` : orderHref(o.id))}
         />
         <Button
@@ -195,7 +249,9 @@ function ProductCard({ conv, go }: { conv: Conv; go: (href: string) => void }) {
           <Text size={15} weight={700}>
             {p.name}
           </Text>
-          {p.price != null ? <PriceTag amount={formatDinars(p.price, locale)} unit={t("dt")} /> : null}
+          {p.price != null ? (
+            <PriceTag amount={formatDinars(p.price, locale)} unit={t("dt")} size="sm" />
+          ) : null}
         </View>
       </View>
       <Text size={12.5} tone="muted" style={{ marginTop: 10 }}>
@@ -213,7 +269,12 @@ function ProductCard({ conv, go }: { conv: Conv; go: (href: string) => void }) {
         ) : (
           <>
             {p.in_stock && p.published !== false ? (
-              <Button label={t("ctx.orderIt")} style={{ flex: 1 }} block onPress={() => go(productHref(p.id))} />
+              <Button
+                label={t("ctx.orderIt")}
+                style={{ flex: 1 }}
+                block
+                onPress={() => go(productHref(p.id))}
+              />
             ) : null}
             <Button
               variant="outline"
@@ -261,7 +322,14 @@ function Party({ conv, go }: { conv: Conv; go: (href: string) => void }) {
           </View>
         ) : null}
         <View style={{ marginTop: 9 }}>
-          <Kv k={t("ctx.replies")} v={f?.reply_hours != null ? t("ctx.repliesV", { h: Math.max(1, Math.round(f.reply_hours)) }) : "—"} />
+          <Kv
+            k={t("ctx.replies")}
+            v={
+              f?.reply_hours != null
+                ? t("ctx.repliesV", { h: Math.max(1, Math.round(f.reply_hours)) })
+                : "—"
+            }
+          />
           <Kv k={t("ctx.finished")} v={String(f?.orders_finished ?? 0)} />
         </View>
         {conv.other.slug ? (
@@ -320,7 +388,12 @@ function Party({ conv, go }: { conv: Conv; go: (href: string) => void }) {
               borderColor: theme.colors.lineHi,
             }}
           >
-            <Text face="mono" size={10} tone="faint" style={{ letterSpacing: 0.6, textTransform: "uppercase" }}>
+            <Text
+              face="mono"
+              size={10}
+              tone="faint"
+              style={{ letterSpacing: 0.6, textTransform: "uppercase" }}
+            >
               {t("ctx.mark", { ref: conv.order?.reference ?? "" })}
             </Text>
           </View>
@@ -363,11 +436,12 @@ function Rules({ side }: { side: "buyer" | "store" }) {
             <Icon name={r.icon} size={13} tone="muted" />
           </View>
           <Text size={12.5} tone="muted" style={{ flex: 1 }}>
-            {r.key === "only" ? t(side === "store" ? "rules.onlyStore" : "rules.onlyBuyer") : t(`rules.${r.key}`)}
+            {r.key === "only"
+              ? t(side === "store" ? "rules.onlyStore" : "rules.onlyBuyer")
+              : t(`rules.${r.key}`)}
           </Text>
         </View>
       ))}
     </View>
   );
 }
-

@@ -39,7 +39,15 @@ type Any = Record<string, unknown>;
 export function SettingsTab({ sub }: { sub: string | null }) {
   return (
     <View testID="settings-tab">
-      {sub === "shop" ? <Shop /> : sub === "rules" ? <RulesBox /> : sub === "alerts" ? <Alerts /> : <Replies />}
+      {sub === "shop" ? (
+        <Shop />
+      ) : sub === "rules" ? (
+        <RulesBox />
+      ) : sub === "alerts" ? (
+        <Alerts />
+      ) : (
+        <Replies />
+      )}
     </View>
   );
 }
@@ -62,19 +70,26 @@ function Shop() {
   if (details.data && draft === null) {
     setDraft(Object.fromEntries(SHOP_FIELDS.map((k) => [k, String(details.data![k] ?? "")])));
   }
-  if (!details.data || !draft) return <LoadState failed={details.failed} onRetry={() => void details.reload()} />;
+  if (!details.data || !draft)
+    return <LoadState failed={details.failed} onRetry={() => void details.reload()} />;
   const name = String(details.data.name ?? "");
 
   const save = async () => {
     setBusy(true);
     setNote(null);
     try {
-      const body = Object.fromEntries(SHOP_FIELDS.map((k) => [k, draft[k]?.trim() ? draft[k]!.trim() : null]));
+      const body = Object.fromEntries(
+        SHOP_FIELDS.map((k) => [k, draft[k]?.trim() ? draft[k]!.trim() : null]),
+      );
       await saveDetails(body);
       await details.reload();
       toast.show(t("saved"), "success");
     } catch (er) {
-      setNote(er instanceof ApiError && errors.has(er.code as never) ? errors(er.code as never) : t("failed"));
+      setNote(
+        er instanceof ApiError && errors.has(er.code as never)
+          ? errors(er.code as never)
+          : t("failed"),
+      );
     } finally {
       setBusy(false);
     }
@@ -134,7 +149,13 @@ function Shop() {
               onChangeText={(v) => setDraft({ ...draft, [k]: v })}
             />
           ))}
-          <Button label={t("save")} block loading={busy} onPress={() => void save()} testID="settings-shop-save" />
+          <Button
+            label={t("save")}
+            block
+            loading={busy}
+            onPress={() => void save()}
+            testID="settings-shop-save"
+          />
           {note ? (
             <Text size={13} tone="redText" accessibilityRole="alert">
               {note}
@@ -162,7 +183,10 @@ function PrepDelay() {
   const delays = useLoad((signal) => preparationDelays(signal));
   const rules = useLoad((signal) => getRules(signal));
   const [chosen, setChosen] = useState<string | null>(null);
-  const current = chosen ?? ((rules.data as { preparation_default?: string } | null)?.preparation_default ?? (rules.data ? "h24" : null));
+  const current =
+    chosen ??
+    (rules.data as { preparation_default?: string } | null)?.preparation_default ??
+    (rules.data ? "h24" : null);
   if (!delays.data?.length || current === null) return null;
   return (
     <View style={{ gap: 8 }} testID="settings-prep">
@@ -196,10 +220,17 @@ function Pages() {
   const theme = useTheme();
   const pages = useLoad(
     (signal) =>
-      listChallenges(signal) as Promise<{ id: string; status: string; store: { platform: string; handle: string | null; url: string } }[]>,
+      listChallenges(signal) as Promise<
+        {
+          id: string;
+          status: string;
+          store: { platform: string; handle: string | null; url: string };
+        }[]
+      >,
   );
   const settings = useLoad((signal) => getStoreSettings(signal));
-  const phone = (settings.data as { business_phone?: string | null } | null)?.business_phone ?? null;
+  const phone =
+    (settings.data as { business_phone?: string | null } | null)?.business_phone ?? null;
   const rows = onePerPage(pages.data ?? []);
   return (
     <Card testID="settings-pages">
@@ -209,7 +240,14 @@ function Pages() {
       {rows.map((p) => (
         <View
           key={p.id}
-          style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, borderBottomWidth: 1, borderBottomColor: theme.colors.line2 }}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+            minHeight: 52,
+            borderBottomWidth: 1,
+            borderBottomColor: theme.colors.line2,
+          }}
         >
           <View style={{ flex: 1, gap: 1 }}>
             <Text size={14} weight={700} style={{ textTransform: "capitalize" }}>
@@ -219,7 +257,10 @@ function Pages() {
               {p.store.handle ?? p.store.url}
             </Text>
           </View>
-          <StateTag label={p.status === "verified" ? t("proved") : t("toProve")} tone={p.status === "verified" ? "green" : "warnText"} />
+          <StateTag
+            label={p.status === "verified" ? t("proved") : t("toProve")}
+            tone={p.status === "verified" ? "green" : "warnText"}
+          />
         </View>
       ))}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52 }}>
@@ -242,7 +283,12 @@ function Pages() {
 
 /* ---------------------------------------------------------------- Règles */
 
-const RULE_SWITCHES = ["auto_confirm_in_stock", "message_on_ship", "photo_before_ship", "weekly_summary"] as const;
+const RULE_SWITCHES = [
+  "auto_confirm_in_stock",
+  "message_on_ship",
+  "photo_before_ship",
+  "weekly_summary",
+] as const;
 
 function RulesBox() {
   const t = useTranslations("dashboard.settings.rules");
@@ -279,7 +325,15 @@ function RulesBox() {
     <View style={{ gap: 14 }}>
       <Card padded={false} testID="settings-rules">
         {RULE_SWITCHES.map((k, i) => (
-          <View key={k} style={{ paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: theme.colors.line2 }} testID={`rule-${k}`}>
+          <View
+            key={k}
+            style={{
+              paddingHorizontal: 14,
+              borderTopWidth: i ? 1 : 0,
+              borderTopColor: theme.colors.line2,
+            }}
+            testID={`rule-${k}`}
+          >
             <SwitchRow
               label={t(`${k}.k`)}
               hint={t(`${k}.sub`)}
@@ -305,12 +359,18 @@ function RulesBox() {
               <Pressable
                 key={g.code}
                 accessibilityRole="checkbox"
-                accessibilityState={{ checked: on }}
+                aria-checked={on}
                 onPress={() => {
                   const next = toggleCode(calls, g.code);
                   void save(
                     { call_before: next },
-                    { ...rules, call_before: next.map((code) => ({ code, name: govs.find((x) => x.code === code)?.name ?? code })) },
+                    {
+                      ...rules,
+                      call_before: next.map((code) => ({
+                        code,
+                        name: govs.find((x) => x.code === code)?.name ?? code,
+                      })),
+                    },
                   );
                 }}
                 hitSlop={{ top: 4, bottom: 4 }}
@@ -358,7 +418,11 @@ function Replies() {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
-  const items = ((list.data as { items?: unknown[] } | null)?.items ?? []) as { id: string; title: string; body: string }[];
+  const items = ((list.data as { items?: unknown[] } | null)?.items ?? []) as {
+    id: string;
+    title: string;
+    body: string;
+  }[];
   const run = async (key: string, action: () => Promise<unknown>) => {
     setBusy(key);
     try {
@@ -381,7 +445,16 @@ function Replies() {
       ) : items.length ? (
         <ListCard>
           {items.map((r) => (
-            <View key={r.id} style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, paddingHorizontal: 14, paddingVertical: 12 }}>
+            <View
+              key={r.id}
+              style={{
+                flexDirection: "row",
+                alignItems: "flex-start",
+                gap: 12,
+                paddingHorizontal: 14,
+                paddingVertical: 12,
+              }}
+            >
               <View style={{ flex: 1, gap: 2 }}>
                 <Text size={14.5} weight={700}>
                   {r.title}
@@ -402,8 +475,19 @@ function Replies() {
       ) : null}
       <Card>
         <View style={{ gap: 10 }}>
-          <Input value={title} onChangeText={setTitle} placeholder={t("titlePh")} accessibilityLabel={t("titlePh")} />
-          <Input value={body} onChangeText={setBody} placeholder={t("bodyPh")} accessibilityLabel={t("bodyPh")} multiline />
+          <Input
+            value={title}
+            onChangeText={setTitle}
+            placeholder={t("titlePh")}
+            accessibilityLabel={t("titlePh")}
+          />
+          <Input
+            value={body}
+            onChangeText={setBody}
+            placeholder={t("bodyPh")}
+            accessibilityLabel={t("bodyPh")}
+            multiline
+          />
           <Button
             label={t("add")}
             icon="plus"
@@ -454,7 +538,16 @@ function FaqProposals() {
         {t("faq.lead")}
       </Text>
       {items.data.map((p) => (
-        <View key={p.key} style={{ borderTopWidth: 1, borderTopColor: theme.colors.line2, marginTop: 12, paddingTop: 12, gap: 8 }}>
+        <View
+          key={p.key}
+          style={{
+            borderTopWidth: 1,
+            borderTopColor: theme.colors.line2,
+            marginTop: 12,
+            paddingTop: 12,
+            gap: 8,
+          }}
+        >
           <View style={{ gap: 2 }}>
             <Text size={14.5} weight={700}>
               « {p.question} »
@@ -476,7 +569,9 @@ function FaqProposals() {
               label={t("faq.add")}
               disabled={!(answers[p.key] ?? "").trim()}
               loading={busy === `a${p.key}`}
-              onPress={() => void run(`a${p.key}`, () => acceptFaq(p.key, (answers[p.key] ?? "").trim()))}
+              onPress={() =>
+                void run(`a${p.key}`, () => acceptFaq(p.key, (answers[p.key] ?? "").trim()))
+              }
             />
             <Button
               label={t("faq.dismiss")}

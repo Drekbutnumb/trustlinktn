@@ -10,35 +10,83 @@ import { router, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { Button, Icon, Input, Sheet, Text } from "@/components/ui";
+import { Button, Icon, Input, Kicker, Sheet, Text, tick } from "@/components/ui";
 import { ApiError, pickFiles, toUploadSource, uploadEvidence } from "@/lib/api";
 import { useLocale, useTranslations } from "@/lib/i18n";
 import { ROUTES } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
 import { tokenOfVar } from "../logic";
-import { checkTicketText, sendTicket, ticketReference, ticketTargets, type TicketReference, type TicketTarget } from "../shell/tickets/api";
+import {
+  checkTicketText,
+  sendTicket,
+  ticketReference,
+  ticketTargets,
+  type TicketReference,
+  type TicketTarget,
+} from "../shell/tickets/api";
 import { PROOFS, SUBJECT_LOOK } from "../shell/tickets/data";
-import { answered, linkOf, nextStep, previousStep, questionNumber, type TicketDraft, type TicketStep } from "../shell/tickets/rules";
-import { Kicker, tick } from "./parts";
+import {
+  answered,
+  linkOf,
+  nextStep,
+  previousStep,
+  questionNumber,
+  type TicketDraft,
+  type TicketStep,
+} from "../shell/tickets/rules";
 
 type Proof = { id: string; name: string; key: string };
 
-export function TicketSheet({ open, onClose, onSent }: { open: boolean; onClose: () => void; onSent?: () => void }) {
-  // a fresh ticket each time the sheet opens (closed, the window is gone)
-  return open ? <TicketWindow onClose={onClose} onSent={onSent} /> : null;
+/**
+ * What a ticket opens on (the website's `openTicket(preset)`): a subject, and the thing it is about.
+ * With a subject it starts at question 2; with the thing too, at question 3 (a reported message).
+ */
+export interface TicketPreset {
+  subject?: string;
+  targetType?: string;
+  targetId?: string;
+  /** How the thing reads on the slip ("Un message de la commande ORD-…"). */
+  targetLabel?: string;
 }
 
-function TicketWindow({ onClose, onSent }: { onClose: () => void; onSent?: () => void }) {
+export function TicketSheet({
+  open,
+  onClose,
+  onSent,
+  preset,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onSent?: () => void;
+  preset?: TicketPreset;
+}) {
+  // a fresh ticket each time the sheet opens (closed, the window is gone)
+  return open ? <TicketWindow onClose={onClose} onSent={onSent} preset={preset ?? {}} /> : null;
+}
+
+function TicketWindow({
+  onClose,
+  onSent,
+  preset,
+}: {
+  onClose: () => void;
+  onSent?: () => void;
+  preset: TicketPreset;
+}) {
   const t = useTranslations("shell.tickets");
   const errors = useTranslations("errors.codes");
   const locale = useLocale() as "fr" | "ar" | "en";
   const theme = useTheme();
   const [ref, setRef] = useState<TicketReference | null>(null);
-  const [subject, setSubject] = useState<string | null>(null);
-  const [step, setStep] = useState<TicketStep>(1);
+  const [subject, setSubject] = useState<string | null>(preset.subject ?? null);
+  const [step, setStep] = useState<TicketStep>(preset.subject ? (preset.targetId ? 3 : 2) : 1);
   const [targets, setTargets] = useState<TicketTarget[] | null>(null);
-  const [target, setTarget] = useState<{ type: string; id: string; name: string } | null>(null);
+  const [target, setTarget] = useState<{ type: string; id: string; name: string } | null>(
+    preset.targetId && preset.targetType
+      ? { type: preset.targetType, id: preset.targetId, name: preset.targetLabel ?? "" }
+      : null,
+  );
   const [link, setLink] = useState("");
   const [reason, setReason] = useState<string | null>(null);
   const [text, setText] = useState("");
@@ -100,7 +148,10 @@ function TicketWindow({ onClose, onSent }: { onClose: () => void; onSent?: () =>
   const ok = answered(draft);
   const done = ok.filter(Boolean).length;
   const q = questionNumber(step, draft);
-  const look = SUBJECT_LOOK[(subject ?? "") as keyof typeof SUBJECT_LOOK] ?? { icon: "flag" as const, color: "var(--red)" };
+  const look = SUBJECT_LOOK[(subject ?? "") as keyof typeof SUBJECT_LOOK] ?? {
+    icon: "flag" as const,
+    color: "var(--red)",
+  };
 
   const pickSubject = (code: string) => {
     const s = ref?.subjects.find((x) => x.code === code);
@@ -147,7 +198,11 @@ function TicketWindow({ onClose, onSent }: { onClose: () => void; onSent?: () =>
       setSent({ number: out.number });
       onSent?.();
     } catch (e) {
-      setError(e instanceof ApiError && errors.has(e.code as never) ? errors(e.code as never) : t("failed"));
+      setError(
+        e instanceof ApiError && errors.has(e.code as never)
+          ? errors(e.code as never)
+          : t("failed"),
+      );
     } finally {
       setSending(false);
     }
@@ -205,7 +260,13 @@ function TicketWindow({ onClose, onSent }: { onClose: () => void; onSent?: () =>
           ) : null}
           <View style={{ flexDirection: "row", gap: 8 }}>
             {!sent && step > 1 ? (
-              <Button variant="outline" size="lg" label={t("back")} haptic={false} onPress={() => setStep(previousStep(step, draft))} />
+              <Button
+                variant="outline"
+                size="lg"
+                label={t("back")}
+                haptic={false}
+                onPress={() => setStep(previousStep(step, draft))}
+              />
             ) : null}
             <Button
               size="lg"
@@ -236,7 +297,12 @@ function TicketWindow({ onClose, onSent }: { onClose: () => void; onSent?: () =>
           {[0, 1, 2, 3].map((i) => (
             <View
               key={i}
-              style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: sent || i < done ? theme.colors.text : theme.colors.lineHi }}
+              style={{
+                flex: 1,
+                height: 5,
+                borderRadius: 3,
+                backgroundColor: sent || i < done ? theme.colors.text : theme.colors.lineHi,
+              }}
             />
           ))}
         </View>
@@ -261,7 +327,13 @@ function TicketWindow({ onClose, onSent }: { onClose: () => void; onSent?: () =>
               transform: [{ rotate: "-3deg" }],
             }}
           >
-            <Text face="mono" size={11} weight={700} tone="green" style={{ textTransform: "uppercase", letterSpacing: 1 }}>
+            <Text
+              face="mono"
+              size={11}
+              weight={700}
+              tone="green"
+              style={{ textTransform: "uppercase", letterSpacing: 1 }}
+            >
               {t("stamp")}
             </Text>
           </View>
@@ -296,13 +368,16 @@ function TicketWindow({ onClose, onSent }: { onClose: () => void; onSent?: () =>
         <View style={{ gap: 10 }}>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {(ref?.subjects ?? []).map((s) => {
-              const l = SUBJECT_LOOK[s.code as keyof typeof SUBJECT_LOOK] ?? { icon: "flag" as const, color: "var(--muted)" };
+              const l = SUBJECT_LOOK[s.code as keyof typeof SUBJECT_LOOK] ?? {
+                icon: "flag" as const,
+                color: "var(--muted)",
+              };
               const on = subject === s.code;
               return (
                 <Pressable
                   key={s.code}
                   accessibilityRole="button"
-                  accessibilityState={{ selected: on }}
+                  aria-selected={on}
                   onPress={() => pickSubject(s.code)}
                   testID={`ticket-subject-${s.code}`}
                   style={[
@@ -373,7 +448,7 @@ function TicketWindow({ onClose, onSent }: { onClose: () => void; onSent?: () =>
         </View>
       ) : step === 2 ? (
         <View style={{ gap: 8 }}>
-          <Kicker>{t("recent")}</Kicker>
+          <Kicker tone="muted">{t("recent")}</Kicker>
           {targets && targets.length === 0 ? (
             <Text size={13} tone="muted">
               {t("noRecent")}
@@ -385,7 +460,7 @@ function TicketWindow({ onClose, onSent }: { onClose: () => void; onSent?: () =>
               <Pressable
                 key={`${x.type}-${x.id}`}
                 accessibilityRole="button"
-                accessibilityState={{ selected: on }}
+                aria-selected={on}
                 testID="ticket-target"
                 onPress={() => {
                   tick();
@@ -393,7 +468,10 @@ function TicketWindow({ onClose, onSent }: { onClose: () => void; onSent?: () =>
                   setLink("");
                   setStep(3);
                 }}
-                style={[option(on), { flexDirection: "row", alignItems: "center", gap: 12, padding: 10 }]}
+                style={[
+                  option(on),
+                  { flexDirection: "row", alignItems: "center", gap: 12, padding: 10 },
+                ]}
               >
                 <View
                   style={{
@@ -416,13 +494,18 @@ function TicketWindow({ onClose, onSent }: { onClose: () => void; onSent?: () =>
                   </Text>
                 </View>
                 <Text face="mono" size={11} tone="faint">
-                  {x.at ? new Date(x.at).toLocaleDateString(locale, { day: "2-digit", month: "2-digit" }) : ""}
+                  {x.at
+                    ? new Date(x.at).toLocaleDateString(locale, {
+                        day: "2-digit",
+                        month: "2-digit",
+                      })
+                    : ""}
                 </Text>
               </Pressable>
             );
           })}
           <View style={{ marginTop: 8 }}>
-            <Kicker>{t("orLink")}</Kicker>
+            <Kicker tone="muted">{t("orLink")}</Kicker>
           </View>
           <Input
             value={link}
@@ -445,14 +528,23 @@ function TicketWindow({ onClose, onSent }: { onClose: () => void; onSent?: () =>
               <Pressable
                 key={r.code}
                 accessibilityRole="radio"
-                accessibilityState={{ checked: on }}
+                aria-checked={on}
                 testID="ticket-reason"
                 onPress={() => {
                   tick();
                   setReason(r.code);
                   setStep(4);
                 }}
-                style={[option(on), { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, paddingHorizontal: 12 }]}
+                style={[
+                  option(on),
+                  {
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 12,
+                    minHeight: 48,
+                    paddingHorizontal: 12,
+                  },
+                ]}
               >
                 <View
                   style={{
@@ -484,10 +576,16 @@ function TicketWindow({ onClose, onSent }: { onClose: () => void; onSent?: () =>
           />
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <View style={{ flex: 1 }}>
-              <Kicker>{t(draft.proofRequired ? "proofNeeded" : "proofOptional")}</Kicker>
+              <Kicker tone="muted">
+                {t(draft.proofRequired ? "proofNeeded" : "proofOptional")}
+              </Kicker>
             </View>
             <Text size={12} tone={draft.proofRequired && !proofs.length ? "warnText" : "muted"}>
-              {draft.proofRequired ? (proofs.length ? t("proofAttached") : t("proofNeededFor")) : t("proofContent")}
+              {draft.proofRequired
+                ? proofs.length
+                  ? t("proofAttached")
+                  : t("proofNeededFor")
+                : t("proofContent")}
             </Text>
           </View>
           <View style={{ flexDirection: "row", gap: 8 }}>
@@ -512,7 +610,11 @@ function TicketWindow({ onClose, onSent }: { onClose: () => void; onSent?: () =>
                     opacity: uploading ? 0.6 : 1,
                   }}
                 >
-                  <Icon name={p.key === "photo" ? "picture" : p.icon} size={18} tone={has ? "green" : "text"} />
+                  <Icon
+                    name={p.key === "photo" ? "picture" : p.icon}
+                    size={18}
+                    tone={has ? "green" : "text"}
+                  />
                   <Text size={12.5} weight={700} tone={has ? "green" : "text"} align="center">
                     {t(`proofs.${p.key}`)}
                     {has ? " ✓" : ""}

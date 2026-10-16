@@ -2,7 +2,22 @@ import { router, useFocusEffect, type Href } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, RefreshControl, SectionList, View } from "react-native";
 
-import { Badge, Button, Card, EmptyState, Icon, Input, Screen, Segmented, Skeleton, Text } from "@/components/ui";
+import { PriceTag, ProductPhoto } from "@/components/brand";
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  goBack,
+  Header,
+  Icon,
+  Input,
+  Kicker,
+  Screen,
+  Segmented,
+  Skeleton,
+  Text,
+} from "@/components/ui";
 import { useCounters } from "@/lib/api";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
@@ -13,7 +28,7 @@ import { ORDER_FACTS, ORDER_GROUPS, ORDER_TABS, type OrderTab } from "../data";
 import { cashOnTheWay, countIn, filterOrders, likeOf } from "../logic";
 import { listMine, received, type MyOrderRow } from "../orders/api";
 import { groupOf, owes, sentenceOf, type Group } from "../orders/rules";
-import { DayStub, goBack, Kicker, PriceTag, ProductPhoto, RouteDots, SignedIn, TopBar } from "./parts";
+import { DayStub, RouteDots, SignedIn } from "./parts";
 
 /**
  * "Mes commandes" (docs/design/orders-desktop.dc.html, view list; build map ORD-7), on the phone: the
@@ -71,7 +86,12 @@ function Orders() {
 
   const header = (
     <View style={{ gap: 14, paddingBottom: 6 }}>
-      <TopBar title={t("title")} backLabel={t("one.back")} onBack={() => goBack("/profile")} />
+      <Header
+        titleSize={24}
+        title={t("title")}
+        backLabel={t("one.back")}
+        back={() => goBack("/profile")}
+      />
       <Card padded={false} testID="orders-facts">
         <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
           {ORDER_FACTS.map((k, i) => (
@@ -90,7 +110,12 @@ function Orders() {
               <Text caps size={10.5} tone="muted">
                 {t(`facts.${k}.k`)}
               </Text>
-              <Text face="display" weight={700} size={22} tone={k === "toYou" && facts.toYou !== "0" ? "redText" : "text"}>
+              <Text
+                face="display"
+                weight={700}
+                size={22}
+                tone={k === "toYou" && facts.toYou !== "0" ? "redText" : "text"}
+              >
                 {facts[k]}
               </Text>
               <Text size={11.5} tone="muted">
@@ -123,7 +148,11 @@ function Orders() {
   );
 
   return (
-    <Screen scroll={false} contentStyle={{ paddingHorizontal: 0, paddingBottom: 0 }} testID="orders">
+    <Screen
+      scroll={false}
+      contentStyle={{ paddingHorizontal: 0, paddingBottom: 0 }}
+      testID="orders"
+    >
       <SectionList
         sections={sections}
         keyExtractor={(o) => o.id}
@@ -145,8 +174,16 @@ function Orders() {
         }
         ListHeaderComponent={header}
         renderSectionHeader={({ section }) => (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 16, paddingBottom: 8 }}>
-            <Kicker tone={section.key === "toYou" ? "redText" : "muted"}>
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 10,
+              paddingTop: 16,
+              paddingBottom: 8,
+            }}
+          >
+            <Kicker header tone={section.key === "toYou" ? "redText" : "muted"}>
               {t(`groups.${section.key}`, { n: section.data.length })}
             </Kicker>
             <View style={{ flex: 1, height: 1, backgroundColor: theme.colors.line }} />
@@ -155,7 +192,9 @@ function Orders() {
             </Text>
           </View>
         )}
-        renderItem={({ item, section }) => <OrderLabel o={item} group={section.key} onChanged={load} />}
+        renderItem={({ item, section }) => (
+          <OrderLabel o={item} group={section.key} onChanged={load} />
+        )}
         ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
         ListEmptyComponent={
           rows === null ? (
@@ -163,7 +202,14 @@ function Orders() {
               <EmptyState
                 icon="alert"
                 title={t("one.failed")}
-                action={<Button style={{ alignSelf: "center" }} label={tActions("retry")} variant="outline" onPress={() => void load()} />}
+                action={
+                  <Button
+                    style={{ alignSelf: "center" }}
+                    label={tActions("retry")}
+                    variant="outline"
+                    onPress={() => void load()}
+                  />
+                }
               />
             ) : (
               <View style={{ gap: 12, paddingTop: 12 }}>
@@ -187,7 +233,8 @@ function Orders() {
                 title={t("empty.title")}
                 text={t("empty.text")}
                 action={
-                  <Button style={{ alignSelf: "center" }}
+                  <Button
+                    style={{ alignSelf: "center" }}
                     label={tMarket("pageTitle")}
                     variant="outline"
                     icon="bag"
@@ -204,7 +251,15 @@ function Orders() {
 }
 
 /** One order as a parcel label (biggest for "à vous", one calm line when finished). */
-function OrderLabel({ o, group, onChanged }: { o: MyOrderRow; group: Group; onChanged: () => Promise<void> }) {
+function OrderLabel({
+  o,
+  group,
+  onChanged,
+}: {
+  o: MyOrderRow;
+  group: Group;
+  onChanged: () => Promise<void>;
+}) {
   const t = useTranslations("orders");
   const locale = useLocale();
   const format = useFormatter();
@@ -214,13 +269,35 @@ function OrderLabel({ o, group, onChanged }: { o: MyOrderRow; group: Group; onCh
   const like = likeOf(o);
   const sentence = sentenceOf(like);
   const open = () => router.push(orderHref(o.id) as Href);
-  const status = o.last_event ? ((o.status_name as Record<string, string> | null)?.[locale] ?? null) : null;
+  const status = o.last_event
+    ? ((o.status_name as Record<string, string> | null)?.[locale] ?? null)
+    : null;
 
   if (group === "done")
     return (
-      <Card padded={false} onPress={open} testID="order-row" accessibilityLabel={`${o.lines_summary?.first_name ?? o.reference}, ${t(`sentence.${sentence}`)}`}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 10, minHeight: 56 }}>
-          <ProductPhoto url={o.lines_summary?.photo?.thumb_url} seed={o.id} size={36} radius={theme.radii.sm} />
+      <Card
+        padded={false}
+        onPress={open}
+        testID="order-row"
+        accessibilityLabel={`${o.lines_summary?.first_name ?? o.reference}, ${t(`sentence.${sentence}`)}`}
+      >
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+            paddingHorizontal: 14,
+            paddingVertical: 10,
+            minHeight: 56,
+          }}
+        >
+          <ProductPhoto
+            url={o.lines_summary?.photo?.thumb_url}
+            seed={o.id}
+            category={null}
+            size={36}
+            radius={theme.radii.sm}
+          />
           <View style={{ flex: 1 }}>
             <Text weight={700} size={13.5} numberOfLines={1}>
               {o.lines_summary?.first_name ?? o.reference}
@@ -251,10 +328,19 @@ function OrderLabel({ o, group, onChanged }: { o: MyOrderRow; group: Group; onCh
         accessibilityRole="button"
         accessibilityLabel={`${o.store?.name ?? ""}, ${t(`sentence.${sentence}`)}`}
         onPress={open}
-        style={({ pressed }) => ({ padding: 14, gap: 12, backgroundColor: pressed ? theme.colors.panel2 : "transparent" })}
+        style={({ pressed }) => ({
+          padding: 14,
+          gap: 12,
+          backgroundColor: pressed ? theme.colors.panel2 : "transparent",
+        })}
       >
         <View style={{ flexDirection: "row", gap: 12 }}>
-          <ProductPhoto url={o.lines_summary?.photo?.thumb_url} seed={o.id} size={64} />
+          <ProductPhoto
+            url={o.lines_summary?.photo?.thumb_url}
+            seed={o.id}
+            category={null}
+            size={64}
+          />
           <View style={{ flex: 1, gap: 2 }}>
             <Text face="mono" size={11} tone="muted" numberOfLines={2}>
               <Text size={12.5} weight={700}>
@@ -262,7 +348,11 @@ function OrderLabel({ o, group, onChanged }: { o: MyOrderRow; group: Group; onCh
               </Text>
               {` · ${o.reference} · `}
               {t("placedOn", {
-                date: format.dateTime(new Date(o.created_at), { weekday: "short", day: "2-digit", month: "2-digit" }),
+                date: format.dateTime(new Date(o.created_at), {
+                  weekday: "short",
+                  day: "2-digit",
+                  month: "2-digit",
+                }),
               })}
             </Text>
             <Text face="display" weight={700} size={17}>
@@ -352,13 +442,21 @@ function OrderLabel({ o, group, onChanged }: { o: MyOrderRow; group: Group; onCh
           }}
         >
           <View style={{ flex: 1 }}>
-            <DayStub iso={o.expected_on} label={t(`stub.${sentence === "delivered" ? "delivered" : "expected"}`)} />
+            <DayStub
+              iso={o.expected_on}
+              label={t(`stub.${sentence === "delivered" ? "delivered" : "expected"}`)}
+            />
           </View>
           <View style={{ alignItems: "flex-end", gap: 4 }}>
             <Text caps size={10} tone="muted">
               {t("toCourier")}
             </Text>
-            <PriceTag amount={formatDinars(o.total, locale)} unit={t("dt")} size="sm" align="end" />
+            <PriceTag
+              amount={formatDinars(o.total, locale)}
+              unit={t("dt")}
+              size="sm"
+              style={{ alignSelf: "flex-end" }}
+            />
             {o.tracking_number ? (
               <Text face="mono" size={11} tone="muted">
                 {o.tracking_number}
@@ -378,12 +476,26 @@ function OrderLabel({ o, group, onChanged }: { o: MyOrderRow; group: Group; onCh
               style={{ flex: 1 }}
               block
             />
-            <Button variant="outline" icon="alert" label={t("quick.no")} onPress={open} style={{ flex: 1 }} block />
+            <Button
+              variant="outline"
+              icon="alert"
+              label={t("quick.no")}
+              onPress={open}
+              style={{ flex: 1 }}
+              block
+            />
           </View>
         ) : owes(like) ? (
           <Button label={t(`next.${o.next_action as "answer_received"}`)} onPress={open} block />
         ) : (
-          <Button variant="ghost" size="sm" label={t("open")} iconEnd="chevronRight" onPress={open} haptic={false} />
+          <Button
+            variant="ghost"
+            size="sm"
+            label={t("open")}
+            iconEnd="chevronRight"
+            onPress={open}
+            haptic={false}
+          />
         )}
       </View>
     </Card>

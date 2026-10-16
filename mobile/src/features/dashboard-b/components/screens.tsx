@@ -15,7 +15,15 @@ import { SettingsTab } from "./SettingsTab";
  * DashboardFrame: the gate `has_verified_store`, the tabs, the job line and the sections kept in
  * the address as `?sub=`). Pulling the tab down reads every part of it again.
  */
-function Tab({ tab, testID, children }: { tab: DashTabId; testID: string; children: (sub: string | null) => ReactNode }) {
+function Tab({
+  tab,
+  testID,
+  children,
+}: {
+  tab: DashTabId;
+  testID: string;
+  children: (sub: string | null) => ReactNode;
+}) {
   const { sub, setSub } = useDashSub(tab);
   const pull = usePullHub();
   return (

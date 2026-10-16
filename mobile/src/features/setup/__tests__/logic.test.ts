@@ -21,7 +21,12 @@ import {
   tintTokenNames,
   type SummaryWords,
 } from "../logic";
-import type { DeliveryDraft, DetailsDraft, SetupStep, StoreReference } from "../web/components/steps/types";
+import type {
+  DeliveryDraft,
+  DetailsDraft,
+  SetupStep,
+  StoreReference,
+} from "../web/components/steps/types";
 
 const L = (fr: string, ar = fr, en = fr) => ({ fr, ar, en });
 
@@ -55,7 +60,8 @@ const words: SummaryWords = {
   from: (place) => `depuis ${place}`,
   ownRule: "votre règle",
   modeShort: (code) => ({ carrier: "un transporteur", own: "vous-même", pickup: "retrait" })[code],
-  plan: (code, fee, south) => (code === "flat" ? `${fee} DT partout` : `${fee} DT, ${south} DT au Sud`),
+  plan: (code, fee, south) =>
+    code === "flat" ? `${fee} DT partout` : `${fee} DT, ${south} DT au Sud`,
 };
 
 const steps = (done: string[]): SetupStep[] =>
@@ -104,7 +110,9 @@ function delivery(over: Partial<DeliveryDraft> = {}): DeliveryDraft {
 
 describe("absUrl", () => {
   it("prefixes a path with the API's origin and keeps full URLs", () => {
-    expect(absUrl("/api/v1/media/1.png", "http://127.0.0.1:8001/")).toBe("http://127.0.0.1:8001/api/v1/media/1.png");
+    expect(absUrl("/api/v1/media/1.png", "http://127.0.0.1:8001/")).toBe(
+      "http://127.0.0.1:8001/api/v1/media/1.png",
+    );
     expect(absUrl("https://cdn.example/x.png", "http://a")).toBe("https://cdn.example/x.png");
     expect(absUrl("data:image/png;base64,AA", "http://a")).toBe("data:image/png;base64,AA");
     expect(absUrl(null, "http://a")).toBeNull();
@@ -127,7 +135,11 @@ describe("the store's tint", () => {
   });
 
   it("gives the light tint as text on dark, the deep one towards the text on light", () => {
-    expect(tintColors("ocean", colors, "dark")).toEqual({ st: "#3b5d97", stx: "#8db4e3", light: "#8db4e3" });
+    expect(tintColors("ocean", colors, "dark")).toEqual({
+      st: "#3b5d97",
+      stx: "#8db4e3",
+      light: "#8db4e3",
+    });
     const light = tintColors("ocean", { ...colors, text: "#000000" }, "light");
     expect(light.st).toBe("#3b5d97");
     expect(light.stx).toBe(mixHex("#3b5d97", "#000000", 0.8));
@@ -146,7 +158,13 @@ describe("the store's tint", () => {
 
 describe("names and tones", () => {
   const ref = {
-    platforms: [{ code: "instagram", name: "Instagram", names: { fr: null, ar: "إنستغرام", en: "Instagram" } }],
+    platforms: [
+      {
+        code: "instagram",
+        name: "Instagram",
+        names: { fr: null, ar: "إنستغرام", en: "Instagram" },
+      },
+    ],
   } as never;
 
   it("names a platform in the locale, else its name, else the code", () => {
@@ -175,15 +193,29 @@ describe("names and tones", () => {
 
 describe("step summaries", () => {
   it("say nothing while a step is to do", () => {
-    const out = stepSummaries({ details: details(), delivery: delivery(), reference, steps: steps([]) }, "fr", words);
+    const out = stepSummaries(
+      { details: details(), delivery: delivery(), reference, steps: steps([]) },
+      "fr",
+      words,
+    );
     expect(out).toEqual({ identity: null, delivery: null, returns: null, first_product: null });
   });
 
   it("say what was chosen once done", () => {
     const out = stepSummaries(
       {
-        details: details({ store_type: "make", categories: ["fashion"], tagline: " Robes en lin ", return_policy: "exchange_7d" }),
-        delivery: delivery({ ships_from: "tunis", modes: ["carrier", "courier_x"], fee_plan: "flat", flat_fee: 7 }),
+        details: details({
+          store_type: "make",
+          categories: ["fashion"],
+          tagline: " Robes en lin ",
+          return_policy: "exchange_7d",
+        }),
+        delivery: delivery({
+          ships_from: "tunis",
+          modes: ["carrier", "courier_x"],
+          fee_plan: "flat",
+          flat_fee: 7,
+        }),
         reference,
         steps: steps(["identity", "delivery", "returns"]),
       },
@@ -198,7 +230,12 @@ describe("step summaries", () => {
 
   it("says 'votre règle' for the store's own words", () => {
     const out = stepSummaries(
-      { details: details({ return_policy_text: "x".repeat(30) }), delivery: delivery(), reference, steps: steps(["returns"]) },
+      {
+        details: details({ return_policy_text: "x".repeat(30) }),
+        delivery: delivery(),
+        reference,
+        steps: steps(["returns"]),
+      },
       "fr",
       words,
     );
@@ -207,10 +244,12 @@ describe("step summaries", () => {
 
   it("labels the fee plans with the store's fees or the starting ones", () => {
     expect(feePlanLabel("flat", delivery(), reference, "fr", words)).toBe("7 DT partout");
-    expect(feePlanLabel("flat_south", delivery({ flat_fee: 6.5, south_fee: 8 }), reference, "fr", words)).toBe(
-      "6,5 DT, 8 DT au Sud",
+    expect(
+      feePlanLabel("flat_south", delivery({ flat_fee: 6.5, south_fee: 8 }), reference, "fr", words),
+    ).toBe("6,5 DT, 8 DT au Sud");
+    expect(feePlanLabel("per_governorate", delivery(), reference, "fr", words)).toBe(
+      "Je règle par gouvernorat",
     );
-    expect(feePlanLabel("per_governorate", delivery(), reference, "fr", words)).toBe("Je règle par gouvernorat");
     expect(modeShortLabel("own", reference, "fr", words)).toBe("vous-même");
     expect(modeShortLabel("unknown", reference, "fr", words)).toBe("unknown");
   });
@@ -219,7 +258,9 @@ describe("step summaries", () => {
 describe("the live copy", () => {
   it("picks the fee line of the plan", () => {
     expect(previewFee(delivery())).toBeNull();
-    expect(previewFee(delivery({ fee_plan: "flat", flat_fee: "7.000" as unknown as number }))).toEqual({
+    expect(
+      previewFee(delivery({ fee_plan: "flat", flat_fee: "7.000" as unknown as number })),
+    ).toEqual({
       key: "fee",
       fee: 7,
       south: null,
@@ -262,7 +303,9 @@ describe("the set-up card's errors", () => {
   it("says in the header a refused field no step shows", () => {
     expect(otherErrorOf({ tagline: "accusation_not_allowed" })).toBeNull();
     expect(otherErrorOf({ _: "network_error" })).toBe("network_error");
-    expect(otherErrorOf({ description: "invalid_input", tagline: undefined })).toBe("invalid_input");
+    expect(otherErrorOf({ description: "invalid_input", tagline: undefined })).toBe(
+      "invalid_input",
+    );
   });
 });
 

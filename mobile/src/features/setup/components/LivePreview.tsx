@@ -1,6 +1,6 @@
 import { View } from "react-native";
 
-import { Icon, Text } from "@/components/ui";
+import { Icon, Kicker, Text } from "@/components/ui";
 import { useLocale, useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
@@ -9,7 +9,7 @@ import type { StoreReference, StoreSetup } from "../web/api";
 import { hoursPresetOf } from "../web/components/steps/rules";
 import { labelOf } from "../web/data";
 import type { DeliveryDraft, DetailsDraft, StepKey } from "../web/types";
-import { Bar, Kicker, StoreLogo, useTint } from "./parts";
+import { Bar, StoreLogo, useTint } from "./parts";
 import { BadgeTag } from "./window/screens";
 
 export interface LivePreviewProps {
@@ -28,7 +28,14 @@ export interface LivePreviewProps {
  * part of the open step is lit. On the phone it sits under "Mise en route"; "Lever le rideau" is
  * the screen's sticky main action.
  */
-export function LivePreview({ store, reference, details, delivery, name, openStep }: LivePreviewProps) {
+export function LivePreview({
+  store,
+  reference,
+  details,
+  delivery,
+  name,
+  openStep,
+}: LivePreviewProps) {
   const t = useTheme();
   const tint = useTint();
   const tr = useTranslations("setup.preview");
@@ -60,7 +67,9 @@ export function LivePreview({ store, reference, details, delivery, name, openSte
     borderTopWidth: 1,
     borderTopColor: t.colors.lineHi,
     borderStyle: (openStep === key ? "solid" : "dashed") as "solid" | "dashed",
-    ...(openStep === key ? { borderStartWidth: 3, borderStartColor: tint.stx, backgroundColor: t.colors.panel2 } : null),
+    ...(openStep === key
+      ? { borderStartWidth: 3, borderStartColor: tint.stx, backgroundColor: t.colors.panel2 }
+      : null),
   });
 
   return (
@@ -74,7 +83,15 @@ export function LivePreview({ store, reference, details, delivery, name, openSte
           overflow: "hidden",
         }}
       >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 10 }}>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8,
+            paddingHorizontal: 14,
+            paddingVertical: 10,
+          }}
+        >
           <View style={{ flex: 1 }}>
             <Kicker color={tint.stx}>{tr("title")}</Kicker>
           </View>
@@ -94,7 +111,15 @@ export function LivePreview({ store, reference, details, delivery, name, openSte
           <View style={{ marginTop: -36 }}>
             <StoreLogo name={name} url={details.logo?.url} size={50} round />
           </View>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 7, marginTop: 8 }}>
+          <View
+            style={{
+              flexDirection: "row",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: 7,
+              marginTop: 8,
+            }}
+          >
             <Text face="display" weight={700} size={18}>
               {name}
             </Text>
@@ -136,7 +161,12 @@ export function LivePreview({ store, reference, details, delivery, name, openSte
               {details.hashtags.map((tag) => (
                 <View
                   key={tag}
-                  style={{ paddingHorizontal: 7, paddingVertical: 2, borderRadius: t.radii.tag, backgroundColor: t.colors.panel2 }}
+                  style={{
+                    paddingHorizontal: 7,
+                    paddingVertical: 2,
+                    borderRadius: t.radii.tag,
+                    backgroundColor: t.colors.panel2,
+                  }}
                 >
                   <Text face="mono" size={11} weight={600} tone="muted">
                     {tag.startsWith("#") ? tag : `#${tag}`}
@@ -152,7 +182,16 @@ export function LivePreview({ store, reference, details, delivery, name, openSte
                 {placeLine}
               </Text>
               {details.maps_url.trim() ? (
-                <View style={{ height: 20, paddingHorizontal: 6, borderRadius: 6, borderWidth: 1, borderColor: t.colors.line, justifyContent: "center" }}>
+                <View
+                  style={{
+                    height: 20,
+                    paddingHorizontal: 6,
+                    borderRadius: 6,
+                    borderWidth: 1,
+                    borderColor: t.colors.line,
+                    justifyContent: "center",
+                  }}
+                >
                   <Text size={10.5} weight={700} tone="muted">
                     {tr("maps")}
                   </Text>
@@ -171,7 +210,14 @@ export function LivePreview({ store, reference, details, delivery, name, openSte
                 {tr("from", { place: labelOf(shipsFrom?.name, locale), modes })}
               </Text>
               {fee ? (
-                <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: t.radii.xs, backgroundColor: t.colors.panel2 }}>
+                <View
+                  style={{
+                    paddingHorizontal: 8,
+                    paddingVertical: 3,
+                    borderRadius: t.radii.xs,
+                    backgroundColor: t.colors.panel2,
+                  }}
+                >
                   <Text face="mono" size={12} weight={700}>
                     {fee}
                   </Text>
@@ -206,7 +252,16 @@ export function LivePreview({ store, reference, details, delivery, name, openSte
             </View>
           ) : (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 9 }}>
-              <View style={{ width: 74, height: 24, borderRadius: 7, borderWidth: 1.5, borderStyle: "dashed", borderColor: t.colors.lineHi }} />
+              <View
+                style={{
+                  width: 74,
+                  height: 24,
+                  borderRadius: 7,
+                  borderWidth: 1.5,
+                  borderStyle: "dashed",
+                  borderColor: t.colors.lineHi,
+                }}
+              />
               <Bar width="46%" />
             </View>
           )}
@@ -226,7 +281,16 @@ export function LivePreview({ store, reference, details, delivery, name, openSte
               borderColor: t.colors.lineHi,
             }}
           >
-            <View style={{ width: 64, height: 54, borderRadius: t.radii.md, backgroundColor: t.colors.line2, alignItems: "center", justifyContent: "center" }}>
+            <View
+              style={{
+                width: 64,
+                height: 54,
+                borderRadius: t.radii.md,
+                backgroundColor: t.colors.line2,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
               <Icon name="plus" size={18} tone="faint" strokeWidth={2.4} />
             </View>
             <View style={{ flex: 1, gap: 7 }}>
@@ -236,9 +300,14 @@ export function LivePreview({ store, reference, details, delivery, name, openSte
           </View>
         </View>
       </View>
-      {native && limits.native_open_orders_max !== undefined && limits.native_finished_orders_to_unlock !== undefined ? (
+      {native &&
+      limits.native_open_orders_max !== undefined &&
+      limits.native_finished_orders_to_unlock !== undefined ? (
         <Text size={12} tone="faint" align="center" lineHeight={18}>
-          {tr("limit", { open: limits.native_open_orders_max, finished: limits.native_finished_orders_to_unlock })}
+          {tr("limit", {
+            open: limits.native_open_orders_max,
+            finished: limits.native_finished_orders_to_unlock,
+          })}
         </Text>
       ) : null}
     </View>

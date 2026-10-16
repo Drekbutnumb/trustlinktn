@@ -4,7 +4,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform, View } from "react-native";
 
 import { Button, Screen, Text } from "@/components/ui";
-import { ApiError, lookupPhone, lookupStore, useMe, type PhoneLookup, type StoreLookup } from "@/lib/api";
+import {
+  ApiError,
+  lookupPhone,
+  lookupStore,
+  useMe,
+  type PhoneLookup,
+  type StoreLookup,
+} from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
 import { ROUTES } from "@/lib/routes";
 import { useTheme } from "@/theme";
@@ -79,7 +86,9 @@ export function VerifyScreen() {
     setState(next);
     if (Platform.OS !== "web") {
       void Haptics.notificationAsync(
-        next.step === "error" ? Haptics.NotificationFeedbackType.Error : Haptics.NotificationFeedbackType.Success,
+        next.step === "error"
+          ? Haptics.NotificationFeedbackType.Error
+          : Haptics.NotificationFeedbackType.Success,
       );
     }
   }, []);
@@ -141,7 +150,13 @@ export function VerifyScreen() {
             <Text size={12.5} tone="muted" numberOfLines={2}>
               {t("report.actionsLine")}
             </Text>
-            <Button testID="verify-file" label={t("report.file")} block size="lg" onPress={fileClaim} />
+            <Button
+              testID="verify-file"
+              label={t("report.file")}
+              block
+              size="lg"
+              onPress={fileClaim}
+            />
           </View>
         ) : undefined
       }
@@ -186,7 +201,9 @@ export function VerifyScreen() {
           {state.code === "rate_limited" ? t("errors.rateLimited") : t("errors.generic")}
         </Text>
       ) : null}
-      {state.step === "store" ? <StoreReport key={state.input} result={state.result} input={state.input} /> : null}
+      {state.step === "store" ? (
+        <StoreReport key={state.input} result={state.result} input={state.input} />
+      ) : null}
       {state.step === "phone" ? <PhoneReport result={state.result} /> : null}
       {state.step === "signIn" ? <PhoneReport result={null} /> : null}
       {state.step === "idle" || state.step === "words" ? (

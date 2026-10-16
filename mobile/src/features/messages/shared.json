@@ -1,5 +1,1 @@
-[
-  "api.ts",
-  "data.ts",
-  "rules.ts"
-]
+["api.ts", "data.ts", "rules.ts"]

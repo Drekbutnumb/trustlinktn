@@ -2,7 +2,7 @@ import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, RefreshControl, ScrollView, View } from "react-native";
 
-import { Button, Screen, Segmented, Skeleton, Text, Title } from "@/components/ui";
+import { Button, Pill, Screen, Segmented, Skeleton, Text, Title } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { useTranslations } from "@/lib/i18n";
 import { ROUTES } from "@/lib/routes";
@@ -19,7 +19,6 @@ import {
 import { effectiveTab, mergePosts, prependPost, tabsFor } from "../data";
 import { CommunityHeader } from "./CommunityHeader";
 import { ComposerSheet } from "./ComposerSheet";
-import { Pill } from "./parts";
 import { PostCard } from "./PostCard";
 import { DiscoverRow, ForYouCard, ProposeCard, PulseRow, SubjectsRow } from "./SideParts";
 

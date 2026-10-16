@@ -1,18 +1,21 @@
-import { Image } from "expo-image";
 import { router, type Href } from "expo-router";
 import type { ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, View, type StyleProp, type ViewStyle } from "react-native";
 
-import { Button, Icon, Text } from "@/components/ui";
-import type { Tier } from "@/lib/api";
+import { Button } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
+import { Text } from "@/components/ui/Text";
+import type { components, Tier } from "@/lib/api";
 import { useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
 import { productHref } from "@/lib/routes";
 import { tierLook } from "@/lib/tiers";
 import { useTheme, type ThemeColors } from "@/theme";
 
-import type { SharedProductShape } from "../api";
-import { DashedNote, pictureUri } from "./parts";
+import { PriceTag } from "./PriceTag";
+import { ProductPhoto } from "./ProductPhoto";
+
+type Shared = components["schemas"]["SharedProductOut"];
 
 /** "--tier-one" -> "tierOne" (the synced token names). */
 const tokenKey = (token: string) =>
@@ -23,44 +26,8 @@ const tokenKey = (token: string) =>
 const open = (id: string, focus?: "thread") =>
   router.push((focus ? `${productHref(id)}?focus=${focus}` : productHref(id)) as Href);
 
-/** The website's price tag (`PriceTag`): the amount on a dark label with its hole. */
-function PriceTag({
-  amount,
-  unit,
-  small = false,
-}: {
-  amount: string;
-  unit: string;
-  small?: boolean;
-}) {
-  const t = useTheme();
-  return (
-    <View
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 4,
-        alignSelf: "flex-start",
-        paddingStart: small ? 8 : 10,
-        paddingEnd: small ? 9 : 12,
-        paddingVertical: small ? 3 : 5,
-        borderRadius: t.radii.xs,
-        backgroundColor: t.colors.text,
-      }}
-    >
-      <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: t.colors.bg }} />
-      <Text face="mono" weight={700} size={small ? 13 : 17} tone="bg">
-        {amount}
-      </Text>
-      <Text face="mono" weight={700} size={10.5} tone="bg">
-        {unit}
-      </Text>
-    </View>
-  );
-}
-
 /** A dark band on a photo (the store's name, "achat vérifié", "+3 photos"). */
-function OnPhoto({ children, style }: { children: ReactNode; style: object }) {
+function OnPhoto({ children, style }: { children: ReactNode; style: ViewStyle }) {
   const t = useTheme();
   return (
     <View style={[{ position: "absolute", borderRadius: t.radii.pill, overflow: "hidden" }, style]}>
@@ -91,17 +58,38 @@ function OnPhoto({ children, style }: { children: ReactNode; style: object }) {
 }
 
 /**
- * A product shared in a community post (website `SharedProduct`, drawing home-desktop "pc-big" and
- * "pc-mini"): a big card with its photo, or a mini line; today's price and stock; "achat vérifié"
- * when the writer bought it here; a product no longer for sale says so.
+ * A product shared in a community post (the website's components/brand/SharedProduct.tsx, drawing
+ * home-desktop "pc-big" and "pc-mini"): a big card with its photo, or a mini line. Today's price
+ * and stock; "achat vérifié" when the writer bought it here; a product no longer for sale says so.
  */
-export function SharedProduct({ shared }: { shared: SharedProductShape }) {
+export function SharedProduct({ shared, style }: { shared: Shared; style?: StyleProp<ViewStyle> }) {
   const t = useTheme();
   const tr = useTranslations("common.product");
   const tiers = useTranslations("tiers");
   const locale = useLocale();
   const card = shared.card;
-  if (!shared.available || !card) return <DashedNote>{tr("gone")}</DashedNote>;
+  if (!shared.available || !card) {
+    return (
+      <View
+        testID="shared-product-gone"
+        style={[
+          {
+            paddingHorizontal: 16,
+            paddingVertical: 12,
+            borderRadius: t.radii.strip,
+            borderWidth: 1,
+            borderStyle: "dashed",
+            borderColor: t.colors.lineHi,
+          },
+          style,
+        ]}
+      >
+        <Text size={13} tone="muted">
+          {tr("gone")}
+        </Text>
+      </View>
+    );
+  }
 
   const tier = card.store.tier as Tier;
   const level = tiers(`${tier}.label` as "resolved.label");
@@ -126,34 +114,7 @@ export function SharedProduct({ shared }: { shared: SharedProductShape }) {
         : tr("shipFee", { fee: formatDinars(card.delivery.fee ?? "0", locale) })
       : tr("notHere")
     : "";
-  const photo = pictureUri(card.photos[0]?.thumb_url ?? card.photos[0]?.url);
-  const photoBox = (
-    <View
-      style={{
-        flex: 1,
-        backgroundColor: t.colors.panel2,
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
-      {photo ? (
-        <Image
-          source={{ uri: photo }}
-          style={{
-            position: "absolute",
-            top: 0,
-            bottom: 0,
-            start: 0,
-            end: 0,
-            opacity: card.sold_out ? 0.5 : 1,
-          }}
-          contentFit="cover"
-        />
-      ) : (
-        <Icon name="image" size={22} tone="faint" />
-      )}
-    </View>
-  );
+  const first = card.photos[0];
 
   if (shared.shape === "mini") {
     return (
@@ -162,20 +123,26 @@ export function SharedProduct({ shared }: { shared: SharedProductShape }) {
         accessibilityRole="button"
         accessibilityLabel={tr("open", { name: card.name })}
         onPress={() => open(card.id)}
-        style={({ pressed }) => ({
-          flexDirection: "row",
-          alignItems: "center",
-          borderRadius: t.radii.strip,
-          borderWidth: 1,
-          borderColor: pressed ? t.colors.text : t.colors.lineHi,
-          backgroundColor: t.colors.input,
-          overflow: "hidden",
-        })}
+        style={({ pressed }) => [
+          {
+            flexDirection: "row",
+            alignItems: "center",
+            borderRadius: t.radii.strip,
+            borderWidth: 1,
+            borderColor: pressed ? t.colors.text : t.colors.lineHi,
+            backgroundColor: t.colors.input,
+            overflow: "hidden",
+          },
+          style,
+        ]}
       >
         <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 12, padding: 8 }}>
-          <View style={{ width: 58, height: 58, borderRadius: t.radii.md, overflow: "hidden" }}>
-            {photoBox}
-          </View>
+          <ProductPhoto
+            url={first?.thumb_url ?? first?.url}
+            seed={card.id}
+            category={card.category_code}
+            size={58}
+          />
           <View style={{ flex: 1, gap: 2 }}>
             <Text weight={700} size={14.5} numberOfLines={1}>
               {card.name}
@@ -208,7 +175,7 @@ export function SharedProduct({ shared }: { shared: SharedProductShape }) {
             borderStartColor: t.colors.lineHi,
           }}
         >
-          <PriceTag amount={price} unit={tr("dt")} small />
+          <PriceTag amount={price} unit={tr("dt")} size="sm" />
           {shared.verified_purchase ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
               <Icon name="check" size={11} tone="green" strokeWidth={3} />
@@ -226,13 +193,16 @@ export function SharedProduct({ shared }: { shared: SharedProductShape }) {
   return (
     <View
       testID="shared-product"
-      style={{
-        borderRadius: t.radii.xl,
-        borderWidth: 1,
-        borderColor: t.colors.lineHi,
-        backgroundColor: t.colors.panel,
-        overflow: "hidden",
-      }}
+      style={[
+        {
+          borderRadius: t.radii.xl,
+          borderWidth: 1,
+          borderColor: t.colors.lineHi,
+          backgroundColor: t.colors.panel,
+          overflow: "hidden",
+        },
+        style,
+      ]}
     >
       <Pressable
         accessibilityRole="button"
@@ -240,7 +210,13 @@ export function SharedProduct({ shared }: { shared: SharedProductShape }) {
         onPress={() => open(card.id)}
         style={{ aspectRatio: 16 / 9 }}
       >
-        {photoBox}
+        <ProductPhoto
+          url={first?.url ?? first?.thumb_url}
+          seed={card.id}
+          category={card.category_code}
+          dim={card.sold_out}
+          style={{ flex: 1 }}
+        />
         <OnPhoto style={{ top: 10, start: 10 }}>
           <Text face="mono" size={9} weight={700} tone="onPhoto">
             {card.store.name.slice(0, 2).toUpperCase()}

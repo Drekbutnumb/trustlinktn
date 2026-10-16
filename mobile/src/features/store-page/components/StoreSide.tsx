@@ -2,7 +2,8 @@ import { router, type Href } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 
-import { Button, Icon, Sheet, Text } from "@/components/ui";
+import { PriceTag } from "@/components/brand";
+import { Button, Icon, OutlineChip, Sheet, Text } from "@/components/ui";
 import { groupGovernorates } from "@/lib/governorates";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
@@ -14,7 +15,7 @@ import { daySlots, list, num, obj, str, telLink, todayKey, type Any } from "../l
 import { storeReference } from "../store/api";
 import { DAYS } from "../store/data";
 import { label } from "../store/rules";
-import { Box, Pill, PriceTag } from "./bits";
+import { Box } from "./bits";
 import { FaqRow } from "./StoreTabs";
 
 /** The reader's governorate for delivery fees, per phone (the website's localStorage key). */
@@ -40,7 +41,10 @@ export function StoreSide({ page, onInfos }: { page: Any; onInfos: () => void })
   useEffect(() => {
     const c = new AbortController();
     storeReference(c.signal).then(
-      (r) => setGovNames(Object.fromEntries(list(obj(r).governorates).map((g) => [str(g.code), g.name]))),
+      (r) =>
+        setGovNames(
+          Object.fromEntries(list(obj(r).governorates).map((g) => [str(g.code), g.name])),
+        ),
       () => undefined,
     );
     return () => c.abort();
@@ -48,7 +52,10 @@ export function StoreSide({ page, onInfos }: { page: Any; onInfos: () => void })
   const [gov, setGov] = useState<string>(() => getItem(GOV_KEY) ?? str(zones[0]?.code));
   const zone = zones.find((z) => str(z.code) === gov) ?? null;
   const govName = (code: string) => label(govNames[code], locale) || code;
-  const groups = useMemo(() => groupGovernorates(zones.map((z) => ({ code: str(z.code) }))), [zones]);
+  const groups = useMemo(
+    () => groupGovernorates(zones.map((z) => ({ code: str(z.code) }))),
+    [zones],
+  );
   const shop = obj(page.shop);
   const days = obj(obj(shop.hours).days);
   const [day, setDay] = useState(() => todayKey());
@@ -58,7 +65,12 @@ export function StoreSide({ page, onInfos }: { page: Any; onInfos: () => void })
   const disputes = list(obj(you.disputes).items);
   const businessPhone = str(page.business_phone);
 
-  const row = { flexDirection: "row" as const, alignItems: "center" as const, gap: 8, minHeight: 44 };
+  const row = {
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+    gap: 8,
+    minHeight: 44,
+  };
 
   return (
     <View style={{ gap: 12 }} testID="store-side">
@@ -88,7 +100,11 @@ export function StoreSide({ page, onInfos }: { page: Any; onInfos: () => void })
                 <Text size={13.5} weight={700} numberOfLines={1} style={{ flex: 1 }}>
                   {str(o.reference)}
                 </Text>
-                <Pill label={str(obj(o.status_name)[locale]) || str(o.status)} />
+                <OutlineChip
+                  size="sm"
+                  tone="text"
+                  label={str(obj(o.status_name)[locale]) || str(o.status)}
+                />
               </Pressable>
             ))}
             {disputes.slice(0, 2).map((d) => (
@@ -101,11 +117,15 @@ export function StoreSide({ page, onInfos }: { page: Any; onInfos: () => void })
                 <Text size={13.5} weight={700} numberOfLines={1} style={{ flex: 1 }}>
                   {str(d.title)}
                 </Text>
-                <Pill label={t("you.dispute")} tone="warnText" border="warnText" />
+                <OutlineChip size="sm" label={t("you.dispute")} tone="warnText" border="warnText" />
               </Pressable>
             ))}
           </View>
-          <Pressable accessibilityRole="link" onPress={() => router.push(ROUTES.orders as Href)} hitSlop={8}>
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => router.push(ROUTES.orders as Href)}
+            hitSlop={8}
+          >
             <Text size={13} weight={700}>
               {t("you.all")} ›
             </Text>
@@ -139,7 +159,13 @@ export function StoreSide({ page, onInfos }: { page: Any; onInfos: () => void })
               </Text>
               <Icon name="chevronDown" size={14} tone="muted" />
             </Pressable>
-            {zone ? <PriceTag amount={formatDinars(zone.fee as string | number, locale)} unit={t("dt")} /> : null}
+            {zone ? (
+              <PriceTag
+                amount={formatDinars(zone.fee as string | number, locale)}
+                unit={t("dt")}
+                size="sm"
+              />
+            ) : null}
           </View>
           {zone ? (
             <Text size={12.5} tone="muted">
@@ -152,32 +178,34 @@ export function StoreSide({ page, onInfos }: { page: Any; onInfos: () => void })
           )}
           <Sheet open={picking} onClose={() => setPicking(false)} title={tGov("gov")}>
             <View>
-              {groups.flatMap((g) => g.rows).map((z) => (
-                <Pressable
-                  key={z.code}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: gov === z.code }}
-                  onPress={() => {
-                    setGov(z.code);
-                    setItem(GOV_KEY, z.code); // per-phone convenience only
-                    setPicking(false);
-                  }}
-                  style={({ pressed }) => ({
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 10,
-                    minHeight: 48,
-                    borderBottomWidth: 1,
-                    borderBottomColor: theme.colors.line2,
-                    backgroundColor: pressed ? theme.colors.panel2 : "transparent",
-                  })}
-                >
-                  <Text size={15} weight={gov === z.code ? 700 : 500} style={{ flex: 1 }}>
-                    {govName(z.code)}
-                  </Text>
-                  {gov === z.code ? <Icon name="check" size={16} tone="green" /> : null}
-                </Pressable>
-              ))}
+              {groups
+                .flatMap((g) => g.rows)
+                .map((z) => (
+                  <Pressable
+                    key={z.code}
+                    accessibilityRole="radio"
+                    aria-checked={gov === z.code}
+                    onPress={() => {
+                      setGov(z.code);
+                      setItem(GOV_KEY, z.code); // per-phone convenience only
+                      setPicking(false);
+                    }}
+                    style={({ pressed }) => ({
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 10,
+                      minHeight: 48,
+                      borderBottomWidth: 1,
+                      borderBottomColor: theme.colors.line2,
+                      backgroundColor: pressed ? theme.colors.panel2 : "transparent",
+                    })}
+                  >
+                    <Text size={15} weight={gov === z.code ? 700 : 500} style={{ flex: 1 }}>
+                      {govName(z.code)}
+                    </Text>
+                    {gov === z.code ? <Icon name="check" size={16} tone="green" /> : null}
+                  </Pressable>
+                ))}
             </View>
           </Sheet>
         </Box>
@@ -235,7 +263,7 @@ export function StoreSide({ page, onInfos }: { page: Any; onInfos: () => void })
                 <Pressable
                   key={d}
                   accessibilityRole="button"
-                  accessibilityState={{ selected: on }}
+                  aria-selected={on}
                   accessibilityLabel={`${t(`days.${d}`)} ${h || t("shop.closedDay")}`}
                   onPress={() => setDay(d)}
                   style={{
@@ -245,7 +273,11 @@ export function StoreSide({ page, onInfos }: { page: Any; onInfos: () => void })
                     justifyContent: "center",
                     borderRadius: theme.radii.sm,
                     borderWidth: on ? 1.5 : 1,
-                    borderColor: on ? theme.colors.text : h ? theme.colors.lineHi : theme.colors.line,
+                    borderColor: on
+                      ? theme.colors.text
+                      : h
+                        ? theme.colors.lineHi
+                        : theme.colors.line,
                     backgroundColor: on ? theme.colors.panel2 : "transparent",
                   }}
                 >
@@ -317,7 +349,9 @@ export function StoreSide({ page, onInfos }: { page: Any; onInfos: () => void })
 
       {obj(page.facts).last_active_at ? (
         <Text size={11.5} tone="faint" style={{ paddingHorizontal: 4 }}>
-          {t("lastActive", { when: format.relativeTime(new Date(str(obj(page.facts).last_active_at)), now) })}
+          {t("lastActive", {
+            when: format.relativeTime(new Date(str(obj(page.facts).last_active_at)), now),
+          })}
         </Text>
       ) : null}
     </View>

@@ -1,9 +1,8 @@
-import * as Haptics from "expo-haptics";
 import { useEffect, useId, useState } from "react";
-import { Platform, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
-import { Button, Input, Sheet, Text } from "@/components/ui";
+import { Button, Input, Sheet, Text, tick } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
@@ -122,7 +121,7 @@ export function EditSheet({
               on={tint === k}
               label={t(`tints.${k}`)}
               onPress={() => {
-                if (Platform.OS !== "web") void Haptics.selectionAsync();
+                tick();
                 if (tint !== k) void save({ tint_code: k });
               }}
             />
@@ -160,7 +159,7 @@ function TintDot({
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ checked: on }}
+      aria-checked={on}
       accessibilityLabel={label}
       onPress={onPress}
       testID={`tint-${tint}`}

@@ -28,7 +28,10 @@ export const TIME_ZONE = "Africa/Tunis";
 
 const isLocale = (v: unknown): v is Locale => LOCALES.includes(v as Locale);
 
-function messagesOf(web: Record<string, unknown>, app: Record<string, unknown>): AbstractIntlMessages {
+function messagesOf(
+  web: Record<string, unknown>,
+  app: Record<string, unknown>,
+): AbstractIntlMessages {
   const { _review: _ignored, ...rest } = web;
   return { ...rest, app } as AbstractIntlMessages;
 }

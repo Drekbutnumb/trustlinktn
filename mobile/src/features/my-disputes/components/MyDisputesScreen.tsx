@@ -2,7 +2,16 @@ import { router, type Href } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { FlatList, RefreshControl, View } from "react-native";
 
-import { Button, EmptyState, Screen, Skeleton, useToast } from "@/components/ui";
+import {
+  Button,
+  EmptyState,
+  goBack,
+  Header,
+  Screen,
+  SearchField,
+  Skeleton,
+  useToast,
+} from "@/components/ui";
 import { useMe } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
 import { segmentsText, toSegments } from "@/lib/masked-text";
@@ -14,7 +23,7 @@ import { useMyDisputes, useTypeWord } from "../hooks";
 import type { FollowedDispute } from "../web/api";
 
 import { ClaimCard, useFoldMotion } from "./ClaimCard";
-import { BackBar, MovedBanner, SearchField, TabSwitch, Tiles } from "./Header";
+import { MovedBanner, TabSwitch, Tiles } from "./Header";
 import { DraftCard, EmptyBox, FollowedCard, GroupHead, ListSkeleton } from "./OtherRows";
 
 const followedTitle = (d: FollowedDispute) => segmentsText(toSegments(d.title));
@@ -30,27 +39,34 @@ export function MyDisputesScreen() {
   const t = useTranslations("myDisputes");
   const tErr = useTranslations("errors.codes");
   const tShell = useTranslations("shell.guest");
+  const tBack = useTranslations("dispute.screen");
   const { me, loading } = useMe();
+  const head = {
+    title: t("title"),
+    back: () => goBack("/(tabs)/profile"),
+    backLabel: tBack("back"),
+    backTestID: "my-disputes-back",
+  };
 
   if (loading) {
     return (
-      <Screen edges={["top", "bottom"]} testID="my-disputes-screen">
-        <BackBar title={t("title")} />
+      <Screen edges={["top", "bottom"]} testID="my-disputes-screen" {...head}>
         <Skeleton height={180} />
       </Screen>
     );
   }
   if (!me) {
     return (
-      <Screen edges={["top", "bottom"]} testID="my-disputes-screen">
-        <BackBar title={t("title")} />
+      <Screen edges={["top", "bottom"]} testID="my-disputes-screen" {...head}>
         <EmptyState
           icon="padlock"
           title={tErr("unauthorized")}
           action={
             <Button
               label={tShell("signIn")}
-              onPress={() => router.push(`${ROUTES.signIn}?next=${encodeURIComponent(ROUTES.disputes)}` as Href)}
+              onPress={() =>
+                router.push(`${ROUTES.signIn}?next=${encodeURIComponent(ROUTES.disputes)}` as Href)
+              }
             />
           }
         />
@@ -63,6 +79,8 @@ export function MyDisputesScreen() {
 function Loaded() {
   const t = useTranslations("myDisputes");
   const tApp = useTranslations("app.myDisputes");
+  const tBack = useTranslations("dispute.screen");
+  const tCommon = useTranslations("common.actions");
   const theme = useTheme();
   const toast = useToast();
   const fold = useFoldMotion();
@@ -183,7 +201,14 @@ function Loaded() {
         />
       }
     >
-      <BackBar title={t("title")} />
+      <Header
+        back
+        backLabel={tBack("back")}
+        backTestID="my-disputes-back"
+        fallback="/(tabs)/profile"
+        title={t("title")}
+        style={{ paddingHorizontal: 16, paddingBottom: 4 }}
+      />
       <FlatList
         data={items}
         keyExtractor={(i) => i.key}
@@ -206,7 +231,14 @@ function Loaded() {
             <Tiles counts={counts} drafts={drafts} filter={filter} onPick={pickFilter} />
             {moved > 0 ? <MovedBanner n={moved} onSeeAll={data.seeAll} /> : null}
             <TabSwitch tab={tab} counts={tabCounts(rows, counts)} onChange={pickTab} />
-            <SearchField value={q} onChange={search} />
+            <SearchField
+              testID="my-search"
+              value={q}
+              onChangeText={search}
+              placeholder={t("search")}
+              clearLabel={tCommon("close")}
+              autoCapitalize="none"
+            />
           </View>
         }
         testID="my-disputes"

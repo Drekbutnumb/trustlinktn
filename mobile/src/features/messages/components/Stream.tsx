@@ -9,13 +9,12 @@ import { Image } from "expo-image";
 import type { ReactNode } from "react";
 import { Platform, Pressable, View } from "react-native";
 
-import { Icon, Text } from "@/components/ui";
+import { DashedLine, Icon, Text } from "@/components/ui";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { useTheme, type ThemeColors } from "@/theme";
 
 import { absoluteUrl, type StreamItem } from "../api";
 import { EVENT_ICON } from "../web/data";
-import { DashedLine } from "./parts";
 
 export type Message = Extract<StreamItem, { type: "message" }>;
 export type Event = Extract<StreamItem, { type: "event" }>;
@@ -24,13 +23,16 @@ export type Translation = { open: boolean; text: string | null; simple: boolean;
 /** A dashed rule on each side of a centred line (drawing `.ms-sys`). */
 function Sys({ children, testID }: { children: ReactNode; testID?: string }) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginVertical: 6 }} testID={testID}>
+    <View
+      style={{ flexDirection: "row", alignItems: "center", gap: 10, marginVertical: 6 }}
+      testID={testID}
+    >
       <View style={{ flex: 1 }}>
-        <DashedLine width={1} />
+        <DashedLine weight={1} />
       </View>
       {children}
       <View style={{ flex: 1 }}>
-        <DashedLine width={1} />
+        <DashedLine weight={1} />
       </View>
     </View>
   );
@@ -51,7 +53,13 @@ export function DayChip({ at }: { at: string }) {
           backgroundColor: t.colors.bg,
         }}
       >
-        <Text face="mono" size={10} weight={600} tone="faint" style={{ letterSpacing: 1.4, textTransform: "uppercase" }}>
+        <Text
+          face="mono"
+          size={10}
+          weight={600}
+          tone="faint"
+          style={{ letterSpacing: 1.4, textTransform: "uppercase" }}
+        >
           {format.dateTime(new Date(at), { weekday: "long", day: "numeric", month: "long" })}
         </Text>
       </View>
@@ -119,14 +127,20 @@ export function Bubble({
     .join(" · ");
   return (
     <View
-      style={{ maxWidth: "84%", alignSelf: mine ? "flex-end" : "flex-start", alignItems: mine ? "flex-end" : "flex-start", gap: 4 }}
+      style={{
+        maxWidth: "84%",
+        alignSelf: mine ? "flex-end" : "flex-start",
+        alignItems: mine ? "flex-end" : "flex-start",
+        gap: 4,
+      }}
       testID="message"
     >
       <Pressable
         onLongPress={
           canAct
             ? () => {
-                if (Platform.OS !== "web") void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                if (Platform.OS !== "web")
+                  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                 onActions();
               }
             : undefined
@@ -151,7 +165,11 @@ export function Bubble({
         }}
       >
         {photo ? (
-          <Pressable accessibilityRole="imagebutton" accessibilityLabel={t("photoAlt")} onPress={() => full && onPhoto(full)}>
+          <Pressable
+            accessibilityRole="imagebutton"
+            accessibilityLabel={t("photoAlt")}
+            onPress={() => full && onPhoto(full)}
+          >
             <Image
               source={{ uri: photo }}
               style={{ width: 220, maxWidth: "100%", height: 132, borderRadius: theme.radii.tile }}
@@ -161,7 +179,11 @@ export function Bubble({
           </Pressable>
         ) : null}
         {m.removed ? (
-          <Text size={14.5} tone={mine ? "bg" : "text"} style={{ fontStyle: "italic", opacity: 0.7 }}>
+          <Text
+            size={14.5}
+            tone={mine ? "bg" : "text"}
+            style={{ fontStyle: "italic", opacity: 0.7 }}
+          >
             {t("removed")}
           </Text>
         ) : m.body ? (
@@ -170,7 +192,14 @@ export function Bubble({
           </Text>
         ) : null}
         {translation?.open ? (
-          <View style={{ gap: 2, paddingTop: 7, borderTopWidth: 1, borderTopColor: theme.colors.lineHi }}>
+          <View
+            style={{
+              gap: 2,
+              paddingTop: 7,
+              borderTopWidth: 1,
+              borderTopColor: theme.colors.lineHi,
+            }}
+          >
             <Text caps size={9.5} tone="muted">
               {t("translation")}
             </Text>
@@ -188,16 +217,31 @@ export function Bubble({
           {meta}
         </Text>
         {!mine && m.body && !m.removed ? (
-          <MetaAction label={translation?.busy ? "…" : translation?.open ? t("hideTranslation") : t("translate")} onPress={onTranslate} />
+          <MetaAction
+            label={
+              translation?.busy ? "…" : translation?.open ? t("hideTranslation") : t("translate")
+            }
+            onPress={onTranslate}
+          />
         ) : null}
-        {!mine && !m.removed ? <MetaAction label={t("report")} onPress={onReport} testID="message-report" /> : null}
+        {!mine && !m.removed ? (
+          <MetaAction label={t("report")} onPress={onReport} testID="message-report" />
+        ) : null}
       </View>
       {!mine && m.pay_first && buyerSide ? <PayFirstWarning /> : null}
     </View>
   );
 }
 
-function MetaAction({ label, onPress, testID }: { label: string; onPress: () => void; testID?: string }) {
+function MetaAction({
+  label,
+  onPress,
+  testID,
+}: {
+  label: string;
+  onPress: () => void;
+  testID?: string;
+}) {
   return (
     <Pressable
       accessibilityRole="button"

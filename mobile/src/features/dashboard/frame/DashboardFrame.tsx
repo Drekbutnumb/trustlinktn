@@ -1,12 +1,22 @@
-import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useCallback, useRef, useState, type ReactNode } from "react";
-import { Platform, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Badge, Button, Card, Icon, Screen, Skeleton, Text } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  Card,
+  Header,
+  Icon,
+  IconButton,
+  Screen,
+  Skeleton,
+  Text,
+  tick,
+} from "@/components/ui";
 import { useMe } from "@/lib/api";
-import { useAppLocale, useTranslations } from "@/lib/i18n";
+import { useTranslations } from "@/lib/i18n";
 import { ROUTES, storeHref } from "@/lib/routes";
 import { tierLook } from "@/lib/tiers";
 import { useTheme, type ThemeColors } from "@/theme";
@@ -134,18 +144,24 @@ function Frame({
 
   const top = (
     <View style={{ gap: 12 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <BackButton label={tApp("back")} />
-        <Text face="display" weight={700} size={24} style={{ flex: 1 }} numberOfLines={1} accessibilityRole="header">
-          {tDash("title")}
-        </Text>
-        <IconButton
-          icon="search"
-          label={t("searchAria")}
-          onPress={() => setSearching(true)}
-          testID="dashboard-search-open"
-        />
-      </View>
+      <Header
+        back
+        backLabel={tApp("back")}
+        backTestID="dashboard-back"
+        fallback="/(tabs)/profile"
+        title={tDash("title")}
+        titleSize={24}
+        end={
+          <IconButton
+            icon="search"
+            variant="outline"
+            strokeWidth={2.2}
+            label={t("searchAria")}
+            onPress={() => setSearching(true)}
+            testID="dashboard-search-open"
+          />
+        }
+      />
       {head ? <StoreChip head={head} /> : <Skeleton height={32} width={220} radius={16} />}
       <View style={{ flexDirection: "row", gap: 8 }}>
         <Button
@@ -171,7 +187,11 @@ function Frame({
   const tourBottom = footer ? 84 : 16;
 
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: theme.colors.bg }} testID={testID}>
+    <SafeAreaView
+      edges={["top"]}
+      style={{ flex: 1, backgroundColor: theme.colors.bg }}
+      testID={testID}
+    >
       {scroll ? (
         <ScrollView
           stickyHeaderIndices={[1]}
@@ -221,7 +241,10 @@ function Frame({
       {step !== null ? (
         <Tour
           step={step}
-          tint={tokenOfVar(TINT_VAR[tabs.find((x) => x.id === TOUR[step])?.tint ?? "red"], "redText")}
+          tint={tokenOfVar(
+            TINT_VAR[tabs.find((x) => x.id === TOUR[step])?.tint ?? "red"],
+            "redText",
+          )}
           bottom={tourBottom}
         />
       ) : null}
@@ -232,53 +255,6 @@ function Frame({
 
 /* ---------------------------------------------------------------- pieces */
 
-function BackButton({ label }: { label: string }) {
-  const { rtl } = useAppLocale();
-  return (
-    <IconButton
-      icon={rtl ? "arrowRight" : "arrowLeft"}
-      label={label}
-      onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)/profile" as Href))}
-      testID="dashboard-back"
-    />
-  );
-}
-
-function IconButton({
-  icon,
-  label,
-  onPress,
-  testID,
-}: {
-  icon: "search" | "arrowLeft" | "arrowRight";
-  label: string;
-  onPress: () => void;
-  testID?: string;
-}) {
-  const t = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      hitSlop={4}
-      testID={testID}
-      style={({ pressed }) => ({
-        width: 44,
-        height: 44,
-        borderRadius: t.radii.tile,
-        borderWidth: 1,
-        borderColor: t.colors.line,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: pressed ? t.colors.panel2 : "transparent",
-      })}
-    >
-      <Icon name={icon} size={18} strokeWidth={2.2} />
-    </Pressable>
-  );
-}
-
 /** "Chic Store ✓ · Résolu à l'amiable", "Voir comme un acheteur", "Visite guidée" (as drawn). */
 function StoreChip({ head }: { head: DashHead }) {
   const theme = useTheme();
@@ -286,7 +262,9 @@ function StoreChip({ head }: { head: DashHead }) {
   const tiers = useTranslations("tiers");
   const code = head.store.tier;
   const look = tierLook(code as Parameters<typeof tierLook>[0]);
-  const dot = look.color.replace(/^--/, "").replace(/-(\w)/g, (_, c: string) => c.toUpperCase()) as keyof ThemeColors;
+  const dot = look.color
+    .replace(/^--/, "")
+    .replace(/-(\w)/g, (_, c: string) => c.toUpperCase()) as keyof ThemeColors;
   return (
     <View style={{ gap: 8 }} testID="dashboard-store">
       <View
@@ -326,7 +304,12 @@ function StoreChip({ head }: { head: DashHead }) {
           <Icon name="verify" size={14} tone="redText" />
         </View>
         <View
-          style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: theme.colors[dot] ?? theme.colors.faint }}
+          style={{
+            width: 7,
+            height: 7,
+            borderRadius: 4,
+            backgroundColor: theme.colors[dot] ?? theme.colors.faint,
+          }}
         />
         <Text size={12.5} tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
           {tiers(`${code}.label` as "resolved.label")}
@@ -334,7 +317,10 @@ function StoreChip({ head }: { head: DashHead }) {
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 16 }}>
         {head.store.slug ? (
-          <TextLink label={`${t("seeAsBuyer")} ›`} onPress={() => router.push(storeHref(head.store.slug!) as Href)} />
+          <TextLink
+            label={`${t("seeAsBuyer")} ›`}
+            onPress={() => router.push(storeHref(head.store.slug!) as Href)}
+          />
         ) : null}
         <TextLink
           label={t("tour.open")}
@@ -346,7 +332,15 @@ function StoreChip({ head }: { head: DashHead }) {
   );
 }
 
-function TextLink({ label, onPress, testID }: { label: string; onPress: () => void; testID?: string }) {
+function TextLink({
+  label,
+  onPress,
+  testID,
+}: {
+  label: string;
+  onPress: () => void;
+  testID?: string;
+}) {
   return (
     <Pressable
       accessibilityRole="link"
@@ -363,7 +357,15 @@ function TextLink({ label, onPress, testID }: { label: string; onPress: () => vo
 }
 
 /** The nine tabs in their colour groups (a thin line between groups), each with its number. */
-function TabStrip({ tab, head, tourTab }: { tab: DashTabId; head: DashHead | null; tourTab?: DashTabId }) {
+function TabStrip({
+  tab,
+  head,
+  tourTab,
+}: {
+  tab: DashTabId;
+  head: DashHead | null;
+  tourTab?: DashTabId;
+}) {
   const theme = useTheme();
   const t = useTranslations("shell.dashboard");
   const tApp = useTranslations("app.dashboard");
@@ -401,7 +403,10 @@ function TabStrip({ tab, head, tourTab }: { tab: DashTabId; head: DashHead | nul
               onLayout={(e) => {
                 if (!on || placed.current) return;
                 placed.current = true;
-                strip.current?.scrollTo({ x: Math.max(0, e.nativeEvent.layout.x - 40), animated: false });
+                strip.current?.scrollTo({
+                  x: Math.max(0, e.nativeEvent.layout.x - 40),
+                  animated: false,
+                });
               }}
             >
               {x.sep ? (
@@ -417,11 +422,11 @@ function TabStrip({ tab, head, tourTab }: { tab: DashTabId; head: DashHead | nul
               ) : null}
               <Pressable
                 accessibilityRole="tab"
-                accessibilityState={{ selected: on }}
+                aria-selected={on}
                 accessibilityHint={toured ? tApp("tourOn") : undefined}
                 testID={`dashboard-tab-${x.id}`}
                 onPress={() => {
-                  if (Platform.OS !== "web") void Haptics.selectionAsync();
+                  tick();
                   router.replace(tabHref(x.id) as Href);
                 }}
                 style={({ pressed }) => ({
@@ -437,7 +442,12 @@ function TabStrip({ tab, head, tourTab }: { tab: DashTabId; head: DashHead | nul
                 })}
               >
                 <Icon name={x.icon} size={15} tone={on ? tc : "muted"} />
-                <Text size={13.5} weight={on ? 700 : 600} tone={on ? "text" : "muted"} numberOfLines={1}>
+                <Text
+                  size={13.5}
+                  weight={on ? 700 : 600}
+                  tone={on ? "text" : "muted"}
+                  numberOfLines={1}
+                >
                   {t(`tabs.${x.id}`)}
                 </Text>
                 {n ? <Badge count={n} hot={HOT.has(x.id)} /> : null}
@@ -481,7 +491,15 @@ function JobLine({
   return (
     <View style={{ gap: 10 }}>
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
-        <View style={{ width: 7, height: 7, borderRadius: 4, marginTop: 7, backgroundColor: theme.colors[tint] }} />
+        <View
+          style={{
+            width: 7,
+            height: 7,
+            borderRadius: 4,
+            marginTop: 7,
+            backgroundColor: theme.colors[tint],
+          }}
+        />
         <Text size={14} tone="muted" style={{ flex: 1 }}>
           <Text size={14} weight={700}>
             {t(`jobs.${tab}.title`)}
@@ -490,7 +508,11 @@ function JobLine({
         </Text>
       </View>
       {subs.length ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={t("subsAria")}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          accessibilityLabel={t("subsAria")}
+        >
           <View
             style={{
               flexDirection: "row",
@@ -509,7 +531,7 @@ function JobLine({
                 <Pressable
                   key={s}
                   accessibilityRole="button"
-                  accessibilityState={{ selected: on }}
+                  aria-selected={on}
                   testID={`dashboard-sub-${s}`}
                   onPress={() => {
                     if (on) return;

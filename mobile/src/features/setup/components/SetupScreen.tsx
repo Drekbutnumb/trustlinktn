@@ -10,27 +10,45 @@
  * The data is the website's hook (`useStoreSetup`, synced): drafts saved by themselves a moment
  * after each change, the same rules. Pull to refresh reads where the store stands again.
  */
-import * as Haptics from "expo-haptics";
 import { router, type Href } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Platform, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { RefreshControl, ScrollView, View } from "react-native";
 
-import { Button, Card, EmptyState, Icon, Screen, Skeleton, Text, Title } from "@/components/ui";
+import {
+  Button,
+  buzz,
+  Card,
+  EmptyState,
+  Header,
+  Kicker,
+  OutlineChip,
+  Screen,
+  Skeleton,
+  Text,
+} from "@/components/ui";
 import { isApiError, useCounters, useMe } from "@/lib/api";
-import { useAppLocale, useTranslations } from "@/lib/i18n";
+import { useTranslations } from "@/lib/i18n";
 import { ROUTES } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
 import { chipToneOf, openErrorKey, storePathOf } from "../logic";
 import type { StoreSetup } from "../web/api";
-import { chipStateOf, doneCount, heroStateOf, MODERATOR_HREF, nativeLimitsOf, stageOf, type Stage } from "../web/data";
+import {
+  chipStateOf,
+  doneCount,
+  heroStateOf,
+  MODERATOR_HREF,
+  nativeLimitsOf,
+  stageOf,
+  type Stage,
+} from "../web/data";
 import { UnsavedChangesError, useStoreSetup } from "../web/hooks/useStoreSetup";
 import { prefillOf } from "../web/prefill";
 import type { StepKey } from "../web/types";
 import { LivePreview } from "./LivePreview";
 import { LockedView } from "./LockedView";
 import { OpenView } from "./OpenView";
-import { Kicker, StatusChip, StoreLogo, TintProvider } from "./parts";
+import { StoreLogo, TintProvider } from "./parts";
 import { ShopFront } from "./ShopFront";
 import { Stations } from "./Stations";
 import { SetupCard } from "./steps/SetupCard";
@@ -47,28 +65,20 @@ export function SetupScreen() {
   return <SignedOut loading={loading} />;
 }
 
-/** The title row: back, the store's logo and name, its state chip. */
+/** The title row: back, the store's logo and name, its state chip under them. */
 function TopBar({ title, lead, end }: { title: string; lead?: ReactNode; end?: ReactNode }) {
   const ta = useTranslations("app.setup");
-  const { rtl } = useAppLocale();
   return (
-    <View style={{ gap: 6 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={ta("back")}
-          onPress={() => (router.canGoBack() ? router.back() : router.replace(ROUTES.home as Href))}
-          style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", marginStart: -10 }}
-        >
-          <Icon name={rtl ? "arrowRight" : "arrowLeft"} size={20} />
-        </Pressable>
-        {lead}
-        <Title size={24} style={{ flex: 1 }} accessibilityRole="header" numberOfLines={1} testID="setup-name">
-          {title}
-        </Title>
-      </View>
-      {end ? <View style={{ flexDirection: "row" }}>{end}</View> : null}
-    </View>
+    <Header
+      back
+      backLabel={ta("back")}
+      fallback={ROUTES.home}
+      lead={lead}
+      title={title}
+      titleSize={24}
+      titleTestID="setup-name"
+      below={end ? <View style={{ flexDirection: "row" }}>{end}</View> : undefined}
+    />
   );
 }
 
@@ -94,7 +104,7 @@ function SignedOut({ loading }: { loading: boolean }) {
 
 function Loading() {
   return (
-    <View style={{ gap: 14 }} accessibilityState={{ busy: true }}>
+    <View style={{ gap: 14 }} aria-busy={true}>
       <Skeleton height={64} />
       <Skeleton height={260} />
       <Skeleton height={120} />
@@ -155,11 +165,11 @@ function SetupPage() {
     setOpenError(null);
     try {
       await openStore();
-      if (Platform.OS !== "web") void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      buzz("success");
       void counters.reload().catch(() => undefined);
       scroll.current?.scrollTo({ y: 0, animated: !t.reducedMotion });
     } catch (error) {
-      if (Platform.OS !== "web") void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      buzz("error");
       setOpenError(
         error instanceof UnsavedChangesError
           ? tr("errors.unsaved")
@@ -205,7 +215,13 @@ function SetupPage() {
           icon="storefront"
           title={tr("noStore.title")}
           text={tr("noStore.text")}
-          action={<Button variant="outline" label={tr("noStore.home")} onPress={() => router.replace(ROUTES.home as Href)} />}
+          action={
+            <Button
+              variant="outline"
+              label={tr("noStore.home")}
+              onPress={() => router.replace(ROUTES.home as Href)}
+            />
+          }
         />
       </Screen>
     );
@@ -238,7 +254,12 @@ function SetupPage() {
       >
         <ScrollView
           ref={scroll}
-          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 28, gap: 16 }}
+          contentContainerStyle={{
+            paddingHorizontal: 16,
+            paddingTop: 8,
+            paddingBottom: 28,
+            gap: 16,
+          }}
           keyboardShouldPersistTaps="handled"
           refreshControl={
             <RefreshControl
@@ -253,7 +274,7 @@ function SetupPage() {
           <TopBar
             title={name}
             lead={<StoreLogo name={name} url={details.logo?.url} size={34} />}
-            end={<StatusChip label={tr(`state.${chip}`)} tone={chipToneOf(chip)} dot />}
+            end={<OutlineChip label={tr(`state.${chip}`)} tone={chipToneOf(chip)} dot />}
           />
           <Stations stage={stage} native={native} />
 
@@ -334,15 +355,42 @@ function Footer({
   if (stage === 1) {
     const hero = heroStateOf(store.verification);
     if (hero === "locked") {
-      return <Button testID="verify-store" block size="lg" label={tr("hero.locked.go")} onPress={onVerify} />;
+      return (
+        <Button
+          testID="verify-store"
+          block
+          size="lg"
+          label={tr("hero.locked.go")}
+          onPress={onVerify}
+        />
+      );
     }
     if (hero === "review") {
-      return <Button block size="lg" variant="outline" label={tr("hero.review.alt")} onPress={onVerify} />;
+      return (
+        <Button
+          block
+          size="lg"
+          variant="outline"
+          label={tr("hero.review.alt")}
+          onPress={onVerify}
+        />
+      );
     }
     return (
       <View style={{ gap: 8 }}>
-        <Button block size="lg" label={tr("hero.refused.go")} onPress={() => router.push(MODERATOR_HREF as Href)} />
-        <Button block size="lg" variant="outline" label={tr("hero.refused.alt")} onPress={onVerify} />
+        <Button
+          block
+          size="lg"
+          label={tr("hero.refused.go")}
+          onPress={() => router.push(MODERATOR_HREF as Href)}
+        />
+        <Button
+          block
+          size="lg"
+          variant="outline"
+          label={tr("hero.refused.alt")}
+          onPress={onVerify}
+        />
       </View>
     );
   }
@@ -353,7 +401,13 @@ function Footer({
     return (
       <View style={{ gap: 8 }}>
         {openError ? (
-          <Text size={12.5} tone="redText" align="center" accessibilityRole="alert" testID="open-error">
+          <Text
+            size={12.5}
+            tone="redText"
+            align="center"
+            accessibilityRole="alert"
+            testID="open-error"
+          >
             {openError}
           </Text>
         ) : null}
@@ -374,6 +428,13 @@ function Footer({
   const pagePath = storePathOf(store.page_url);
   if (!pagePath) return null;
   return (
-    <Button testID="see-page" block size="lg" label={tr("open.seePage")} icon="storefront" onPress={() => router.push(pagePath as Href)} />
+    <Button
+      testID="see-page"
+      block
+      size="lg"
+      label={tr("open.seePage")}
+      icon="storefront"
+      onPress={() => router.push(pagePath as Href)}
+    />
   );
 }

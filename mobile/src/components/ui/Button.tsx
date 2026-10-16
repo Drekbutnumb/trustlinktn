@@ -73,7 +73,8 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: !!off, busy: loading }}
+      aria-disabled={!!off}
+      aria-busy={loading}
       disabled={off}
       onPress={(e) => {
         if (haptic && Platform.OS !== "web")

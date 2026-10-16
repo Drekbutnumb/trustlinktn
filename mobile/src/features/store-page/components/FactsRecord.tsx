@@ -2,14 +2,15 @@ import { useState, type ReactNode } from "react";
 import { LayoutAnimation, Pressable, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
-import { Icon, Text } from "@/components/ui";
+import { Seal } from "@/components/brand";
+import { DashedLine, Icon, Text } from "@/components/ui";
 import { useAppLocale, useFormatter, useTranslations } from "@/lib/i18n";
 import { useTheme, type ThemeColors } from "@/theme";
 
 import { num, obj, starsFill, str, type Any } from "../logic";
 import { WHYS } from "../store/data";
 import { monthBars, outOfTen, replyFill, replySpeed } from "../store/rules";
-import { Dashed, Seal, StarsFill } from "./bits";
+import { StarsFill } from "./bits";
 
 /** The strength of each line of the 5…1 spread. */
 const SPREAD = ["5", "4", "3", "2", "1"] as const;
@@ -21,7 +22,15 @@ const SPREAD_OPACITY = [1, 0.6, 0.38, 0.24, 0.14];
  * then one small instrument per number in two columns (orders by month, "comme sur la photo",
  * reply time, buyers' rating). Never the trust score.
  */
-export function FactsRecord({ facts, tint, tintText }: { facts: Any; tint: keyof ThemeColors; tintText: keyof ThemeColors }) {
+export function FactsRecord({
+  facts,
+  tint,
+  tintText,
+}: {
+  facts: Any;
+  tint: keyof ThemeColors;
+  tintText: keyof ThemeColors;
+}) {
   const t = useTranslations("store.facts");
   const tiers = useTranslations("tiers");
   const format = useFormatter();
@@ -39,7 +48,10 @@ export function FactsRecord({ facts, tint, tintText }: { facts: Any; tint: keyof
   const speed = replySpeed(facts.reply_hours as number | null | undefined);
   const avg = num(ratings.average);
   const since = str(facts.since);
-  const stateLabel = state && tiers.has(`${state}.label` as never) ? tiers(`${state}.label` as never) : t("noEvidence");
+  const stateLabel =
+    state && tiers.has(`${state}.label` as never)
+      ? tiers(`${state}.label` as never)
+      : t("noEvidence");
 
   const notch = (side: "start" | "end") => (
     <View
@@ -74,7 +86,15 @@ export function FactsRecord({ facts, tint, tintText }: { facts: Any; tint: keyof
       {notch("start")}
       {notch("end")}
       {/* the head: label, who keeps it, its number */}
-      <View style={{ backgroundColor: theme.colors.input, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 9, gap: 4 }}>
+      <View
+        style={{
+          backgroundColor: theme.colors.input,
+          paddingHorizontal: 16,
+          paddingTop: 11,
+          paddingBottom: 9,
+          gap: 4,
+        }}
+      >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <Text caps weight={600} tone={tintText} accessibilityRole="header">
             {t("k")}
@@ -103,10 +123,18 @@ export function FactsRecord({ facts, tint, tintText }: { facts: Any; tint: keyof
           {t("upToDate")}
         </Text>
       </View>
-      <Dashed thickness={1.5} />
+      <DashedLine />
 
       {/* the evidence state, stamped */}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 14, padding: 14, overflow: "hidden" }}>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 14,
+          padding: 14,
+          overflow: "hidden",
+        }}
+      >
         <Rings />
         <Seal size={84} text={t("sealText")} />
         <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
@@ -118,11 +146,13 @@ export function FactsRecord({ facts, tint, tintText }: { facts: Any; tint: keyof
           </Text>
           <Text size={12.5} tone="muted">
             {t("disputesLine", { n: num(disputes.public) })}
-            {num(disputes.public) ? `, ${t("disputesAnswered", { n: num(disputes.answered) })}` : ""}
+            {num(disputes.public)
+              ? `, ${t("disputesAnswered", { n: num(disputes.answered) })}`
+              : ""}
           </Text>
         </View>
       </View>
-      <Dashed />
+      <DashedLine weight={1} />
 
       {/* four instruments, two by two */}
       <View style={{ flexDirection: "row" }}>
@@ -147,13 +177,18 @@ export function FactsRecord({ facts, tint, tintText }: { facts: Any; tint: keyof
           </View>
           <Sub>
             {since
-              ? t("byMonthSince", { date: format.dateTime(new Date(since), { month: "long", year: "numeric" }) })
+              ? t("byMonthSince", {
+                  date: format.dateTime(new Date(since), { month: "long", year: "numeric" }),
+                })
               : t("byMonth")}
           </Sub>
         </Cell>
-        <Dashed vertical />
+        <DashedLine vertical weight={1} />
         <Cell k={t("asPictured")}>
-          <Value v={ten != null ? String(ten) : "—"} small={ten != null ? t("outOf10") : undefined} />
+          <Value
+            v={ten != null ? String(ten) : "—"}
+            small={ten != null ? t("outOf10") : undefined}
+          />
           <View style={[VIZ, { gap: 3 }]}>
             {Array.from({ length: 10 }, (_, i) => {
               const on = ten != null && i < ten;
@@ -177,13 +212,18 @@ export function FactsRecord({ facts, tint, tintText }: { facts: Any; tint: keyof
           <Sub>{t("answered", { n: num(pictured.answered) })}</Sub>
         </Cell>
       </View>
-      <Dashed />
+      <DashedLine weight={1} />
       <View style={{ flexDirection: "row" }}>
         <Cell k={t("reply")}>
           <Value v={reply ? `~${reply} h` : "—"} />
           <View style={[VIZ, { alignItems: "flex-end" }]}>
             <Svg width={66} height={36} viewBox="0 0 84 46" fill="none">
-              <Path d="M8 42A34 34 0 0 1 76 42" stroke={theme.colors.lineHi} strokeWidth={6} strokeLinecap="round" />
+              <Path
+                d="M8 42A34 34 0 0 1 76 42"
+                stroke={theme.colors.lineHi}
+                strokeWidth={6}
+                strokeLinecap="round"
+              />
               <Path
                 d="M8 42A34 34 0 0 1 76 42"
                 stroke={theme.colors.green}
@@ -204,19 +244,41 @@ export function FactsRecord({ facts, tint, tintText }: { facts: Any; tint: keyof
               : t("replySub")}
           </Sub>
         </Cell>
-        <Dashed vertical />
+        <DashedLine vertical weight={1} />
         <Cell k={t("ratings")}>
           <Value
             v={avg ? format.number(avg, { maximumFractionDigits: 1 }) : "—"}
             small={avg ? t("outOf5") : undefined}
           />
-          <View style={[VIZ, { flexDirection: "column", alignItems: "stretch", justifyContent: "flex-end", gap: 7 }]}>
+          <View
+            style={[
+              VIZ,
+              {
+                flexDirection: "column",
+                alignItems: "stretch",
+                justifyContent: "flex-end",
+                gap: 7,
+              },
+            ]}
+          >
             <StarsFill fill={starsFill(avg)} size={14} />
-            <View style={{ flexDirection: "row", height: 6, gap: 2, overflow: "hidden", borderRadius: 3 }}>
+            <View
+              style={{
+                flexDirection: "row",
+                height: 6,
+                gap: 2,
+                overflow: "hidden",
+                borderRadius: 3,
+              }}
+            >
               {SPREAD.map((k, i) => (
                 <View
                   key={k}
-                  style={{ flex: Math.max(num(spread[k]), 0.6), backgroundColor: theme.colors.text, opacity: SPREAD_OPACITY[i] }}
+                  style={{
+                    flex: Math.max(num(spread[k]), 0.6),
+                    backgroundColor: theme.colors.text,
+                    opacity: SPREAD_OPACITY[i],
+                  }}
                 />
               ))}
             </View>
@@ -241,9 +303,10 @@ export function FactsRecord({ facts, tint, tintText }: { facts: Any; tint: keyof
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityState={{ expanded: why }}
+          aria-expanded={why}
           onPress={() => {
-            if (!theme.reducedMotion) LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+            if (!theme.reducedMotion)
+              LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
             setWhy((w) => !w);
           }}
           hitSlop={10}
@@ -276,11 +339,19 @@ export function FactsRecord({ facts, tint, tintText }: { facts: Any; tint: keyof
 }
 
 /** The drawing's instrument row (`.sp-rviz`). */
-const VIZ = { marginTop: 10, height: 34, flexDirection: "row" as const, alignItems: "flex-end" as const, gap: 3 };
+const VIZ = {
+  marginTop: 10,
+  height: 34,
+  flexDirection: "row" as const,
+  alignItems: "flex-end" as const,
+  gap: 3,
+};
 
 function Cell({ k, children }: { k: string; children: ReactNode }) {
   return (
-    <View style={{ flex: 1, minWidth: 0, paddingHorizontal: 14, paddingTop: 13, paddingBottom: 12 }}>
+    <View
+      style={{ flex: 1, minWidth: 0, paddingHorizontal: 14, paddingTop: 13, paddingBottom: 12 }}
+    >
       <Text caps tone="faint" weight={600} numberOfLines={1}>
         {k}
       </Text>
@@ -291,7 +362,14 @@ function Cell({ k, children }: { k: string; children: ReactNode }) {
 
 function Value({ v, small }: { v: string; small?: string }) {
   return (
-    <Text face="display" weight={700} size={25} lineHeight={30} style={{ marginTop: 6 }} numberOfLines={1}>
+    <Text
+      face="display"
+      weight={700}
+      size={25}
+      lineHeight={30}
+      style={{ marginTop: 6 }}
+      numberOfLines={1}
+    >
       {v}
       {small ? (
         <Text size={12.5} weight={600} tone="muted">

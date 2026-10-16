@@ -14,13 +14,12 @@
  * action of each ending sits in the screen's footer (`EndingFooter`).
  */
 import * as Clipboard from "expo-clipboard";
-import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Linking, Platform, Pressable, View } from "react-native";
+import { Linking, Pressable, View } from "react-native";
 
-import { Button, Icon, Text } from "@/components/ui";
+import { Button, buzz, Icon, Text } from "@/components/ui";
 import { pickFiles } from "@/lib/api";
 import { useLocale, useTranslations } from "@/lib/i18n";
 import { ROUTES } from "@/lib/routes";
@@ -81,7 +80,9 @@ function BuyerEnding() {
       <Text size={15.5} tone="muted">
         {t("text")}
       </Text>
-      {state.fields.email.trim() ? <EmailBox email={state.fields.email} emailSent={!!state.result?.emailSent} /> : null}
+      {state.fields.email.trim() ? (
+        <EmailBox email={state.fields.email} emailSent={!!state.result?.emailSent} />
+      ) : null}
     </View>
   );
 }
@@ -119,7 +120,12 @@ function EmailBox({ email, emailSent }: { email: string; emailSent: boolean }) {
   return (
     <View
       testID="email-box"
-      style={{ gap: 12, padding: 14, borderRadius: th.radii.tile, backgroundColor: th.colors.panel2 }}
+      style={{
+        gap: 12,
+        padding: 14,
+        borderRadius: th.radii.tile,
+        backgroundColor: th.colors.panel2,
+      }}
     >
       <View style={{ flexDirection: "row", gap: 12, alignItems: "flex-start" }}>
         <View style={{ paddingTop: 2 }}>
@@ -138,7 +144,9 @@ function EmailBox({ email, emailSent }: { email: string; emailSent: boolean }) {
         variant="outline"
         size="sm"
         loading={status === "sending"}
-        style={status === "sent" ? { opacity: 0.5, alignSelf: "flex-end" } : { alignSelf: "flex-end" }}
+        style={
+          status === "sent" ? { opacity: 0.5, alignSelf: "flex-end" } : { alignSelf: "flex-end" }
+        }
         onPress={() => {
           if (!busy) void resend();
         }}
@@ -161,7 +169,13 @@ function BuyerFooter() {
         style={{ flex: 1 }}
         onPress={() => go(target.href)}
       />
-      <Button testID="ending-account" label={t("account")} variant="outline" size="lg" onPress={() => go(ROUTES.home)} />
+      <Button
+        testID="ending-account"
+        label={t("account")}
+        variant="outline"
+        size="lg"
+        onPress={() => go(ROUTES.home)}
+      />
     </Pair>
   );
 }
@@ -191,7 +205,9 @@ function StoreEnding() {
   const status = verification.status;
   const verified = status === "verified";
   const handle = (challenge.handle ?? derived.store?.handle ?? "").replace(/^@/, "");
-  const platform = isDetectedPlatform(challenge.platform) ? tKinds(challenge.platform) : challenge.platform;
+  const platform = isDetectedPlatform(challenge.platform)
+    ? tKinds(challenge.platform)
+    : challenge.platform;
   const left = Date.parse(challenge.expires_at) - now;
   const hours = Number.isFinite(left) ? Math.max(1, Math.round(left / HOUR_MS)) : null;
   const bold = (chunks: ReactNode) => (
@@ -208,14 +224,16 @@ function StoreEnding() {
     } catch {
       return;
     }
-    if (Platform.OS !== "web") void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    buzz("success");
     setCopied(true);
     if (copiedTimer.current) clearTimeout(copiedTimer.current);
     copiedTimer.current = setTimeout(() => setCopied(false), COPIED_MS);
   }
 
   const failedText =
-    verification.message && isProfileErrorCode(verification.message) ? errorText(verification.message) : t("failed");
+    verification.message && isProfileErrorCode(verification.message)
+      ? errorText(verification.message)
+      : t("failed");
 
   return (
     <View testID="store-ending" style={{ gap: 16 }}>
@@ -307,10 +325,28 @@ function StoreFooter() {
   const status = state.storeVerification.status;
   const checking = status === "checking";
   if (status === "verified") {
-    return <Button testID="ending-setup" label={t("continue")} iconEnd={forward} size="xl" block onPress={toSetup} />;
+    return (
+      <Button
+        testID="ending-setup"
+        label={t("continue")}
+        iconEnd={forward}
+        size="xl"
+        block
+        onPress={toSetup}
+      />
+    );
   }
   if (status === "pending_review") {
-    return <Button testID="ending-setup" label={t("continueHome")} iconEnd={forward} size="xl" block onPress={toSetup} />;
+    return (
+      <Button
+        testID="ending-setup"
+        label={t("continueHome")}
+        iconEnd={forward}
+        size="xl"
+        block
+        onPress={toSetup}
+      />
+    );
   }
   return (
     <Pair>
@@ -324,7 +360,13 @@ function StoreFooter() {
           if (!checking) void actions.verifyStore();
         }}
       />
-      <Button testID="ending-later" label={t("later")} variant="outline" size="lg" onPress={toSetup} />
+      <Button
+        testID="ending-later"
+        label={t("later")}
+        variant="outline"
+        size="lg"
+        onPress={toSetup}
+      />
     </Pair>
   );
 }
@@ -442,7 +484,14 @@ function ShotImport({ shot }: { shot: StoreShot }) {
               }}
             />
           ) : (
-            <View style={{ width: 44, height: 44, borderRadius: th.radii.sm, backgroundColor: th.colors.input }} />
+            <View
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: th.radii.sm,
+                backgroundColor: th.colors.input,
+              }}
+            />
           )}
           <View style={{ flex: 1, gap: 2 }}>
             <Text size={14} weight={700} numberOfLines={1} testID="shot-name">
@@ -595,7 +644,16 @@ function NativeFooter() {
   const check = state.emailCheck;
   const checking = check.status === "checking";
   if (check.status === "verified") {
-    return <Button testID="ending-setup" label={t("continue")} iconEnd={forward} size="xl" block onPress={toSetup} />;
+    return (
+      <Button
+        testID="ending-setup"
+        label={t("continue")}
+        iconEnd={forward}
+        size="xl"
+        block
+        onPress={toSetup}
+      />
+    );
   }
   return (
     <Pair>
@@ -609,7 +667,13 @@ function NativeFooter() {
           if (!checking) void actions.checkEmail();
         }}
       />
-      <Button testID="ending-later" label={t("later")} variant="outline" size="lg" onPress={toSetup} />
+      <Button
+        testID="ending-later"
+        label={t("later")}
+        variant="outline"
+        size="lg"
+        onPress={toSetup}
+      />
     </Pair>
   );
 }
@@ -632,4 +696,3 @@ function useNativeStoreLimits(): NativeStoreLimits | null {
   }, []);
   return limits;
 }
-

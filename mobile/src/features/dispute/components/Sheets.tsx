@@ -14,7 +14,15 @@ import { useTheme } from "@/theme";
 import { APPEAL_MIN } from "../data";
 import { K } from "./bits";
 
-export function ShareSheet({ open, onClose, url }: { open: boolean; onClose: () => void; url: string }) {
+export function ShareSheet({
+  open,
+  onClose,
+  url,
+}: {
+  open: boolean;
+  onClose: () => void;
+  url: string;
+}) {
   const t = useTranslations("dispute.band");
   const theme = useTheme();
   const [copied, setCopied] = useState(false);
@@ -39,7 +47,14 @@ export function ShareSheet({ open, onClose, url }: { open: boolean; onClose: () 
           backgroundColor: theme.colors.input,
         }}
       >
-        <Text face="mono" size={12} tone="muted" selectable numberOfLines={2} style={{ writingDirection: "ltr" }}>
+        <Text
+          face="mono"
+          size={12}
+          tone="muted"
+          selectable
+          numberOfLines={2}
+          style={{ writingDirection: "ltr" }}
+        >
           {url.replace(/^https?:\/\//, "")}
         </Text>
       </View>
@@ -66,7 +81,11 @@ export function ShareSheet({ open, onClose, url }: { open: boolean; onClose: () 
             variant="whatsapp"
             icon="whatsapp"
             label={t("whatsapp")}
-            onPress={() => void Linking.openURL(`https://wa.me/?text=${encodeURIComponent(url)}`).catch(() => undefined)}
+            onPress={() =>
+              void Linking.openURL(`https://wa.me/?text=${encodeURIComponent(url)}`).catch(
+                () => undefined,
+              )
+            }
           />
         </View>
       </View>
@@ -172,13 +191,23 @@ export function MoreSheet({
   return (
     <Sheet open={open} onClose={onClose} title={t("more")} testID="dispute-more-sheet">
       <Card padded={false}>
-        <ListRow icon="flag" title={t("menu.personal")} onPress={run(onPersonal)} testID="more-personal" />
+        <ListRow
+          icon="flag"
+          title={t("menu.personal")}
+          onPress={run(onPersonal)}
+          testID="more-personal"
+        />
         <Divider inset={44} />
         <ListRow icon="info" title={t("menu.how")} onPress={run(onHow)} testID="more-how" />
         {onReport ? (
           <>
             <Divider inset={44} />
-            <ListRow icon="search" title={t("report")} onPress={run(onReport)} testID="more-report" />
+            <ListRow
+              icon="search"
+              title={t("report")}
+              onPress={run(onReport)}
+              testID="more-report"
+            />
           </>
         ) : null}
       </Card>

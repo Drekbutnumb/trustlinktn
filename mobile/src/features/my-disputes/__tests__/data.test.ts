@@ -41,13 +41,32 @@ const claim = (id: string, over: Partial<MyClaim> = {}): MyClaim =>
   }) as MyClaim;
 
 const todo = (claimId: string, deadline: string | null = "2026-10-20T12:00:00Z"): Todo =>
-  ({ kind: "dispute_turn", category: "dispute", claim_id: claimId, deadline, at: "2026-10-10T00:00:00Z" }) as Todo;
+  ({
+    kind: "dispute_turn",
+    category: "dispute",
+    claim_id: claimId,
+    deadline,
+    at: "2026-10-10T00:00:00Z",
+  }) as Todo;
 
 const draft = (id: string, title?: unknown): ClaimDraft =>
-  ({ id, data: title === undefined ? {} : { title }, evidence_ids: [], evidence: [], created_at: "", updated_at: "2026-10-01T10:00:00Z" }) as ClaimDraft;
+  ({
+    id,
+    data: title === undefined ? {} : { title },
+    evidence_ids: [],
+    evidence: [],
+    created_at: "",
+    updated_at: "2026-10-01T10:00:00Z",
+  }) as ClaimDraft;
 
 const followed = (case_number: string, name = "BestDeals TN"): FollowedDispute =>
-  ({ case_number, respondent: { kind: "store", name }, public_state: "verified", moved: false, title: { text: "Montre jamais arrivée" } }) as unknown as FollowedDispute;
+  ({
+    case_number,
+    respondent: { kind: "store", name },
+    public_state: "verified",
+    moved: false,
+    title: { text: "Montre jamais arrivée" },
+  }) as unknown as FollowedDispute;
 
 const counts = (over: Partial<ClaimCounts> = {}): ClaimCounts => ({
   to_answer: 1,
@@ -71,7 +90,11 @@ describe("rows", () => {
   });
 
   it("filters by tab and by the title or the case number", () => {
-    const rows = buildRows([claim("a", { case_number: "TL-4F2K" })], [claim("b", { title: "Colis jamais reçu" })], []);
+    const rows = buildRows(
+      [claim("a", { case_number: "TL-4F2K" })],
+      [claim("b", { title: "Colis jamais reçu" })],
+      [],
+    );
     expect(filterRows(rows, "filed", "").map((r) => r.claim.id)).toEqual(["a"]);
     expect(filterRows(rows, "about", "").map((r) => r.claim.id)).toEqual(["b"]);
     expect(filterRows(rows, "all", "tl-4f").map((r) => r.claim.id)).toEqual(["a"]);
@@ -81,7 +104,11 @@ describe("rows", () => {
 
   it("groups: waits for me, still open, finished", () => {
     const rows = buildRows(
-      [claim("due"), claim("open", { status: "disputed" }), claim("done", { status: "resolved_by_agreement" })],
+      [
+        claim("due"),
+        claim("open", { status: "disputed" }),
+        claim("done", { status: "resolved_by_agreement" }),
+      ],
       [],
       [todo("due")],
     );
@@ -185,7 +212,11 @@ describe("drafts, followed, numbers", () => {
 describe("the list", () => {
   const base = (over: Partial<ListInput> = {}): ListInput => ({
     rows: buildRows(
-      [claim("due"), claim("open", { status: "disputed" }), claim("done", { status: "closed_by_moderation" })],
+      [
+        claim("due"),
+        claim("open", { status: "disputed" }),
+        claim("done", { status: "closed_by_moderation" }),
+      ],
       [],
       [todo("due")],
     ),
@@ -199,10 +230,24 @@ describe("the list", () => {
     ...over,
   });
   const kinds = (items: ReturnType<typeof buildItems>) =>
-    items.map((i) => (i.kind === "head" ? `head:${i.group}` : i.kind === "claim" ? `claim:${i.row.claim.id}` : i.kind));
+    items.map((i) =>
+      i.kind === "head"
+        ? `head:${i.group}`
+        : i.kind === "claim"
+          ? `claim:${i.row.claim.id}`
+          : i.kind,
+    );
 
   it("shows the groups in order, folds Terminés, then the drafts", () => {
-    expect(kinds(buildItems(base()))).toEqual(["head:due", "claim:due", "head:open", "claim:open", "head:done", "head:drafts", "draft"]);
+    expect(kinds(buildItems(base()))).toEqual([
+      "head:due",
+      "claim:due",
+      "head:open",
+      "claim:open",
+      "head:done",
+      "head:drafts",
+      "draft",
+    ]);
     expect(kinds(buildItems(base({ doneOpen: true })))).toContain("claim:done");
   });
 
@@ -222,12 +267,19 @@ describe("the list", () => {
   it("waits while loading, and lists Suivis on its own", () => {
     expect(kinds(buildItems(base({ rows: null })))).toEqual(["loading"]);
     expect(kinds(buildItems(base({ tab: "followed" })))).toEqual(["loading"]);
-    expect(buildItems(base({ tab: "followed", followed: [] }))[0]).toMatchObject({ kind: "empty", reason: "followed" });
-    expect(buildItems(base({ tab: "followed", followed: [followed("TL-1")], q: "nope" }))[0]).toMatchObject({
+    expect(buildItems(base({ tab: "followed", followed: [] }))[0]).toMatchObject({
+      kind: "empty",
+      reason: "followed",
+    });
+    expect(
+      buildItems(base({ tab: "followed", followed: [followed("TL-1")], q: "nope" }))[0],
+    ).toMatchObject({
       kind: "empty",
       reason: "filter",
     });
-    expect(kinds(buildItems(base({ tab: "followed", followed: [followed("TL-1")] })))).toEqual(["followed"]);
+    expect(kinds(buildItems(base({ tab: "followed", followed: [followed("TL-1")] })))).toEqual([
+      "followed",
+    ]);
   });
 
   it("unfolds the first row that waits for me until the reader chooses", () => {

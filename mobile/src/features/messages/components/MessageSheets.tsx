@@ -7,11 +7,10 @@ import { Image } from "expo-image";
 import { Modal, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Divider, ListRow, Sheet, useToast } from "@/components/ui";
+import { Divider, IconButton, ListRow, Sheet, useToast } from "@/components/ui";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
-import { IconButton } from "./parts";
 import type { Message, Translation } from "./Stream";
 
 export function MessageActionsSheet({
@@ -31,14 +30,21 @@ export function MessageActionsSheet({
   const tApp = useTranslations("app.messages");
   const toast = useToast();
   const m = message;
-  const rows: { key: string; icon: "copy" | "sparkles" | "flag"; title: string; run: () => void }[] = [];
+  const rows: {
+    key: string;
+    icon: "copy" | "sparkles" | "flag";
+    title: string;
+    run: () => void;
+  }[] = [];
   if (m && m.body && !m.removed) {
     rows.push({
       key: "copy",
       icon: "copy",
       title: tApp("copy"),
       run: () => {
-        void Clipboard.setStringAsync(m.body ?? "").then(() => toast.show(tApp("copied"), "success"));
+        void Clipboard.setStringAsync(m.body ?? "").then(() =>
+          toast.show(tApp("copied"), "success"),
+        );
       },
     });
   }
@@ -82,10 +88,24 @@ export function PhotoViewer({ url, onClose }: { url: string | null; onClose: () 
   const tCommon = useTranslations("common.actions");
   const theme = useTheme();
   return (
-    <Modal visible={!!url} animationType={theme.reducedMotion ? "none" : "fade"} onRequestClose={onClose} transparent={false}>
+    <Modal
+      visible={!!url}
+      animationType={theme.reducedMotion ? "none" : "fade"}
+      onRequestClose={onClose}
+      transparent={false}
+    >
       <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.bg }}>
         <View style={{ flexDirection: "row", justifyContent: "flex-end", padding: 12 }}>
-          <IconButton icon="close" label={tCommon("close")} onPress={onClose} />
+          <IconButton
+            icon="close"
+            variant="outline"
+            shape="round"
+            size={40}
+            iconSize={16}
+            hitSlop={4}
+            label={tCommon("close")}
+            onPress={onClose}
+          />
         </View>
         {url ? (
           <Image

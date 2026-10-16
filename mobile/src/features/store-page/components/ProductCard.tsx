@@ -1,6 +1,7 @@
 import { router, type Href } from "expo-router";
 import { Pressable, View, type ViewStyle } from "react-native";
 
+import { PriceTag, ProductPhoto } from "@/components/brand";
 import { Text } from "@/components/ui";
 import { useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
@@ -9,7 +10,6 @@ import { useTheme } from "@/theme";
 
 import { num, obj, photoOf, str, type Any } from "../logic";
 import { label } from "../store/rules";
-import { PriceTag, ProductPhoto } from "./bits";
 
 export type CardSize = "md" | "lg" | "row" | "wide" | "post";
 
@@ -90,7 +90,7 @@ export function ProductCard({
       ) : null}
       {size !== "row" && priceText ? (
         <View style={{ position: "absolute", start: 0, bottom: 10 }}>
-          <PriceTag amount={priceText} unit={t("dt")} />
+          <PriceTag amount={priceText} unit={t("dt")} size="sm" />
         </View>
       ) : null}
     </View>
@@ -118,7 +118,14 @@ export function ProductCard({
       ]}
     >
       {photo}
-      <View style={{ flex: horizontal ? 1 : undefined, minWidth: 0, padding: size === "row" ? 0 : 12, gap: 2 }}>
+      <View
+        style={{
+          flex: horizontal ? 1 : undefined,
+          minWidth: 0,
+          padding: size === "row" ? 0 : 12,
+          gap: 2,
+        }}
+      >
         <Text size={size === "lg" ? 16 : 14.5} weight={700} numberOfLines={size === "md" ? 1 : 2}>
           {str(p.name)}
         </Text>
@@ -128,12 +135,14 @@ export function ProductCard({
           </Text>
         ) : null}
       </View>
-      {size === "row" && priceText ? <PriceTag amount={priceText} unit={t("dt")} /> : null}
+      {size === "row" && priceText ? (
+        <PriceTag amount={priceText} unit={t("dt")} size="sm" />
+      ) : null}
       {onPin ? (
         <Pressable
           testID="store-pin"
           accessibilityRole="button"
-          accessibilityState={{ selected: !!pinned }}
+          aria-selected={!!pinned}
           onPress={onPin}
           hitSlop={8}
           style={{

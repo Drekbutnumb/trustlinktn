@@ -25,7 +25,11 @@ export function ReturnsStep({ reference, details, onDetailsChange, errors }: Set
 
   return (
     <View style={{ gap: 10 }} testID="returns-step">
-      <View accessibilityRole="radiogroup" accessibilityLabel={tr("list.returns.title")} style={{ gap: 8 }}>
+      <View
+        accessibilityRole="radiogroup"
+        accessibilityLabel={tr("list.returns.title")}
+        style={{ gap: 8 }}
+      >
         {reference.return_policies.map((rule) => {
           const on = details.return_policy === rule.code;
           return (
@@ -33,9 +37,13 @@ export function ReturnsStep({ reference, details, onDetailsChange, errors }: Set
               key={rule.code}
               testID={`rule-${rule.code}`}
               accessibilityRole="radio"
-              accessibilityState={{ checked: on }}
+              aria-checked={on}
               onPress={() =>
-                onDetailsChange(on ? { return_policy: null } : { return_policy: rule.code, return_policy_text: "" })
+                onDetailsChange(
+                  on
+                    ? { return_policy: null }
+                    : { return_policy: rule.code, return_policy_text: "" },
+                )
               }
               style={({ pressed }) => ({
                 flexDirection: "row",
@@ -47,7 +55,11 @@ export function ReturnsStep({ reference, details, onDetailsChange, errors }: Set
                 borderColor: on ? t.colors.text : pressed ? t.colors.lineHi : t.colors.line,
                 backgroundColor: on ? t.colors.panel2 : "transparent",
                 borderBottomWidth: on ? 3 : 1,
-                borderBottomColor: on ? t.colors.stepAmber : pressed ? t.colors.lineHi : t.colors.line,
+                borderBottomColor: on
+                  ? t.colors.stepAmber
+                  : pressed
+                    ? t.colors.lineHi
+                    : t.colors.line,
               })}
             >
               <View

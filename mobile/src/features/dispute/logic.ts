@@ -31,8 +31,11 @@ export function withAlpha(color: string, alpha: number): string {
       .padStart(2, "0")}`;
   }
   const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(color);
-  if (short) return withAlpha(`#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}`, a);
-  const rgb = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*[\d.]+)?\s*\)$/i.exec(color);
+  if (short)
+    return withAlpha(`#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}`, a);
+  const rgb = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*[\d.]+)?\s*\)$/i.exec(
+    color,
+  );
   if (rgb) return `rgba(${rgb[1]}, ${rgb[2]}, ${rgb[3]}, ${a})`;
   return color;
 }
@@ -87,7 +90,10 @@ export function composerForCta(cta: NextPlan["cta"]): ComposerKind | null {
 }
 
 /** The entry type an entry is posted as (website `entryType`): an addition is a correction. */
-export function entryTypeFor(kind: ComposerKind, allowed: readonly string[] | null | undefined): EntryType {
+export function entryTypeFor(
+  kind: ComposerKind,
+  allowed: readonly string[] | null | undefined,
+): EntryType {
   if (kind === "add") return "correction";
   return ((allowed ?? []).find((x) => x !== "correction") as EntryType | undefined) ?? "response";
 }
@@ -105,7 +111,10 @@ export function kickerKey(
 }
 
 /** The composer's words key for its aria / placeholder / sheet title (`seller`, `buyer`, `add`, `proof`). */
-export function composerVoice(kind: ComposerKind, side: Side): "seller" | "buyer" | "add" | "proof" {
+export function composerVoice(
+  kind: ComposerKind,
+  side: Side,
+): "seller" | "buyer" | "add" | "proof" {
   return kind === "reply" ? side : kind;
 }
 
@@ -121,7 +130,11 @@ export function ctaKey(
 }
 
 /** What still misses before the preview (`dispute.composer.missing.*`); null when nothing does. */
-export function missingKey(text: string, proofs: number, labels: readonly string[]): "both" | "text" | "proof" | null {
+export function missingKey(
+  text: string,
+  proofs: number,
+  labels: readonly string[],
+): "both" | "text" | "proof" | null {
   if (labels.length > 0) return null;
   const short = text.trim().length < MIN_TEXT;
   if (short && proofs < 1) return "both";
@@ -191,14 +204,19 @@ export function bandNoteKey(
 }
 
 /** The band's tag when there is no Originaux / Vue publique switch (`dispute.band.viewTag.*`). */
-export function viewTagKey(view: Pick<ThreadView, "viewer" | "state">): "public" | "notYet" | "hidden" | "private" {
+export function viewTagKey(
+  view: Pick<ThreadView, "viewer" | "state">,
+): "public" | "notYet" | "hidden" | "private" {
   const hidden = view.state === "private" && view.viewer !== "reporter";
   if (!partyOf(view.viewer)) return hidden ? "notYet" : "public";
   return hidden ? "hidden" : "private";
 }
 
 /** The band's and the thread's edge: red for a party's own view, else the status colour (website `edgeColor`). */
-export function edgeToken(view: Pick<ThreadView, "viewer" | "status">, asPublic: boolean): keyof ThemeColors {
+export function edgeToken(
+  view: Pick<ThreadView, "viewer" | "status">,
+  asPublic: boolean,
+): keyof ThemeColors {
   return partyOf(view.viewer) && !asPublic ? "red" : STATUS_TOKEN[view.status];
 }
 
@@ -229,7 +247,10 @@ export function lookupName(
   locale: string,
 ): string | null {
   if (!code || !ref?.names) return null;
-  const names = ref.names as Record<string, Record<string, Record<string, string | null | undefined> | null> | undefined>;
+  const names = ref.names as Record<
+    string,
+    Record<string, Record<string, string | null | undefined> | null> | undefined
+  >;
   const word = names[LOOKUP_KEY[list]]?.[code]?.[locale];
   return typeof word === "string" && word.trim() ? word : null;
 }

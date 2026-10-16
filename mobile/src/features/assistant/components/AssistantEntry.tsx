@@ -10,13 +10,13 @@
 import { router, usePathname, type Href } from "expo-router";
 import { Pressable, View } from "react-native";
 
-import { Icon, Text } from "@/components/ui";
+import { Icon, Text, tick } from "@/components/ui";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
 import { assistantHref } from "../data";
 import { useAssistantOffered } from "../hooks";
-import { LogoMark, tick } from "./parts";
+import { LogoMark } from "./parts";
 
 function useOpenAssistant(): () => void {
   const pathname = usePathname();

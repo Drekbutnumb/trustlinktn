@@ -37,7 +37,13 @@ export function MarketTab({ sub }: { sub: string | null }) {
   if (!board) return <LoadState failed={loaded.failed} onRetry={() => void loaded.reload()} />;
   return (
     <View testID="market-tab">
-      {sub === "demand" ? <Demand board={board} /> : sub === "tags" ? <Tags board={board} /> : <Prices board={board} />}
+      {sub === "demand" ? (
+        <Demand board={board} />
+      ) : sub === "tags" ? (
+        <Tags board={board} />
+      ) : (
+        <Prices board={board} />
+      )}
     </View>
   );
 }
@@ -58,7 +64,11 @@ function Prices({ board }: { board: MarketBoard }) {
     <View style={{ gap: 14 }} testID="market-prices">
       <View accessibilityLabel={t("productsAria")}>
         <Pills
-          options={items.map((x) => ({ id: x.product_id, label: x.name, dot: positionTone(x.position) }))}
+          options={items.map((x) => ({
+            id: x.product_id,
+            label: x.name,
+            dot: positionTone(x.position),
+          }))}
           value={p.product_id}
           onChange={setPick}
         />
@@ -93,7 +103,11 @@ function Prices({ board }: { board: MarketBoard }) {
               mine={pos.mine}
               median={pos.median}
               mineLabel={t("you", { v: formatDinars(pos.mine, locale) })}
-              medianLabel={pos.median != null ? t("medianLabel", { v: formatDinars(pos.median, locale) }) : null}
+              medianLabel={
+                pos.median != null
+                  ? t("medianLabel", { v: formatDinars(pos.median, locale) })
+                  : null
+              }
             />
           </>
         ) : null}
@@ -123,7 +137,11 @@ function Prices({ board }: { board: MarketBoard }) {
                   {c.name}
                 </Text>
                 {c.store.slug ? (
-                  <Pressable accessibilityRole="link" hitSlop={8} onPress={() => go(storeHref(c.store.slug!))}>
+                  <Pressable
+                    accessibilityRole="link"
+                    hitSlop={8}
+                    onPress={() => go(storeHref(c.store.slug!))}
+                  >
                     <Text size={12.5} tone="muted" style={{ textDecorationLine: "underline" }}>
                       {c.store.name}
                     </Text>
@@ -184,10 +202,19 @@ function PriceRange({
   const near = (v: number) =>
     at(v) <= 50 ? { start: Math.max(0, x(v) - 8) } : { end: Math.max(0, w - x(v) - 8) };
   return (
-    <View style={{ marginTop: 14 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View
+      style={{ marginTop: 14 }}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
       <View onLayout={onLayout} style={{ height: 18 }}>
         {w ? (
-          <Text face="mono" size={11} tone="redText" style={{ position: "absolute", top: 0, ...near(mine) }}>
+          <Text
+            face="mono"
+            size={11}
+            tone="redText"
+            style={{ position: "absolute", top: 0, ...near(mine) }}
+          >
             {mineLabel}
           </Text>
         ) : null}
@@ -199,14 +226,28 @@ function PriceRange({
             {close.map((v, i) => (
               <Circle key={i} cx={sx(v)} cy={y} r={5} fill={theme.colors.muted} />
             ))}
-            {median != null ? <Line x1={sx(median)} x2={sx(median)} y1={y - 16} y2={y + 16} stroke={theme.colors.text} strokeWidth={1} /> : null}
+            {median != null ? (
+              <Line
+                x1={sx(median)}
+                x2={sx(median)}
+                y1={y - 16}
+                y2={y + 16}
+                stroke={theme.colors.text}
+                strokeWidth={1}
+              />
+            ) : null}
             <Circle cx={sx(mine)} cy={y} r={7} fill={theme.colors.red} />
           </Svg>
         ) : null}
       </View>
       <View style={{ height: 18 }}>
         {w && medianLabel && median != null ? (
-          <Text face="mono" size={11} tone="muted" style={{ position: "absolute", top: 0, ...near(median) }}>
+          <Text
+            face="mono"
+            size={11}
+            tone="muted"
+            style={{ position: "absolute", top: 0, ...near(median) }}
+          >
             {medianLabel}
           </Text>
         ) : null}
@@ -224,8 +265,12 @@ function BenchBox() {
   if (!bench.data) return null;
   const show = (v: number | null | undefined, unit: string) => {
     if (v == null) return "—";
-    if (unit === "minutes") return v < 60 ? t("min", { n: Math.round(v) }) : t("hours", { n: Math.round(v / 60) });
-    if (unit === "days") return t("days", { n: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(v) });
+    if (unit === "minutes")
+      return v < 60 ? t("min", { n: Math.round(v) }) : t("hours", { n: Math.round(v / 60) });
+    if (unit === "days")
+      return t("days", {
+        n: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(v),
+      });
     return t("pct", { n: Math.round(v) });
   };
   return (
@@ -316,7 +361,11 @@ function Demand({ board }: { board: MarketBoard }) {
   return (
     <View style={{ gap: 14 }} testID="market-demand">
       <List title={t("searchesK")} rows={d.searches.map((s) => ({ k: s.q, v: String(s.n) }))} />
-      <List title={t("emptyK")} note={t("emptyNote")} rows={d.empty.map((s) => ({ k: s.q, v: String(s.n) }))} />
+      <List
+        title={t("emptyK")}
+        note={t("emptyNote")}
+        rows={d.empty.map((s) => ({ k: s.q, v: String(s.n) }))}
+      />
       <List
         title={t("soldOutK")}
         rows={d.sold_out.map((s) => ({
@@ -325,12 +374,23 @@ function Demand({ board }: { board: MarketBoard }) {
           href: dashboardHref("stock"),
         }))}
       />
-      <List title={t("savesK")} rows={d.saves.map((s) => ({ k: nameOf(s.category.name, locale), v: String(s.n) }))} />
+      <List
+        title={t("savesK")}
+        rows={d.saves.map((s) => ({ k: nameOf(s.category.name, locale), v: String(s.n) }))}
+      />
     </View>
   );
 }
 
-function List({ title, note, rows }: { title: string; note?: string; rows: { k: string; v: string; href?: string }[] }) {
+function List({
+  title,
+  note,
+  rows,
+}: {
+  title: string;
+  note?: string;
+  rows: { k: string; v: string; href?: string }[];
+}) {
   const theme = useTheme();
   return (
     <Card>
@@ -351,7 +411,11 @@ function List({ title, note, rows }: { title: string; note?: string; rows: { k: 
         {rows.map((r, i) => {
           const body = (
             <>
-              <Text size={14} numberOfLines={2} style={{ flex: 1, textDecorationLine: r.href ? "underline" : "none" }}>
+              <Text
+                size={14}
+                numberOfLines={2}
+                style={{ flex: 1, textDecorationLine: r.href ? "underline" : "none" }}
+              >
                 {r.k}
               </Text>
               <Text face="mono" size={13.5} weight={700}>
@@ -368,7 +432,12 @@ function List({ title, note, rows }: { title: string; note?: string; rows: { k: 
             borderBottomColor: theme.colors.line2,
           };
           return r.href ? (
-            <Pressable key={`${r.k}-${i}`} accessibilityRole="link" onPress={() => go(r.href!)} style={style}>
+            <Pressable
+              key={`${r.k}-${i}`}
+              accessibilityRole="link"
+              onPress={() => go(r.href!)}
+              style={style}
+            >
               {body}
             </Pressable>
           ) : (
@@ -467,7 +536,10 @@ function WatchBox() {
       ) : (
         <ListCard>
           {events.map((e, i) => (
-            <View key={`${e.product.id}-${e.at}-${i}`} style={{ paddingHorizontal: 14, paddingVertical: 11, gap: 4 }}>
+            <View
+              key={`${e.product.id}-${e.at}-${i}`}
+              style={{ paddingHorizontal: 14, paddingVertical: 11, gap: 4 }}
+            >
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <Text size={14} weight={700} numberOfLines={1} style={{ flex: 1 }}>
                   {e.store.name}
@@ -514,7 +586,13 @@ function WatchBox() {
                 key={s.profile_id}
                 accessibilityRole="link"
                 onPress={() => go(storeHref(s.slug!))}
-                style={{ minHeight: 44, flexDirection: "row", alignItems: "center", borderBottomWidth: 1, borderBottomColor: theme.colors.line2 }}
+                style={{
+                  minHeight: 44,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  borderBottomWidth: 1,
+                  borderBottomColor: theme.colors.line2,
+                }}
               >
                 <Text size={14} weight={700} style={{ flex: 1 }}>
                   {s.name}
@@ -522,7 +600,15 @@ function WatchBox() {
                 <Icon name="chevronRight" size={15} tone="faint" />
               </Pressable>
             ) : (
-              <View key={s.profile_id} style={{ minHeight: 44, justifyContent: "center", borderBottomWidth: 1, borderBottomColor: theme.colors.line2 }}>
+              <View
+                key={s.profile_id}
+                style={{
+                  minHeight: 44,
+                  justifyContent: "center",
+                  borderBottomWidth: 1,
+                  borderBottomColor: theme.colors.line2,
+                }}
+              >
                 <Text size={14}>{s.name}</Text>
               </View>
             ),

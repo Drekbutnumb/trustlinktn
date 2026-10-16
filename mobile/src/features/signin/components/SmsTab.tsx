@@ -19,7 +19,15 @@ import type { OnDemoTarget } from "../web/components/sms/types";
 import { useCodeChallenge, type CodeChallenge } from "../web/components/sms/useCodeChallenge";
 import { useDemoTarget } from "../web/components/sms/useDemoTarget";
 import { useFooterAction } from "./FooterAction";
-import { CodeBoxes, CodeStatus, ErrorLine, FieldLabel, InlineLink, NoAccount, PhoneRow } from "./parts";
+import {
+  CodeBoxes,
+  CodeStatus,
+  ErrorLine,
+  FieldLabel,
+  InlineLink,
+  NoAccount,
+  PhoneRow,
+} from "./parts";
 
 export interface SmsTabProps {
   onSignedIn: (restored?: boolean) => void;
@@ -47,12 +55,18 @@ export function SmsTab({ onSignedIn, onDemoTarget }: SmsTabProps) {
   const { state: s, setCode } = challenge;
 
   const canFill =
-    s.step === "code" && (s.codeState === "idle" || s.codeState === "wrong") && s.codeError !== "no_account";
+    s.step === "code" &&
+    (s.codeState === "idle" || s.codeState === "wrong") &&
+    s.codeError !== "no_account";
   useDemoTarget(onDemoTarget, challenge.e164, canFill ? setCode : null);
 
   return (
     <View testID="sms-tab" style={{ gap: 16 }}>
-      {s.step === "phone" ? <PhoneStep challenge={challenge} /> : <CodeStep challenge={challenge} />}
+      {s.step === "phone" ? (
+        <PhoneStep challenge={challenge} />
+      ) : (
+        <CodeStep challenge={challenge} />
+      )}
     </View>
   );
 }
@@ -100,7 +114,8 @@ function CodeStep({ challenge }: { challenge: CodeChallenge }) {
   const noAccount = s.codeError === "no_account";
   const expired = s.expiresAt !== null && secondsUntil(s.expiresAt, now) === 0;
   const waiting = s.codeError === "rate_limited" && secondsUntil(s.rateLimitedUntil, now) > 0;
-  const readOnly = s.codeState === "checking" || s.codeState === "ok" || s.codeState === "locked" || noAccount;
+  const readOnly =
+    s.codeState === "checking" || s.codeState === "ok" || s.codeState === "locked" || noAccount;
 
   // The code is sent by itself: no button in the footer.
   useFooterAction(null);

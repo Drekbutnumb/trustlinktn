@@ -111,7 +111,12 @@ export function ProductEditor({
         (p) => {
           setProduct(p);
           setForm(formOf(p));
-          setCells(p.variants.map((v) => ({ options: v.options as Record<string, string>, stock: v.stock })));
+          setCells(
+            p.variants.map((v) => ({
+              options: v.options as Record<string, string>,
+              stock: v.stock,
+            })),
+          );
           const axes = p.option_axes;
           setRows(unique(p.variants.map((v) => (v.options as Record<string, string>)[axes[0]])));
           setCols(unique(p.variants.map((v) => (v.options as Record<string, string>)[axes[1]])));
@@ -185,13 +190,23 @@ export function ProductEditor({
   const saveGrid = useCallback(async () => {
     if (!gridDirty.current) return;
     gridDirty.current = false;
-    const { cells: next, axes: gridAxes, savedAxes: saved, ensure: make, fail: oops } = latest.current;
+    const {
+      cells: next,
+      axes: gridAxes,
+      savedAxes: saved,
+      ensure: make,
+      fail: oops,
+    } = latest.current;
     try {
       const pid = await make();
-      if (JSON.stringify(saved) !== JSON.stringify(gridAxes)) await patchProduct(pid, { option_axes: gridAxes });
+      if (JSON.stringify(saved) !== JSON.stringify(gridAxes))
+        await patchProduct(pid, { option_axes: gridAxes });
       const out = await putVariants(
         pid,
-        (gridAxes.length ? next : next.slice(-1)).map((c) => ({ options: c.options, stock: c.stock })),
+        (gridAxes.length ? next : next.slice(-1)).map((c) => ({
+          options: c.options,
+          stock: c.stock,
+        })),
       );
       setProduct(out);
       setMissing(out.missing);
@@ -317,7 +332,10 @@ export function ProductEditor({
         testID="product-editor"
         accessibilityLabel={t("aria")}
       >
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          style={{ flex: 1 }}
+        >
           {/* the sheet: its state, its name, how complete it is */}
           <View
             style={{
@@ -385,7 +403,7 @@ export function ProductEditor({
                   <Pressable
                     key={s}
                     accessibilityRole="tab"
-                    accessibilityState={{ selected: on }}
+                    aria-selected={on}
                     onPress={() => {
                       setPreview(false);
                       setStep(s);
@@ -454,7 +472,9 @@ export function ProductEditor({
                   <PhotosStep
                     product={product}
                     uploading={uploading}
-                    onPick={(camera) => void pickFiles({ camera, multiple: !camera }).then(addAssets)}
+                    onPick={(camera) =>
+                      void pickFiles({ camera, multiple: !camera }).then(addAssets)
+                    }
                     onRemove={async (mediaId) => {
                       if (!productId) return;
                       const out = await removePhoto(productId, mediaId).catch((e: unknown) => {
@@ -484,7 +504,9 @@ export function ProductEditor({
                 {step === "price" ? <PriceStep ctx={ctx} /> : null}
                 {step === "desc" ? <DescStep ctx={ctx} /> : null}
                 {step === "tags" ? <TagsStep ctx={ctx} /> : null}
-                {step === "delivery" ? <DeliveryStep ctx={ctx} governorates={governorates} /> : null}
+                {step === "delivery" ? (
+                  <DeliveryStep ctx={ctx} governorates={governorates} />
+                ) : null}
                 {step === "publish" ? (
                   <PublishStep
                     ctx={ctx}
@@ -568,7 +590,7 @@ function HeadButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ selected: on }}
+      aria-selected={on}
       onPress={onPress}
       hitSlop={4}
       style={({ pressed }) => ({

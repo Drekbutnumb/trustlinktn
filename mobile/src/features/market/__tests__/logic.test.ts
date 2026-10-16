@@ -1,8 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 
-import { TINTS } from "../data";
 import {
-  absoluteUrl,
   activeFilters,
   agoOf,
   cleanPrice,
@@ -11,7 +9,6 @@ import {
   priceStory,
   productUrl,
   termParts,
-  tintOf,
   withAlpha,
 } from "../logic";
 import { chipsOf, montage, queryOf } from "../web/rules";
@@ -39,13 +36,6 @@ describe("initials", () => {
     expect(initials("zina")).toBe("ZI");
     expect(initials("  Dar   el Bey ")).toBe("DE");
     expect(initials("")).toBe("?");
-  });
-});
-
-describe("tintOf", () => {
-  it("is stable and always one of the six tints", () => {
-    expect(tintOf("abc")).toBe(tintOf("abc"));
-    for (const seed of ["a", "product-1", "01a11954-ea0a-75d7"]) expect(TINTS).toContain(tintOf(seed));
   });
 });
 
@@ -78,7 +68,12 @@ describe("priceStory", () => {
     ]);
     expect(s.points.map((p) => p.price)).toEqual(["99.000", "89.000"]);
     expect(s.dropped).toBe(true);
-    expect(priceStory([{ price: "50", at: "2026-01-01" }, { price: "60", at: "2026-02-01" }]).dropped).toBe(false);
+    expect(
+      priceStory([
+        { price: "50", at: "2026-01-01" },
+        { price: "60", at: "2026-02-01" },
+      ]).dropped,
+    ).toBe(false);
     expect(priceStory(null)).toEqual({ points: [], dropped: false });
   });
 });
@@ -96,21 +91,30 @@ describe("termParts", () => {
   it("lists the terms in the website's order", () => {
     expect(termParts(base)).toEqual([{ key: "prepared", h: 24 }]);
     expect(
-      termParts({ ...base, preparation: { hours: null }, free_delivery: true, exchange: true, shop_pickup: true, own_delivery: true }),
-    ).toEqual([{ key: "madeToOrder" }, { key: "free" }, { key: "exchange", n: 7 }, { key: "pickup" }, { key: "own" }]);
+      termParts({
+        ...base,
+        preparation: { hours: null },
+        free_delivery: true,
+        exchange: true,
+        shop_pickup: true,
+        own_delivery: true,
+      }),
+    ).toEqual([
+      { key: "madeToOrder" },
+      { key: "free" },
+      { key: "exchange", n: 7 },
+      { key: "pickup" },
+      { key: "own" },
+    ]);
     expect(termParts(null)).toEqual([]);
   });
 });
 
 describe("urls", () => {
   it("builds the product's website address", () => {
-    expect(productUrl("http://127.0.0.1:3000/", "a b")).toBe("http://127.0.0.1:3000/products/a%20b");
-  });
-
-  it("keeps absolute image URLs and prefixes relative ones", () => {
-    expect(absoluteUrl("https://x.test/a.jpg", "http://api")).toBe("https://x.test/a.jpg");
-    expect(absoluteUrl("/media/a.jpg", "http://api:8000/")).toBe("http://api:8000/media/a.jpg");
-    expect(absoluteUrl(null, "http://api")).toBeNull();
+    expect(productUrl("http://127.0.0.1:3000/", "a b")).toBe(
+      "http://127.0.0.1:3000/products/a%20b",
+    );
   });
 });
 

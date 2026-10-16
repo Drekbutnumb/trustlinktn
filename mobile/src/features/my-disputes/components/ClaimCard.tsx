@@ -1,9 +1,8 @@
-import * as Haptics from "expo-haptics";
 import { router, type Href } from "expo-router";
 import { useEffect } from "react";
-import { LayoutAnimation, Platform, Pressable, View } from "react-native";
+import { LayoutAnimation, Pressable, View } from "react-native";
 
-import { Button, Card, Icon, Label, Skeleton, Text } from "@/components/ui";
+import { Button, Card, Icon, Label, Skeleton, Text, tick } from "@/components/ui";
 import { useFormatter, useTranslations } from "@/lib/i18n";
 import { disputeHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
@@ -35,10 +34,14 @@ export function useFoldMotion() {
   return () => {
     if (!t.reducedMotion) {
       LayoutAnimation.configureNext(
-        LayoutAnimation.create(t.durations.base, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity),
+        LayoutAnimation.create(
+          t.durations.base,
+          LayoutAnimation.Types.easeInEaseOut,
+          LayoutAnimation.Properties.opacity,
+        ),
       );
     }
-    if (Platform.OS !== "web") void Haptics.selectionAsync();
+    tick();
   };
 }
 
@@ -88,7 +91,7 @@ export function ClaimCard({
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
+        aria-expanded={open}
         accessibilityHint={open ? t("row.less") : t("row.more")}
         onPress={onToggle}
         style={({ pressed }) => ({
@@ -119,7 +122,15 @@ export function ClaimCard({
           </Text>
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6, rowGap: 2 }}>
+          <View
+            style={{
+              flexDirection: "row",
+              flexWrap: "wrap",
+              alignItems: "center",
+              columnGap: 6,
+              rowGap: 2,
+            }}
+          >
             {moved ? (
               <View
                 accessibilityLabel={t("movedDot")}
@@ -217,7 +228,12 @@ function ClaimDetails({
     if (!detail) loadDetail(claimId);
   }, [claimId, detail, loadDetail]);
 
-  const box = { borderTopWidth: 1, borderTopColor: theme.colors.line2, padding: 14, gap: 12 } as const;
+  const box = {
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.line2,
+    padding: 14,
+    gap: 12,
+  } as const;
   const open = () => router.push(disputeHref(claimId) as Href);
 
   if (!detail) {
@@ -251,13 +267,30 @@ function ClaimDetails({
     type: d.type ? (typeWord(d.type) ?? d.type) : "—",
     number: d.case_number ?? "—",
   };
-  const cell = { borderColor: theme.colors.line2, paddingHorizontal: 12, paddingVertical: 8 } as const;
+  const cell = {
+    borderColor: theme.colors.line2,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  } as const;
 
   return (
     <View style={box} testID="my-dispute-details">
       {span != null ? (
-        <View style={{ height: 4, borderRadius: theme.radii.bar, backgroundColor: theme.colors.panel2, overflow: "hidden" }}>
-          <View style={{ height: 4, width: `${Math.round(span * 100)}%`, backgroundColor: theme.colors.red }} />
+        <View
+          style={{
+            height: 4,
+            borderRadius: theme.radii.bar,
+            backgroundColor: theme.colors.panel2,
+            overflow: "hidden",
+          }}
+        >
+          <View
+            style={{
+              height: 4,
+              width: `${Math.round(span * 100)}%`,
+              backgroundColor: theme.colors.red,
+            }}
+          />
         </View>
       ) : null}
 
@@ -377,7 +410,11 @@ function ClaimDetails({
               <Text face="mono" size={10.5}>
                 P{i + 1}
               </Text>
-              <Icon name={p.mime?.startsWith("image/") ? "image" : "clipboard"} size={12} tone="muted" />
+              <Icon
+                name={p.mime?.startsWith("image/") ? "image" : "clipboard"}
+                size={12}
+                tone="muted"
+              />
             </View>
           ))}
         </View>
@@ -411,7 +448,13 @@ function ClaimDetails({
           <Button label={t("reply")} block onPress={open} testID="my-dispute-reply" />
         </View>
       ) : (
-        <Button label={t("openDispute")} variant="outline" block onPress={open} testID="my-dispute-open" />
+        <Button
+          label={t("openDispute")}
+          variant="outline"
+          block
+          onPress={open}
+          testID="my-dispute-open"
+        />
       )}
       {mine ? null : (
         <Text size={12} tone="muted">

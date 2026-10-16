@@ -23,7 +23,13 @@ import {
 import { fileMime } from "@/lib/api/uploads";
 
 import { errorLineOf } from "../logic";
-import { checkOwnership, importOwnershipScreenshot, resendEmail, startOwnership, type StoreSetup } from "../web/api";
+import {
+  checkOwnership,
+  importOwnershipScreenshot,
+  resendEmail,
+  startOwnership,
+  type StoreSetup,
+} from "../web/api";
 import { verifyEmailCode } from "../web/components/window/api";
 import {
   CHECK_POLL_MS,
@@ -85,7 +91,9 @@ export interface VerifyFlow {
 function buzz(kind: "success" | "error") {
   if (Platform.OS === "web") return;
   void Haptics.notificationAsync(
-    kind === "success" ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error,
+    kind === "success"
+      ? Haptics.NotificationFeedbackType.Success
+      : Haptics.NotificationFeedbackType.Error,
   );
 }
 
@@ -157,7 +165,11 @@ export function useVerifyFlow(store: StoreSetup, refresh: () => Promise<StoreSet
   /** One action at a time; a failure becomes a line (unless `onError` says it is not one). */
   const running = useRef<WindowAction | null>(null);
   const run = useCallback(
-    async (action: WindowAction, task: () => Promise<void>, onError?: (e: ApiError) => boolean | void) => {
+    async (
+      action: WindowAction,
+      task: () => Promise<void>,
+      onError?: (e: ApiError) => boolean | void,
+    ) => {
       if (running.current) return;
       running.current = action;
       setBusy(action);
@@ -172,7 +184,8 @@ export function useVerifyFlow(store: StoreSetup, refresh: () => Promise<StoreSet
         setError({
           action,
           line: errorLineOf(e.code),
-          retryUntil: e.code === "rate_limited" && retryAfter ? Date.now() + retryAfter * 1000 : null,
+          retryUntil:
+            e.code === "rate_limited" && retryAfter ? Date.now() + retryAfter * 1000 : null,
           at: Date.now(),
         });
       } finally {
@@ -239,7 +252,13 @@ export function useVerifyFlow(store: StoreSetup, refresh: () => Promise<StoreSet
       return;
     }
     setError(null);
-    setShot({ asset, file, name: file.name ?? asset.fileName ?? "capture", size: file.size, uri: asset.uri });
+    setShot({
+      asset,
+      file,
+      name: file.name ?? asset.fileName ?? "capture",
+      size: file.size,
+      uri: asset.uri,
+    });
   }, [maxMb]);
 
   const sendShot = useCallback(async () => {
@@ -248,7 +267,9 @@ export function useVerifyFlow(store: StoreSetup, refresh: () => Promise<StoreSet
     await run(
       "shot",
       async () => {
-        await importOwnershipScreenshot(challengeId, shot.file as unknown as File, (p) => setProgress(p.ratio));
+        await importOwnershipScreenshot(challengeId, shot.file as unknown as File, (p) =>
+          setProgress(p.ratio),
+        );
         dropShot();
         await refreshRef.current();
       },

@@ -8,10 +8,10 @@
  * clipboard). A number that already has an account gets the sign-in notice in their place.
  */
 import * as Clipboard from "expo-clipboard";
-import { useEffect, useState, type RefObject } from "react";
-import { Animated, Platform, Pressable, TextInput, View } from "react-native";
+import { useEffect, type RefObject } from "react";
+import { Pressable, TextInput, View } from "react-native";
 
-import { Icon, Text, useToast } from "@/components/ui";
+import { CodeBoxes, ErrorBadge, Icon, OkBadge, Text, useToast } from "@/components/ui";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
@@ -20,16 +20,7 @@ import { CODE_LENGTH, formatFullPhone } from "../rules";
 import { useSignupFlow } from "../useSignupFlow";
 import type { CodeState } from "../web/types";
 import { formatClock, secondsUntil, useNow } from "../web/hooks/useNow";
-import { AccountExists, ErrorBadge, isolate, Spinner, StepError, TextLink } from "./parts";
-
-const BOXES = Array.from({ length: CODE_LENGTH }, (_, index) => index);
-
-/** The phone's code autofill: Android's SMS suggestion, iOS's, the browser's. */
-const OTP_AUTOFILL = Platform.select({
-  android: { autoComplete: "sms-otp" as const },
-  ios: { autoComplete: "one-time-code" as const, textContentType: "oneTimeCode" as const },
-  default: { autoComplete: "one-time-code" as const },
-});
+import { AccountExists, isolate, Spinner, StepError, TextLink } from "./parts";
 
 export function CodeStep({ inputRef }: { inputRef: RefObject<TextInput | null> }) {
   const t = useTranslations("signup.code");
@@ -38,8 +29,6 @@ export function CodeStep({ inputRef }: { inputRef: RefObject<TextInput | null> }
   const toast = useToast();
   const { state, actions } = useSignupFlow();
   const now = useNow();
-  const [focused, setFocused] = useState(false);
-  const shake = useState(() => new Animated.Value(0))[0];
 
   const { code, codeState } = state;
   const expiresIn = secondsUntil(state.codeExpiresAt, now);
@@ -54,14 +43,6 @@ export function CodeStep({ inputRef }: { inputRef: RefObject<TextInput | null> }
     const id = setTimeout(() => inputRef.current?.focus(), 250);
     return () => clearTimeout(id);
   }, [inputRef]);
-
-  // Wrong code: the six boxes shake (drawing .tl-shake), once per attempt.
-  useEffect(() => {
-    if (codeState !== "wrong" || th.reducedMotion) return;
-    shake.setValue(0);
-    const step = (toValue: number) => Animated.timing(shake, { toValue, duration: 90, useNativeDriver: true });
-    Animated.sequence([step(-7), step(6), step(-4), step(3), step(0)]).start();
-  }, [codeState, state.attemptsLeft, shake, th.reducedMotion]);
 
   async function resend() {
     if (!canResend) return;
@@ -89,55 +70,36 @@ export function CodeStep({ inputRef }: { inputRef: RefObject<TextInput | null> }
             ),
           })}
         </Text>
-        <TextLink label={t("notMine")} onPress={actions.changeNumber} testID="code-not-mine" size={14.5} />
+        <TextLink
+          label={t("notMine")}
+          onPress={actions.changeNumber}
+          testID="code-not-mine"
+          size={14.5}
+        />
       </View>
 
-      <Animated.View
+      <CodeBoxes
+        ref={inputRef}
         testID="code-boxes"
-        style={{ flexDirection: "row", gap: 8, direction: "ltr", transform: [{ translateX: shake }] }}
-      >
-        {BOXES.map((index) => {
-          const digit = code[index] ?? "";
-          const active = focused && codeState === "idle" && index === code.length;
-          return <CodeBox key={index} digit={digit} active={active} codeState={codeState} />;
-        })}
-        <TextInput
-          ref={inputRef}
-          testID="signup-code"
-          accessibilityLabel={t("label")}
-          accessibilityHint={t("hint")}
-          keyboardType="number-pad"
-          inputMode="numeric"
-          {...OTP_AUTOFILL}
-          maxLength={CODE_LENGTH}
-          caretHidden
-          contextMenuHidden={false}
-          editable={!readOnly}
-          value={code}
-          onChangeText={actions.setCode}
-          onFocus={() => {
-            setFocused(true);
-            actions.setFocus("code");
-          }}
-          onBlur={() => {
-            setFocused(false);
-            actions.setFocus(null);
-          }}
-          selectionColor="transparent"
-          style={{
-            position: "absolute",
-            top: 0,
-            bottom: 0,
-            start: 0,
-            end: 0,
-            opacity: 0.011,
-            color: "transparent",
-            fontSize: 16,
-          }}
-        />
-      </Animated.View>
+        inputTestID="signup-code"
+        label={t("label")}
+        hint={t("hint")}
+        value={code}
+        onChangeText={actions.setCode}
+        length={CODE_LENGTH}
+        state={codeState}
+        attempt={state.attemptsLeft}
+        readOnly={readOnly}
+        size="lg"
+        onFocus={() => actions.setFocus("code")}
+        onBlur={() => actions.setFocus(null)}
+      />
 
-      <View accessibilityLiveRegion="polite" testID="code-status" style={{ minHeight: 24, justifyContent: "center" }}>
+      <View
+        accessibilityLiveRegion="polite"
+        testID="code-status"
+        style={{ minHeight: 24, justifyContent: "center" }}
+      >
         <CodeStatus codeState={codeState} attemptsLeft={state.attemptsLeft} expired={expired} />
       </View>
 
@@ -197,7 +159,8 @@ export function CodeStep({ inputRef }: { inputRef: RefObject<TextInput | null> }
           <Pressable
             testID="code-resend"
             accessibilityRole="button"
-            accessibilityState={{ disabled: !canResend, busy: state.sending }}
+            aria-disabled={!canResend}
+            aria-busy={state.sending}
             onPress={() => void resend()}
             style={({ pressed }) => ({
               flexDirection: "row",
@@ -213,7 +176,11 @@ export function CodeStep({ inputRef }: { inputRef: RefObject<TextInput | null> }
           >
             {state.sending ? <Spinner /> : null}
             <Text size={13.5} weight={700}>
-              {state.sending ? t("resending") : resendIn > 0 ? t("resendIn", { time: formatClock(resendIn) }) : t("resend")}
+              {state.sending
+                ? t("resending")
+                : resendIn > 0
+                  ? t("resendIn", { time: formatClock(resendIn) })
+                  : t("resend")}
             </Text>
           </Pressable>
         </View>
@@ -224,44 +191,15 @@ export function CodeStep({ inputRef }: { inputRef: RefObject<TextInput | null> }
   );
 }
 
-function CodeBox({ digit, active, codeState }: { digit: string; active: boolean; codeState: CodeState }) {
-  const th = useTheme();
-  const border =
-    codeState === "wrong" || codeState === "locked"
-      ? th.colors.red
-      : codeState === "ok"
-        ? th.colors.green
-        : active
-          ? th.colors.red
-          : digit
-            ? th.colors.lineHi
-            : th.colors.line;
-  return (
-    <View
-      style={{
-        flex: 1,
-        minWidth: 0,
-        height: 62,
-        borderRadius: th.radii.tile,
-        borderWidth: active ? 2 : 1,
-        borderColor: border,
-        backgroundColor: th.colors.input,
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
-      {digit ? (
-        <Text face="mono" weight={600} size={28} lineHeight={34}>
-          {digit}
-        </Text>
-      ) : active ? (
-        <View style={{ width: 2, height: 28, backgroundColor: th.colors.redText }} />
-      ) : null}
-    </View>
-  );
-}
-
-function CodeStatus({ codeState, attemptsLeft, expired }: { codeState: CodeState; attemptsLeft: number; expired: boolean }) {
+function CodeStatus({
+  codeState,
+  attemptsLeft,
+  expired,
+}: {
+  codeState: CodeState;
+  attemptsLeft: number;
+  expired: boolean;
+}) {
   const t = useTranslations("signup.code");
   const row = { flexDirection: "row" as const, alignItems: "center" as const, gap: 8 };
   switch (codeState) {
@@ -312,22 +250,4 @@ function CodeStatus({ codeState, attemptsLeft, expired }: { codeState: CodeState
         </Text>
       );
   }
-}
-
-function OkBadge() {
-  const th = useTheme();
-  return (
-    <View
-      style={{
-        width: 20,
-        height: 20,
-        borderRadius: 10,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: th.colors.green,
-      }}
-    >
-      <Icon name="check" size={12} strokeWidth={3.4} tone="bg" />
-    </View>
-  );
 }

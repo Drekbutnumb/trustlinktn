@@ -2,20 +2,25 @@ import { router, type Href } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
+import { SharedProduct } from "@/components/brand";
 import {
   Button,
   Card,
   EmptyState,
+  Header,
   Icon,
+  Pill,
   Screen,
+  SectionLabel,
   Skeleton,
   Text,
+  tick,
   Title,
   useToast,
 } from "@/components/ui";
 import { isApiError, useMe } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { useAppLocale, useFormatter, useTranslations } from "@/lib/i18n";
+import { useFormatter, useTranslations } from "@/lib/i18n";
 import { toSegments, type Segment } from "@/lib/masked-text";
 import { disputeHref, postHref, ROUTES } from "@/lib/routes";
 import { useTheme } from "@/theme";
@@ -56,18 +61,14 @@ import { CLAIM_TAB } from "./ComposerSheet";
 import {
   copyPostLink,
   FlatAction,
-  Kicker,
   Mark,
   MenuSheet,
   Picture,
-  Pill,
   sharePost,
   Tag,
-  tick,
   usePageAgo,
 } from "./parts";
 import { ReplySheet } from "./ReplySheet";
-import { SharedProduct } from "./SharedProduct";
 
 /**
  * One community post (website `PostScreen`, drawing post-desktop) on the phone: the post, its
@@ -79,7 +80,6 @@ export function PostScreen({ id }: { id: string }) {
   const t = useTranslations("post");
   const tCommon = useTranslations("common.actions");
   const theme = useTheme();
-  const { rtl } = useAppLocale();
   const { me } = useMe();
   const auth = useAuth();
   const ready = !auth.isRestoring;
@@ -148,33 +148,16 @@ export function PostScreen({ id }: { id: string }) {
     setPost((p) => (p ? { ...p, counts: { ...p.counts, comments: p.counts.comments + 1 } } : p));
   }, []);
 
-  const back = (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t("back")}
-      onPress={() => (router.canGoBack() ? router.back() : router.replace("/communities" as Href))}
-      hitSlop={6}
-      style={{
-        width: 44,
-        height: 44,
-        borderRadius: theme.radii.tile,
-        borderWidth: 1,
-        borderColor: theme.colors.line,
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
-      <Icon name={rtl ? "arrowRight" : "arrowLeft"} size={17} />
-    </Pressable>
-  );
-
   if (failed) {
     return (
       <Screen edges={["top", "bottom"]} testID="post-screen">
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          {back}
-          <Title size={22}>{t("title")}</Title>
-        </View>
+        <Header
+          back
+          backLabel={t("back")}
+          fallback="/communities"
+          title={t("title")}
+          titleSize={22}
+        />
         <EmptyState
           icon="info"
           title={failed === "post_not_found" ? t("missing") : t("failed")}
@@ -198,10 +181,13 @@ export function PostScreen({ id }: { id: string }) {
   if (!post) {
     return (
       <Screen edges={["top", "bottom"]} testID="post-screen">
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          {back}
-          <Title size={22}>{t("title")}</Title>
-        </View>
+        <Header
+          back
+          backLabel={t("back")}
+          fallback="/communities"
+          title={t("title")}
+          titleSize={22}
+        />
         <Skeleton height={260} radius={theme.radii.xl} />
         <Skeleton height={90} radius={theme.radii.lg} />
       </Screen>
@@ -286,29 +272,32 @@ export function PostScreen({ id }: { id: string }) {
         )
       }
     >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        {back}
-        <View style={{ flex: 1 }}>
-          <Title size={22} accessibilityRole="header">
-            {t("title")}
-          </Title>
+      <Header
+        back
+        backLabel={t("back")}
+        fallback="/communities"
+        title={t("title")}
+        titleSize={22}
+        sub={
           <Text size={13} tone="muted" numberOfLines={1}>
             {t("in")}{" "}
             <Text size={13} weight={700}>
               #{post.community.name}
             </Text>
           </Text>
-        </View>
-        {signedIn && community ? (
-          <Button
-            testID="post-join"
-            size="sm"
-            variant={community.viewer.following ? "subtle" : "outline"}
-            label={community.viewer.following ? t("member") : t("join")}
-            onPress={() => void join(!community.viewer.following)}
-          />
-        ) : null}
-      </View>
+        }
+        end={
+          signedIn && community ? (
+            <Button
+              testID="post-join"
+              size="sm"
+              variant={community.viewer.following ? "subtle" : "outline"}
+              label={community.viewer.following ? t("member") : t("join")}
+              onPress={() => void join(!community.viewer.following)}
+            />
+          ) : null
+        }
+      />
 
       <Card padded={false} testID="post">
         <PostHead post={post} now={now} signedIn={signedIn} />
@@ -879,7 +868,9 @@ function Aside({
       </Card>
 
       <View style={{ gap: 4 }}>
-        <Kicker>{post.kind === "question" ? t("good.k") : t("counts.k")}</Kicker>
+        <SectionLabel tone="faint">
+          {post.kind === "question" ? t("good.k") : t("counts.k")}
+        </SectionLabel>
         {lines.map(({ key, ok, b, text }) => (
           <View key={key} style={{ flexDirection: "row", gap: 10, marginTop: 8 }}>
             <View
@@ -919,7 +910,7 @@ function Aside({
 
       {community ? (
         <View style={{ gap: 6 }}>
-          <Kicker>{`#${community.name}`}</Kicker>
+          <SectionLabel tone="faint">{`#${community.name}`}</SectionLabel>
           {community.description ? (
             <Text size={13} tone="textSoft">
               {community.description}
@@ -937,7 +928,7 @@ function Aside({
           </Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityState={{ expanded: rules }}
+            aria-expanded={rules}
             onPress={() => setRules(!rules)}
             style={({ pressed }) => ({
               flexDirection: "row",
@@ -978,7 +969,7 @@ function Aside({
 
       {related.length > 0 ? (
         <View style={{ gap: 4 }}>
-          <Kicker>{t("related")}</Kicker>
+          <SectionLabel tone="faint">{t("related")}</SectionLabel>
           {related.map((r) => (
             <Pressable
               key={r.id}

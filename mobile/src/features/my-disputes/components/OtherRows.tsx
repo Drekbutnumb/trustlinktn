@@ -34,7 +34,7 @@ export function GroupHead({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ expanded: open }}
+      aria-expanded={open}
       onPress={onToggle}
       style={{ marginTop: 10, minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6 }}
     >
@@ -111,7 +111,14 @@ export function FollowedCard({
           </Text>
         </View>
       </Pressable>
-      <View style={{ flexDirection: "row", justifyContent: "flex-end", paddingHorizontal: 6, paddingBottom: 4 }}>
+      <View
+        style={{
+          flexDirection: "row",
+          justifyContent: "flex-end",
+          paddingHorizontal: 6,
+          paddingBottom: 4,
+        }}
+      >
         <Button
           label={tApp("unfollow")}
           variant="ghost"
@@ -131,7 +138,8 @@ export function DraftCard({ draft, onDelete }: { draft: ClaimDraft; onDelete: ()
   const t = useTranslations("myDisputes");
   const format = useFormatter();
   const theme = useTheme();
-  const resume = () => router.push(`${ROUTES.newClaim}?draft=${encodeURIComponent(draft.id)}` as Href);
+  const resume = () =>
+    router.push(`${ROUTES.newClaim}?draft=${encodeURIComponent(draft.id)}` as Href);
   return (
     <Card
       padded={false}
@@ -169,8 +177,22 @@ export function DraftCard({ draft, onDelete }: { draft: ClaimDraft; onDelete: ()
           </Text>
         </View>
       </Pressable>
-      <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 6, paddingHorizontal: 10, paddingBottom: 10 }}>
-        <Button label={t("draftDelete")} variant="ghost" size="sm" haptic={false} onPress={onDelete} />
+      <View
+        style={{
+          flexDirection: "row",
+          justifyContent: "flex-end",
+          gap: 6,
+          paddingHorizontal: 10,
+          paddingBottom: 10,
+        }}
+      >
+        <Button
+          label={t("draftDelete")}
+          variant="ghost"
+          size="sm"
+          haptic={false}
+          onPress={onDelete}
+        />
         <Button label={t("draftResume")} variant="secondary" size="sm" onPress={resume} />
       </View>
     </Card>
@@ -197,7 +219,11 @@ export function EmptyBox({ reason }: { reason: EmptyReason }) {
       testID="my-disputes-empty"
     >
       <Text size={14} tone="muted">
-        {reason === "followed" ? t("followed.empty") : reason === "filter" ? tApp("emptyFilter") : t("empty")}
+        {reason === "followed"
+          ? t("followed.empty")
+          : reason === "filter"
+            ? tApp("emptyFilter")
+            : t("empty")}
       </Text>
       {reason === "none" ? (
         <Pressable

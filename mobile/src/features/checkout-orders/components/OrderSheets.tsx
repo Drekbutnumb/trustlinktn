@@ -7,7 +7,7 @@ import { Image } from "expo-image";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 
-import { Button, Icon, Input, Sheet, Text } from "@/components/ui";
+import { Button, Icon, Input, Pill, Sheet, Text } from "@/components/ui";
 import { pickFiles, toUploadSource, uploadMedia } from "@/lib/api";
 import { useFormatter, useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
@@ -16,7 +16,7 @@ import { ANOTHER_DAY_NOTE_MAX, REVIEW_MAX_PHOTOS, REVIEW_TEXT_MAX, TRACKING_MAX 
 import { nextDays } from "../logic";
 import { anotherDay, fixTracking, writeReview } from "../orders/api";
 import { ANOTHER_DAY_MAX } from "../orders/data";
-import { Pill, RadioRow } from "./parts";
+import { RadioRow } from "./parts";
 
 const DAY_CHIP = { weekday: "short", day: "2-digit", month: "2-digit" } as const;
 
@@ -101,7 +101,13 @@ export function AnotherDaySheet({
       testID="another-day-form"
       footer={
         <View style={{ flexDirection: "row", gap: 10 }}>
-          <Button variant="secondary" label={t("cancel")} onPress={onClose} style={{ flex: 1 }} block />
+          <Button
+            variant="secondary"
+            label={t("cancel")}
+            onPress={onClose}
+            style={{ flex: 1 }}
+            block
+          />
           <Button
             testID="another-day-send"
             label={t("send")}
@@ -129,7 +135,13 @@ export function AnotherDaySheet({
       </Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {days.map((d) => (
-          <Pill key={d} label={format.dateTime(new Date(`${d}T12:00:00`), DAY_CHIP)} on={day === d} onPress={() => setDay(d)} />
+          <Pill
+            size="lg"
+            key={d}
+            label={format.dateTime(new Date(`${d}T12:00:00`), DAY_CHIP)}
+            on={day === d}
+            onPress={() => setDay(d)}
+          />
         ))}
       </View>
       <Input
@@ -187,7 +199,13 @@ export function OtherDaySheet({
     >
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {nextDays(base, count).map((d) => (
-          <Pill key={d} label={format.dateTime(new Date(`${d}T12:00:00`), DAY_CHIP)} on={day === d} onPress={() => setDay(d)} />
+          <Pill
+            size="lg"
+            key={d}
+            label={format.dateTime(new Date(`${d}T12:00:00`), DAY_CHIP)}
+            on={day === d}
+            onPress={() => setDay(d)}
+          />
         ))}
       </View>
     </Sheet>
@@ -331,12 +349,16 @@ export function ReviewSheet({
         />
       }
     >
-      <View accessibilityRole="radiogroup" accessibilityLabel={t("starsAria")} style={{ flexDirection: "row", gap: 6 }}>
+      <View
+        accessibilityRole="radiogroup"
+        accessibilityLabel={t("starsAria")}
+        style={{ flexDirection: "row", gap: 6 }}
+      >
         {[1, 2, 3, 4, 5].map((i) => (
           <Pressable
             key={i}
             accessibilityRole="radio"
-            accessibilityState={{ checked: stars === i }}
+            aria-checked={stars === i}
             accessibilityLabel={t("starsN", { n: i })}
             onPress={() => setStars(i)}
             style={{
@@ -360,7 +382,13 @@ export function ReviewSheet({
           {t("described")}
         </Text>
         {([true, false] as const).map((v) => (
-          <Pill key={String(v)} label={v ? t("yes") : t("no")} on={described === v} onPress={() => setDescribed(v)} />
+          <Pill
+            size="lg"
+            key={String(v)}
+            label={v ? t("yes") : t("no")}
+            on={described === v}
+            onPress={() => setDescribed(v)}
+          />
         ))}
       </View>
       <Input
@@ -377,7 +405,10 @@ export function ReviewSheet({
         </Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {photos.map((p) => (
-            <View key={p.id} style={{ width: 72, height: 72, borderRadius: theme.radii.md, overflow: "hidden" }}>
+            <View
+              key={p.id}
+              style={{ width: 72, height: 72, borderRadius: theme.radii.md, overflow: "hidden" }}
+            >
               <Image source={{ uri: p.uri }} style={{ flex: 1 }} contentFit="cover" />
               <Pressable
                 accessibilityRole="button"

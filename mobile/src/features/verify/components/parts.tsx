@@ -1,6 +1,7 @@
 /**
- * The small pieces of the report (the website's `Block`, `Tile`, `.mark`, `.chip`, `.link`), in the
- * theme's tokens. Kept in the feature: the kit has no "section card with a mono label".
+ * The small pieces of the report (the website's `Block`, `Tile`, `.mark`, `.link`), in the theme's
+ * tokens. Kept in the feature: the kit has no "section card with a mono label". The outlined chip
+ * (`.chip`) is the kit's.
  */
 import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
@@ -9,7 +10,13 @@ import { Card, Icon, Text, type IconName } from "@/components/ui";
 import { makeStyles, useTheme, type ThemeColors } from "@/theme";
 
 const useStyles = makeStyles((t) => ({
-  head: { flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", columnGap: 10, rowGap: 2 },
+  head: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    flexWrap: "wrap",
+    columnGap: 10,
+    rowGap: 2,
+  },
   grid: { gap: 8 },
   gridRow: { flexDirection: "row", gap: 8 },
   tile: {
@@ -26,16 +33,6 @@ const useStyles = makeStyles((t) => ({
     justifyContent: "center",
     backgroundColor: t.colors.panel2,
     borderRadius: t.radii.strip,
-  },
-  chip: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    gap: 5,
-    minHeight: 26,
-    paddingHorizontal: 9,
-    borderWidth: 1,
-    borderRadius: t.radii.xs,
   },
   kv: { flexDirection: "row", gap: 12, paddingVertical: 7 },
 }));
@@ -89,7 +86,13 @@ export function Tile({ v, l }: { v: string; l: string }) {
 }
 
 /** Counts side by side, `columns` per row, every tile the same width. */
-export function TileGrid({ tiles, columns = 2 }: { tiles: readonly { v: string; l: string }[]; columns?: number }) {
+export function TileGrid({
+  tiles,
+  columns = 2,
+}: {
+  tiles: readonly { v: string; l: string }[];
+  columns?: number;
+}) {
   const s = useStyles();
   const rows: { v: string; l: string }[][] = [];
   tiles.forEach((tile, i) => {
@@ -116,7 +119,11 @@ export function TileGrid({ tiles, columns = 2 }: { tiles: readonly { v: string; 
 export function Mark({ text, icon, size = 54 }: { text?: string; icon?: IconName; size?: number }) {
   const s = useStyles();
   return (
-    <View style={[s.mark, { width: size, height: size }]} accessibilityElementsHidden importantForAccessibility="no">
+    <View
+      style={[s.mark, { width: size, height: size }]}
+      accessibilityElementsHidden
+      importantForAccessibility="no"
+    >
       {icon ? (
         <Icon name={icon} size={size * 0.34} strokeWidth={2.2} />
       ) : (
@@ -124,30 +131,6 @@ export function Mark({ text, icon, size = 54 }: { text?: string; icon?: IconName
           {text}
         </Text>
       )}
-    </View>
-  );
-}
-
-/** The outlined chip of the report ("Propriétaire vérifié", "privées", "Suivie"). */
-export function OutlineChip({
-  label,
-  icon,
-  tone = "muted",
-  border = "line",
-}: {
-  label: string;
-  icon?: IconName;
-  tone?: keyof ThemeColors;
-  border?: keyof ThemeColors;
-}) {
-  const s = useStyles();
-  const t = useTheme();
-  return (
-    <View style={[s.chip, { borderColor: t.colors[border] }]}>
-      {icon ? <Icon name={icon} size={12} tone={tone} strokeWidth={2.4} /> : null}
-      <Text size={12} weight={700} tone={tone} numberOfLines={1}>
-        {label}
-      </Text>
     </View>
   );
 }
@@ -169,7 +152,7 @@ export function TextAction({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={expanded === undefined ? undefined : { expanded }}
+      aria-expanded={expanded}
       onPress={onPress}
       hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
       testID={testID}
@@ -202,7 +185,15 @@ export function Bullet({ children }: { children: string }) {
   const t = useTheme();
   return (
     <View style={{ flexDirection: "row", gap: 10 }}>
-      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: t.colors.text, marginTop: 8 }} />
+      <View
+        style={{
+          width: 6,
+          height: 6,
+          borderRadius: 3,
+          backgroundColor: t.colors.text,
+          marginTop: 8,
+        }}
+      />
       <Text size={14.5} lineHeight={22} style={{ flex: 1 }}>
         {children}
       </Text>

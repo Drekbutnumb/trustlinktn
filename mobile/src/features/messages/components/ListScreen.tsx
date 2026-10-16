@@ -1,21 +1,29 @@
 import { router, useFocusEffect, type Href } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, FlatList, Pressable, RefreshControl, ScrollView, TextInput, View } from "react-native";
+import { AppState, FlatList, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Button, EmptyState, Icon, Skeleton, Text, Title } from "@/components/ui";
+import {
+  Button,
+  EmptyState,
+  Header,
+  Icon,
+  OutlineChip,
+  SearchField,
+  Skeleton,
+  Text,
+} from "@/components/ui";
 import { useCounters, useMe } from "@/lib/api";
-import { useAppLocale, useFormatter, useTranslations } from "@/lib/i18n";
+import { useFormatter, useTranslations } from "@/lib/i18n";
 import { dashboardHref, ROUTES } from "@/lib/routes";
 import { useTheme } from "@/theme";
-import { fontFamily } from "@/theme/fonts";
 
 import { listConversations, type ConversationPage, type ConversationRow } from "../api";
 import { LIST_POLL_MS, SEARCH_DEBOUNCE_MS } from "../data";
 import { kindTone, partySeed, whenOf } from "../logic";
 import { FILTERS, type Filter } from "../web/data";
 import { otherName, railOf } from "../web/rules";
-import { goBack, IconButton, MiniRail, PartyBadge, SignedOut, Thumb } from "./parts";
+import { MiniRail, PartyBadge, SignedOut, Thumb } from "./parts";
 
 /**
  * "Messages" on the phone (drawing messages-desktop, the list column; website `MessagesScreen` +
@@ -33,7 +41,10 @@ export function MessagesListScreen() {
 function Loading() {
   const t = useTheme();
   return (
-    <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: t.colors.bg, padding: 16, gap: 14 }}>
+    <SafeAreaView
+      edges={["top", "bottom"]}
+      style={{ flex: 1, backgroundColor: t.colors.bg, padding: 16, gap: 14 }}
+    >
       <Skeleton height={28} width="45%" />
       <Skeleton height={46} />
       <SkeletonRows />
@@ -58,10 +69,17 @@ function SkeletonRows() {
   );
 }
 
-const emptyCounts = (): ConversationPage["counts"] => ({ all: 0, orders: 0, questions: 0, unread: 0, todo: 0 });
+const emptyCounts = (): ConversationPage["counts"] => ({
+  all: 0,
+  orders: 0,
+  questions: 0,
+  unread: 0,
+  todo: 0,
+});
 
 function Messages({ isStore }: { isStore: boolean }) {
   const t = useTranslations("messages");
+  const tCommon = useTranslations("common.actions");
   const theme = useTheme();
   const { reload: reloadCounters } = useCounters();
   const [filter, setFilter] = useState<Filter>("all");
@@ -89,7 +107,8 @@ function Messages({ isStore }: { isStore: boolean }) {
         setPage(p);
       },
       () => {
-        if (!c.signal.aborted) setPage((p) => p ?? { items: [], next_cursor: null, counts: emptyCounts() });
+        if (!c.signal.aborted)
+          setPage((p) => p ?? { items: [], next_cursor: null, counts: emptyCounts() });
       },
     );
     return () => c.abort();
@@ -148,21 +167,36 @@ function Messages({ isStore }: { isStore: boolean }) {
 
   const header = (
     <View style={{ gap: 12, paddingBottom: 10 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <IconButton icon="arrowLeft" flip label={t("back")} onPress={() => goBack()} testID="messages-back" />
-        <Icon name="chat" size={22} tone="muted" />
-        <Title size={26} style={{ flex: 1 }} accessibilityRole="header">
-          {t("title")}
-        </Title>
-      </View>
+      <Header
+        back
+        backRound
+        backLabel={t("back")}
+        backTestID="messages-back"
+        fallback="/(tabs)/profile"
+        lead={<Icon name="chat" size={22} tone="muted" />}
+        title={t("title")}
+      />
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-        <HeadChip text={unread ? t("heads.unread", { n: unread }) : t("heads.allRead")} tone={unread ? "redText" : "green"} />
-        {isStore && todo ? <HeadChip text={t("heads.todo", { n: todo })} tone="warnText" /> : null}
+        <OutlineChip
+          size="lg"
+          label={unread ? t("heads.unread", { n: unread }) : t("heads.allRead")}
+          tone={unread ? "redText" : "green"}
+        />
+        {isStore && todo ? (
+          <OutlineChip size="lg" label={t("heads.todo", { n: todo })} tone="warnText" />
+        ) : null}
       </View>
       <Text size={13} tone="muted">
         {t("sub")}
       </Text>
-      <SearchBox value={q} onChange={setQ} placeholder={t(isStore ? "search.store" : "search.buyer")} label={t("searchAria")} />
+      <SearchField
+        testID="messages-search"
+        value={q}
+        onChangeText={setQ}
+        placeholder={t(isStore ? "search.store" : "search.buyer")}
+        accessibilityLabel={t("searchAria")}
+        clearLabel={tCommon("close")}
+      />
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -175,7 +209,7 @@ function Messages({ isStore }: { isStore: boolean }) {
             <Pressable
               key={f}
               accessibilityRole="button"
-              accessibilityState={{ selected: on }}
+              aria-selected={on}
               onPress={() => setFilter(f)}
               testID={`messages-filter-${f}`}
               hitSlop={{ top: 6, bottom: 6 }}
@@ -205,11 +239,17 @@ function Messages({ isStore }: { isStore: boolean }) {
   );
 
   return (
-    <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: theme.colors.bg }} testID="messages">
+    <SafeAreaView
+      edges={["top", "bottom"]}
+      style={{ flex: 1, backgroundColor: theme.colors.bg }}
+      testID="messages"
+    >
       <FlatList
         data={items}
         keyExtractor={(c) => c.id}
-        renderItem={({ item }) => <Row c={item} onOpen={() => router.push(`/messages/${item.id}` as Href)} />}
+        renderItem={({ item }) => (
+          <Row c={item} onOpen={() => router.push(`/messages/${item.id}` as Href)} />
+        )}
         ListHeaderComponent={<View style={{ paddingHorizontal: 16, paddingTop: 8 }}>{header}</View>}
         ListEmptyComponent={
           page === null ? (
@@ -224,7 +264,13 @@ function Messages({ isStore }: { isStore: boolean }) {
             </Text>
           )
         }
-        ListFooterComponent={more ? <View style={{ padding: 16 }}><Skeleton height={42} /></View> : null}
+        ListFooterComponent={
+          more ? (
+            <View style={{ padding: 16 }}>
+              <Skeleton height={42} />
+            </View>
+          ) : null
+        }
         onEndReached={() => void loadMore()}
         onEndReachedThreshold={0.4}
         keyboardShouldPersistTaps="handled"
@@ -243,85 +289,6 @@ function Messages({ isStore }: { isStore: boolean }) {
         accessibilityLabel={t("listAria")}
       />
     </SafeAreaView>
-  );
-}
-
-function HeadChip({ text, tone }: { text: string; tone: "redText" | "green" | "warnText" }) {
-  const t = useTheme();
-  return (
-    <View
-      style={{
-        height: 26,
-        justifyContent: "center",
-        paddingHorizontal: 8,
-        borderRadius: t.radii.xs,
-        borderWidth: 1,
-        borderColor: t.colors.line,
-      }}
-    >
-      <Text size={11.5} weight={700} tone={tone}>
-        {text}
-      </Text>
-    </View>
-  );
-}
-
-function SearchBox({
-  value,
-  onChange,
-  placeholder,
-  label,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  placeholder: string;
-  label: string;
-}) {
-  const t = useTheme();
-  const { rtl } = useAppLocale();
-  const [focused, setFocused] = useState(false);
-  return (
-    <View
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
-        height: 46,
-        paddingHorizontal: 12,
-        borderRadius: t.radii.tile,
-        borderWidth: 1,
-        borderColor: focused ? t.colors.text : t.colors.lineHi,
-        backgroundColor: t.colors.input,
-      }}
-    >
-      <Icon name="search" size={16} tone="muted" />
-      <TextInput
-        value={value}
-        onChangeText={onChange}
-        placeholder={placeholder}
-        placeholderTextColor={t.colors.faint}
-        selectionColor={t.colors.red}
-        accessibilityLabel={label}
-        returnKeyType="search"
-        autoCorrect={false}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        testID="messages-search"
-        style={{
-          flex: 1,
-          height: 44,
-          color: t.colors.text,
-          fontFamily: fontFamily("sans", 400, rtl),
-          fontSize: 14.5,
-          textAlign: rtl ? "right" : "left",
-        }}
-      />
-      {value ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="×" onPress={() => onChange("")} hitSlop={12}>
-          <Icon name="close" size={15} tone="muted" />
-        </Pressable>
-      ) : null}
-    </View>
   );
 }
 
@@ -394,18 +361,45 @@ function Row({ c, onOpen }: { c: ConversationRow; onOpen: () => void }) {
         <Text size={14.5} weight={700} numberOfLines={1}>
           {name}
         </Text>
-        <Text face="mono" size={10.5} weight={600} tone={kc} numberOfLines={1} style={{ letterSpacing: 0.8, textTransform: "uppercase" }}>
-          {order ? t("kind.order", { ref: order.reference, name: what }) : t("kind.question", { name: what })}
+        <Text
+          face="mono"
+          size={10.5}
+          weight={600}
+          tone={kc}
+          numberOfLines={1}
+          style={{ letterSpacing: 0.8, textTransform: "uppercase" }}
+        >
+          {order
+            ? t("kind.order", { ref: order.reference, name: what })
+            : t("kind.question", { name: what })}
         </Text>
-        <Text size={13} weight={c.unread ? 700 : 400} tone={c.unread ? "text" : "muted"} numberOfLines={1}>
+        <Text
+          size={13}
+          weight={c.unread ? 700 : 400}
+          tone={c.unread ? "text" : "muted"}
+          numberOfLines={1}
+        >
           {lastText}
         </Text>
         {order || c.to_answer ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 5 }}>
             {order ? <MiniRail step={step} /> : null}
             {c.to_answer ? (
-              <View style={{ paddingHorizontal: 6, borderRadius: theme.radii.xs, borderWidth: 1, borderColor: theme.colors.warnText }}>
-                <Text face="mono" size={9.5} weight={700} tone="warnText" style={{ letterSpacing: 0.8, textTransform: "uppercase" }}>
+              <View
+                style={{
+                  paddingHorizontal: 6,
+                  borderRadius: theme.radii.xs,
+                  borderWidth: 1,
+                  borderColor: theme.colors.warnText,
+                }}
+              >
+                <Text
+                  face="mono"
+                  size={9.5}
+                  weight={700}
+                  tone="warnText"
+                  style={{ letterSpacing: 0.8, textTransform: "uppercase" }}
+                >
                   {t("todoChip")}
                 </Text>
               </View>
@@ -453,7 +447,9 @@ function NoConversation({ isStore }: { isStore: boolean }) {
         action={
           <Button
             label={t(isStore ? "none.goStore" : "none.goBuyer")}
-            onPress={() => router.push((isStore ? dashboardHref("products") : ROUTES.market) as Href)}
+            onPress={() =>
+              router.push((isStore ? dashboardHref("products") : ROUTES.market) as Href)
+            }
           />
         }
       />

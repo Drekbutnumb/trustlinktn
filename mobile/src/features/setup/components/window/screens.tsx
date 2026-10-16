@@ -9,17 +9,25 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Animated, Linking, Pressable, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 
-import { Button, Icon, Text } from "@/components/ui";
+import { Seal } from "@/components/brand";
+import { Button, Icon, Kicker, Text } from "@/components/ui";
 import { useFormatter, useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
-import { PLACES, READS, STATUS_STEPS, WINDOW_ICONS, ALREADY_VERIFIED, type PlaceId } from "../../web/components/window/data";
+import {
+  PLACES,
+  READS,
+  STATUS_STEPS,
+  WINDOW_ICONS,
+  ALREADY_VERIFIED,
+  type PlaceId,
+} from "../../web/components/window/data";
 import { useNow } from "../../web/components/window/useNow";
 import { codeTime, sizeParts, type WindowKind } from "../../web/components/window/view";
 import { UNLOCKS } from "../../web/data";
 import type { NativeLimits } from "../../web/types";
 import type { PickedShot } from "../../hooks/useVerifyFlow";
-import { Kicker, Notice, Seal, StoreLogo } from "../parts";
+import { Notice, StoreLogo } from "../parts";
 import { CodeBoxes } from "./CodeBoxes";
 
 /** Handles and codes keep their own direction inside an Arabic sentence. */
@@ -105,7 +113,12 @@ export function CodeScreen({
             weight={600}
             size={10.5}
             tone="stepAmber"
-            style={{ letterSpacing: 3, transform: [{ rotate: "-90deg" }], width: 80, textAlign: "center" }}
+            style={{
+              letterSpacing: 3,
+              transform: [{ rotate: "-90deg" }],
+              width: 80,
+              textAlign: "center",
+            }}
           >
             {tr("code.stub")}
           </Text>
@@ -124,12 +137,25 @@ export function CodeScreen({
             >
               {code}
             </Text>
-            <Button size="sm" variant="outline" label={copied ? tr("code.copied") : tr("code.copy")} icon={copied ? "check" : "copy"} onPress={onCopy} />
+            <Button
+              size="sm"
+              variant="outline"
+              label={copied ? tr("code.copied") : tr("code.copy")}
+              icon={copied ? "check" : "copy"}
+              onPress={onCopy}
+            />
           </View>
           {time ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 9 }}>
               <Svg width={40} height={40} viewBox="0 0 52 52">
-                <Circle cx={26} cy={26} r={RING_R} fill="none" stroke={t.colors.lineHi} strokeWidth={5} />
+                <Circle
+                  cx={26}
+                  cy={26}
+                  r={RING_R}
+                  fill="none"
+                  stroke={t.colors.lineHi}
+                  strokeWidth={5}
+                />
                 <Circle
                   cx={26}
                   cy={26}
@@ -173,7 +199,7 @@ export function CodeScreen({
             <Pressable
               key={id}
               accessibilityRole="radio"
-              accessibilityState={{ checked: on }}
+              aria-checked={on}
               onPress={() => onPlace(id)}
               style={{
                 minHeight: 56,
@@ -216,7 +242,9 @@ export function CheckingScreen({ pageText, code }: { pageText: string; code: str
     if (t.reducedMotion) return;
     Animated.stagger(
       700,
-      fades.map((v) => Animated.timing(v, { toValue: 1, duration: t.durations.base, useNativeDriver: true })),
+      fades.map((v) =>
+        Animated.timing(v, { toValue: 1, duration: t.durations.base, useNativeDriver: true }),
+      ),
     ).start();
   }, [fades, t.reducedMotion, t.durations.base]);
   return (
@@ -229,7 +257,10 @@ export function CheckingScreen({ pageText, code }: { pageText: string; code: str
       </Text>
       <View style={{ gap: 10, marginTop: 6 }}>
         {READS.map((read, i) => (
-          <Animated.View key={read.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, opacity: fades[i] }}>
+          <Animated.View
+            key={read.id}
+            style={{ flexDirection: "row", alignItems: "center", gap: 10, opacity: fades[i] }}
+          >
             <Tick />
             <Text size={13.5} style={{ flex: 1 }}>
               {tr.rich(`reads.${read.id}`, { code, ltr })}
@@ -338,18 +369,38 @@ function ShotRow({
       <Image
         source={{ uri: shot.uri }}
         contentFit="cover"
-        style={{ width: 56, height: 56, borderRadius: t.radii.md, backgroundColor: t.colors.panel2 }}
+        style={{
+          width: 56,
+          height: 56,
+          borderRadius: t.radii.md,
+          backgroundColor: t.colors.panel2,
+        }}
       />
       <View style={{ flex: 1, gap: 2 }}>
         <Text weight={700} size={13.5} numberOfLines={1}>
           {shot.name}
         </Text>
         <Text size={12} tone="muted" accessibilityLiveRegion="polite">
-          {sending ? tr("sending", { size, percent: Math.round(progress * 100) }) : tr("ready", { size })}
+          {sending
+            ? tr("sending", { size, percent: Math.round(progress * 100) })
+            : tr("ready", { size })}
         </Text>
         {sending ? (
-          <View style={{ height: 3, borderRadius: 2, backgroundColor: t.colors.line2, overflow: "hidden" }}>
-            <View style={{ height: 3, width: `${Math.round(progress * 100)}%`, backgroundColor: t.colors.green }} />
+          <View
+            style={{
+              height: 3,
+              borderRadius: 2,
+              backgroundColor: t.colors.line2,
+              overflow: "hidden",
+            }}
+          >
+            <View
+              style={{
+                height: 3,
+                width: `${Math.round(progress * 100)}%`,
+                backgroundColor: t.colors.green,
+              }}
+            />
           </View>
         ) : null}
       </View>
@@ -405,7 +456,13 @@ export function MailScreen({
           {emailHint ? tr.rich("text", { email: emailHint, strong: ltr }) : tr("textNoHint")}
         </Text>
       </View>
-      <CodeBoxes value={code} onChange={onCode} onComplete={onComplete} readOnly={checking} invalid={invalid} />
+      <CodeBoxes
+        value={code}
+        onChange={onCode}
+        onComplete={onComplete}
+        readOnly={checking}
+        invalid={invalid}
+      />
       <View style={{ alignItems: "flex-end" }}>
         <Button
           size="sm"
@@ -517,7 +574,12 @@ export function BadgeTag({ here, label }: { here: boolean; label: string }) {
         flexShrink: 0,
       }}
     >
-      <Icon name={here ? WINDOW_ICONS.tagHere : WINDOW_ICONS.tagPage} size={13} tone={here ? "muted" : "redText"} strokeWidth={2.4} />
+      <Icon
+        name={here ? WINDOW_ICONS.tagHere : WINDOW_ICONS.tagPage}
+        size={13}
+        tone={here ? "muted" : "redText"}
+        strokeWidth={2.4}
+      />
       <Text weight={700} size={12} numberOfLines={1}>
         {label}
       </Text>
@@ -533,7 +595,9 @@ export function Unlocks({ words }: { words: (id: (typeof UNLOCKS)[number]) => st
     if (t.reducedMotion) return;
     Animated.stagger(
       130,
-      pops.map((v) => Animated.spring(v, { toValue: 1, friction: 7, tension: 140, useNativeDriver: true })),
+      pops.map((v) =>
+        Animated.spring(v, { toValue: 1, friction: 7, tension: 140, useNativeDriver: true }),
+      ),
     ).start();
   }, [pops, t.reducedMotion]);
   return (
@@ -551,7 +615,9 @@ export function Unlocks({ words }: { words: (id: (typeof UNLOCKS)[number]) => st
             borderWidth: 1,
             borderColor: t.colors.line,
             opacity: pops[i],
-            transform: [{ scale: pops[i].interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }],
+            transform: [
+              { scale: pops[i].interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) },
+            ],
           }}
         >
           <Tick size={12} />

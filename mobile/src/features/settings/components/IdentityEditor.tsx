@@ -11,7 +11,7 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Image } from "expo-image";
 
-import { Button, Icon, Input, Label, Sheet, Text } from "@/components/ui";
+import { Button, Icon, Input, Label, Pill, Sheet, Text, tick } from "@/components/ui";
 import { isApiError, pickFiles, toUploadSource, useReference } from "@/lib/api";
 import { apiOrigin } from "@/lib/config";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
@@ -19,7 +19,14 @@ import { useTheme, type ThemeColors } from "@/theme";
 
 import { absoluteUrl } from "../logic";
 import { DEFAULT_TINT, initialsOf, labelOf } from "../setup/data";
-import { hoursPresets, NAMED_TINTS, SHOP_ADDRESS_MAX, storeTypeIcon, TAGLINE_MAX, HASHTAG_INPUT_MAX } from "../setup/components/steps/data";
+import {
+  hoursPresets,
+  NAMED_TINTS,
+  SHOP_ADDRESS_MAX,
+  storeTypeIcon,
+  TAGLINE_MAX,
+  HASHTAG_INPUT_MAX,
+} from "../setup/components/steps/data";
 import {
   charsMissing,
   checkHashtag,
@@ -33,7 +40,7 @@ import {
 import { useStoreSetup } from "../setup/hooks/useStoreSetup";
 import { prefillOf, removedOf, unreadReason } from "../setup/prefill";
 import type { PrefillProps, SetupCardProps } from "../setup/types";
-import { Loading, tick } from "./parts";
+import { Loading } from "./parts";
 
 export function IdentitySheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useTranslations("settings.shop.identity");
@@ -43,7 +50,16 @@ export function IdentitySheet({ open, onClose }: { open: boolean; onClose: () =>
       open={open}
       onClose={onClose}
       title={tk("identity.k")}
-      footer={<Button block size="lg" variant="outline" label={t("close")} haptic={false} onPress={onClose} />}
+      footer={
+        <Button
+          block
+          size="lg"
+          variant="outline"
+          label={t("close")}
+          haptic={false}
+          onPress={onClose}
+        />
+      }
     >
       {open ? <Editor /> : null}
     </Sheet>
@@ -63,7 +79,8 @@ function Editor() {
       </View>
     );
   }
-  const page = setup.load.store.kind === "page" && setup.load.store.verification.state === "verified";
+  const page =
+    setup.load.store.kind === "page" && setup.load.store.verification.state === "verified";
   const props: SetupCardProps = {
     prefill: page ? prefillOf(setup) : undefined,
     store: setup.load.store,
@@ -83,7 +100,11 @@ function Editor() {
   return (
     <View style={{ gap: 16 }} testID="identity-editor">
       {setup.saving !== "idle" ? (
-        <Text size={12.5} tone={setup.saving === "error" ? "redText" : "muted"} accessibilityLiveRegion="polite">
+        <Text
+          size={12.5}
+          tone={setup.saving === "error" ? "redText" : "muted"}
+          accessibilityLiveRegion="polite"
+        >
           {te(setup.saving)}
         </Text>
       ) : null}
@@ -101,34 +122,6 @@ function FieldError({ code, max }: { code: string | null | undefined; max?: numb
     <Text size={12.5} weight={600} tone="redText" accessibilityRole="alert">
       {t(key, { max: max ?? 0 })}
     </Text>
-  );
-}
-
-/** A pill to pick ("Mode", "Lun-Sam · 9 h-19 h", a governorate). */
-function Pill({ label, on, onPress, mono = false }: { label: string; on: boolean; onPress: () => void; mono?: boolean }) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: on }}
-      onPress={() => {
-        tick();
-        onPress();
-      }}
-      style={{
-        minHeight: 36,
-        paddingHorizontal: 12,
-        justifyContent: "center",
-        borderRadius: 18,
-        borderWidth: 1,
-        borderColor: on ? theme.colors.text : theme.colors.line,
-        backgroundColor: on ? theme.colors.text : "transparent",
-      }}
-    >
-      <Text size={13} weight={700} face={mono ? "mono" : "sans"} tone={on ? "bg" : "text"}>
-        {label}
-      </Text>
-    </Pressable>
   );
 }
 
@@ -177,7 +170,7 @@ function Identity(props: SetupCardProps) {
               <Pressable
                 key={type.code}
                 accessibilityRole="radio"
-                accessibilityState={{ checked: on }}
+                aria-checked={on}
                 onPress={() => {
                   tick();
                   onDetailsChange({ store_type: type.code });
@@ -222,7 +215,9 @@ function Identity(props: SetupCardProps) {
                 on={on}
                 onPress={() =>
                   onDetailsChange({
-                    categories: on ? details.categories.filter((x) => x !== c.code) : [...details.categories, c.code],
+                    categories: on
+                      ? details.categories.filter((x) => x !== c.code)
+                      : [...details.categories, c.code],
                   })
                 }
               />
@@ -317,7 +312,12 @@ function Hashtags({ reference, details, onDetailsChange, errors }: SetupCardProp
               onSubmitEditing={() => add(draft)}
             />
           </View>
-          <Button variant="secondary" label={t("add")} onPress={() => add(draft)} style={{ height: 46 }} />
+          <Button
+            variant="secondary"
+            label={t("add")}
+            onPress={() => add(draft)}
+            style={{ height: 46 }}
+          />
         </View>
       ) : null}
       {ideas.length ? (
@@ -354,7 +354,11 @@ function Shop({ reference, details, onDetailsChange, errors }: SetupCardProps) {
           ] as const
         ).map(([value, key]) => (
           <View key={key} style={{ flex: 1 }}>
-            <Pill label={t(key)} on={details.has_shop === value} onPress={() => onDetailsChange({ has_shop: value })} />
+            <Pill
+              label={t(key)}
+              on={details.has_shop === value}
+              onPress={() => onDetailsChange({ has_shop: value })}
+            />
           </View>
         ))}
       </View>
@@ -383,8 +387,12 @@ function Shop({ reference, details, onDetailsChange, errors }: SetupCardProps) {
             <Label>{t("governorate")}</Label>
             <Pressable
               accessibilityRole="button"
-              accessibilityState={{ expanded: govOpen }}
-              accessibilityLabel={picked ? t("governorateValue", { name: labelOf(picked.name, locale) }) : t("governorateAria")}
+              aria-expanded={govOpen}
+              accessibilityLabel={
+                picked
+                  ? t("governorateValue", { name: labelOf(picked.name, locale) })
+                  : t("governorateAria")
+              }
               onPress={() => setGovOpen((x) => !x)}
               style={{
                 minHeight: 46,
@@ -430,13 +438,19 @@ function Shop({ reference, details, onDetailsChange, errors }: SetupCardProps) {
                   label={th(p.id)}
                   on={hours === p.id}
                   // a second tap on the picked one clears it
-                  onPress={() => onDetailsChange({ shop_hours: hours === p.id ? null : hoursOfPreset(p.id) })}
+                  onPress={() =>
+                    onDetailsChange({ shop_hours: hours === p.id ? null : hoursOfPreset(p.id) })
+                  }
                 />
               ))}
             </View>
             <FieldError code={errors.shop_hours} />
           </View>
-          <MapsField value={details.maps_url} error={errors.maps_url} onChange={(maps_url) => onDetailsChange({ maps_url })} />
+          <MapsField
+            value={details.maps_url}
+            error={errors.maps_url}
+            onChange={(maps_url) => onDetailsChange({ maps_url })}
+          />
         </View>
       ) : null}
     </View>
@@ -444,7 +458,15 @@ function Shop({ reference, details, onDetailsChange, errors }: SetupCardProps) {
 }
 
 /** "LIEN GOOGLE MAPS": only a real Maps link (or nothing) goes up, so a half-typed link never blocks a save. */
-function MapsField({ value, error, onChange }: { value: string; error: string | undefined; onChange: (url: string) => void }) {
+function MapsField({
+  value,
+  error,
+  onChange,
+}: {
+  value: string;
+  error: string | undefined;
+  onChange: (url: string) => void;
+}) {
   const t = useTranslations("setup.steps.identity");
   const [text, setText] = useState(value);
   const [seen, setSeen] = useState(value);
@@ -490,7 +512,14 @@ function MapsField({ value, error, onChange }: { value: string; error: string | 
 
 type Upload = { status: "idle" } | { status: "busy" } | { status: "error"; code: string };
 
-function Logo({ reference, details, onDetailsChange, onImportLogo, errors, name }: SetupCardProps & { name: string }) {
+function Logo({
+  reference,
+  details,
+  onDetailsChange,
+  onImportLogo,
+  errors,
+  name,
+}: SetupCardProps & { name: string }) {
   const t = useTranslations("setup.steps.identity");
   const theme = useTheme();
   const [upload, setUpload] = useState<Upload>({ status: "idle" });
@@ -499,10 +528,12 @@ function Logo({ reference, details, onDetailsChange, onImportLogo, errors, name 
   const logoUrl = details.logo?.url ?? null;
   const busy = upload.status === "busy";
   const tintColor = (code: string, deep = false) => {
-    const key = `tint${code.charAt(0).toUpperCase()}${code.slice(1)}${deep ? "Deep" : ""}` as keyof ThemeColors;
+    const key =
+      `tint${code.charAt(0).toUpperCase()}${code.slice(1)}${deep ? "Deep" : ""}` as keyof ThemeColors;
     return theme.colors[key] ?? theme.colors.lineHi;
   };
-  const tintName = (code: string) => ((NAMED_TINTS as readonly string[]).includes(code) ? t(`tints.${code}`) : code);
+  const tintName = (code: string) =>
+    (NAMED_TINTS as readonly string[]).includes(code) ? t(`tints.${code}`) : code;
   const pick = async () => {
     const assets = await pickFiles({});
     const asset = assets[0];
@@ -532,21 +563,29 @@ function Logo({ reference, details, onDetailsChange, onImportLogo, errors, name 
           }}
         >
           {logoUrl ? (
-            <Image source={{ uri: absoluteUrl(logoUrl, apiOrigin()) }} style={{ width: 52, height: 52 }} contentFit="cover" />
+            <Image
+              source={{ uri: absoluteUrl(logoUrl, apiOrigin()) }}
+              style={{ width: 52, height: 52 }}
+              contentFit="cover"
+            />
           ) : (
             <Text face="display" weight={700} size={16} tone="avatarText">
               {initialsOf(name)}
             </Text>
           )}
         </View>
-        <View accessibilityRole="radiogroup" accessibilityLabel={t("tintsAria")} style={{ flexDirection: "row", flexWrap: "wrap", gap: 4, flex: 1 }}>
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel={t("tintsAria")}
+          style={{ flexDirection: "row", flexWrap: "wrap", gap: 4, flex: 1 }}
+        >
           {tints.map((code) => {
             const on = tint === code;
             return (
               <Pressable
                 key={code}
                 accessibilityRole="radio"
-                accessibilityState={{ checked: on }}
+                aria-checked={on}
                 accessibilityLabel={tintName(code)}
                 onPress={() => {
                   tick();
@@ -578,15 +617,30 @@ function Logo({ reference, details, onDetailsChange, onImportLogo, errors, name 
           label={busy ? t("logoImporting") : logoUrl ? t("logoChange") : t("logoImport")}
           onPress={() => void pick()}
         />
-        {logoUrl && !busy ? <Button variant="subtle" size="sm" label={t("logoRemove")} onPress={() => onDetailsChange({ logo: null })} /> : null}
+        {logoUrl && !busy ? (
+          <Button
+            variant="subtle"
+            size="sm"
+            label={t("logoRemove")}
+            onPress={() => onDetailsChange({ logo: null })}
+          />
+        ) : null}
       </View>
-      <FieldError code={upload.status === "error" ? upload.code : (errors.logo_media_id ?? errors.tint)} />
+      <FieldError
+        code={upload.status === "error" ? upload.code : (errors.logo_media_id ?? errors.tint)}
+      />
     </View>
   );
 }
 
 /** "Remplir depuis ma page …": the page's proposal fills the form, saved only on "Enregistrer". */
-function PrefillButton({ store, prefill }: { store: SetupCardProps["store"]; prefill: PrefillProps }) {
+function PrefillButton({
+  store,
+  prefill,
+}: {
+  store: SetupCardProps["store"];
+  prefill: PrefillProps;
+}) {
   const t = useTranslations("setup.steps.prefill");
   const format = useFormatter();
   const theme = useTheme();
@@ -595,7 +649,9 @@ function PrefillButton({ store, prefill }: { store: SetupCardProps["store"]; pre
   const found = reference.data?.platforms.find((p) => p.code === code);
   const locale = useLocale();
   const platform = code
-    ? (labelOf(found?.names as never, locale) || found?.name || code.charAt(0).toUpperCase() + code.slice(1))
+    ? labelOf(found?.names as never, locale) ||
+      found?.name ||
+      code.charAt(0).toUpperCase() + code.slice(1)
     : "";
   const { state } = prefill;
   const busy = state.status === "loading" || (state.status === "proposed" && state.keeping);
@@ -629,7 +685,10 @@ function PrefillButton({ store, prefill }: { store: SetupCardProps["store"]; pre
           borderRadius: theme.radii.lg,
           borderWidth: 1.5,
           borderStyle: "dashed",
-          borderColor: state.status === "proposed" || state.status === "kept" ? theme.colors.green : theme.colors.lineHi,
+          borderColor:
+            state.status === "proposed" || state.status === "kept"
+              ? theme.colors.green
+              : theme.colors.lineHi,
           opacity: busy ? 0.7 : 1,
         }}
       >
@@ -654,7 +713,9 @@ function PrefillButton({ store, prefill }: { store: SetupCardProps["store"]; pre
           </Text>
           {removedOf(state.proposal).length ? (
             <Text size={12.5} tone="muted">
-              {t("removedLine", { list: format.list(removedOf(state.proposal).map((c) => t(`removed.${c}`))) })}
+              {t("removedLine", {
+                list: format.list(removedOf(state.proposal).map((c) => t(`removed.${c}`))),
+              })}
             </Text>
           ) : null}
           {(state.proposal.hashtags?.left_out ?? 0) > 0 ? (
@@ -663,8 +724,20 @@ function PrefillButton({ store, prefill }: { store: SetupCardProps["store"]; pre
             </Text>
           ) : null}
           <View style={{ flexDirection: "row", gap: 8 }}>
-            <Button size="sm" icon="check" label={t("keep")} loading={state.keeping} onPress={prefill.onKeep} />
-            <Button size="sm" variant="outline" label={t("undo")} disabled={state.keeping} onPress={prefill.onUndo} />
+            <Button
+              size="sm"
+              icon="check"
+              label={t("keep")}
+              loading={state.keeping}
+              onPress={prefill.onKeep}
+            />
+            <Button
+              size="sm"
+              variant="outline"
+              label={t("undo")}
+              disabled={state.keeping}
+              onPress={prefill.onUndo}
+            />
           </View>
         </View>
       ) : null}

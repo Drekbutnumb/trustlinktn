@@ -46,15 +46,26 @@ export const FONT_FILES = {
 export type FontFace = "display" | "sans" | "mono";
 export type FontWeight = 400 | 500 | 600 | 700;
 
-const FAMILIES: Record<FontFace | "arabic", Partial<Record<FontWeight, keyof typeof FONT_FILES>>> = {
-  display: { 500: "SpaceGrotesk_500Medium", 600: "SpaceGrotesk_600SemiBold", 700: "SpaceGrotesk_700Bold" },
+const FAMILIES: Record<
+  FontFace | "arabic",
+  Partial<Record<FontWeight, keyof typeof FONT_FILES>>
+> = {
+  display: {
+    500: "SpaceGrotesk_500Medium",
+    600: "SpaceGrotesk_600SemiBold",
+    700: "SpaceGrotesk_700Bold",
+  },
   sans: {
     400: "IBMPlexSans_400Regular",
     500: "IBMPlexSans_500Medium",
     600: "IBMPlexSans_600SemiBold",
     700: "IBMPlexSans_700Bold",
   },
-  mono: { 400: "JetBrainsMono_400Regular", 500: "JetBrainsMono_500Medium", 700: "JetBrainsMono_700Bold" },
+  mono: {
+    400: "JetBrainsMono_400Regular",
+    500: "JetBrainsMono_500Medium",
+    700: "JetBrainsMono_700Bold",
+  },
   arabic: {
     400: "IBMPlexSansArabic_400Regular",
     500: "IBMPlexSansArabic_500Medium",

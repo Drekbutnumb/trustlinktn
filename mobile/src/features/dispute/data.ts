@@ -26,10 +26,34 @@ export const STATE_LOOK: Record<
   PublicState,
   { icon: IconName; border: Tone; dashed: boolean; iconTone: Tone; textTone: Tone }
 > = {
-  verified: { icon: "verify", border: "okLine", dashed: false, iconTone: "green", textTone: "text" },
-  final_review: { icon: "sparkles", border: "warnText", dashed: false, iconTone: "warnText", textTone: "text" },
-  unverified: { icon: "shieldPlain", border: "warnText", dashed: false, iconTone: "warnText", textTone: "text" },
-  private: { icon: "padlock", border: "lineHi", dashed: true, iconTone: "muted", textTone: "muted" },
+  verified: {
+    icon: "verify",
+    border: "okLine",
+    dashed: false,
+    iconTone: "green",
+    textTone: "text",
+  },
+  final_review: {
+    icon: "sparkles",
+    border: "warnText",
+    dashed: false,
+    iconTone: "warnText",
+    textTone: "text",
+  },
+  unverified: {
+    icon: "shieldPlain",
+    border: "warnText",
+    dashed: false,
+    iconTone: "warnText",
+    textTone: "text",
+  },
+  private: {
+    icon: "padlock",
+    border: "lineHi",
+    dashed: true,
+    iconTone: "muted",
+    textTone: "muted",
+  },
 };
 
 /** Each side's colour on the thread (website `SIDE_TONE`). */
@@ -50,7 +74,10 @@ export const SYSTEM_TAG: Partial<Record<string, PublicState>> = {
 };
 
 /** A finished dispute's colour: settled by both sides (green) or decided by a moderator (blue). */
-export const END_TOKEN: Record<"resolved" | "decided", Tone> = { resolved: "green", decided: "blue" };
+export const END_TOKEN: Record<"resolved" | "decided", Tone> = {
+  resolved: "green",
+  decided: "blue",
+};
 
 /** The next step's tone (website `TONES`). */
 export const NEXT_TOKEN: Record<"muted" | "red" | "warn" | "ending", Tone> = {

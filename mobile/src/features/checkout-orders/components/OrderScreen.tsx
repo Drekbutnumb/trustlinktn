@@ -3,7 +3,24 @@ import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Linking, Pressable, View } from "react-native";
 
-import { Avatar, Button, Card, Chip, EmptyState, Icon, Input, Screen, Skeleton, Text, useToast } from "@/components/ui";
+import { PriceTag, ProductPhoto } from "@/components/brand";
+import {
+  Avatar,
+  Button,
+  Card,
+  Chip,
+  EmptyState,
+  goBack,
+  Header,
+  Icon,
+  IconButton,
+  Input,
+  Kicker,
+  Screen,
+  Skeleton,
+  Text,
+  useToast,
+} from "@/components/ui";
 import { ApiError, ApiErrorCode, useCounters, useMe, type Tier } from "@/lib/api";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
@@ -11,7 +28,13 @@ import { dashboardHref, orderHref, productHref, ROUTES, storeHref } from "@/lib/
 import { tierLook } from "@/lib/tiers";
 import { useTheme, type ThemeColors } from "@/theme";
 
-import { CONTACT_FIELDS, RECORD_ROWS, STORE_DAY_CHOICES, TRACKING_MAX, type ContactField } from "../data";
+import {
+  CONTACT_FIELDS,
+  RECORD_ROWS,
+  STORE_DAY_CHOICES,
+  TRACKING_MAX,
+  type ContactField,
+} from "../data";
 import { daysUntil, initials, likeOf, statusDot, stubOf, timesOf, tokenKey } from "../logic";
 import {
   asPictured,
@@ -35,12 +58,19 @@ import {
 } from "../orders/api";
 import { DECLINE_REASONS, RETURN_REASONS, STORE_CANCEL_REASONS } from "../orders/data";
 import { sentenceOf } from "../orders/rules";
-import { AnotherDaySheet, OtherDaySheet, ReasonSheet, ReviewSheet, TrackingFixSheet } from "./OrderSheets";
+import {
+  AnotherDaySheet,
+  OtherDaySheet,
+  ReasonSheet,
+  ReviewSheet,
+  TrackingFixSheet,
+} from "./OrderSheets";
 import { OrderTalk } from "./OrderTalk";
-import { DayStub, Dot, goBack, Kicker, PriceTag, ProductPhoto, SignedIn, Timeline, TopBar } from "./parts";
+import { DayStub, Dot, SignedIn, Timeline } from "./parts";
 
 type Order = MyOrder | StoreOrder;
-type SheetId = null | "decline" | "back" | "cancel" | "another" | "otherDay" | "review" | "fixTracking";
+type SheetId =
+  null | "decline" | "back" | "cancel" | "another" | "otherDay" | "review" | "fixTracking";
 
 /**
  * One order (docs/design/orders-desktop.dc.html; build map ORD-4…7), on the phone: the journey card
@@ -69,11 +99,22 @@ function StoreGate({ store, children }: { store: boolean; children: ReactNode })
   if (!store || me?.verified_store) return <>{children}</>;
   return (
     <Screen>
-      <TopBar title={t("one.title")} backLabel={t("one.back")} onBack={() => goBack(ROUTES.orders)} />
+      <Header
+        titleSize={24}
+        title={t("one.title")}
+        backLabel={t("one.back")}
+        back={() => goBack(ROUTES.orders)}
+      />
       <EmptyState
         icon="lock"
         title={t("store.denied")}
-        action={<Button style={{ alignSelf: "center" }} label={t("store.deniedLink")} onPress={() => router.push(ROUTES.setup as Href)} />}
+        action={
+          <Button
+            style={{ alignSelf: "center" }}
+            label={t("store.deniedLink")}
+            onPress={() => router.push(ROUTES.setup as Href)}
+          />
+        }
       />
     </Screen>
   );
@@ -150,7 +191,9 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
       counters.reload().catch(() => undefined);
     } catch (e) {
       const message =
-        e instanceof ApiError && errors.has(e.code as never) ? errors(e.code as never) : t("one.failed");
+        e instanceof ApiError && errors.has(e.code as never)
+          ? errors(e.code as never)
+          : t("one.failed");
       setNotice(message);
       toast.show(message, "error");
     } finally {
@@ -163,7 +206,7 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
   if (failed)
     return (
       <Screen>
-        <TopBar title={t("one.title")} backLabel={t("one.back")} onBack={back} />
+        <Header titleSize={24} title={t("one.title")} backLabel={t("one.back")} back={back} />
         <View testID="order-missing">
           <EmptyState icon="orders" title={t("one.missing")} />
         </View>
@@ -172,7 +215,7 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
   if (!order)
     return (
       <Screen>
-        <TopBar title={t("one.title")} backLabel={t("one.back")} onBack={back} />
+        <Header titleSize={24} title={t("one.title")} backLabel={t("one.back")} back={back} />
         <Skeleton height={200} />
         <Skeleton height={260} />
         <Skeleton height={120} />
@@ -214,7 +257,8 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
   const tierLabel = facts ? tiers(`${facts.evidence_state as Tier}.label`) : null;
   const them = store ? `@${o.buyer?.nickname ?? "—"}` : (o.store?.name ?? "");
   const oneProduct = lines.length === 1 && lines[0].quantity === 1;
-  const proposal = (o as { another_day?: { day: string; note: string | null } | null }).another_day ?? null;
+  const proposal =
+    (o as { another_day?: { day: string; note: string | null } | null }).another_day ?? null;
 
   const write = () =>
     void act(async () => {
@@ -226,7 +270,11 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
     toast.show(tApp("copied"), "success");
   };
   const dayLong = (iso: string) =>
-    format.dateTime(new Date(`${iso.slice(0, 10)}T12:00:00`), { weekday: "long", day: "2-digit", month: "2-digit" });
+    format.dateTime(new Date(`${iso.slice(0, 10)}T12:00:00`), {
+      weekday: "long",
+      day: "2-digit",
+      month: "2-digit",
+    });
 
   /* ---------------- what to do now: the card's words, its inline controls, the footer's buttons */
 
@@ -254,11 +302,12 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
       refreshing={refreshing}
       testID="order"
     >
-      <TopBar
+      <Header
+        titleSize={24}
         title={t("one.title")}
         backLabel={t("one.back")}
-        onBack={back}
-        sub={
+        back={back}
+        below={
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             <Text face="mono" size={13} tone="faint">
               {o.reference}
@@ -288,7 +337,13 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
       {/* the journey card */}
       <Card padded={false} style={{ borderRadius: theme.radii.xl }}>
         <View style={{ flexDirection: "row", gap: 14, padding: 16 }}>
-          <ProductPhoto url={lines[0]?.photo?.thumb_url} seed={o.id} size={76} radius={theme.radii.tile} />
+          <ProductPhoto
+            url={lines[0]?.photo?.thumb_url}
+            seed={o.id}
+            category={null}
+            size={76}
+            radius={theme.radii.tile}
+          />
           <View style={{ flex: 1, gap: 4 }}>
             <Text face="display" weight={700} size={21} lineHeight={25}>
               {heading}
@@ -338,7 +393,7 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
             <Text caps size={10} tone="muted">
               {t(store ? "one.toCollect" : "toCourier")}
             </Text>
-            <PriceTag amount={total} unit={t("dt")} align="end" />
+            <PriceTag amount={total} unit={t("dt")} style={{ alignSelf: "flex-end" }} />
           </View>
         </View>
         <View style={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: 14 }}>
@@ -392,7 +447,13 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
             )}
           </View>
           {o.tracking_number ? (
-            <IconButton icon="copy" label={tApp("copy")} onPress={() => void copy(o.tracking_number!)} />
+            <IconButton
+              iconSize={17}
+              tone="muted"
+              icon="copy"
+              label={tApp("copy")}
+              onPress={() => void copy(o.tracking_number!)}
+            />
           ) : null}
         </View>
         {store && o.status === "shipped" ? (
@@ -411,8 +472,14 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
       </Card>
 
       {/* what to do now */}
-      <Card accent={urgent ? "red" : undefined} style={{ borderColor: urgent ? theme.colors.lineHi : theme.colors.line, gap: 8 }} testID="todo">
-        <Kicker tone={urgent ? "redText" : "faint"}>{prepare ? t("one.prepareK") : t("one.toYouK")}</Kicker>
+      <Card
+        accent={urgent ? "red" : undefined}
+        style={{ borderColor: urgent ? theme.colors.lineHi : theme.colors.line, gap: 8 }}
+        testID="todo"
+      >
+        <Kicker header tone={urgent ? "redText" : "faint"}>
+          {prepare ? t("one.prepareK") : t("one.toYouK")}
+        </Kicker>
         {todo.body}
         {notice && !todo.actions ? (
           <Text size={12.5} tone="redText" accessibilityRole="alert">
@@ -423,7 +490,9 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
 
       {o.how_it_went && (like.received || o.how_it_went.shown) ? (
         <Card testID="how-it-went" style={{ gap: 4 }}>
-          <Kicker tone="muted">{t("went.k")}</Kicker>
+          <Kicker header tone="muted">
+            {t("went.k")}
+          </Kicker>
           {o.how_it_went.shown ? (
             <Text size={13.5}>
               {t("went.both", {
@@ -441,7 +510,14 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
 
       {/* the order's messages */}
       <View testID="order-messages" style={{ gap: 6, marginTop: 4 }}>
-        <View style={{ borderBottomWidth: 1, borderBottomColor: theme.colors.line2, paddingBottom: 8, gap: 2 }}>
+        <View
+          style={{
+            borderBottomWidth: 1,
+            borderBottomColor: theme.colors.line2,
+            paddingBottom: 8,
+            gap: 2,
+          }}
+        >
           <Text face="display" weight={700} size={18}>
             {t("talk.title", { name: them })}
           </Text>
@@ -449,7 +525,9 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
             {t("talk.kept")}
           </Text>
         </View>
-        {o.last_message ? <OrderTalk orderId={o.id} store={store} them={them} onOpen={write} /> : null}
+        {o.last_message ? (
+          <OrderTalk orderId={o.id} store={store} them={them} onOpen={write} />
+        ) : null}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t("talk.write")}
@@ -472,14 +550,23 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
             <Text size={11.5} tone="faint" style={{ flex: 1 }}>
               {t("talk.hint")}
             </Text>
-            <Button testID="order-write" size="sm" icon="chat" label={t("talk.write")} disabled={busy} onPress={write} />
+            <Button
+              testID="order-write"
+              size="sm"
+              icon="chat"
+              label={t("talk.write")}
+              disabled={busy}
+              onPress={write}
+            />
           </View>
         </Pressable>
       </View>
 
       {/* the amount for the delivery person */}
       <Card accent="red" style={{ gap: 8 }}>
-        <Kicker tone="redText">{t(store ? "one.toCollect" : "toCourier")}</Kicker>
+        <Kicker header tone="redText">
+          {t(store ? "one.toCollect" : "toCourier")}
+        </Kicker>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <PriceTag amount={total} unit={t("dt")} />
           <Text size={12.5} tone="muted" style={{ flex: 1 }}>
@@ -506,14 +593,23 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
           {t(store ? "one.problemStore" : "one.problemBuyer")}
         </Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          <Button variant="outline" size="sm" icon="chat" label={t("talk.write")} disabled={busy} onPress={write} />
+          <Button
+            variant="outline"
+            size="sm"
+            icon="chat"
+            label={t("talk.write")}
+            disabled={busy}
+            onPress={write}
+          />
           <Button
             variant="outline"
             size="sm"
             icon="claims"
             iconEnd="chevronRight"
             label={t("one.openDispute")}
-            onPress={() => router.push(`${ROUTES.newClaim}?about=${store ? "buyer" : "store"}` as Href)}
+            onPress={() =>
+              router.push(`${ROUTES.newClaim}?about=${store ? "buyer" : "store"}` as Href)
+            }
           />
         </View>
       </Card>
@@ -528,7 +624,12 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
         label={(r) => t(`decline.${r}`)}
         confirmLabel={t("todo.decline")}
         busy={busy}
-        onConfirm={(reason) => void act(() => storeAction(o.id, "decline", { reason }), () => setSheet(null))}
+        onConfirm={(reason) =>
+          void act(
+            () => storeAction(o.id, "decline", { reason }),
+            () => setSheet(null),
+          )
+        }
       />
       <ReasonSheet
         testID="back-sheet"
@@ -540,7 +641,10 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
         confirmLabel={t("todo.cameBack")}
         busy={busy}
         onConfirm={(r) =>
-          void act(() => storeAction(o.id, "returned", { note: `reason: ${r}` }), () => setSheet(null))
+          void act(
+            () => storeAction(o.id, "returned", { note: `reason: ${r}` }),
+            () => setSheet(null),
+          )
         }
       />
       <ReasonSheet
@@ -552,7 +656,12 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
         label={(r) => t(`storeCancel.${r}`)}
         confirmLabel={t("todo.storeCancel")}
         busy={busy}
-        onConfirm={(r) => void act(() => storeCancel(o.id, r), () => setSheet(null))}
+        onConfirm={(r) =>
+          void act(
+            () => storeCancel(o.id, r),
+            () => setSheet(null),
+          )
+        }
       />
       {!store ? (
         <>
@@ -584,7 +693,12 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
             onClose={() => setSheet(null)}
             count={STORE_DAY_CHOICES}
             busy={busy}
-            onPick={(day) => void act(() => setExpected(o.id, day), () => setSheet(null))}
+            onPick={(day) =>
+              void act(
+                () => setExpected(o.id, day),
+                () => setSheet(null),
+              )
+            }
           />
           <TrackingFixSheet
             open={sheet === "fixTracking"}
@@ -691,7 +805,9 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
           <>
             {prepare ? (
               <>
-                <TodoTitle>{t("one.prepareTitle", { total, when: dueIn ?? t("one.when.atDelivery") })}</TodoTitle>
+                <TodoTitle>
+                  {t("one.prepareTitle", { total, when: dueIn ?? t("one.when.atDelivery") })}
+                </TodoTitle>
                 <TodoText>{t("one.prepareText")}</TodoText>
               </>
             ) : (
@@ -846,7 +962,11 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
                 icon="timer"
                 variant="warn"
                 label={tBoard("card.confirmBy", {
-                  time: format.dateTime(new Date(o.confirm_by), { weekday: "short", hour: "2-digit", minute: "2-digit" }),
+                  time: format.dateTime(new Date(o.confirm_by), {
+                    weekday: "short",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  }),
                 })}
               />
             ) : null}
@@ -921,7 +1041,9 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
             icon="truck"
             label={t("todo.ship")}
             disabled={busy}
-            onPress={() => void act(() => storeAction(o.id, "ship", { tracking_number: tracking || null }))}
+            onPress={() =>
+              void act(() => storeAction(o.id, "ship", { tracking_number: tracking || null }))
+            }
           />
         ),
       };
@@ -994,7 +1116,10 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
           <SideKicker>{t("one.toDeliver")}</SideKicker>
         </View>
         {CONTACT_FIELDS.map((f) => (
-          <View key={f} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
+          <View
+            key={f}
+            style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}
+          >
             <Icon name={f === "phone" ? "phone" : "mapPin"} size={16} tone="muted" />
             {shown[f] ? (
               <>
@@ -1003,12 +1128,20 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
                 </Text>
                 {f === "phone" ? (
                   <IconButton
+                    iconSize={17}
+                    tone="muted"
                     icon="phone"
                     label={tApp("call")}
                     onPress={() => void Linking.openURL(`tel:${shown[f]!.replace(/\s+/g, "")}`)}
                   />
                 ) : null}
-                <IconButton icon="copy" label={tApp("copy")} onPress={() => void copy(shown[f]!)} />
+                <IconButton
+                  iconSize={17}
+                  tone="muted"
+                  icon="copy"
+                  label={tApp("copy")}
+                  onPress={() => void copy(shown[f]!)}
+                />
               </>
             ) : (
               <Button
@@ -1019,7 +1152,10 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
                 onPress={() =>
                   void act(async () => {
                     const out = await contact(o.id, f);
-                    setShown((s) => ({ ...s, [f]: String((out as { value?: string }).value ?? "") }));
+                    setShown((s) => ({
+                      ...s,
+                      [f]: String((out as { value?: string }).value ?? ""),
+                    }));
                   })
                 }
               />
@@ -1032,7 +1168,11 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
         {o.contact_open && o.contact_until ? (
           <Text size={12} tone="faint">
             {tApp("contactUntil", {
-              date: format.dateTime(new Date(o.contact_until), { day: "2-digit", month: "2-digit", year: "numeric" }),
+              date: format.dateTime(new Date(o.contact_until), {
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric",
+              }),
             })}
           </Text>
         ) : null}
@@ -1073,7 +1213,11 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                   <Dot
                     size={7}
-                    color={theme.colors[tokenKey(tierLook(facts.evidence_state as Tier).color) as keyof ThemeColors]}
+                    color={
+                      theme.colors[
+                        tokenKey(tierLook(facts.evidence_state as Tier).color) as keyof ThemeColors
+                      ]
+                    }
                   />
                   <Text size={12.5} tone="muted">
                     {tierLabel}
@@ -1160,7 +1304,7 @@ function SideKicker({ children }: { children: ReactNode }) {
   const theme = useTheme();
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-      <Kicker>{children}</Kicker>
+      <Kicker header>{children}</Kicker>
       <View style={{ flex: 1, height: 1, backgroundColor: theme.colors.line }} />
     </View>
   );
@@ -1201,28 +1345,6 @@ function FactRow({
   );
 }
 
-/** A square 44 px icon button (copy, call). */
-function IconButton({ icon, label, onPress }: { icon: "copy" | "phone"; label: string; onPress: () => void }) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        width: 44,
-        height: 44,
-        borderRadius: theme.radii.tile,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: pressed ? theme.colors.panel2 : "transparent",
-      })}
-    >
-      <Icon name={icon} size={17} tone="muted" />
-    </Pressable>
-  );
-}
-
 /** The store's facts kept by TrustLinkTN (its public page), once per store; none for `null`. */
 function useStoreFacts(slug: string | null): StoreFacts | null {
   const [got, setGot] = useState<{ slug: string; facts: StoreFacts } | null>(null);
@@ -1254,7 +1376,9 @@ function StoreFactsLines({ facts }: { facts: StoreFacts }) {
     ],
     [
       t("pictured"),
-      facts.as_pictured.answered ? t("outOf", { yes: facts.as_pictured.yes, n: facts.as_pictured.answered }) : t("none"),
+      facts.as_pictured.answered
+        ? t("outOf", { yes: facts.as_pictured.yes, n: facts.as_pictured.answered })
+        : t("none"),
     ],
   ];
   return (

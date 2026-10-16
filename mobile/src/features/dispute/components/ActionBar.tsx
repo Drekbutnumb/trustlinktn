@@ -82,7 +82,9 @@ export function ActionBar({
   return (
     <View style={{ gap: 8 }} testID="dispute-action">
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <K tone={tone}>{plan.key === "ending" ? t("thread.rule.end") : t(`folded.next.${plan.key}`)}</K>
+        <K tone={tone}>
+          {plan.key === "ending" ? t("thread.rule.end") : t(`folded.next.${plan.key}`)}
+        </K>
         <View style={{ flex: 1 }} />
         {left ? (
           <View

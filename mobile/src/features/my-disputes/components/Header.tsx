@@ -1,37 +1,12 @@
-import { router, type Href } from "expo-router";
-import { Pressable, TextInput, View } from "react-native";
+/** The head of "Mes litiges": the four numbers, what moved, the tabs (the back bar and the search are the kit's). */
+import { Pressable, View } from "react-native";
 
-import { Icon, Segmented, Text, Title } from "@/components/ui";
-import { useAppLocale, useTranslations } from "@/lib/i18n";
+import { Segmented, Text } from "@/components/ui";
+import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
-import { fontFamily } from "@/theme/fonts";
 
 import { TABS, TILES, tileCount, type Filter, type Tab } from "../data";
 import type { ClaimCounts, ClaimDraft } from "../web/api";
-
-/** The screen's title with a way back (this screen opens above the tabs, from Profil or a link). */
-export function BackBar({ title }: { title: string }) {
-  const t = useTranslations("dispute.screen");
-  const { rtl } = useAppLocale();
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 6, paddingTop: 4, paddingBottom: 4 }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t("back")}
-        onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)/profile" as Href))}
-        style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
-        testID="my-disputes-back"
-      >
-        <View style={{ transform: [{ scaleX: rtl ? -1 : 1 }] }}>
-          <Icon name="arrowLeft" size={22} />
-        </View>
-      </Pressable>
-      <Title size={26} style={{ flex: 1 }} accessibilityRole="header" numberOfLines={1}>
-        {title}
-      </Title>
-    </View>
-  );
-}
 
 /** The four numbers (the website's tiles); a tap shows only that part of the list (as drawn). */
 export function Tiles({
@@ -57,7 +32,7 @@ export function Tiles({
           <Pressable
             key={tile.id}
             accessibilityRole="button"
-            accessibilityState={{ selected: on }}
+            aria-selected={on}
             onPress={() => onPick(on ? "all" : tile.filter)}
             style={({ pressed }) => ({
               flexBasis: "47%",
@@ -68,7 +43,11 @@ export function Tiles({
               gap: 4,
               borderRadius: theme.radii.lg,
               borderWidth: 1,
-              borderColor: on ? theme.colors.text : pressed ? theme.colors.lineHi : theme.colors.line,
+              borderColor: on
+                ? theme.colors.text
+                : pressed
+                  ? theme.colors.lineHi
+                  : theme.colors.line,
               backgroundColor: theme.colors.panel,
               ...(hot ? { borderStartWidth: 3, borderStartColor: theme.colors.red } : null),
             })}
@@ -152,62 +131,5 @@ export function TabSwitch({
       value={tab}
       onChange={onChange}
     />
-  );
-}
-
-/** The website's search: a title, a case number. */
-export function SearchField({ value, onChange }: { value: string; onChange: (q: string) => void }) {
-  const t = useTranslations("myDisputes");
-  const tCommon = useTranslations("common.actions");
-  const theme = useTheme();
-  const { rtl } = useAppLocale();
-  return (
-    <View
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
-        height: 46,
-        paddingStart: 12,
-        paddingEnd: 4,
-        borderRadius: theme.radii.md,
-        borderWidth: 1,
-        borderColor: theme.colors.line,
-        backgroundColor: theme.colors.input,
-      }}
-    >
-      <Icon name="search" size={16} strokeWidth={2.2} tone="muted" />
-      <TextInput
-        value={value}
-        onChangeText={onChange}
-        placeholder={t("search")}
-        accessibilityLabel={t("search")}
-        placeholderTextColor={theme.colors.faint}
-        selectionColor={theme.colors.red}
-        returnKeyType="search"
-        autoCorrect={false}
-        autoCapitalize="none"
-        style={{
-          flex: 1,
-          minWidth: 0,
-          height: 44,
-          color: theme.colors.text,
-          fontFamily: fontFamily("sans", 400, rtl),
-          fontSize: 15,
-          textAlign: rtl ? "right" : "left",
-        }}
-        testID="my-search"
-      />
-      {value ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={tCommon("close")}
-          onPress={() => onChange("")}
-          style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}
-        >
-          <Icon name="close" size={15} tone="muted" />
-        </Pressable>
-      ) : null}
-    </View>
   );
 }

@@ -18,7 +18,14 @@ import {
   type CarrierRow,
 } from "../dashboard/api";
 import { CASH_LATE_DAYS } from "../dashboard/data";
-import { carrierLines, initials, nameOf, servedZones, sortCarriers, TRANSIT_SLOW_DAYS } from "../logic";
+import {
+  carrierLines,
+  initials,
+  nameOf,
+  servedZones,
+  sortCarriers,
+  TRANSIT_SLOW_DAYS,
+} from "../logic";
 import { Bar, Figures, go, ListCard, LoadState, Quiet, RefLink, useLoad } from "./parts";
 import { ZonesEditor } from "./ZonesEditor";
 
@@ -61,7 +68,8 @@ function Carriers({ board }: { board: Board | null }) {
   const t = useTranslations("dashboard.delivery.carriers");
   const theme = useTheme();
   const rows = useLoad((signal) => listCarriers(signal));
-  if (rows.data === null) return <LoadState failed={rows.failed} onRetry={() => void rows.reload()} />;
+  if (rows.data === null)
+    return <LoadState failed={rows.failed} onRetry={() => void rows.reload()} />;
   const mine = new Set((board?.carriers ?? []).map((c) => c.code));
   const sorted = sortCarriers(rows.data, board);
   return (
@@ -102,7 +110,15 @@ function Carriers({ board }: { board: Board | null }) {
             {lines.length ? (
               <View style={{ marginTop: 8 }}>
                 {lines.map((l) => (
-                  <View key={l.key} style={{ borderBottomWidth: 1, borderBottomColor: theme.colors.line2, paddingVertical: 9, gap: 6 }}>
+                  <View
+                    key={l.key}
+                    style={{
+                      borderBottomWidth: 1,
+                      borderBottomColor: theme.colors.line2,
+                      paddingVertical: 9,
+                      gap: 6,
+                    }}
+                  >
                     <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
                       <Text size={13.5} tone="muted">
                         {t(l.key)}
@@ -139,7 +155,10 @@ function Zones() {
   const d = useLoad((signal) => getDelivery(signal) as Promise<Any>);
   const ref = useLoad((signal) => storeReference(signal) as Promise<Any>, locale);
   const names: Record<string, string> = Object.fromEntries(
-    (((ref.data?.governorates as Any[] | undefined) ?? []) as Any[]).map((g) => [String(g.code), nameOf(g.name, locale)]),
+    (((ref.data?.governorates as Any[] | undefined) ?? []) as Any[]).map((g) => [
+      String(g.code),
+      nameOf(g.name, locale),
+    ]),
   );
   if (d.data === null) return <LoadState failed={d.failed} onRetry={() => void d.reload()} />;
   const zones = servedZones(d.data.zones as Any[] | undefined);
@@ -168,7 +187,13 @@ function Zones() {
           {zones.map((z) => (
             <View
               key={String(z.governorate)}
-              style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, minHeight: 48 }}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 10,
+                paddingHorizontal: 14,
+                minHeight: 48,
+              }}
             >
               <Text weight={700} size={14} numberOfLines={1} style={{ flex: 1 }}>
                 {names[String(z.governorate)] ?? String(z.governorate)}
@@ -232,7 +257,9 @@ function Transit({ board }: { board: Board }) {
             </Text>
           </View>
           <Text size={13.5} tone="muted">
-            {[r.carrier?.name ?? t("noCarrier"), nameOf(r.governorate?.name, locale)].filter(Boolean).join(" · ")}
+            {[r.carrier?.name ?? t("noCarrier"), nameOf(r.governorate?.name, locale)]
+              .filter(Boolean)
+              .join(" · ")}
           </Text>
         </View>
       ))}
@@ -265,7 +292,10 @@ function Returns({ board, onDone }: { board: Board; onDone: () => Promise<void> 
             <Text size={13} weight={700} tone="green">
               {t("back", {
                 date: r.return_received_at
-                  ? format.dateTime(new Date(r.return_received_at), { day: "numeric", month: "short" })
+                  ? format.dateTime(new Date(r.return_received_at), {
+                      day: "numeric",
+                      month: "short",
+                    })
                   : "",
               })}
             </Text>

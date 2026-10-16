@@ -2,16 +2,23 @@ import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
-import { Icon, ListRow, Segmented, Sheet, Text } from "@/components/ui";
+import { Icon, ListRow, OutlineChip, Pill, Segmented, Sheet, Text, tick } from "@/components/ui";
 import { useMe } from "@/lib/api";
 import { ROUTES } from "@/lib/routes";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
-import { GUIDE_EDGES, GUIDE_STATES, NO_FILTER, STATE_TONE, EDGE_TONE, type FeedFilter } from "../data";
+import {
+  GUIDE_EDGES,
+  GUIDE_STATES,
+  NO_FILTER,
+  STATE_TONE,
+  EDGE_TONE,
+  type FeedFilter,
+} from "../data";
 import { CLAIM_KINDS, FEED_TABS, PLATFORMS } from "../web/data";
 import type { FeedCard, FeedTab, PlatformFilter } from "../web/types";
-import { Flat, OutlineChip, Pill, tap } from "./parts";
+import { Flat } from "./parts";
 
 /** The claim window about someone (`/disputes/new?about=`, the website's link). */
 export function openClaim(about: "store" | "number" | "company" | "buyer") {
@@ -66,7 +73,13 @@ export function FeedHeader({
           borderBottomColor: theme.colors.line2,
         }}
       >
-        <Text face="display" weight={700} size={18} style={{ flexShrink: 1 }} accessibilityRole="header">
+        <Text
+          face="display"
+          weight={700}
+          size={18}
+          style={{ flexShrink: 1 }}
+          accessibilityRole="header"
+        >
           {t(`feed.titles.${tab}`)}
         </Text>
         <Text face="mono" size={12} tone="faint">
@@ -83,7 +96,7 @@ export function FeedHeader({
           }))}
           value={tab}
           onChange={(k) => {
-            tap("select");
+            tick();
             onTab(k);
           }}
         />
@@ -96,7 +109,14 @@ export function FeedHeader({
         contentContainerStyle={{ gap: 8 }}
       >
         {PLATFORMS.map((p) => (
-          <Pill key={p} label={t(`feed.platforms.${p}`)} on={platform === p} onPress={() => onPlatform(p)} />
+          <Pill
+            size="sm"
+            key={p}
+            testID={`feed-platform-${p}`}
+            label={t(`feed.platforms.${p}`)}
+            on={platform === p}
+            onPress={() => onPlatform(p)}
+          />
         ))}
       </ScrollView>
 
@@ -177,7 +197,11 @@ export function FeedHeader({
             />
           ) : null}
           {filter.status ? (
-            <OutlineChip label={guide(`edges.${filter.status as (typeof GUIDE_EDGES)[number]}`)} tone="text" border="lineHi" />
+            <OutlineChip
+              label={guide(`edges.${filter.status as (typeof GUIDE_EDGES)[number]}`)}
+              tone="text"
+              border="lineHi"
+            />
           ) : null}
           <Flat label={guide("clear")} onPress={() => onFilter(NO_FILTER)} />
         </View>
@@ -240,9 +264,9 @@ function ReadingGuide({
             <Pressable
               key={s}
               accessibilityRole="button"
-              accessibilityState={{ selected: picked }}
+              aria-selected={picked}
               onPress={() => {
-                tap("select");
+                tick();
                 onFilter({ ...filter, state: picked ? null : s });
               }}
               style={({ pressed }) => ({
@@ -281,9 +305,9 @@ function ReadingGuide({
             <Pressable
               key={e}
               accessibilityRole="button"
-              accessibilityState={{ selected: picked }}
+              aria-selected={picked}
               onPress={() => {
-                tap("select");
+                tick();
                 onFilter({ ...filter, status: picked ? null : e });
               }}
               style={({ pressed }) => ({
@@ -299,7 +323,14 @@ function ReadingGuide({
                 gap: 8,
               })}
             >
-              <View style={{ width: 3, height: 15, borderRadius: theme.radii.bar, backgroundColor: theme.colors[EDGE_TONE[e]] }} />
+              <View
+                style={{
+                  width: 3,
+                  height: 15,
+                  borderRadius: theme.radii.bar,
+                  backgroundColor: theme.colors[EDGE_TONE[e]],
+                }}
+              />
               <Text size={12.5} weight={700} tone={picked ? "text" : "muted"}>
                 {t(`edges.${e}`)}
               </Text>
@@ -315,7 +346,15 @@ function ReadingGuide({
 }
 
 /** "Réclamation": who the claim is about, each to the claim window (drawing `claimKinds`). */
-function ClaimSheet({ open, onClose, store }: { open: boolean; onClose: () => void; store: boolean }) {
+function ClaimSheet({
+  open,
+  onClose,
+  store,
+}: {
+  open: boolean;
+  onClose: () => void;
+  store: boolean;
+}) {
   const t = useTranslations("home.claim");
   const kinds = CLAIM_KINDS.filter((k) => !k.storeOnly || store);
   return (

@@ -2,7 +2,7 @@ import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { Button, Card, Divider, Icon, Text } from "@/components/ui";
+import { Button, Card, Divider, Icon, SectionLabel, Text } from "@/components/ui";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
 import { useTheme } from "@/theme";
@@ -22,7 +22,7 @@ import {
   type Task,
 } from "../web/api";
 import { GROUP_COLOR, GROUPS, TASK_LOOK, TILES } from "../web/data";
-import { Kicker, LoadBlock } from "./parts";
+import { LoadBlock } from "./parts";
 
 /**
  * "Ma boutique › Aujourd'hui" (drawing dashboard-desktop, tab today; the website's TodayScreen): what
@@ -63,7 +63,11 @@ function Today({ round }: { round: number }) {
   const delta = g ? deltaKey(g.orders_today, g.orders_yesterday) : null;
   const tiles: { k: (typeof TILES)[number]; v: string; sub: string }[] = g
     ? [
-        { k: "orders_today", v: String(g.orders_today), sub: t(`tileSub.${delta!.key}`, { n: delta!.n }) },
+        {
+          k: "orders_today",
+          v: String(g.orders_today),
+          sub: t(`tileSub.${delta!.key}`, { n: delta!.n }),
+        },
         { k: "to_ship", v: String(g.to_ship), sub: t("tileSub.toShip") },
         {
           k: "cash",
@@ -112,7 +116,7 @@ function Today({ round }: { round: number }) {
       {tiles.length ? <Tiles tiles={tiles} /> : null}
 
       <View style={{ gap: 12 }}>
-        <Kicker dot="redText">{t("queue", { n: count })}</Kicker>
+        <SectionLabel dot="redText">{t("queue", { n: count })}</SectionLabel>
         {!today.data ? (
           <LoadBlock
             loading={today.loading}
@@ -146,7 +150,11 @@ function Today({ round }: { round: number }) {
                   </Text>
                   <Text face="mono" size={10.5} tone="faint">
                     {gk === "tomorrow" && tomorrow
-                      ? format.dateTime(tomorrow, { weekday: "short", day: "2-digit", month: "2-digit" })
+                      ? format.dateTime(tomorrow, {
+                          weekday: "short",
+                          day: "2-digit",
+                          month: "2-digit",
+                        })
                       : gk === "tomorrow"
                         ? ""
                         : t(`groupWhen.${gk}`)}
@@ -194,7 +202,9 @@ function Since({ glance }: { glance: Glance }) {
       }}
     >
       <Text caps size={10.5} tone="muted">
-        {t("since", { at: format.dateTime(new Date(glance.since.at), { hour: "2-digit", minute: "2-digit" }) })}
+        {t("since", {
+          at: format.dateTime(new Date(glance.since.at), { hour: "2-digit", minute: "2-digit" }),
+        })}
       </Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 4 }}>
         {(["orders", "questions", "reviews", "delivered"] as const).map((k) => (
@@ -242,7 +252,14 @@ function Tiles({ tiles }: { tiles: { k: (typeof TILES)[number]; v: string; sub: 
           <Text caps size={10.5} tone="muted" numberOfLines={1}>
             {t(`tiles.${x.k}`)}
           </Text>
-          <Text face="display" weight={700} size={23} testID={`tile-${x.k}`} numberOfLines={1} adjustsFontSizeToFit>
+          <Text
+            face="display"
+            weight={700}
+            size={23}
+            testID={`tile-${x.k}`}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
             {x.v}
           </Text>
           <Text size={12} tone="muted" lineHeight={16}>
@@ -263,7 +280,7 @@ function Week({ glance }: { glance: Glance }) {
   const diff = deltaKey(glance.week_total, glance.week_before);
   return (
     <View style={{ gap: 10 }} testID="today-week">
-      <Kicker dot="redText">{t("week.k")}</Kicker>
+      <SectionLabel dot="redText">{t("week.k")}</SectionLabel>
       <View
         style={{ flexDirection: "row", alignItems: "flex-end", gap: 6, height: 74 }}
         accessibilityLabel={t("week.k")}
@@ -280,7 +297,8 @@ function Week({ glance }: { glance: Glance }) {
                 width: "100%",
                 height: barHeight(d.orders, most),
                 borderRadius: theme.radii.bar,
-                backgroundColor: i === glance.week.length - 1 ? theme.colors.red : theme.colors.lineHi,
+                backgroundColor:
+                  i === glance.week.length - 1 ? theme.colors.red : theme.colors.lineHi,
               }}
             />
             <Text face="mono" size={10} tone="muted">
@@ -333,7 +351,10 @@ function TaskRow({ task, onDone }: { task: Task; onDone: () => Promise<void> }) 
     : null;
   const open = () => router.push(href as Href);
   return (
-    <View style={{ flexDirection: "row", gap: 12, paddingHorizontal: 14, paddingVertical: 14 }} testID="today-task">
+    <View
+      style={{ flexDirection: "row", gap: 12, paddingHorizontal: 14, paddingVertical: 14 }}
+      testID="today-task"
+    >
       <View
         style={{
           width: 38,
@@ -368,7 +389,12 @@ function TaskRow({ task, onDone }: { task: Task; onDone: () => Promise<void> }) 
         </Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
           {task.kind === "order_finished" && o ? (
-            <Button label={t("wentWell")} size="sm" disabled={busy} onPress={() => void act(() => wentWell(o.id))} />
+            <Button
+              label={t("wentWell")}
+              size="sm"
+              disabled={busy}
+              onPress={() => void act(() => wentWell(o.id))}
+            />
           ) : null}
           {task.kind === "order_to_confirm" && o ? (
             <>

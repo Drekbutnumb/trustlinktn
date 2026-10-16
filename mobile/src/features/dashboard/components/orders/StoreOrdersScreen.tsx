@@ -2,7 +2,8 @@ import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, Share, View } from "react-native";
 
-import { Button, Card, Divider, Segmented, Text } from "@/components/ui";
+import { PriceTag } from "@/components/brand";
+import { Button, Card, Divider, Pill, Segmented, Text } from "@/components/ui";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
 import { ROUTES, dashboardHref } from "@/lib/routes";
@@ -22,7 +23,7 @@ import {
   type StoreTab,
 } from "../../orders/api";
 import { BOARD_COLUMNS, BOARD_DOT, type BoardColumn } from "../../orders/data";
-import { CheckBox, LoadBlock, Pill, PillRow, PriceTag } from "../parts";
+import { CheckBox, LoadBlock, PillRow } from "../parts";
 import { MovesSheet } from "./MovesSheet";
 import { NewOrderSheet } from "./NewOrderSheet";
 import { OrderCard } from "./OrderCard";
@@ -61,7 +62,11 @@ function Board() {
   const [gov, setGov] = useState<string | null>(null);
   const [round, setRound] = useState(0);
   const board = useLoad(
-    (signal) => getBoard({ source: source === "all" ? undefined : source, governorate: gov ?? undefined }, signal),
+    (signal) =>
+      getBoard(
+        { source: source === "all" ? undefined : source, governorate: gov ?? undefined },
+        signal,
+      ),
     JSON.stringify([source, gov, round]),
     isStore,
   );
@@ -76,10 +81,13 @@ function Board() {
   const items = useMemo(() => data?.columns.flatMap((c) => c.items) ?? [], [data]);
   const { sel, canConfirm, canShip } = bulkOf(items, picked);
   const toPrepare = data?.columns.find((c) => c.key === "to_prepare")?.items ?? [];
-  const firstBusy = BOARD_COLUMNS.find((k) => (data?.columns.find((c) => c.key === k)?.count ?? 0) > 0);
+  const firstBusy = BOARD_COLUMNS.find(
+    (k) => (data?.columns.find((c) => c.key === k)?.count ?? 0) > 0,
+  );
   const shown: BoardColumn = column ?? firstBusy ?? "to_confirm";
   const col = data?.columns.find((c) => c.key === shown);
-  const pick = (id: string, on: boolean) => setPicked((p) => (on ? [...p, id] : p.filter((x) => x !== id)));
+  const pick = (id: string, on: boolean) =>
+    setPicked((p) => (on ? [...p, id] : p.filter((x) => x !== id)));
 
   const act = async (run: () => Promise<unknown>) => {
     setBusy(true);
@@ -102,7 +110,9 @@ function Board() {
           size="sm"
           variant="outline"
           disabled={busy || canConfirm.length === 0}
-          onPress={() => void act(() => Promise.all(canConfirm.map((o) => storeAction(o.id, "confirm"))))}
+          onPress={() =>
+            void act(() => Promise.all(canConfirm.map((o) => storeAction(o.id, "confirm"))))
+          }
         />
         <Button
           label={t("bulk.ship", { n: canShip.length })}
@@ -115,19 +125,33 @@ function Board() {
           label={t("bulk.labels")}
           size="sm"
           icon="share"
-          onPress={() => void Share.share({ title: t("label.title"), message: labelText(sel, cash) })}
+          onPress={() =>
+            void Share.share({ title: t("label.title"), message: labelText(sel, cash) })
+          }
         />
-        <Button label={t("bulk.none")} size="sm" variant="ghost" haptic={false} onPress={() => setPicked([])} />
+        <Button
+          label={t("bulk.none")}
+          size="sm"
+          variant="ghost"
+          haptic={false}
+          onPress={() => setPicked([])}
+        />
       </View>
     </View>
   ) : null;
 
   return (
-    <DashboardFrame tab="orders" onRefresh={() => board.reload()} footer={footer} testID="store-orders">
+    <DashboardFrame
+      tab="orders"
+      onRefresh={() => board.reload()}
+      footer={footer}
+      testID="store-orders"
+    >
       <View style={{ gap: 14 }} testID="orders-board">
         <PillRow>
           {(["all", "market", "book"] as const).map((k) => (
             <Pill
+              size="lg"
               key={k}
               label={t(`source.${k}`)}
               count={data?.sources[k] ?? ""}
@@ -146,7 +170,11 @@ function Board() {
             style={{ borderColor: theme.colors.red }}
             onPress={() => setPack(true)}
           />
-          <Pressable accessibilityRole="link" hitSlop={8} onPress={() => router.push(ROUTES.check as Href)}>
+          <Pressable
+            accessibilityRole="link"
+            hitSlop={8}
+            onPress={() => router.push(ROUTES.check as Href)}
+          >
             <Text weight={700} size={13.5}>
               {t("checkBuyer")} ›
             </Text>
@@ -158,11 +186,11 @@ function Board() {
               {t("governorate")}
             </Text>
             <PillRow>
-              <Pill small label={t("allGov")} on={gov === null} onPress={() => setGov(null)} />
+              <Pill size="sm" label={t("allGov")} on={gov === null} onPress={() => setGov(null)} />
               {data.governorates.map((g) => (
                 <Pill
+                  size="sm"
                   key={g.code}
-                  small
                   label={nameOf(g.name, lang)}
                   on={gov === g.code}
                   onPress={() => setGov(gov === g.code ? null : g.code)}
@@ -292,10 +320,17 @@ function Done({ items }: { items: BoardItem[] }) {
                   {formatDinars(o.total, lang)} {t("dt")}
                 </Text>
               </View>
-              <Text size={12} weight={700} tone={state === "both" ? "green" : state === "one" ? "muted" : "redText"}>
+              <Text
+                size={12}
+                weight={700}
+                tone={state === "both" ? "green" : state === "one" ? "muted" : "redText"}
+              >
                 {state === "toSay" && o.went_well?.auto_on
                   ? t("done.toSay", {
-                      day: format.dateTime(new Date(o.went_well.auto_on), { day: "2-digit", month: "2-digit" }),
+                      day: format.dateTime(new Date(o.went_well.auto_on), {
+                        day: "2-digit",
+                        month: "2-digit",
+                      }),
                     })
                   : t(`done.${state === "toSay" ? "toSayNow" : state}`)}
               </Text>
@@ -349,7 +384,12 @@ function BookList() {
     ) : null;
 
   return (
-    <DashboardFrame tab="orders" onRefresh={() => data.reload()} footer={footer} testID="store-orders">
+    <DashboardFrame
+      tab="orders"
+      onRefresh={() => data.reload()}
+      footer={footer}
+      testID="store-orders"
+    >
       <View style={{ gap: 14 }}>
         <View
           style={{
@@ -395,7 +435,13 @@ function BookList() {
         </Text>
         <PillRow>
           {TABS.map((k) => (
-            <Pill key={k} label={t(`tabs.${k}`)} on={tab === k} onPress={() => setTab(k)} />
+            <Pill
+              size="lg"
+              key={k}
+              label={t(`tabs.${k}`)}
+              on={tab === k}
+              onPress={() => setTab(k)}
+            />
           ))}
         </PillRow>
         <Button
@@ -471,7 +517,9 @@ function BookList() {
                 <CheckBox
                   on={picked.includes(o.id)}
                   label={t("pick", { ref: o.reference })}
-                  onChange={(on) => setPicked((p) => (on ? [...p, o.id] : p.filter((x) => x !== o.id)))}
+                  onChange={(on) =>
+                    setPicked((p) => (on ? [...p, o.id] : p.filter((x) => x !== o.id)))
+                  }
                 />
               ) : null}
               <Pressable
@@ -494,7 +542,9 @@ function BookList() {
                   </Text>
                   <Text weight={700} size={14} numberOfLines={1}>
                     {o.lines_summary?.first_name ?? o.reference}
-                    {(o.lines_summary?.count ?? 1) > 1 ? ` + ${(o.lines_summary?.count ?? 1) - 1}` : ""}
+                    {(o.lines_summary?.count ?? 1) > 1
+                      ? ` + ${(o.lines_summary?.count ?? 1) - 1}`
+                      : ""}
                   </Text>
                   <Text size={12.5} tone="muted">
                     {nameOf(o.status_name, lang) || o.status}

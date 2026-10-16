@@ -4,12 +4,11 @@
  * (camera or gallery), numbers shown as "sera masqué", the public preview before publishing (label
  * words stop it), "Aidez-moi à rédiger", and the settlement proposal on a reply turn.
  */
-import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import { useState } from "react";
-import { Platform, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 
-import { Button, Icon, Input, Sheet, Text } from "@/components/ui";
+import { Button, buzz, Icon, Input, OutlineChip, Sheet, Text } from "@/components/ui";
 import { pickFiles, toApiError, type PickedAsset } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
@@ -25,7 +24,7 @@ import {
   type ComposerKind,
 } from "../logic";
 import type { Segment, Side } from "../web/types";
-import { K, Rail, Segments, SmallChip } from "./bits";
+import { K, Rail, Segments } from "./bits";
 
 /** The server's public version of a text (the author's preview). */
 export interface PublicPreview {
@@ -94,7 +93,16 @@ export function TurnPrompt({
       >
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
           <K tone="redText">{t(`k.${kickerKey(kind, side, late)}`)}</K>
-          <SmallChip label={kind === "add" ? t("count.add") : kind === "proof" ? t("count.proof") : t("count.reply")} />
+          <OutlineChip
+            size="sm"
+            label={
+              kind === "add"
+                ? t("count.add")
+                : kind === "proof"
+                  ? t("count.proof")
+                  : t("count.reply")
+            }
+          />
         </View>
         <Text size={14.5} tone="faint">
           {t(`placeholder.${voice}`)}
@@ -182,7 +190,7 @@ export function ComposerSheet(props: ComposerSheetProps) {
     setBusy("publish");
     try {
       await props.onPublish(text.trim(), files);
-      if (Platform.OS !== "web") void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      buzz("success");
       setText("");
       setFiles([]);
       setPreview(null);
@@ -242,7 +250,13 @@ export function ComposerSheet(props: ComposerSheetProps) {
           ) : null}
           <View style={{ flexDirection: "row", gap: 8 }}>
             {preview ? (
-              <Button label={t("edit")} variant="outline" size="lg" onPress={() => setPreview(null)} haptic={false} />
+              <Button
+                label={t("edit")}
+                variant="outline"
+                size="lg"
+                onPress={() => setPreview(null)}
+                haptic={false}
+              />
             ) : null}
             <View style={{ flex: 1 }}>
               <Button
@@ -261,8 +275,15 @@ export function ComposerSheet(props: ComposerSheetProps) {
     >
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
         <K tone="redText">{t(`k.${kickerKey(props.kind, props.side, props.late)}`)}</K>
-        <SmallChip
-          label={props.kind === "add" ? t("count.add") : props.kind === "proof" ? t("count.proof") : t("count.reply")}
+        <OutlineChip
+          size="sm"
+          label={
+            props.kind === "add"
+              ? t("count.add")
+              : props.kind === "proof"
+                ? t("count.proof")
+                : t("count.reply")
+          }
         />
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
@@ -313,7 +334,10 @@ export function ComposerSheet(props: ComposerSheetProps) {
         </View>
       ) : null}
       {labels.length > 0 ? (
-        <View accessibilityRole="alert" style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
+        <View
+          accessibilityRole="alert"
+          style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}
+        >
           <View style={{ marginTop: 2 }}>
             <Icon name="alert" size={15} tone="redText" strokeWidth={2.4} />
           </View>
@@ -334,9 +358,19 @@ export function ComposerSheet(props: ComposerSheetProps) {
         {files.map((file, i) => (
           <View
             key={`${file.uri}-${i}`}
-            style={{ width: 64, height: 64, borderRadius: theme.radii.md, overflow: "hidden", backgroundColor: c.panel2 }}
+            style={{
+              width: 64,
+              height: 64,
+              borderRadius: theme.radii.md,
+              overflow: "hidden",
+              backgroundColor: c.panel2,
+            }}
           >
-            <Image source={{ uri: file.uri }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
+            <Image
+              source={{ uri: file.uri }}
+              style={{ width: "100%", height: "100%" }}
+              contentFit="cover"
+            />
             <View
               style={{
                 position: "absolute",
@@ -377,14 +411,33 @@ export function ComposerSheet(props: ComposerSheetProps) {
         ))}
       </View>
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <Button testID="composer-camera" label={tApp("camera")} icon="picture" variant="outline" onPress={() => void pick(true)} />
-        <Button testID="composer-gallery" label={t("addProof")} icon="plus" variant="outline" onPress={() => void pick(false)} />
+        <Button
+          testID="composer-camera"
+          label={tApp("camera")}
+          icon="picture"
+          variant="outline"
+          onPress={() => void pick(true)}
+        />
+        <Button
+          testID="composer-gallery"
+          label={t("addProof")}
+          icon="plus"
+          variant="outline"
+          onPress={() => void pick(false)}
+        />
       </View>
 
       {preview && labels.length === 0 ? (
         <View
           testID="composer-preview"
-          style={{ padding: 12, gap: 6, borderRadius: theme.radii.tile, borderWidth: 1, borderColor: c.lineHi, backgroundColor: c.panel }}
+          style={{
+            padding: 12,
+            gap: 6,
+            borderRadius: theme.radii.tile,
+            borderWidth: 1,
+            borderColor: c.lineHi,
+            backgroundColor: c.panel,
+          }}
         >
           <K>{t("previewK")}</K>
           <Text size={14.5} lineHeight={23}>
@@ -402,7 +455,16 @@ export function ComposerSheet(props: ComposerSheetProps) {
       ) : null}
 
       {(props.onDraft && !draftOff) || (props.onPropose && props.kind === "reply") ? (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: c.line2 }}>
+        <View
+          style={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            gap: 8,
+            paddingTop: 8,
+            borderTopWidth: 1,
+            borderTopColor: c.line2,
+          }}
+        >
           {props.onDraft && !draftOff ? (
             <Button
               testID="composer-draft"
@@ -445,7 +507,7 @@ export function ComposerSheet(props: ComposerSheetProps) {
                 <Pressable
                   key={option.key}
                   accessibilityRole="button"
-                  accessibilityState={{ selected: on }}
+                  aria-selected={on}
                   onPress={() => setSettle(on ? null : option.outcome)}
                   style={{
                     height: 36,

@@ -7,7 +7,19 @@ import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Pressable, Share, View } from "react-native";
 
-import { Button, Divider, Icon, Input, Label, ListRow, Sheet, SwitchRow, Text, useToast } from "@/components/ui";
+import {
+  Button,
+  Divider,
+  Icon,
+  Input,
+  Label,
+  ListRow,
+  Sheet,
+  SwitchRow,
+  Text,
+  tick,
+  useToast,
+} from "@/components/ui";
 import { toApiError } from "@/lib/api";
 import { webOrigin } from "@/lib/config";
 import { useLocale, useTranslations } from "@/lib/i18n";
@@ -15,7 +27,6 @@ import { useTheme } from "@/theme";
 
 import { createList, unsave, updateSaved } from "../web/api";
 import { isGone, itemHref, itemId, itemTitle, shareUrl, str, subLine, type Any } from "../logic";
-import { tick } from "./parts";
 
 /** The toast of a failed call: the website's words for the code when it has them, else the generic ones. */
 export function useFailToast() {
@@ -63,7 +74,11 @@ export function ItemSheet({
   const url = it ? shareUrl(it, webOrigin()) : null;
   const title =
     (it && itemTitle(it)) ||
-    (missing && type === "product" ? tCommon("gone") : missing ? ta("unavailable") : tr(`kindOne.${type}`));
+    (missing && type === "product"
+      ? tCommon("gone")
+      : missing
+        ? ta("unavailable")
+        : tr(`kindOne.${type}`));
   const sub = it ? subLine(it, (k, v) => tr(k, v), locale) : "";
 
   async function run(what: string, call: () => Promise<unknown>, after: () => void = onChanged) {
@@ -116,18 +131,24 @@ export function ItemSheet({
 
           <View style={{ gap: 8 }}>
             <Label>{tr("lists.move")}</Label>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }} accessibilityLabel={tr("lists.move")}>
+            <View
+              style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}
+              accessibilityLabel={tr("lists.move")}
+            >
               {lists.map((l) => {
                 const on = str(l.id) === str(it.list_id);
                 return (
                   <Pressable
                     key={str(l.id)}
                     accessibilityRole="button"
-                    accessibilityState={{ selected: on, disabled: busy !== null }}
+                    aria-selected={on}
+                    aria-disabled={busy !== null}
                     disabled={busy !== null}
                     onPress={() => {
                       tick();
-                      void run("list", () => updateSaved(type, id, { list_id: on ? null : str(l.id) }));
+                      void run("list", () =>
+                        updateSaved(type, id, { list_id: on ? null : str(l.id) }),
+                      );
                     }}
                     style={{
                       flexDirection: "row",

@@ -7,15 +7,14 @@
  */
 import { router, type Href } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Linking, Pressable, View } from "react-native";
+import { Linking, View } from "react-native";
 
-import { Button, EmptyState, Icon, Screen, Skeleton, Text, Title, useToast } from "@/components/ui";
+import { Button, EmptyState, Header, Screen, Skeleton, Text, useToast } from "@/components/ui";
 import type { PickedAsset } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { apiOrigin, webOrigin } from "@/lib/config";
-import { useAppLocale, useFormatter, useNow, useTranslations } from "@/lib/i18n";
+import { useFormatter, useNow, useTranslations } from "@/lib/i18n";
 import { ANCHORS, disputeHref, ROUTES, scanReportHref, settingsHref } from "@/lib/routes";
-import { useTheme } from "@/theme";
 
 import {
   answerSettlement,
@@ -77,9 +76,9 @@ export function DisputeScreen({ id }: { id: string }) {
       refreshing={refreshing}
       testID="dispute-screen"
     >
-      <Header />
+      <DisputeHead />
       {state.status === "loading" ? (
-        <View style={{ gap: 14 }} accessibilityState={{ busy: true }}>
+        <View style={{ gap: 14 }} aria-busy={true}>
           <Skeleton height={190} radius={16} />
           <Skeleton height={420} radius={16} />
         </View>
@@ -91,7 +90,9 @@ export function DisputeScreen({ id }: { id: string }) {
           action={
             <Button
               label={t("signIn.cta")}
-              onPress={() => router.push(`${ROUTES.signIn}?next=${encodeURIComponent(disputeHref(id))}` as Href)}
+              onPress={() =>
+                router.push(`${ROUTES.signIn}?next=${encodeURIComponent(disputeHref(id))}` as Href)
+              }
             />
           }
         />
@@ -109,43 +110,18 @@ export function DisputeScreen({ id }: { id: string }) {
 }
 
 /** The title row: back, "Litige", and the crumb (Mes litiges · store, Litiges publics · store…). */
-function Header({ crumb }: { crumb?: string }) {
+function DisputeHead({ crumb }: { crumb?: string }) {
   const t = useTranslations("dispute.screen");
-  const theme = useTheme();
-  const { rtl } = useAppLocale();
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-      <Pressable
-        testID="dispute-back"
-        accessibilityRole="button"
-        accessibilityLabel={t("back")}
-        onPress={() => (router.canGoBack() ? router.back() : router.replace(ROUTES.home as Href))}
-        style={({ pressed }) => ({
-          width: 44,
-          height: 44,
-          borderRadius: theme.radii.md,
-          borderWidth: 1,
-          borderColor: theme.colors.line,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: pressed ? theme.colors.panel2 : "transparent",
-        })}
-      >
-        <View style={{ transform: [{ scaleX: rtl ? -1 : 1 }] }}>
-          <Icon name="arrowLeft" size={17} tone="muted" strokeWidth={2.6} />
-        </View>
-      </Pressable>
-      <View style={{ flex: 1, gap: 1 }}>
-        <Title size={24} accessibilityRole="header">
-          {t("title")}
-        </Title>
-        {crumb ? (
-          <Text size={13} tone="muted" numberOfLines={1}>
-            {crumb}
-          </Text>
-        ) : null}
-      </View>
-    </View>
+    <Header
+      back
+      backLabel={t("back")}
+      backTestID="dispute-back"
+      fallback={ROUTES.home}
+      title={t("title")}
+      titleSize={24}
+      sub={crumb}
+    />
   );
 }
 
@@ -201,7 +177,9 @@ function Loaded({
   // A party without its originals (or a reader who isn't one) sees the public version.
   const asPublic = !claim || (publicWanted && pub !== null);
   const view = useMemo(() => {
-    const pubView = pub ? fromPublic(pub, { labels, proofUrl: (n) => publicProofUrl(pub.case_number, n) }) : null;
+    const pubView = pub
+      ? fromPublic(pub, { labels, proofUrl: (n) => publicProofUrl(pub.case_number, n) })
+      : null;
     const base =
       asPublic && pubView
         ? pubView
@@ -225,12 +203,21 @@ function Loaded({
   const actions: DisputeActions = {
     preview: async (text) => {
       const out = await previewPublicText(text, claimId);
-      return { segments: toSegments(out.text), labels: out.text.label_words, masked: out.masked_kinds.length > 0 };
+      return {
+        segments: toSegments(out.text),
+        labels: out.text.label_words,
+        masked: out.masked_kinds.length > 0,
+      };
     },
     publish: (kind, text, files) =>
-      claimId ? after(publishEntry(claimId, entryTypeFor(kind, claim?.allowed_entry_types), text, files)) : Promise.resolve(),
+      claimId
+        ? after(publishEntry(claimId, entryTypeFor(kind, claim?.allowed_entry_types), text, files))
+        : Promise.resolve(),
     draft: claimId ? () => draftReply(claimId) : null,
-    propose: claimId && claim?.can_propose_resolution ? (outcome) => after(proposeSettlement(claimId, outcome)) : null,
+    propose:
+      claimId && claim?.can_propose_resolution
+        ? (outcome) => after(proposeSettlement(claimId, outcome))
+        : null,
     answerProposal:
       claimId && claim?.open_resolution?.can_answer
         ? (accept) => after(answerSettlement(claimId, claim.open_resolution!.id, accept))
@@ -245,14 +232,12 @@ function Loaded({
   const shareUrl = pub ? `${webOrigin()}${disputeHref(pub.case_number)}` : null;
   const outside = pub
     ? {
-        others: data.others.map(otherOf).map(
-          (o): OtherDispute => ({
-            href: disputeHref(o.caseNumber),
-            title: o.title,
-            status: o.status,
-            when: format.dateTime(new Date(o.at), { month: "short", year: "numeric" }),
-          }),
-        ),
+        others: data.others.map(otherOf).map((o): OtherDispute => ({
+          href: disputeHref(o.caseNumber),
+          title: o.title,
+          status: o.status,
+          when: format.dateTime(new Date(o.at), { month: "short", year: "numeric" }),
+        })),
         level: null,
         reportHref: pub.respondent.url ? scanReportHref(pub.respondent.url) : null,
       }
@@ -354,9 +339,16 @@ function DisputePage(props: {
 
   const longDate = (iso: string | null) =>
     iso
-      ? format.dateTime(new Date(iso), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+      ? format.dateTime(new Date(iso), {
+          weekday: "short",
+          day: "numeric",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+        })
       : "—";
-  const day = (iso: string | null) => (iso ? format.dateTime(new Date(iso), { day: "2-digit", month: "2-digit" }) : "");
+  const day = (iso: string | null) =>
+    iso ? format.dateTime(new Date(iso), { day: "2-digit", month: "2-digit" }) : "";
   const next = buildNext(plan, view, {
     t,
     words,
@@ -388,7 +380,7 @@ function DisputePage(props: {
         ) : undefined
       }
     >
-      <Header crumb={props.crumb} />
+      <DisputeHead crumb={props.crumb} />
       <Band
         view={view}
         now={now}
@@ -413,7 +405,9 @@ function DisputePage(props: {
           edge={edge}
           now={now}
           srcOf={srcOf}
-          onOpenProof={(proof) => setViewerAt(proofs.findIndex((p) => p.proof.number === proof.number))}
+          onOpenProof={(proof) =>
+            setViewerAt(proofs.findIndex((p) => p.proof.number === proof.number))
+          }
           onAnswerProposal={answer ? (accept) => void answer(accept) : null}
           onMore={() => setMoreOpen(true)}
           composer={
@@ -451,7 +445,11 @@ function DisputePage(props: {
             size="sm"
             label={t("page.how")}
             haptic={false}
-            onPress={() => void Linking.openURL(`${webOrigin()}${ROUTES.landing}#${ANCHORS.verify}`).catch(() => undefined)}
+            onPress={() =>
+              void Linking.openURL(`${webOrigin()}${ROUTES.landing}#${ANCHORS.verify}`).catch(
+                () => undefined,
+              )
+            }
           />
           <Button
             variant="ghost"
@@ -497,13 +495,21 @@ function DisputePage(props: {
           }
         />
       ) : null}
-      {props.shareUrl ? <ShareSheet open={shareOpen} onClose={() => setShareOpen(false)} url={props.shareUrl} /> : null}
+      {props.shareUrl ? (
+        <ShareSheet open={shareOpen} onClose={() => setShareOpen(false)} url={props.shareUrl} />
+      ) : null}
       <MoreSheet
         open={moreOpen}
         onClose={() => setMoreOpen(false)}
         onPersonal={() => router.push(settingsHref("tickets") as Href)}
-        onHow={() => void Linking.openURL(`${webOrigin()}${ROUTES.landing}#${ANCHORS.verify}`).catch(() => undefined)}
-        onReport={view.target?.reportHref ? () => router.push(view.target!.reportHref as Href) : null}
+        onHow={() =>
+          void Linking.openURL(`${webOrigin()}${ROUTES.landing}#${ANCHORS.verify}`).catch(
+            () => undefined,
+          )
+        }
+        onReport={
+          view.target?.reportHref ? () => router.push(view.target!.reportHref as Href) : null
+        }
       />
     </Screen>
   );
@@ -525,7 +531,11 @@ function buildNext(
   const { t } = ctx;
   const target = view.target?.kind === "company" ? "company" : "store";
   const cta = plan.cta
-    ? { label: t(`folded.cta.${plan.cta}`), red: plan.tone === "red", run: () => ctx.run(plan.cta!) }
+    ? {
+        label: t(`folded.cta.${plan.cta}`),
+        red: plan.tone === "red",
+        run: () => ctx.run(plan.cta!),
+      }
     : null;
 
   if (plan.key === "ending" && view.ending) {
@@ -560,6 +570,9 @@ function buildNext(
     tone: NEXT_TOKEN[plan.tone],
     icon: plan.icon,
     cta,
-    deal: plan.key === "deal" && answer ? { accept: () => void answer(true), decline: () => void answer(false) } : null,
+    deal:
+      plan.key === "deal" && answer
+        ? { accept: () => void answer(true), decline: () => void answer(false) }
+        : null,
   };
 }

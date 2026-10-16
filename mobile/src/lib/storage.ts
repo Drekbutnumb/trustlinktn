@@ -10,7 +10,7 @@ const web = Platform.OS === "web";
 
 export function getItem(key: string): string | null {
   try {
-    return web ? globalThis.localStorage?.getItem(key) ?? null : SecureStore.getItem(key);
+    return web ? (globalThis.localStorage?.getItem(key) ?? null) : SecureStore.getItem(key);
   } catch {
     return null;
   }

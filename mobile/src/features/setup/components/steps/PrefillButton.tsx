@@ -41,7 +41,8 @@ export function PrefillButton({ store, prefill }: { store: StoreSetup; prefill: 
       <Pressable
         testID="prefill-button"
         accessibilityRole="button"
-        accessibilityState={{ busy, selected: filled }}
+        aria-busy={busy}
+        aria-selected={filled}
         disabled={busy}
         onPress={prefill.onFill}
         style={({ pressed }) => ({
@@ -64,7 +65,13 @@ export function PrefillButton({ store, prefill }: { store: StoreSetup; prefill: 
         ) : (
           <Icon name="sparkles" size={16} tone={filled ? "text" : "muted"} strokeWidth={2.1} />
         )}
-        <Text size={12.5} weight={700} tone={filled ? "text" : "muted"} align="center" style={{ flexShrink: 1 }}>
+        <Text
+          size={12.5}
+          weight={700}
+          tone={filled ? "text" : "muted"}
+          align="center"
+          style={{ flexShrink: 1 }}
+        >
           {label}
         </Text>
       </Pressable>
@@ -102,7 +109,9 @@ function PrefillNote({ prefill, platform }: { prefill: PrefillProps; platform: s
   const { proposal, keeping } = state;
   const removed = removedOf(proposal);
   const leftOut = proposal.hashtags?.left_out ?? 0;
-  const date = proposal.snapshot_at ? format.dateTime(new Date(proposal.snapshot_at), { dateStyle: "medium" }) : null;
+  const date = proposal.snapshot_at
+    ? format.dateTime(new Date(proposal.snapshot_at), { dateStyle: "medium" })
+    : null;
 
   return (
     <View style={{ gap: 4 }} testID="prefill-proposal">
@@ -112,7 +121,9 @@ function PrefillNote({ prefill, platform }: { prefill: PrefillProps; platform: s
         {proposal.refreshing ? ` ${tr("refreshing")}` : ""}
       </Note>
       {removed.length > 0 ? (
-        <Note>{tr("removedLine", { list: format.list(removed.map((code) => tr(`removed.${code}`))) })}</Note>
+        <Note>
+          {tr("removedLine", { list: format.list(removed.map((code) => tr(`removed.${code}`))) })}
+        </Note>
       ) : null}
       {leftOut > 0 ? <Note>{tr("tagsLeftOut", { count: leftOut })}</Note> : null}
       <View style={{ flexDirection: "row", gap: 8, marginTop: 4 }}>
@@ -124,7 +135,13 @@ function PrefillNote({ prefill, platform }: { prefill: PrefillProps; platform: s
           disabled={keeping}
           onPress={prefill.onKeep}
         />
-        <Button testID="prefill-undo" variant="outline" label={tr("undo")} disabled={keeping} onPress={prefill.onUndo} />
+        <Button
+          testID="prefill-undo"
+          variant="outline"
+          label={tr("undo")}
+          disabled={keeping}
+          onPress={prefill.onUndo}
+        />
       </View>
     </View>
   );

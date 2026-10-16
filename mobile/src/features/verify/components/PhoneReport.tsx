@@ -1,12 +1,12 @@
 import { router, type Href } from "expo-router";
 import { View } from "react-native";
 
-import { Button, Card, Divider, Icon, Text, TierChip } from "@/components/ui";
+import { Button, Card, Divider, Icon, OutlineChip, Text, TierChip } from "@/components/ui";
 import { asTier, type PhoneLookup } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
 import { ROUTES } from "@/lib/routes";
 
-import { Mark, OutlineChip } from "./parts";
+import { Mark } from "./parts";
 
 /**
  * A number's report (private, signed in, watermarked and logged): counts and the evidence state
@@ -31,7 +31,9 @@ export function PhoneReport({ result }: { result: PhoneLookup | null }) {
             <Button
               label={t("signIn")}
               style={{ marginTop: 6 }}
-              onPress={() => router.push({ pathname: ROUTES.signIn, params: { next: ROUTES.check } } as Href)}
+              onPress={() =>
+                router.push({ pathname: ROUTES.signIn, params: { next: ROUTES.check } } as Href)
+              }
             />
           </View>
         </View>
@@ -49,7 +51,7 @@ export function PhoneReport({ result }: { result: PhoneLookup | null }) {
           <Text face="mono" weight={700} size={20} accessibilityRole="header">
             {result.display}
           </Text>
-          <OutlineChip label={t("private")} icon="padlock" />
+          <OutlineChip size="lg" label={t("private")} icon="padlock" />
         </View>
       </View>
       <Card>

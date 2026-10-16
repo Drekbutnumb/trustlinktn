@@ -10,7 +10,24 @@ import { router, type Href } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, Share, View } from "react-native";
 
-import { Button, Card, Chip, EmptyState, Icon, Label, Screen, Skeleton, Text, TierChip, Title, useToast } from "@/components/ui";
+import { PriceTag, ProductPhoto } from "@/components/brand";
+import {
+  Button,
+  Card,
+  Chip,
+  EmptyState,
+  Header,
+  Icon,
+  IconButton,
+  Label,
+  Screen,
+  SectionLabel,
+  Skeleton,
+  Text,
+  TierChip,
+  Title,
+  useToast,
+} from "@/components/ui";
 import { ApiError, asTier, useMe } from "@/lib/api";
 import { webOrigin } from "@/lib/config";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
@@ -18,13 +35,28 @@ import { formatDinars, totalOf } from "@/lib/money";
 import { checkoutHref, productHref, ROUTES, storeHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
-import { getProduct, openQuestion, putBasketLine, recordViews, saveProduct, setAlert, type Product } from "../api";
+import {
+  getProduct,
+  openQuestion,
+  putBasketLine,
+  recordViews,
+  saveProduct,
+  setAlert,
+  type Product,
+} from "../api";
 import { PROMISES } from "../data";
 import { useBasketCount, useGovernorate, useMarketReference } from "../hooks";
-import { initials, isAvailable, priceStory, productUrl, termParts, type VariantCell } from "../logic";
+import {
+  initials,
+  isAvailable,
+  priceStory,
+  productUrl,
+  termParts,
+  type VariantCell,
+} from "../logic";
 import { BasketSheet } from "./BasketSheet";
 import { Gallery } from "./Gallery";
-import { ColourDot, IconButton, PriceTag, ProductPhoto, SectionLabel, TopBar } from "./parts";
+import { ColourDot, usePriceTag } from "./parts";
 import { GovernorateSheet } from "./sheets";
 import { Thread } from "./Thread";
 
@@ -38,6 +70,7 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
   const errorWords = useTranslations("errors.codes");
   const shareFacts = useTranslations("console.report.shareFacts");
   const locale = useLocale();
+  const price = usePriceTag();
   const format = useFormatter();
   const theme = useTheme();
   const toast = useToast();
@@ -93,7 +126,10 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
 
   const scrollToThread = useCallback(() => {
     if (threadY.current === null) return;
-    scroll.current?.scrollTo({ y: Math.max(0, threadY.current - 8), animated: !theme.reducedMotion });
+    scroll.current?.scrollTo({
+      y: Math.max(0, threadY.current - 8),
+      animated: !theme.reducedMotion,
+    });
   }, [theme.reducedMotion]);
 
   const onRefresh = () => {
@@ -141,12 +177,20 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
     <View style={{ flexDirection: "row" }}>
       <IconButton
         icon="share"
+        iconSize={20}
         label={app("share")}
         testID="product-share"
-        onPress={() => void Share.share({ message: product ? `${product.name}\n${url}` : url, url, title: product?.name })}
+        onPress={() =>
+          void Share.share({
+            message: product ? `${product.name}\n${url}` : url,
+            url,
+            title: product?.name,
+          })
+        }
       />
       <IconButton
         icon="copy"
+        iconSize={20}
         label={t("copy")}
         onPress={async () => {
           try {
@@ -160,9 +204,11 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
       {signedIn && product ? (
         <IconButton
           icon="bookmark"
+          iconSize={20}
           testID="product-save"
           label={saved ? t("saved") : t("save")}
           on={saved}
+          fill={saved}
           onPress={async () => {
             setSaved(!saved);
             await saveProduct(product.id, !saved).catch(() => setSaved(saved));
@@ -172,6 +218,7 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
       {signedIn ? (
         <IconButton
           icon="bag"
+          iconSize={20}
           label={tm("basketButton")}
           count={basketCount.count}
           testID="basket-button"
@@ -181,7 +228,16 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
     </View>
   );
 
-  const header = <TopBar backLabel={app("back")} title={t("pageTitle")} end={topEnd} />;
+  const header = (
+    <Header
+      back
+      backLabel={app("back")}
+      fallback="/home"
+      title={t("pageTitle")}
+      titleSize={22}
+      end={topEnd}
+    />
+  );
 
   if (failed && !product) {
     return (
@@ -193,9 +249,17 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
             title={failed === "product_not_found" ? t("missing") : t("failed")}
             action={
               failed === "product_not_found" ? (
-                <Button label={tm("pageTitle")} variant="secondary" onPress={() => router.replace(ROUTES.market as Href)} />
+                <Button
+                  label={tm("pageTitle")}
+                  variant="secondary"
+                  onPress={() => router.replace(ROUTES.market as Href)}
+                />
               ) : (
-                <Button label={common("retry")} variant="secondary" onPress={() => setRound((n) => n + 1)} />
+                <Button
+                  label={common("retry")}
+                  variant="secondary"
+                  onPress={() => setRound((n) => n + 1)}
+                />
               )
             }
           />
@@ -221,7 +285,10 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
   const story = priceStory(product.price_history);
   const orderable = product.orderable !== false;
   const delivery = product.delivery;
-  const total = totalOf(product.promo_price ?? product.price, delivery?.delivered ? delivery.fee : null);
+  const total = totalOf(
+    product.promo_price ?? product.price,
+    delivery?.delivered ? delivery.fee : null,
+  );
   const cells = (product.variants ?? []) as VariantCell[];
   const store = product.store;
   const terms = termParts(product.terms);
@@ -243,7 +310,7 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
             {formatDinars(total, locale)} {t("dt")}
           </Text>
         </View>
-        <IconButton icon="message" label={t("ask")} onPress={scrollToThread} />
+        <IconButton icon="message" iconSize={20} label={t("ask")} onPress={scrollToThread} />
       </View>
       {product.viewer.is_owner || product.sold_out ? null : !orderable ? (
         <Text size={12.5} weight={700} tone="warnText" testID="not-orderable">
@@ -258,7 +325,7 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
             icon={inBasket ? "check" : "bag"}
             label={inBasket ? t("inBasket") : t("addToBasket")}
             loading={busy === "basket"}
-            accessibilityState={{ selected: inBasket }}
+            aria-selected={inBasket}
             style={{ flex: 1 }}
             onPress={() => void addToBasket()}
           />
@@ -267,7 +334,9 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
             size="lg"
             label={t("order")}
             loading={busy === "order"}
-            onPress={() => void addToBasket(() => router.push(checkoutHref(store.profile_id) as Href))}
+            onPress={() =>
+              void addToBasket(() => router.push(checkoutHref(store.profile_id) as Href))
+            }
           />
         </View>
       ) : (
@@ -282,7 +351,12 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
   );
 
   return (
-    <Screen scroll={false} edges={["top", "bottom"]} footer={footer} contentStyle={{ paddingHorizontal: 0, paddingBottom: 0, gap: 0 }}>
+    <Screen
+      scroll={false}
+      edges={["top", "bottom"]}
+      footer={footer}
+      contentStyle={{ paddingHorizontal: 0, paddingBottom: 0, gap: 0 }}
+    >
       <View style={{ paddingHorizontal: 16 }}>{header}</View>
       <ScrollView
         ref={scroll}
@@ -301,7 +375,10 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
       >
         <Gallery product={product} index={photo} onIndex={setPhoto} />
 
-        <View style={{ paddingHorizontal: 16, gap: 14 }} onLayout={(e) => (bodyY.current = e.nativeEvent.layout.y)}>
+        <View
+          style={{ paddingHorizontal: 16, gap: 14 }}
+          onLayout={(e) => (bodyY.current = e.nativeEvent.layout.y)}
+        >
           {/* the store: its name, how it was verified, its evidence-state tier, its page */}
           <Card testID="product-store">
             <View style={{ gap: 10 }}>
@@ -331,7 +408,9 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
                     <Text weight={700} size={15} numberOfLines={1} style={{ flexShrink: 1 }}>
                       {store.name}
                     </Text>
-                    {store.verification_kind ? <Icon name="verify" size={14} tone="redText" /> : null}
+                    {store.verification_kind ? (
+                      <Icon name="verify" size={14} tone="redText" />
+                    ) : null}
                   </View>
                   {store.verification_kind ? (
                     <Text size={12.5} tone="muted">
@@ -341,7 +420,9 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
                 </View>
                 {store.slug ? <Icon name="chevronRight" size={16} tone="faint" /> : null}
               </Pressable>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+              <View
+                style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}
+              >
                 <TierChip tier={asTier(store.tier)} size="sm" />
                 {store.numbers.orders_confirmed > 0 ? (
                   <Text size={12.5} tone="muted">
@@ -368,9 +449,14 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
               {product.name}
             </Title>
             <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-              <PriceTag price={product.price} promo={product.promo_price} />
+              <PriceTag {...price(product.price, product.promo_price)} />
               {product.promo_price ? (
-                <Text face="mono" size={12.5} tone="muted" style={{ textDecorationLine: "line-through" }}>
+                <Text
+                  face="mono"
+                  size={12.5}
+                  tone="muted"
+                  style={{ textDecorationLine: "line-through" }}
+                >
                   {formatDinars(product.price, locale)}
                 </Text>
               ) : null}
@@ -387,7 +473,9 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
                 >
                   <Text face="mono" size={11.5} tone={story.dropped ? "green" : "textSoft"}>
                     {story.dropped ? "↓ " : ""}
-                    {t("history", { prices: story.points.map((h) => formatDinars(h.price, locale)).join(" → ") })}
+                    {t("history", {
+                      prices: story.points.map((h) => formatDinars(h.price, locale)).join(" → "),
+                    })}
                   </Text>
                 </View>
               ) : null}
@@ -425,10 +513,17 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
                         key={v.code}
                         accessibilityRole="button"
                         accessibilityLabel={name}
-                        accessibilityState={{ selected: on, disabled: !free }}
+                        aria-selected={on}
+                        aria-disabled={!free}
                         disabled={!free}
                         onPress={pickIt}
-                        style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", opacity: free ? 1 : 0.35 }}
+                        style={{
+                          width: 44,
+                          height: 44,
+                          alignItems: "center",
+                          justifyContent: "center",
+                          opacity: free ? 1 : 0.35,
+                        }}
                       >
                         <ColourDot hex={v.hex} size={24} on={on} />
                       </Pressable>
@@ -436,7 +531,8 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
                       <Pressable
                         key={v.code}
                         accessibilityRole="button"
-                        accessibilityState={{ selected: on, disabled: !free }}
+                        aria-selected={on}
+                        aria-disabled={!free}
                         disabled={!free}
                         onPress={pickIt}
                         style={{
@@ -474,7 +570,7 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
               variant="secondary"
               icon="bell"
               label={alertOn ? t("alertOn") : t("alert")}
-              accessibilityState={{ selected: alertOn }}
+              aria-selected={alertOn}
               onPress={async () => {
                 setAlertOn(!alertOn);
                 await setAlert(product.id, !alertOn).catch(() => setAlertOn(alertOn));
@@ -494,7 +590,10 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
                         {t("deliveredTo", { gov: govName(delivery.governorate) })}
                       </Text>
                       <Text face="mono" size={12.5}>
-                        {t("delay", { n: delivery.delay_days ?? 0, fee: formatDinars(delivery.fee, locale) })}
+                        {t("delay", {
+                          n: delivery.delay_days ?? 0,
+                          fee: formatDinars(delivery.fee, locale),
+                        })}
                       </Text>
                     </View>
                     <View
@@ -511,7 +610,11 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
                         {t("toCourier")}
                       </Text>
                       <Text face="mono" weight={700} size={19}>
-                        {formatDinars(totalOf(product.promo_price ?? product.price, delivery.fee), locale)} {t("dt")}
+                        {formatDinars(
+                          totalOf(product.promo_price ?? product.price, delivery.fee),
+                          locale,
+                        )}{" "}
+                        {t("dt")}
                       </Text>
                     </View>
                   </>
@@ -645,7 +748,11 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
           {product.others.length > 0 ? (
             <View style={{ gap: 8 }}>
               <SectionLabel>{t("others", { store: store.name })}</SectionLabel>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 8 }}
+              >
                 {product.others.map((o) => (
                   <Pressable
                     key={o.id}
@@ -661,8 +768,18 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
                       backgroundColor: theme.colors.panel,
                     }}
                   >
-                    <ProductPhoto url={o.photos[0]?.thumb_url ?? o.photos[0]?.url} seed={o.id + 0} category={o.category_code} style={{ height: 96 }} />
-                    <Text size={12} weight={700} numberOfLines={1} style={{ paddingHorizontal: 8, paddingVertical: 6 }}>
+                    <ProductPhoto
+                      url={o.photos[0]?.thumb_url ?? o.photos[0]?.url}
+                      seed={o.id + 0}
+                      category={o.category_code}
+                      style={{ height: 96 }}
+                    />
+                    <Text
+                      size={12}
+                      weight={700}
+                      numberOfLines={1}
+                      style={{ paddingHorizontal: 8, paddingVertical: 6 }}
+                    >
                       {o.name}
                     </Text>
                   </Pressable>
@@ -673,7 +790,10 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
           {product.published_at ? (
             <Text size={11.5} tone="muted">
               {t("published", {
-                date: format.dateTime(new Date(product.published_at), { day: "numeric", month: "short" }),
+                date: format.dateTime(new Date(product.published_at), {
+                  day: "numeric",
+                  month: "short",
+                }),
               })}
             </Text>
           ) : null}

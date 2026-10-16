@@ -4,7 +4,7 @@ import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Platform, Pressable, Share, View } from "react-native";
 
-import { Button, Icon, Sheet, Text, TierChip, useToast } from "@/components/ui";
+import { Button, Icon, OutlineChip, Sheet, Text, TierChip, useToast } from "@/components/ui";
 import { TIERS, asTier, useMe, useReference, type StoreLookup } from "@/lib/api";
 import { apiOrigin, webOrigin } from "@/lib/config";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
@@ -26,12 +26,14 @@ import {
   storeName,
   type BriefLine,
 } from "../data";
-import { Block, Bullet, Fact, Mark, OutlineChip, TextAction, TileGrid } from "./parts";
+import { Block, Bullet, Fact, Mark, TextAction, TileGrid } from "./parts";
 import { ReportErrorSheet } from "./ReportErrorSheet";
 
 /** "--tier-one" -> "tierOne" (the synced token names). */
 const tokenKey = (token: string) =>
-  token.replace(/^--/, "").replace(/-(\w)/g, (_, c: string) => c.toUpperCase()) as keyof ThemeColors;
+  token
+    .replace(/^--/, "")
+    .replace(/-(\w)/g, (_, c: string) => c.toUpperCase()) as keyof ThemeColors;
 
 /**
  * A store's report as cards (drawing "3 · the report: the page itself"): the state of the evidence
@@ -75,7 +77,9 @@ export function StoreReport({ result, input }: { result: StoreLookup; input: str
     const line = `${name} · ${tiers(`${tier}.label`)}`;
     try {
       await Share.share(
-        Platform.OS === "ios" ? { message: line, url: link, title: name } : { message: `${line}\n${link}`, title: name },
+        Platform.OS === "ios"
+          ? { message: line, url: link, title: name }
+          : { message: `${line}\n${link}`, title: name },
       );
     } catch {
       // no share sheet (the browser preview): the link goes to the clipboard, as on the website
@@ -104,7 +108,13 @@ export function StoreReport({ result, input }: { result: StoreLookup; input: str
               {name}
             </Text>
             {store?.owner_verified ? (
-              <OutlineChip label={t("ownerVerified")} icon="verify" tone="green" border="okLine" />
+              <OutlineChip
+                size="lg"
+                label={t("ownerVerified")}
+                icon="verify"
+                tone="green"
+                border="okLine"
+              />
             ) : null}
             <Text face="mono" size={12.5} tone="muted">
               {result.display}
@@ -120,7 +130,7 @@ export function StoreReport({ result, input }: { result: StoreLookup; input: str
               variant="outline"
               icon={followed ? "check" : "plus"}
               label={followed ? t("followed") : t("follow")}
-              accessibilityState={{ selected: followed }}
+              aria-selected={followed}
               onPress={() => void follow()}
             />
           ) : null}
@@ -187,7 +197,10 @@ export function StoreReport({ result, input }: { result: StoreLookup; input: str
             <Text size={13.5} lineHeight={20}>
               {t(`rule.${tier}`)}
             </Text>
-            <View style={{ flexDirection: "row", gap: 4, marginTop: 4 }} accessibilityElementsHidden>
+            <View
+              style={{ flexDirection: "row", gap: 4, marginTop: 4 }}
+              accessibilityElementsHidden
+            >
               {TIERS.map((code) => (
                 <View
                   key={code}
@@ -286,7 +299,12 @@ export function StoreReport({ result, input }: { result: StoreLookup; input: str
                       })}`}
                     </Text>
                   </View>
-                  <Text size={12.5} weight={700} tone={opens ? "text" : "muted"} style={{ maxWidth: 120 }}>
+                  <Text
+                    size={12.5}
+                    weight={700}
+                    tone={opens ? "text" : "muted"}
+                    style={{ maxWidth: 120 }}
+                  >
                     {opens ? `${t("open")} ›` : t("locked")}
                   </Text>
                 </Pressable>
@@ -310,14 +328,23 @@ export function StoreReport({ result, input }: { result: StoreLookup; input: str
             <Fact k={t("identity.handle")} v={store.current_handle ?? result.display} mono />
             <Fact
               k={t("identity.previous")}
-              v={store.previous_handles.length > 0 ? store.previous_handles.map((h) => `@${h}`).join(", ") : t("identity.none")}
+              v={
+                store.previous_handles.length > 0
+                  ? store.previous_handles.map((h) => `@${h}`).join(", ")
+                  : t("identity.none")
+              }
             />
-            <Fact k={t("identity.phone")} v={store.business_phone ? t("identity.phoneConfirmed") : "—"} />
+            <Fact
+              k={t("identity.phone")}
+              v={store.business_phone ? t("identity.phoneConfirmed") : "—"}
+            />
             <Fact
               k={t("identity.owner")}
               v={
                 store.owner_verified
-                  ? t("identity.ownerSince", { since: store.verified_since ? month(store.verified_since) : "—" })
+                  ? t("identity.ownerSince", {
+                      since: store.verified_since ? month(store.verified_since) : "—",
+                    })
                   : t("identity.ownerNot")
               }
             />
@@ -362,8 +389,11 @@ function useClaimTypeWord(): (code: string) => string | null {
   const locale = useLocale();
   const types = useTranslations("claimTypes");
   return (code) => {
-    const names = (data?.names as Record<string, Record<string, Record<string, string | null> | undefined> | undefined> | undefined)
-      ?.claim_types?.[code];
+    const names = (
+      data?.names as
+        | Record<string, Record<string, Record<string, string | null> | undefined> | undefined>
+        | undefined
+    )?.claim_types?.[code];
     const word = names?.[locale];
     if (word && word.trim()) return word;
     return types.has(code) ? types(code) : null;
@@ -435,7 +465,9 @@ function Photos({ photos }: { photos: NonNullable<StoreLookup["photos"]> }) {
                     />
                   ) : null}
                   <Text size={12.5} tone="muted">
-                    {i === 0 ? t("thisStore") : (example.other_store?.handle ?? example.other_store?.url ?? "")}
+                    {i === 0
+                      ? t("thisStore")
+                      : (example.other_store?.handle ?? example.other_store?.url ?? "")}
                   </Text>
                 </View>
               ))}
@@ -457,7 +489,12 @@ function Thumb({ uri }: { uri: string | null }) {
     <Image
       source={{ uri }}
       contentFit="cover"
-      style={{ width: 64, height: 64, borderRadius: theme.radii.sm, backgroundColor: theme.colors.panel }}
+      style={{
+        width: 64,
+        height: 64,
+        borderRadius: theme.radii.sm,
+        backgroundColor: theme.colors.panel,
+      }}
     />
   );
 }

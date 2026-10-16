@@ -45,7 +45,12 @@ export function OutsideReader({
           <Text size={14} tone="textSoft">
             {t("outside.same")}
           </Text>
-          <Button testID="dispute-file-own" label={t("outside.file")} onPress={onFile} style={{ marginTop: 4 }} />
+          <Button
+            testID="dispute-file-own"
+            label={t("outside.file")}
+            onPress={onFile}
+            style={{ marginTop: 4 }}
+          />
         </View>
       </Card>
       <Card padded={false}>
@@ -74,7 +79,14 @@ export function OutsideReader({
                 {o.title}
               </Text>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
-                <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c[STATUS_TOKEN[o.status]] }} />
+                <View
+                  style={{
+                    width: 7,
+                    height: 7,
+                    borderRadius: 4,
+                    backgroundColor: c[STATUS_TOKEN[o.status]],
+                  }}
+                />
                 <Text size={12} weight={700}>
                   {t(`band.status.${o.status}`)}
                 </Text>

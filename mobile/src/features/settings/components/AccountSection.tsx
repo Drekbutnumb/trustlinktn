@@ -25,7 +25,13 @@ import { Block, Fact, GoLink, Loading, Note, Row, useErrorText, Value, type Load
 
 type Open = "nickname" | "email" | "emailCode" | "phone" | "password" | null;
 
-export function AccountSection({ s, emailToken }: { s: Loaded<Settings>; emailToken: string | null }) {
+export function AccountSection({
+  s,
+  emailToken,
+}: {
+  s: Loaded<Settings>;
+  emailToken: string | null;
+}) {
   const t = useTranslations("settings.account");
   const ta = useTranslations("app.settings");
   const format = useFormatter();
@@ -65,7 +71,12 @@ export function AccountSection({ s, emailToken }: { s: Loaded<Settings>; emailTo
         <Row k={t("nickname.k")} sub={t("nickname.sub")}>
           <Value>@{str(a.nickname)}</Value>
           <View style={{ flex: 1 }} />
-          <Button size="sm" variant="outline" label={t("change")} onPress={() => setOpen("nickname")} />
+          <Button
+            size="sm"
+            variant="outline"
+            label={t("change")}
+            onPress={() => setOpen("nickname")}
+          />
         </Row>
         <Row k={t("fullName.k")} sub={t("fullName.sub")}>
           <Value>{showName ? str(a.full_name) : masked(str(a.full_name))}</Value>
@@ -87,23 +98,42 @@ export function AccountSection({ s, emailToken }: { s: Loaded<Settings>; emailTo
             // the code is in the mail already sent: "Confirmer" opens the box for it
             <Button size="sm" label={t("confirm")} onPress={() => setOpen("emailCode")} />
           ) : (
-            <Button size="sm" variant="outline" label={t(a.email ? "changeIt" : "add")} onPress={() => setOpen("email")} />
+            <Button
+              size="sm"
+              variant="outline"
+              label={t(a.email ? "changeIt" : "add")}
+              onPress={() => setOpen("email")}
+            />
           )}
         </Row>
         <Row k={t("phone.k")} sub={t("phone.sub")}>
           <Value>{phoneMasked(str(a.phone))}</Value>
           <Fact tone="green" label={t("phone.confirmed")} />
           <View style={{ flex: 1 }} />
-          <Button size="sm" variant="outline" label={t("changeIt")} onPress={() => setOpen("phone")} />
+          <Button
+            size="sm"
+            variant="outline"
+            label={t("changeIt")}
+            onPress={() => setOpen("phone")}
+          />
         </Row>
         <Row
           k={t("password.k")}
           sub={
             a.password_changed_at
-              ? t("password.changed", { when: format.relativeTime(new Date(str(a.password_changed_at)), new Date()) })
+              ? t("password.changed", {
+                  when: format.relativeTime(new Date(str(a.password_changed_at)), new Date()),
+                })
               : t("password.none")
           }
-          end={<Button size="sm" variant="outline" label={t("changeIt")} onPress={() => setOpen("password")} />}
+          end={
+            <Button
+              size="sm"
+              variant="outline"
+              label={t("changeIt")}
+              onPress={() => setOpen("password")}
+            />
+          }
         />
       </Block>
 
@@ -113,7 +143,9 @@ export function AccountSection({ s, emailToken }: { s: Loaded<Settings>; emailTo
         </Row>
         <Row
           k={ta("accountLanguage.k")}
-          sub={ta("accountLanguage.sub", { lang: accountLang ? t(`languages.${accountLang}.name`) : "—" })}
+          sub={ta("accountLanguage.sub", {
+            lang: accountLang ? t(`languages.${accountLang}.name`) : "—",
+          })}
         >
           {accountLang && accountLang !== locale ? (
             <Button
@@ -145,8 +177,16 @@ export function AccountSection({ s, emailToken }: { s: Loaded<Settings>; emailTo
         onMode={setOpen}
         onDone={(text) => done(text)}
       />
-      <PhoneSheet open={open === "phone"} onClose={() => setOpen(null)} onDone={() => done(t("phone.done"))} />
-      <PasswordSheet open={open === "password"} onClose={() => setOpen(null)} onDone={() => done(t("password.done"))} />
+      <PhoneSheet
+        open={open === "phone"}
+        onClose={() => setOpen(null)}
+        onDone={() => done(t("phone.done"))}
+      />
+      <PasswordSheet
+        open={open === "password"}
+        onClose={() => setOpen(null)}
+        onDone={() => done(t("password.done"))}
+      />
     </View>
   );
 }
@@ -187,7 +227,16 @@ function NicknameSheet({
       open={open}
       onClose={onClose}
       title={t("nickname.k")}
-      footer={<Button block size="lg" label={t("save")} loading={busy} disabled={!v.trim()} onPress={() => void submit()} />}
+      footer={
+        <Button
+          block
+          size="lg"
+          label={t("save")}
+          loading={busy}
+          disabled={!v.trim()}
+          onPress={() => void submit()}
+        />
+      }
     >
       <Input
         label={t("nickname.new")}
@@ -198,7 +247,13 @@ function NicknameSheet({
         autoFocus
         mono
         error={error}
-        hint={after ? t("nickname.after", { date: format.dateTime(new Date(after), { dateStyle: "medium" }) }) : t("nickname.rule")}
+        hint={
+          after
+            ? t("nickname.after", {
+                date: format.dateTime(new Date(after), { dateStyle: "medium" }),
+              })
+            : t("nickname.rule")
+        }
         onSubmitEditing={() => void submit()}
       />
     </Sheet>
@@ -244,7 +299,8 @@ function EmailSheet({
       setBusy(false);
     }
   };
-  const ready = mode === "new" ? /\S+@\S+\.\S+/.test(email.trim()) : code.replace(/\s/g, "").length >= 6;
+  const ready =
+    mode === "new" ? /\S+@\S+\.\S+/.test(email.trim()) : code.replace(/\s/g, "").length >= 6;
   return (
     <Sheet
       open={mode !== null}
@@ -312,7 +368,15 @@ function EmailSheet({
   );
 }
 
-function PhoneSheet({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: () => void }) {
+function PhoneSheet({
+  open,
+  onClose,
+  onDone,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onDone: () => void;
+}) {
   const t = useTranslations("settings.account.phone");
   const errorText = useErrorText(t("failed"));
   const [phone, setPhone] = useState("");
@@ -397,7 +461,15 @@ function PhoneSheet({ open, onClose, onDone }: { open: boolean; onClose: () => v
   );
 }
 
-function PasswordSheet({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: () => void }) {
+function PasswordSheet({
+  open,
+  onClose,
+  onDone,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onDone: () => void;
+}) {
   const t = useTranslations("settings.account.password");
   const errorText = useErrorText(t("failed"));
   const [current, setCurrent] = useState("");
@@ -431,7 +503,14 @@ function PasswordSheet({ open, onClose, onDone }: { open: boolean; onClose: () =
       }}
       title={t("k")}
       footer={
-        <Button block size="lg" label={t("save")} loading={busy} disabled={!current || next.length < 8} onPress={() => void submit()} />
+        <Button
+          block
+          size="lg"
+          label={t("save")}
+          loading={busy}
+          disabled={!current || next.length < 8}
+          onPress={() => void submit()}
+        />
       }
     >
       <Input

@@ -12,6 +12,7 @@ import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Animated, KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
 
+import { Crescent } from "@/components/brand";
 import { Icon, Screen, Text } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { useAppLocale, useTranslations } from "@/lib/i18n";
@@ -21,7 +22,6 @@ import { useTheme } from "@/theme";
 import { leaveTarget, methodOf, nextPath, type SigninMethod, type SigninVia } from "../data";
 import { useDemoPersonas, useLastMethod, useShake } from "../hooks";
 import type { DemoTarget } from "../web/components/sms/types";
-import { Crescent } from "./brand";
 import { DemoHelp } from "./DemoHelp";
 import { FooterActionContext, FooterButton, useFooterState } from "./FooterAction";
 import { ForgotFlow } from "./ForgotFlow";
@@ -96,15 +96,27 @@ export function SigninScreen() {
 
   return (
     <FooterActionContext.Provider value={setFooter}>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={{ flex: 1, backgroundColor: theme.colors.bg }}
+      >
         <Screen
           testID="signin-screen"
           edges={["top", "bottom"]}
           footer={footer && screen !== "done" ? <FooterButton action={footer} /> : undefined}
         >
           {/* The big faint crescent behind the card (the drawing's backdrop). */}
-          <View pointerEvents="none" style={{ position: "absolute", bottom: -150, end: -170, opacity: 0.5 }}>
-            <Crescent size={520} fill={theme.colors.red} fillOpacity={0.07} ring={theme.colors.text} mirror={rtl} />
+          <View
+            pointerEvents="none"
+            style={{ position: "absolute", bottom: -150, end: -170, opacity: 0.5 }}
+          >
+            <Crescent
+              size={520}
+              fill={theme.colors.red}
+              fillOpacity={0.07}
+              ring={theme.colors.text}
+              mirror={rtl}
+            />
           </View>
 
           <TopBar onBack={leave} />
@@ -122,8 +134,30 @@ export function SigninScreen() {
             }}
           >
             {/* The green wash once signed in, the top sheen, the pale crescent in the corner. */}
-            {done ? <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, backgroundColor: theme.colors.greenBg }} /> : null}
-            <View pointerEvents="none" style={{ position: "absolute", top: 0, start: 18, end: 18, height: 1, backgroundColor: theme.colors.hi }} />
+            {done ? (
+              <View
+                pointerEvents="none"
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  bottom: 0,
+                  start: 0,
+                  end: 0,
+                  backgroundColor: theme.colors.greenBg,
+                }}
+              />
+            ) : null}
+            <View
+              pointerEvents="none"
+              style={{
+                position: "absolute",
+                top: 0,
+                start: 18,
+                end: 18,
+                height: 1,
+                backgroundColor: theme.colors.hi,
+              }}
+            />
             <View pointerEvents="none" style={{ position: "absolute", bottom: -40, end: -34 }}>
               <Crescent size={150} fill={theme.colors.text} fillOpacity={0.035} mirror={rtl} />
             </View>
@@ -140,15 +174,33 @@ export function SigninScreen() {
                   onErrorShown={setRefused}
                 />
               ) : screen === "forgot" ? (
-                <ForgotFlow onSignedIn={() => onSignedIn("reset")} onBack={() => setScreen("main")} onDemoTarget={onDemoTarget} />
+                <ForgotFlow
+                  onSignedIn={() => onSignedIn("reset")}
+                  onBack={() => setScreen("main")}
+                  onDemoTarget={onDemoTarget}
+                />
               ) : (
-                <SuccessView via={via} restored={restored} goesBack={next !== null || router.canGoBack()} onDone={leave} />
+                <SuccessView
+                  via={via}
+                  restored={restored}
+                  goesBack={next !== null || router.canGoBack()}
+                  onDone={leave}
+                />
               )}
             </View>
           </Animated.View>
 
           {screen === "main" ? (
-            <View testID="no-account-line" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: 4 }}>
+            <View
+              testID="no-account-line"
+              style={{
+                flexDirection: "row",
+                flexWrap: "wrap",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 4,
+              }}
+            >
               <Text size={14.5} tone="muted">
                 {t("noAccount")}
               </Text>
@@ -156,7 +208,11 @@ export function SigninScreen() {
                 testID="sign-up"
                 accessibilityRole="link"
                 onPress={() =>
-                  router.push((next ? `${ROUTES.signUp}?next=${encodeURIComponent(next)}` : ROUTES.signUp) as Href)
+                  router.push(
+                    (next
+                      ? `${ROUTES.signUp}?next=${encodeURIComponent(next)}`
+                      : ROUTES.signUp) as Href,
+                  )
                 }
                 style={({ pressed }) => ({
                   flexDirection: "row",
@@ -171,12 +227,25 @@ export function SigninScreen() {
                 <Text size={14.5} weight={700} tone="redText">
                   {t("signUp")}
                 </Text>
-                <Icon name={rtl ? "arrowLeft" : "arrowRight"} size={14} strokeWidth={2.4} tone="redText" />
+                <Icon
+                  name={rtl ? "arrowLeft" : "arrowRight"}
+                  size={14}
+                  strokeWidth={2.4}
+                  tone="redText"
+                />
               </Pressable>
             </View>
           ) : null}
 
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 8 }}>
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 8,
+              paddingHorizontal: 8,
+            }}
+          >
             <Icon name="lock" size={12} strokeWidth={2.4} tone="faint" />
             <Text size={12} tone="faint" align="center" style={{ flexShrink: 1 }}>
               {t("storage")}

@@ -88,7 +88,10 @@ export function draftData(f: DraftFields): Record<string, string> {
 }
 
 /** A saved draft back into the fields (unknown or forbidden values fall back like the website). */
-export function readDraft(data: Record<string, unknown> | null | undefined, verifiedStore: boolean): DraftFields {
+export function readDraft(
+  data: Record<string, unknown> | null | undefined,
+  verifiedStore: boolean,
+): DraftFields {
   const s = (k: string) => (typeof data?.[k] === "string" ? (data[k] as string) : "");
   const about = s("about") as About;
   return {
@@ -139,7 +142,8 @@ export function parsePhone(raw: string): { e164: string; display: string } | nul
   let national: string | null;
   if (digits.startsWith(`00${TUNISIA}`)) national = digits.slice(5);
   else if (digits.startsWith("0")) national = null;
-  else if (digits.startsWith(TUNISIA) && (plus || digits.length > NATIONAL_LENGTH)) national = digits.slice(3);
+  else if (digits.startsWith(TUNISIA) && (plus || digits.length > NATIONAL_LENGTH))
+    national = digits.slice(3);
   else national = plus ? null : digits;
   if (national === null || national.length !== NATIONAL_LENGTH) return null;
   return {
@@ -184,7 +188,10 @@ export function evidenceKindFor(mime: string): string {
 }
 
 /** A draft's evidence back as proofs (`MyClaimDraftOut.evidence`). */
-export function proofFromEvidence(ev: { id: string; kind: string; mime: string }, index: number): Proof {
+export function proofFromEvidence(
+  ev: { id: string; kind: string; mime: string },
+  index: number,
+): Proof {
   return {
     id: ev.id,
     kind: ev.kind,
@@ -205,32 +212,5 @@ export function isoToday(now: Date = new Date()): string {
   return now.toISOString().slice(0, 10);
 }
 
-export function addDays(iso: string, days: number): string {
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
-}
-
-/** A day as a Date at noon UTC, so it formats as the same day in Tunis. */
-export function dayDate(iso: string): Date {
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d, 12));
-}
-
-/** The days of a month for the date sheet, weeks starting on Monday, blanks as `null`. */
-export function monthGrid(year: number, month: number): (string | null)[] {
-  const first = new Date(Date.UTC(year, month, 1));
-  const lead = (first.getUTCDay() + 6) % 7;
-  const days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-  const cells: (string | null)[] = Array.from({ length: lead }, () => null);
-  for (let d = 1; d <= days; d += 1) {
-    cells.push(new Date(Date.UTC(year, month, d)).toISOString().slice(0, 10));
-  }
-  while (cells.length % 7 !== 0) cells.push(null);
-  return cells;
-}
-
-/** The month before or after (`{ year, month }`, month 0..11). */
-export function shiftMonth(year: number, month: number, by: number): { year: number; month: number } {
-  const d = new Date(Date.UTC(year, month + by, 1));
-  return { year: d.getUTCFullYear(), month: d.getUTCMonth() };
-}
+/** Days as `YYYY-MM-DD` (the date sheet's): the kit's calendar, kept here for the claim's rules. */
+export { addDays, dayDate, monthGrid, shiftMonth } from "@/components/ui/calendar";

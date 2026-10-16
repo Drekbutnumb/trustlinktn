@@ -12,7 +12,14 @@ import {
   type PasswordCheck,
   type StoreNameStatus,
 } from "./rules";
-import type { SignupField, SignupState, SignupStep, StoreKind, StoreShot, Transition } from "./web/types";
+import type {
+  SignupField,
+  SignupState,
+  SignupStep,
+  StoreKind,
+  StoreShot,
+  Transition,
+} from "./web/types";
 
 export const MAX_ATTEMPTS = 5;
 export const RESEND_SECONDS = 60;
@@ -95,7 +102,9 @@ export function signupReducer(state: SignupState, action: SignupAction): SignupS
         step: action.step,
         focus: null,
         formError: null,
-        transition: action.transition ? { key: action.transition, at: Date.now() } : state.transition,
+        transition: action.transition
+          ? { key: action.transition, at: Date.now() }
+          : state.transition,
       };
     case "reset":
       return initialSignupState();
@@ -107,9 +116,17 @@ export function signupReducer(state: SignupState, action: SignupAction): SignupS
  * (`phone_number_not_allowed`, `accusation_not_allowed`) names its field; the only free text
  * of this form that is not a nickname is the store's name.
  */
-export function fieldOfError(code: string, serverField: unknown, storeKind: StoreKind): SignupField | null {
+export function fieldOfError(
+  code: string,
+  serverField: unknown,
+  storeKind: StoreKind,
+): SignupField | null {
   if (code === "full_name_invalid") return "fullName";
-  if (code === "store_name_required" || code === "store_name_taken" || code === "store_name_invalid")
+  if (
+    code === "store_name_required" ||
+    code === "store_name_taken" ||
+    code === "store_name_invalid"
+  )
     return "storeName";
   if (code === "phone_number_not_allowed" || code === "accusation_not_allowed") {
     if (serverField === "store_name") return "storeName";
@@ -119,9 +136,13 @@ export function fieldOfError(code: string, serverField: unknown, storeKind: Stor
   if (code.startsWith("email_")) return "email";
   if (code.startsWith("password_")) return "password";
   if (
-    ["store_url_required", "not_a_store", "profile_link_needed", "store_already_verified", "invalid_identifier"].includes(
-      code,
-    )
+    [
+      "store_url_required",
+      "not_a_store",
+      "profile_link_needed",
+      "store_already_verified",
+      "invalid_identifier",
+    ].includes(code)
   ) {
     return "storeUrl";
   }
@@ -192,7 +213,10 @@ export function deriveSignup(state: SignupState): SignupDerived {
 }
 
 /** Which ending: a buyer's, a store with a page (its code), a store born here (its e-mail). */
-export function endingKind(accountType: SignupState["accountType"], storeKind: StoreKind | null): "buyer" | "store" | "native" {
+export function endingKind(
+  accountType: SignupState["accountType"],
+  storeKind: StoreKind | null,
+): "buyer" | "store" | "native" {
   if (accountType !== "store") return "buyer";
   return storeKind === "here" ? "native" : "store";
 }

@@ -173,7 +173,10 @@ export function SearchBox({
               onChange(sample.value);
               run(sample.value);
             }}
-            style={({ pressed }) => [s.sample, pressed ? { backgroundColor: theme.colors.panel2 } : null]}
+            style={({ pressed }) => [
+              s.sample,
+              pressed ? { backgroundColor: theme.colors.panel2 } : null,
+            ]}
           >
             <Text size={12.5} weight={700}>
               {t(`samples.${sample.key}`)}

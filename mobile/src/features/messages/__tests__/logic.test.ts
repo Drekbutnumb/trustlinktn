@@ -7,14 +7,21 @@ import {
   kindTone,
   mergeStream,
   partySeed,
-  reportHint,
-  reportReady,
   streamRows,
   tintOf,
   TINTS,
   whenOf,
 } from "../logic";
-import { fillReply, hasPhone, initials, looksPayFirst, otherName, railOf, stepState, withDays } from "../web/rules";
+import {
+  fillReply,
+  hasPhone,
+  initials,
+  looksPayFirst,
+  otherName,
+  railOf,
+  stepState,
+  withDays,
+} from "../web/rules";
 
 const msg = (id: string, at: string, mine = false): StreamItem => ({
   type: "message",
@@ -88,7 +95,9 @@ describe("the list row", () => {
 describe("the composer", () => {
   it("shows the hints the website shows", () => {
     expect(guardsOf("taille 38", false, false)).toEqual([]);
-    expect(guardsOf("appelez le 20 123 418", false, false).map((g) => g.key)).toEqual(["guardNumberBuyer"]);
+    expect(guardsOf("appelez le 20 123 418", false, false).map((g) => g.key)).toEqual([
+      "guardNumberBuyer",
+    ]);
     expect(guardsOf("payez par D17 au 20 123 418", true, true).map((g) => g.key)).toEqual([
       "guardLabel",
       "guardNumberStore",
@@ -115,27 +124,28 @@ describe("the composer", () => {
 describe("the flow", () => {
   it("merges older pages without doubles and puts a day chip before each day", () => {
     const older = [msg("a", "2026-10-14T09:00:00Z"), msg("b", "2026-10-15T09:00:00Z")];
-    const latest = [msg("b", "2026-10-15T09:00:00Z"), evt("shipped", "2026-10-15T10:00:00Z"), msg("c", "2026-10-15T11:00:00Z", true)];
+    const latest = [
+      msg("b", "2026-10-15T09:00:00Z"),
+      evt("shipped", "2026-10-15T10:00:00Z"),
+      msg("c", "2026-10-15T11:00:00Z", true),
+    ];
     const merged = mergeStream(older, latest);
-    expect(merged.map((x) => (x.type === "message" ? x.id : x.status))).toEqual(["a", "b", "shipped", "c"]);
+    expect(merged.map((x) => (x.type === "message" ? x.id : x.status))).toEqual([
+      "a",
+      "b",
+      "shipped",
+      "c",
+    ]);
     const rows = streamRows(merged);
-    expect(rows.map((r) => r.kind)).toEqual(["day", "message", "day", "message", "event", "message"]);
+    expect(rows.map((r) => r.kind)).toEqual([
+      "day",
+      "message",
+      "day",
+      "message",
+      "event",
+      "message",
+    ]);
     expect(new Set(rows.map((r) => r.key)).size).toBe(rows.length);
-  });
-});
-
-describe("the report of a message", () => {
-  const base = { reason: "pay_first", text: "La boutique demande un virement avant.", textBad: false, proofRequired: false, proofs: 0 };
-
-  it("needs a reason, a sentence, no label word, and a proof only when the subject asks", () => {
-    expect(reportReady(base)).toBe(true);
-    expect(reportHint(base)).toBe("ok4");
-    expect(reportHint({ ...base, reason: null })).toBe("s3");
-    expect(reportHint({ ...base, text: "trop court" })).toBe("short");
-    expect(reportHint({ ...base, textBad: true })).toBe("bad");
-    expect(reportReady({ ...base, proofRequired: true })).toBe(false);
-    expect(reportHint({ ...base, proofRequired: true })).toBe("proof");
-    expect(reportReady({ ...base, proofRequired: true, proofs: 1 })).toBe(true);
   });
 });
 

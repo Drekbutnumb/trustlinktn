@@ -98,7 +98,12 @@ describe("the report", () => {
 
   it("says no reports on record for an unknown store, never 'clean'", () => {
     const empty = result({
-      claims_by_buyers: { ...result().claims_by_buyers, reviewed_total: 0, under_review: 0, under_final_review: 0 },
+      claims_by_buyers: {
+        ...result().claims_by_buyers,
+        reviewed_total: 0,
+        under_review: 0,
+        under_final_review: 0,
+      },
       store: null,
       photos: null,
     });
@@ -153,7 +158,13 @@ describe("the report", () => {
 });
 
 describe("the error ticket", () => {
-  const base = { reason: "idea_bug", text: "Le nombre de commandes est faux ici.", textBad: false, proofRequired: false, proofs: 0 };
+  const base = {
+    reason: "idea_bug",
+    text: "Le nombre de commandes est faux ici.",
+    textBad: false,
+    proofRequired: false,
+    proofs: 0,
+  };
   it("needs a reason, 20 characters, no label word, a proof only when the subject asks", () => {
     expect(ticketReady(base)).toBe(true);
     expect(ticketReady({ ...base, reason: null })).toBe(false);
@@ -170,7 +181,9 @@ describe("the error ticket", () => {
 
 describe("the copy of the website's classifier", () => {
   it("is the website's file, byte for byte under its header", () => {
-    const here = fs.readFileSync(path.join(__dirname, "..", "detect.ts"), "utf8").replace(/\r\n/g, "\n");
+    const here = fs
+      .readFileSync(path.join(__dirname, "..", "detect.ts"), "utf8")
+      .replace(/\r\n/g, "\n");
     const web = path.join(__dirname, "../../../../../frontend/src/lib/scan/detect.ts");
     if (!fs.existsSync(web)) return; // the app alone (no website next to it)
     const body = here.split("\n").slice(4).join("\n");

@@ -2,7 +2,8 @@ import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, Share, View } from "react-native";
 
-import { Button, Divider, Input, Segmented, Text } from "@/components/ui";
+import { PriceTag, ProductPhoto } from "@/components/brand";
+import { Button, Divider, Input, Pill, Segmented, Text } from "@/components/ui";
 import { webOrigin } from "@/lib/config";
 import { useAppLocale, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
@@ -13,7 +14,7 @@ import { getReference, listProducts, type ProductRow, type Reference } from "../
 import { DashboardFrame } from "../../frame/DashboardFrame";
 import { useErrorText, useIsStore, useLoad } from "../../hooks";
 import { stateOf } from "../../logic";
-import { LoadBlock, Pill, PillRow, PriceTag, ProductPhoto } from "../parts";
+import { LoadBlock, PillRow } from "../parts";
 import { ProductEditor } from "./ProductEditor";
 
 const STATUS_FILTERS = ["all", "published", "draft", "sold_out"] as const;
@@ -40,13 +41,21 @@ export function CatalogueScreen() {
   const [asked, setAsked] = useState("");
   const [layout, setLayout] = useState<"cards" | "table">("cards");
   const [round, setRound] = useState(0);
-  const [more, setMore] = useState<{ key: string; rows: ProductRow[]; cursor: string | null } | null>(null);
+  const [more, setMore] = useState<{
+    key: string;
+    rows: ProductRow[];
+    cursor: string | null;
+  } | null>(null);
   const key = JSON.stringify([status, category, asked, round]);
   const reference = useLoad((signal) => getReference(signal), "", isStore);
   const page = useLoad(
     (signal) =>
       listProducts(
-        { status: status === "all" ? undefined : status, category: category || undefined, q: asked || undefined },
+        {
+          status: status === "all" ? undefined : status,
+          category: category || undefined,
+          q: asked || undefined,
+        },
         signal,
       ),
     key,
@@ -54,7 +63,10 @@ export function CatalogueScreen() {
   );
   // The categories this store sells (from the unfiltered list): the chips show only those.
   const all = useLoad((signal) => listProducts({}, signal), String(round), isStore);
-  const used = useMemo(() => [...new Set((all.data?.items ?? []).map((r) => r.category_code))], [all.data]);
+  const used = useMemo(
+    () => [...new Set((all.data?.items ?? []).map((r) => r.category_code))],
+    [all.data],
+  );
   const counts = (page.data?.counts ?? {}) as Record<string, number>;
   const extra = more && more.key === key ? more : null;
   const rows = [...(page.data?.items ?? []), ...(extra?.rows ?? [])];
@@ -94,7 +106,16 @@ export function CatalogueScreen() {
       sub="catalog"
       onRefresh={() => setRound((n) => n + 1)}
       testID="catalogue"
-      footer={<Button label={t("add")} icon="plus" block size="lg" testID="new-product" onPress={() => open("new")} />}
+      footer={
+        <Button
+          label={t("add")}
+          icon="plus"
+          block
+          size="lg"
+          testID="new-product"
+          onPress={() => open("new")}
+        />
+      }
     >
       <View style={{ gap: 14 }}>
         <Input
@@ -111,6 +132,7 @@ export function CatalogueScreen() {
         <PillRow>
           {STATUS_FILTERS.map((s) => (
             <Pill
+              size="lg"
               key={s}
               label={t(`status.${s}`)}
               count={counts[s] ?? 0}
@@ -124,13 +146,18 @@ export function CatalogueScreen() {
             {t("categoryK")}
           </Text>
           <PillRow>
-            <Pill small label={t("allCategories")} on={category === ""} onPress={() => setCategory("")} />
+            <Pill
+              size="sm"
+              label={t("allCategories")}
+              on={category === ""}
+              onPress={() => setCategory("")}
+            />
             {(ref?.categories ?? [])
               .filter((c) => used.includes(c.code) || c.code === category)
               .map((c) => (
                 <Pill
+                  size="sm"
                   key={c.code}
-                  small
                   label={catName.category(c.code)}
                   on={category === c.code}
                   onPress={() => setCategory(category === c.code ? "" : c.code)}
@@ -147,7 +174,11 @@ export function CatalogueScreen() {
         {page.loading && !page.data ? (
           <LoadBlock loading error={null} onRetry={() => undefined} />
         ) : page.error && !page.data ? (
-          <LoadBlock loading={false} error={errorText(page.error)} onRetry={() => void page.reload()} />
+          <LoadBlock
+            loading={false}
+            error={errorText(page.error)}
+            onRetry={() => void page.reload()}
+          />
         ) : rows.length === 0 ? (
           <Empty onAdd={() => open("new")} />
         ) : layout === "cards" ? (
@@ -159,7 +190,9 @@ export function CatalogueScreen() {
         ) : (
           <Table rows={rows} onOpen={open} />
         )}
-        {cursor ? <Button label={t("more")} variant="secondary" block onPress={() => void loadMore()} /> : null}
+        {cursor ? (
+          <Button label={t("more")} variant="secondary" block onPress={() => void loadMore()} />
+        ) : null}
       </View>
       {editing && ref ? (
         <ProductEditor
@@ -230,12 +263,18 @@ function ProductCard({
         overflow: "hidden",
       }}
     >
-      <Pressable accessibilityRole="button" accessibilityLabel={`${t("edit")} ${name}`} onPress={() => onOpen(row.id)}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${t("edit")} ${name}`}
+        onPress={() => onOpen(row.id)}
+      >
         <ProductPhoto
           url={row.photo?.thumb_url ?? row.photo?.url}
           seed={row.id + 0}
+          category={null}
           width="100%"
           height={150}
+          iconSize={43}
           radius={0}
           dim={state === "soldOut"}
         />
@@ -285,7 +324,14 @@ function ProductCard({
           </Text>
         </View>
       </View>
-      <View style={{ borderTopWidth: 1, borderTopColor: theme.colors.line2, flexDirection: "row", flexWrap: "wrap" }}>
+      <View
+        style={{
+          borderTopWidth: 1,
+          borderTopColor: theme.colors.line2,
+          flexDirection: "row",
+          flexWrap: "wrap",
+        }}
+      >
         <CardAction label={t("edit")} onPress={() => onOpen(row.id)} />
         {row.status === "published" ? (
           <>
@@ -310,7 +356,15 @@ function ProductCard({
   );
 }
 
-function CardAction({ label, onPress, testID }: { label: string; onPress: () => void; testID?: string }) {
+function CardAction({
+  label,
+  onPress,
+  testID,
+}: {
+  label: string;
+  onPress: () => void;
+  testID?: string;
+}) {
   const theme = useTheme();
   return (
     <Pressable

@@ -6,7 +6,13 @@ import { ApiError, pickFiles, toUploadSource } from "@/lib/api";
 import { useLocale, useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
-import { checkTicketText, sendTicket, ticketReference, uploadProof, type TicketSubject } from "../api";
+import {
+  checkTicketText,
+  sendTicket,
+  ticketReference,
+  uploadProof,
+  type TicketSubject,
+} from "../api";
 import {
   ERROR_TICKET_SUBJECT,
   TICKET_MIN_TEXT,
@@ -139,7 +145,11 @@ export function ReportErrorSheet({
           <Button label={t("done")} block size="lg" onPress={onClose} />
         ) : (
           <View style={{ gap: 8 }}>
-            <Text size={12.5} tone={error ? "redText" : ready ? "muted" : "warnText"} accessibilityRole={error ? "alert" : undefined}>
+            <Text
+              size={12.5}
+              tone={error ? "redText" : ready ? "muted" : "warnText"}
+              accessibilityRole={error ? "alert" : undefined}
+            >
               {error ?? hint}
             </Text>
             <Button
@@ -189,7 +199,7 @@ export function ReportErrorSheet({
                 <Pressable
                   key={r.code}
                   accessibilityRole="radio"
-                  accessibilityState={{ selected: on }}
+                  aria-selected={on}
                   onPress={() => setReason(r.code)}
                   testID="ticket-reason"
                   style={{
@@ -221,7 +231,14 @@ export function ReportErrorSheet({
             })}
           </View>
 
-          <Input label={t("linkPh")} value={link} onChangeText={setLink} mono autoCapitalize="none" autoCorrect={false} />
+          <Input
+            label={t("linkPh")}
+            value={link}
+            onChangeText={setLink}
+            mono
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
 
           <Label>{t("titles.s4")}</Label>
           <Input

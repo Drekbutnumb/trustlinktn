@@ -15,13 +15,27 @@ import { DEMO_TOOLS } from "@/lib/config";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
-import { INBOX_LIMIT, INBOX_POLL_MS, latestSms, personaName, safeNextPath, splitAtCode, type LastSms } from "../data";
+import {
+  INBOX_LIMIT,
+  INBOX_POLL_MS,
+  latestSms,
+  personaName,
+  safeNextPath,
+  splitAtCode,
+  type LastSms,
+} from "../data";
 import { formatFullPhone, isValidPhone, toE164 } from "../rules";
 import { useSignupFlow } from "../useSignupFlow";
 import { isolate, Spinner } from "./parts";
 
 /** The login-as errors the demo words name (`demo.errors.<code>`); others: `unknown`. */
-const LOGIN_ERROR_CODES = ["persona_not_found", "no_account", "account_inactive", "rate_limited", "network_error"];
+const LOGIN_ERROR_CODES = [
+  "persona_not_found",
+  "no_account",
+  "account_inactive",
+  "rate_limited",
+  "network_error",
+];
 
 /** The demo personas, or null when the demo tools are off (also: not probed yet). */
 function useDemoPersonas(): DevPersona[] | null {
@@ -61,7 +75,12 @@ function useLastSms(e164: string | null, active: boolean): LastSms | null {
         const sms = latestSms(messages, e164);
         setFound((previous) => {
           if (!sms) return previous?.phone === e164 ? null : previous;
-          if (previous?.phone === e164 && previous.sms.at === sms.at && previous.sms.text === sms.text) return previous;
+          if (
+            previous?.phone === e164 &&
+            previous.sms.at === sms.at &&
+            previous.sms.text === sms.text
+          )
+            return previous;
           return { phone: e164, sms };
         });
       } catch {
@@ -128,7 +147,14 @@ function DemoCard({ personas }: { personas: DevPersona[] }) {
         backgroundColor: th.colors.warnBg,
       }}
     >
-      <Text face="mono" size={11} weight={700} tone="warnText" lineHeight={14} style={{ letterSpacing: 1.1 }}>
+      <Text
+        face="mono"
+        size={11}
+        weight={700}
+        tone="warnText"
+        lineHeight={14}
+        style={{ letterSpacing: 1.1 }}
+      >
         {t("chip")}
       </Text>
     </View>
@@ -150,9 +176,15 @@ function DemoCard({ personas }: { personas: DevPersona[] }) {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={open ? t("fold") : t("unfold")}
-        accessibilityState={{ expanded: open }}
+        aria-expanded={open}
         onPress={() => setOpen((v) => !v)}
-        style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingHorizontal: 12 }}
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 8,
+          minHeight: 44,
+          paddingHorizontal: 12,
+        }}
       >
         {chip}
         <Text size={11.5} tone="faint" style={{ flex: 1 }} numberOfLines={1}>
@@ -194,25 +226,45 @@ function DemoCard({ personas }: { personas: DevPersona[] }) {
                 </Text>
               </View>
               {onCode ? (
-                <DemoButton testID="demo-fill-code" label={t("fillCode")} onPress={() => actions.setCode(sms.code)} />
+                <DemoButton
+                  testID="demo-fill-code"
+                  label={t("fillCode")}
+                  onPress={() => actions.setCode(sms.code)}
+                />
               ) : null}
             </View>
           ) : null}
 
-          <DemoButton testID="demo-reset" label={t("reset")} icon="reset" onPress={actions.reset} filled />
+          <DemoButton
+            testID="demo-reset"
+            label={t("reset")}
+            icon="reset"
+            onPress={actions.reset}
+            filled
+          />
 
           {accounts.length > 0 ? (
             <>
               <Pressable
                 accessibilityRole="button"
-                accessibilityState={{ expanded: showPersonas }}
+                aria-expanded={showPersonas}
                 onPress={() => setShowPersonas((v) => !v)}
-                style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 36 }}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  minHeight: 36,
+                }}
               >
                 <Text size={12} tone="muted">
                   {t("signInAs")} ({accounts.length})
                 </Text>
-                <Icon name={showPersonas ? "minus" : "chevronDown"} size={14} strokeWidth={2.4} tone="muted" />
+                <Icon
+                  name={showPersonas ? "minus" : "chevronDown"}
+                  size={14}
+                  strokeWidth={2.4}
+                  tone="muted"
+                />
               </Pressable>
               {showPersonas ? (
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
@@ -250,7 +302,9 @@ function DemoCard({ personas }: { personas: DevPersona[] }) {
 
           {error ? (
             <Text size={12} tone="redText" accessibilityRole="alert">
-              {LOGIN_ERROR_CODES.includes(error) ? t(`errors.${error}`) : t("errors.unknown", { code: error })}
+              {LOGIN_ERROR_CODES.includes(error)
+                ? t(`errors.${error}`)
+                : t("errors.unknown", { code: error })}
             </Text>
           ) : null}
         </View>

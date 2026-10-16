@@ -55,9 +55,36 @@ function analysis(over: Partial<Analysis> = {}): Analysis {
       call_rule_on: [],
     },
     sells: [
-      { product_id: "a", name: "Robe", views: 400, opens: 50, saves: 6, orders: 4, rate: null, under_five: false },
-      { product_id: "b", name: "Sac", views: 100, opens: 20, saves: 2, orders: 5, rate: null, under_five: false },
-      { product_id: "c", name: "Foulard", views: 3, opens: 1, saves: 0, orders: 0, rate: null, under_five: true },
+      {
+        product_id: "a",
+        name: "Robe",
+        views: 400,
+        opens: 50,
+        saves: 6,
+        orders: 4,
+        rate: null,
+        under_five: false,
+      },
+      {
+        product_id: "b",
+        name: "Sac",
+        views: 100,
+        opens: 20,
+        saves: 2,
+        orders: 5,
+        rate: null,
+        under_five: false,
+      },
+      {
+        product_id: "c",
+        name: "Foulard",
+        views: 3,
+        opens: 1,
+        saves: 0,
+        orders: 0,
+        rate: null,
+        under_five: true,
+      },
     ],
     pictured: {
       yes: 8,
@@ -111,7 +138,9 @@ describe("shared helpers", () => {
   });
 
   it("prefixes relative image paths with the API origin only", () => {
-    expect(absoluteUrl("/media/a.jpg", "http://127.0.0.1:8001/")).toBe("http://127.0.0.1:8001/media/a.jpg");
+    expect(absoluteUrl("/media/a.jpg", "http://127.0.0.1:8001/")).toBe(
+      "http://127.0.0.1:8001/media/a.jpg",
+    );
     expect(absoluteUrl("https://cdn/x.jpg", "http://api")).toBe("https://cdn/x.jpg");
     expect(absoluteUrl(null, "http://api")).toBeNull();
   });
@@ -156,11 +185,21 @@ describe("Livraison", () => {
       { key: "returned", n: 20, bar: 20 },
       { key: "delivered", n: 88, bar: 88 },
     ]);
-    expect(carrierLines({ enough_data: true, avg_days_to_deliver: 14, returned: 0, refused: 0, orders: 1 })[0]!.bar).toBe(100);
+    expect(
+      carrierLines({
+        enough_data: true,
+        avg_days_to_deliver: 14,
+        returned: 0,
+        refused: 0,
+        orders: 1,
+      })[0]!.bar,
+    ).toBe(100);
   });
 
   it("keeps the served zones only", () => {
-    expect(servedZones([{ served: true }, { served: false }, { served: null }, {}])).toHaveLength(3);
+    expect(servedZones([{ served: true }, { served: false }, { served: null }, {}])).toHaveLength(
+      3,
+    );
     expect(servedZones(undefined)).toEqual([]);
   });
 });
@@ -192,7 +231,11 @@ describe("Réputation", () => {
   });
 
   it("counts open disputes as public minus resolved, never below zero", () => {
-    expect(disputeCounts({ disputes: { public: 5, answered: 4, resolved: 3 } })).toEqual({ all: 5, resolved: 3, open: 2 });
+    expect(disputeCounts({ disputes: { public: 5, answered: 4, resolved: 3 } })).toEqual({
+      all: 5,
+      resolved: 3,
+      open: 2,
+    });
     expect(disputeCounts({ disputes: { public: 1, answered: 1, resolved: 2 } }).open).toBe(0);
     expect(disputeCounts({})).toEqual({ all: 0, resolved: 0, open: 0 });
   });
@@ -240,7 +283,9 @@ describe("Analyse", () => {
     expect(l.ruleOn).toBe(false);
     expect(l.dots).toBe(10);
     expect(l.backDots).toBe(3);
-    const many = analysis({ losses: { ...analysis().losses, sent: 500, returned: 200, call_rule_on: ["sfax"] } });
+    const many = analysis({
+      losses: { ...analysis().losses, sent: 500, returned: 200, call_rule_on: ["sfax"] },
+    });
     expect(lossAnswer(many, "fr").dots).toBe(120);
     expect(lossAnswer(many, "fr").backDots).toBe(120);
     expect(lossAnswer(many, "fr").ruleOn).toBe(true);
@@ -259,7 +304,11 @@ describe("Analyse", () => {
   it("lists as-pictured per product with answers only", () => {
     const rows = picturedAnswer(analysis());
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ k: "Robe", bar: 75, note: { key: "notPictured", values: { n: 1 } } });
+    expect(rows[0]).toMatchObject({
+      k: "Robe",
+      bar: 75,
+      note: { key: "notPictured", values: { n: 1 } },
+    });
   });
 
   it("gives each carrier its parcels, returns and delay", () => {
@@ -270,7 +319,9 @@ describe("Analyse", () => {
 });
 
 describe("Marché", () => {
-  const item = (over: Partial<MarketBoard["prices"][number]> = {}): MarketBoard["prices"][number] => ({
+  const item = (
+    over: Partial<MarketBoard["prices"][number]> = {},
+  ): MarketBoard["prices"][number] => ({
     product_id: "p1",
     name: "Robe lin",
     price: "60.000",
@@ -308,7 +359,15 @@ describe("Marché", () => {
   });
 
   it("puts the bench rows on their range and measures percent gaps", () => {
-    const row = { key: "as_pictured", unit: "percent", mine: 70, median: 85, low: 60, high: 100, under_five: false };
+    const row = {
+      key: "as_pictured",
+      unit: "percent",
+      mine: 70,
+      median: 85,
+      low: 60,
+      high: 100,
+      under_five: false,
+    };
     expect(benchPlaces(row)).toEqual({ mine: 25, median: 62.5 });
     expect(benchPlaces({ ...row, mine: 10 })!.mine).toBe(4);
     expect(benchPlaces({ ...row, under_five: true })).toBeNull();

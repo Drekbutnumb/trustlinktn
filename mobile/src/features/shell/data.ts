@@ -41,14 +41,16 @@ export function tabsFor(audience: Audience): TabItem[] {
 }
 
 /** The account menu (the website's left menu minus the bottom bar), in the website's order. */
-export type MenuId = "disputes" | "orders" | "dashboard" | "messages" | "saved" | "settings" | "moderation";
+export type MenuId =
+  "disputes" | "orders" | "dashboard" | "messages" | "saved" | "settings" | "moderation";
 
 export interface MenuItem {
   id: MenuId;
   icon: IconName;
   href: string;
   /** The counter of `GET /me/counters` shown on it (the website's `badge`). */
-  badge?: "disputes_to_answer" | "orders_to_act" | "store_to_do" | "messages_unread" | "saved_unseen";
+  badge?:
+    "disputes_to_answer" | "orders_to_act" | "store_to_do" | "messages_unread" | "saved_unseen";
 }
 
 const MENU: Record<MenuId, MenuItem> = {

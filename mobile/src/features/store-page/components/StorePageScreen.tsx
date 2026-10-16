@@ -14,7 +14,18 @@ import {
   type TextInput,
 } from "react-native";
 
-import { Button, Divider, EmptyState, Icon, ListRow, Screen, Sheet, Skeleton, Text, useToast } from "@/components/ui";
+import {
+  Button,
+  Divider,
+  EmptyState,
+  Icon,
+  ListRow,
+  Screen,
+  Sheet,
+  Skeleton,
+  Text,
+  useToast,
+} from "@/components/ui";
 import { toApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { webOrigin } from "@/lib/config";
@@ -22,7 +33,18 @@ import { useTranslations } from "@/lib/i18n";
 import { ROUTES, scanReportHref, storeHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
-import { layoutOf, layoutTabName, list, obj, str, tabCount, tabsFor, tintTextToken, tintTokens, type Any } from "../logic";
+import {
+  layoutOf,
+  layoutTabName,
+  list,
+  obj,
+  str,
+  tabCount,
+  tabsFor,
+  tintTextToken,
+  tintTokens,
+  type Any,
+} from "../logic";
 import { follow, storePage, unfollow, type StorePage } from "../store/api";
 import type { Tab } from "../store/data";
 import { DisplaySheet } from "./DisplaySheet";
@@ -134,7 +156,15 @@ function Loading() {
   return (
     <Screen edges={["top", "bottom"]} testID="store-loading">
       <Skeleton height={170} radius={22} />
-      <View style={{ flexDirection: "row", gap: 12, alignItems: "flex-end", marginTop: -40, paddingHorizontal: 6 }}>
+      <View
+        style={{
+          flexDirection: "row",
+          gap: 12,
+          alignItems: "flex-end",
+          marginTop: -40,
+          paddingHorizontal: 6,
+        }}
+      >
         <Skeleton height={96} width={96} radius={26} />
       </View>
       <Skeleton height={28} width="60%" />
@@ -198,9 +228,11 @@ function Store({
 
   const goTab = (k: Tab) => {
     setTab(k);
-    if (scrollY.current > tabsY.current) scrollRef.current?.scrollTo({ y: tabsY.current, animated: !theme.reducedMotion });
+    if (scrollY.current > tabsY.current)
+      scrollRef.current?.scrollTo({ y: tabsY.current, animated: !theme.reducedMotion });
     const x = tabX.current[k];
-    if (x != null) stripRef.current?.scrollTo({ x: Math.max(0, x - 40), animated: !theme.reducedMotion });
+    if (x != null)
+      stripRef.current?.scrollTo({ x: Math.max(0, x - 40), animated: !theme.reducedMotion });
   };
   const openSearch = () => {
     goTab("products");
@@ -272,7 +304,14 @@ function Store({
         style={{ flex: 1 }}
         onPress={() => setDisplay(true)}
       />
-      <Button icon="share" variant="outline" size="lg" accessibilityLabel={t("share")} style={iconButton} onPress={() => void share()} />
+      <Button
+        icon="share"
+        variant="outline"
+        size="lg"
+        accessibilityLabel={t("share")}
+        style={iconButton}
+        onPress={() => void share()}
+      />
     </View>
   ) : (
     <View style={{ flexDirection: "row", gap: 10 }}>
@@ -282,7 +321,7 @@ function Store({
         icon={follows ? "check" : "plus"}
         variant={follows ? "outline" : "primary"}
         size="lg"
-        accessibilityState={{ selected: follows }}
+        aria-selected={follows}
         style={{ flex: 1 }}
         onPress={() => void toggleFollow()}
       />
@@ -293,12 +332,19 @@ function Store({
           variant={notify ? "secondary" : "outline"}
           size="lg"
           accessibilityLabel={t("notify")}
-          accessibilityState={{ selected: notify }}
+          aria-selected={notify}
           style={{ ...iconButton, borderColor: notify ? theme.colors.text : theme.colors.lineHi }}
           onPress={() => void toggleNotify()}
         />
       ) : null}
-      <Button icon="share" variant="outline" size="lg" accessibilityLabel={t("share")} style={iconButton} onPress={() => void share()} />
+      <Button
+        icon="share"
+        variant="outline"
+        size="lg"
+        accessibilityLabel={t("share")}
+        style={iconButton}
+        onPress={() => void share()}
+      />
     </View>
   );
 
@@ -330,7 +376,13 @@ function Store({
       >
         {/* 0: the shop front, the notices, the facts record */}
         <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16, gap: 16 }}>
-          <Hero page={p} layout={layout} tint={{ ...tint, text: tintText }} isOwner={isOwner} onMore={() => setMore(true)} />
+          <Hero
+            page={p}
+            layout={layout}
+            tint={{ ...tint, text: tintText }}
+            isOwner={isOwner}
+            onMore={() => setMore(true)}
+          />
           {viewer.preview === true ? (
             // the owner of a store in preparation sees its page before anyone else
             <View
@@ -353,7 +405,11 @@ function Store({
               <Text size={13} tone="muted">
                 {t("preview.text")}
               </Text>
-              <Pressable accessibilityRole="link" onPress={() => router.push(ROUTES.setup as Href)} hitSlop={8}>
+              <Pressable
+                accessibilityRole="link"
+                onPress={() => router.push(ROUTES.setup as Href)}
+                hitSlop={8}
+              >
                 <Text size={13.5} weight={700}>
                   {t("preview.go")} ›
                 </Text>
@@ -415,12 +471,18 @@ function Store({
                   key={k}
                   testID={`store-tab-${k}`}
                   accessibilityRole="tab"
-                  accessibilityState={{ selected: on }}
+                  aria-selected={on}
                   onLayout={(e: LayoutChangeEvent) => {
                     tabX.current[k] = e.nativeEvent.layout.x;
                   }}
                   onPress={() => goTab(k)}
-                  style={{ flexDirection: "row", alignItems: "center", gap: 7, height: 50, paddingHorizontal: 12 }}
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 7,
+                    height: 50,
+                    paddingHorizontal: 12,
+                  }}
                 >
                   <Text face="display" weight={700} size={15.5} tone={on ? "text" : "muted"}>
                     {own ? tApp(`layouts.${own}`) : t(`tabs.${k}`)}
@@ -476,7 +538,12 @@ function Store({
         {/* 2: the tab, then the side cards */}
         <View style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 28, gap: 24 }}>
           {tab === "showcase" ? (
-            <Showcase page={p} tint={tint.deep} onAll={() => goTab("products")} onPosts={() => goTab("posts")} />
+            <Showcase
+              page={p}
+              tint={tint.deep}
+              onAll={() => goTab("products")}
+              onPosts={() => goTab("posts")}
+            />
           ) : (
             <StoreTabs
               tab={tab}
@@ -495,7 +562,10 @@ function Store({
       {/* "Plus": the website's menu, as a sheet */}
       <Sheet open={more} onClose={() => setMore(false)} title={name}>
         <Text face="mono" size={12.5} tone="muted">
-          trustlinktn.tn/<Text face="mono" size={12.5} weight={700}>{slug}</Text>
+          trustlinktn.tn/
+          <Text face="mono" size={12.5} weight={700}>
+            {slug}
+          </Text>
         </Text>
         <View
           style={{
@@ -536,13 +606,25 @@ function Store({
             }}
           />
           <Divider inset={44} />
-          <ListRow icon="copy" title={capitalise(t("copyLink"))} onPress={() => void copyLink()} chevron={false} />
+          <ListRow
+            icon="copy"
+            title={capitalise(t("copyLink"))}
+            onPress={() => void copyLink()}
+            chevron={false}
+          />
           <Divider inset={44} />
           <ListRow icon="share" title={t("share")} onPress={() => void share()} chevron={false} />
         </View>
       </Sheet>
 
-      {isOwner ? <DisplaySheet page={p} open={display} onClose={() => setDisplay(false)} onSaved={onChanged} /> : null}
+      {isOwner ? (
+        <DisplaySheet
+          page={p}
+          open={display}
+          onClose={() => setDisplay(false)}
+          onSaved={onChanged}
+        />
+      ) : null}
     </Screen>
   );
 }

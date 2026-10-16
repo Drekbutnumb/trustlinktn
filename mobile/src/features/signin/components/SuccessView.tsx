@@ -42,9 +42,18 @@ export function SuccessView({ via, goesBack, restored = false, onDone }: Success
     haptic("success");
     const ms = restored ? REDIRECT_MS * 2 : REDIRECT_MS;
     if (!theme.reducedMotion) {
-      Animated.spring(pop, { toValue: 1, friction: 5, tension: 120, useNativeDriver: Platform.OS !== "web" }).start();
+      Animated.spring(pop, {
+        toValue: 1,
+        friction: 5,
+        tension: 120,
+        useNativeDriver: Platform.OS !== "web",
+      }).start();
     }
-    Animated.timing(fill, { toValue: 1, duration: theme.reducedMotion ? 0 : ms, useNativeDriver: false }).start();
+    Animated.timing(fill, {
+      toValue: 1,
+      duration: theme.reducedMotion ? 0 : ms,
+      useNativeDriver: false,
+    }).start();
     const id = setTimeout(() => done.current(), ms);
     return () => clearTimeout(id);
     // once, when the welcome opens
@@ -52,7 +61,12 @@ export function SuccessView({ via, goesBack, restored = false, onDone }: Success
   }, []);
 
   return (
-    <View testID="signin-done" accessibilityRole="summary" accessibilityLiveRegion="polite" style={{ alignItems: "center", gap: 16, paddingTop: 10, paddingBottom: 4 }}>
+    <View
+      testID="signin-done"
+      accessibilityRole="summary"
+      accessibilityLiveRegion="polite"
+      style={{ alignItems: "center", gap: 16, paddingTop: 10, paddingBottom: 4 }}
+    >
       <Animated.View
         style={{
           width: 64,
@@ -71,7 +85,13 @@ export function SuccessView({ via, goesBack, restored = false, onDone }: Success
           ? t.rich("title", {
               nickname,
               nick: (chunks) => (
-                <Text face="display" weight={700} size={30} tone="redText" style={{ writingDirection: "ltr" }}>
+                <Text
+                  face="display"
+                  weight={700}
+                  size={30}
+                  tone="redText"
+                  style={{ writingDirection: "ltr" }}
+                >
                   {chunks}
                 </Text>
               ),
@@ -99,7 +119,14 @@ export function SuccessView({ via, goesBack, restored = false, onDone }: Success
         </Text>
       ) : null}
       <View style={{ alignSelf: "stretch", gap: 8, marginTop: 4 }}>
-        <View style={{ height: 4, borderRadius: 2, backgroundColor: theme.colors.line2, overflow: "hidden" }}>
+        <View
+          style={{
+            height: 4,
+            borderRadius: 2,
+            backgroundColor: theme.colors.line2,
+            overflow: "hidden",
+          }}
+        >
           <Animated.View
             style={{
               position: "absolute",

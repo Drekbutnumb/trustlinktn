@@ -6,7 +6,7 @@
  */
 import { Pressable, View } from "react-native";
 
-import { Icon, Input, Text } from "@/components/ui";
+import { Icon, Input, Kicker, Pill, Text } from "@/components/ui";
 import { useLocale, useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
@@ -14,7 +14,7 @@ import { storeTypeIcon, TAGLINE_MAX } from "../../web/components/steps/data";
 import { charsMissing, limitOf } from "../../web/components/steps/rules";
 import type { SetupCardProps } from "../../web/components/steps/types";
 import { labelOf } from "../../web/data";
-import { FieldError, Kicker, Note, Pill } from "../parts";
+import { FieldError, Note } from "../parts";
 import { HashtagsField, LogoRow, ShopFields } from "./IdentityParts";
 import { PrefillButton } from "./PrefillButton";
 
@@ -58,7 +58,9 @@ export function IdentityStep(props: SetupCardProps) {
           onChangeText={(text) => onDetailsChange({ tagline: text })}
         />
         <Note>{native ? tr("noteHere") : tr("noteFromPage")}</Note>
-        {taglineLacks > 0 ? <Note tone="warnText">{tr("minChars", { min: taglineMin })}</Note> : null}
+        {taglineLacks > 0 ? (
+          <Note tone="warnText">{tr("minChars", { min: taglineMin })}</Note>
+        ) : null}
         <FieldError code={errors.name} max={limitOf(reference, "name_max_length")} />
         <FieldError code={errors.tagline} />
       </View>
@@ -73,7 +75,7 @@ export function IdentityStep(props: SetupCardProps) {
                 key={type.code}
                 testID={`type-${type.code}`}
                 accessibilityRole="radio"
-                accessibilityState={{ checked: on }}
+                aria-checked={on}
                 onPress={() => onDetailsChange({ store_type: type.code })}
                 style={({ pressed }) => ({
                   flexBasis: "46%",
@@ -86,10 +88,19 @@ export function IdentityStep(props: SetupCardProps) {
                   borderColor: on ? t.colors.text : pressed ? t.colors.lineHi : t.colors.line,
                   backgroundColor: on ? t.colors.panel2 : "transparent",
                   borderBottomWidth: on ? 3 : 1,
-                  borderBottomColor: on ? t.colors.stepAmber : pressed ? t.colors.lineHi : t.colors.line,
+                  borderBottomColor: on
+                    ? t.colors.stepAmber
+                    : pressed
+                      ? t.colors.lineHi
+                      : t.colors.line,
                 })}
               >
-                <Icon name={storeTypeIcon(type.code)} size={18} tone="stepAmber" strokeWidth={2.1} />
+                <Icon
+                  name={storeTypeIcon(type.code)}
+                  size={18}
+                  tone="stepAmber"
+                  strokeWidth={2.1}
+                />
                 <Text weight={700} size={13.5}>
                   {labelOf(type.name, locale)}
                 </Text>
@@ -112,6 +123,7 @@ export function IdentityStep(props: SetupCardProps) {
             const on = details.categories.includes(category.code);
             return (
               <Pill
+                role="checkbox"
                 key={category.code}
                 testID={`category-${category.code}`}
                 label={labelOf(category.name, locale)}

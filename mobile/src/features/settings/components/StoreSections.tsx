@@ -13,11 +13,29 @@ import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { dashboardHref, ROUTES, storeHref } from "@/lib/routes";
 
 import { labelIn } from "../logic";
-import { getStoreSettings, pauseStore, resumeStore, saveStoreSettings, type StoreSettings } from "../web/api";
+import {
+  getStoreSettings,
+  pauseStore,
+  resumeStore,
+  saveStoreSettings,
+  type StoreSettings,
+} from "../web/api";
 import { IdentitySheet } from "./IdentityEditor";
-import { Block, GoLink, Loading, Locked, Note, Row, Toggle, useErrorText, useLoad, Value } from "./parts";
+import {
+  Block,
+  GoLink,
+  Loading,
+  Locked,
+  Note,
+  Row,
+  Toggle,
+  useErrorText,
+  useLoad,
+  Value,
+} from "./parts";
 
-type Switch = "show_phone_without_click" | "public_questions" | "daily_summary" | "pickup" | "own_delivery";
+type Switch =
+  "show_phone_without_click" | "public_questions" | "daily_summary" | "pickup" | "own_delivery";
 
 /** The store's own settings, loaded once per section, saved switch by switch (back on failure). */
 export function useStoreSettings() {
@@ -57,11 +75,28 @@ export function ShopSection() {
         <Row k={t("number.k")} sub={t("number.sub")} testID="business-number">
           <Value>{s.business_phone ?? t("number.none")}</Value>
           <View style={{ flex: 1 }} />
-          <Button size="sm" variant="outline" label={t("number.change")} onPress={() => setNumberOpen(true)} />
+          <Button
+            size="sm"
+            variant="outline"
+            label={t("number.change")}
+            onPress={() => setNumberOpen(true)}
+          />
         </Row>
-        <Row k={t("name.k")} sub={t("name.sub", { name: s.name ?? "" })} end={<Locked label={t("name.lock")} />} />
-        <Row k={t("verified.k")} sub={t(s.verification_kind === "native" ? "verified.here" : "verified.social")} />
-        <Row k={t("sells.k")} sub={sells.length ? sells.map((c) => labelIn(c.name, locale)).join(" · ") : t("sells.none")}>
+        <Row
+          k={t("name.k")}
+          sub={t("name.sub", { name: s.name ?? "" })}
+          end={<Locked label={t("name.lock")} />}
+        />
+        <Row
+          k={t("verified.k")}
+          sub={t(s.verification_kind === "native" ? "verified.here" : "verified.social")}
+        />
+        <Row
+          k={t("sells.k")}
+          sub={
+            sells.length ? sells.map((c) => labelIn(c.name, locale)).join(" · ") : t("sells.none")
+          }
+        >
           <GoLink label={t("sells.go")} href={dashboardHref("products")} />
         </Row>
         <Row
@@ -69,7 +104,9 @@ export function ShopSection() {
           sub={
             paused
               ? t("pause.on", {
-                  since: s.paused_at ? format.dateTime(new Date(s.paused_at), { day: "numeric", month: "short" }) : "",
+                  since: s.paused_at
+                    ? format.dateTime(new Date(s.paused_at), { day: "numeric", month: "short" })
+                    : "",
                 })
               : t("pause.off")
           }
@@ -104,7 +141,14 @@ export function ShopSection() {
           <GoLink label={t("rules.go")} href={ROUTES.dashboard} />
         </Row>
         <Row k={t("identity.k")} sub={t("identity.sub")}>
-          <Button size="sm" variant="outline" label={t("identity.open")} icon="pencil" onPress={() => setIdentity(true)} testID="identity-open" />
+          <Button
+            size="sm"
+            variant="outline"
+            label={t("identity.open")}
+            icon="pencil"
+            onPress={() => setIdentity(true)}
+            testID="identity-open"
+          />
         </Row>
       </Block>
       <BusinessNumberSheet
@@ -154,7 +198,12 @@ function BusinessNumberSheet({
     const path = { params: { path: { profile_id: profileId } } };
     try {
       if (!sent) {
-        await unwrap(api.POST("/api/v1/stores/{profile_id}/business-phone/start", { ...path, body: { phone: phone.trim() } }));
+        await unwrap(
+          api.POST("/api/v1/stores/{profile_id}/business-phone/start", {
+            ...path,
+            body: { phone: phone.trim() },
+          }),
+        );
         setSent(true);
       } else {
         await unwrap(
@@ -237,7 +286,14 @@ export function SellingSection() {
           key={k}
           k={t(`${k}.k`)}
           sub={t(`${k}.sub`)}
-          end={<Toggle on={!!s[k]} label={t(`${k}.k`)} onFlip={() => void flip(k)} testID={`switch-${k}`} />}
+          end={
+            <Toggle
+              on={!!s[k]}
+              label={t(`${k}.k`)}
+              onFlip={() => void flip(k)}
+              testID={`switch-${k}`}
+            />
+          }
         />
       ))}
       <Row k={t("dashboard.k")} sub={t("dashboard.sub")}>
@@ -259,11 +315,29 @@ export function storePrivacyRows(
         key={k}
         k={t(`${k}.k`)}
         sub={t(`${k}.sub`)}
-        end={<Toggle on={!!s?.[k]} label={t(`${k}.k`)} disabled={!s} onFlip={() => onFlip(k)} testID={`switch-${k}`} />}
+        end={
+          <Toggle
+            on={!!s?.[k]}
+            label={t(`${k}.k`)}
+            disabled={!s}
+            onFlip={() => onFlip(k)}
+            testID={`switch-${k}`}
+          />
+        }
       />
     )),
-    <Row key="facts" k={t("facts.k")} sub={t("facts.sub")} end={<Locked label={t("facts.lock")} />} />,
-    <Row key="followers" k={t("followers.k")} sub={t("followers.sub")} end={<Locked label={t("followers.lock")} />} />,
+    <Row
+      key="facts"
+      k={t("facts.k")}
+      sub={t("facts.sub")}
+      end={<Locked label={t("facts.lock")} />}
+    />,
+    <Row
+      key="followers"
+      k={t("followers.k")}
+      sub={t("followers.sub")}
+      end={<Locked label={t("followers.lock")} />}
+    />,
   ];
 }
 
@@ -276,7 +350,14 @@ export function DailySummaryRow() {
       k={t("k")}
       sub={t("sub")}
       testID="daily-summary"
-      end={<Toggle on={!!s?.daily_summary} label={t("k")} disabled={!s} onFlip={() => void flip("daily_summary")} />}
+      end={
+        <Toggle
+          on={!!s?.daily_summary}
+          label={t("k")}
+          disabled={!s}
+          onFlip={() => void flip("daily_summary")}
+        />
+      }
     />
   );
 }

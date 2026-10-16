@@ -6,7 +6,17 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { Button, Card, EmptyState, Icon, Input, Segmented, Sheet, Skeleton, Text } from "@/components/ui";
+import {
+  Button,
+  Card,
+  EmptyState,
+  Icon,
+  Input,
+  Segmented,
+  Sheet,
+  Skeleton,
+  Text,
+} from "@/components/ui";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
@@ -30,13 +40,20 @@ export function TicketsSection() {
     if (r.unread_answer) {
       void readTicket(String(r.id)).catch(() => undefined);
       // the "nouvelle réponse" goes at once
-      setData({ ...data, items: data.items.map((x) => (x.id === r.id ? { ...x, unread_answer: false } : x)) });
+      setData({
+        ...data,
+        items: data.items.map((x) => (x.id === r.id ? { ...x, unread_answer: false } : x)),
+      });
     }
   };
   return (
     <View style={{ gap: 12 }} testID="tickets-section">
       <Segmented
-        options={TICKET_FILTERS.map((f) => ({ id: f, label: t(`filters.${f}`), count: filterTickets(rows, f).length }))}
+        options={TICKET_FILTERS.map((f) => ({
+          id: f,
+          label: t(`filters.${f}`),
+          count: filterTickets(rows, f).length,
+        }))}
         value={filter}
         onChange={setFilter}
       />
@@ -105,9 +122,17 @@ function TicketCard({ r, onOpen }: { r: Ticket; onOpen: () => void }) {
               {r.target_label ? ` (${String(r.target_label)})` : ""}
             </Text>
           </View>
-          <Fact tone={handled ? "green" : "warn"} label={labelIn(r.status_name, locale) || String(r.status)} stamp />
+          <Fact
+            tone={handled ? "green" : "warn"}
+            label={labelIn(r.status_name, locale) || String(r.status)}
+            stamp
+          />
         </View>
-        <Text size={12} tone={r.unread_answer ? "green" : "muted"} weight={r.unread_answer ? 700 : 400}>
+        <Text
+          size={12}
+          tone={r.unread_answer ? "green" : "muted"}
+          weight={r.unread_answer ? 700 : 400}
+        >
           {r.created_at ? format.relativeTime(new Date(String(r.created_at)), now) : ""}
           {r.unread_answer ? ` · ${t("newAnswer")}` : ""}
         </Text>
@@ -131,7 +156,9 @@ function Thread({ ticket, onClose }: { ticket: Ticket; onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const handled = !isOpenTicket(ticket);
   const d = (data ?? null) as Record<string, unknown> | null;
-  const messages = (d?.messages as { id: string; from_staff: boolean; body: string; at: string }[] | undefined) ?? [];
+  const messages =
+    (d?.messages as { id: string; from_staff: boolean; body: string; at: string }[] | undefined) ??
+    [];
   const send = async () => {
     if (text.trim().length < 2) return;
     setBusy(true);
@@ -150,9 +177,22 @@ function Thread({ ticket, onClose }: { ticket: Ticket; onClose: () => void }) {
         handled ? undefined : (
           <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
             <View style={{ flex: 1 }}>
-              <Input value={text} onChangeText={setText} placeholder={t("addPh")} accessibilityLabel={t("addPh")} multiline style={{ minHeight: 46 }} />
+              <Input
+                value={text}
+                onChangeText={setText}
+                placeholder={t("addPh")}
+                accessibilityLabel={t("addPh")}
+                multiline
+                style={{ minHeight: 46 }}
+              />
             </View>
-            <Button label={t("send")} loading={busy} disabled={text.trim().length < 2} onPress={() => void send()} style={{ height: 46 }} />
+            <Button
+              label={t("send")}
+              loading={busy}
+              disabled={text.trim().length < 2}
+              onPress={() => void send()}
+              style={{ height: 46 }}
+            />
           </View>
         )
       }
@@ -183,7 +223,8 @@ function Thread({ ticket, onClose }: { ticket: Ticket; onClose: () => void }) {
               }}
             >
               <Text caps size={10} tone="muted">
-                {t(m.from_staff ? "moderator" : "you")} · {format.dateTime(new Date(m.at), { dateStyle: "short", timeStyle: "short" })}
+                {t(m.from_staff ? "moderator" : "you")} ·{" "}
+                {format.dateTime(new Date(m.at), { dateStyle: "short", timeStyle: "short" })}
               </Text>
               <Text size={14}>{m.body}</Text>
             </View>

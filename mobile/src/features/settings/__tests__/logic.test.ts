@@ -23,7 +23,14 @@ import {
   type NotifGroup,
 } from "../logic";
 import { CHANNELS, sectionsFor } from "../web/data";
-import { dialPoint, neighbours, protectionCount, quietLength, search, sectionOf } from "../web/rules";
+import {
+  dialPoint,
+  neighbours,
+  protectionCount,
+  quietLength,
+  search,
+  sectionOf,
+} from "../web/rules";
 
 describe("colours from the website's lists", () => {
   it("turns a CSS variable into the token of the same name", () => {
@@ -45,7 +52,9 @@ describe("sections", () => {
   it("numbers sections in their audience's order", () => {
     expect(sectionNumber("account", "buyer")).toBe("01");
     expect(sectionNumber("shop", "store")).toBe("02");
-    expect(sectionNumber("help", "store")).toBe(String(sectionsFor("store").length).padStart(2, "0"));
+    expect(sectionNumber("help", "store")).toBe(
+      String(sectionsFor("store").length).padStart(2, "0"),
+    );
   });
 
   it("reads a URL's section and its neighbours (website rules)", () => {
@@ -77,9 +86,17 @@ describe("the account card", () => {
   });
 
   it("writes the passport strip at 110 characters", () => {
-    const line = mrzLine({ isStore: false, nickname: "amira", phone: "+21622123456", createdAt: "2026-03-01T10:00:00Z", emailOk: false });
+    const line = mrzLine({
+      isStore: false,
+      nickname: "amira",
+      phone: "+21622123456",
+      createdAt: "2026-03-01T10:00:00Z",
+      emailOk: false,
+    });
     expect(line).toHaveLength(110);
-    expect(line.startsWith("TLTN<ACHETEUR<<AMIRA<<216XXXXX456<<2026<<EMAIL<A<CONFIRMER<<")).toBe(true);
+    expect(line.startsWith("TLTN<ACHETEUR<<AMIRA<<216XXXXX456<<2026<<EMAIL<A<CONFIRMER<<")).toBe(
+      true,
+    );
   });
 });
 
@@ -109,7 +126,10 @@ describe("notifications", () => {
   it("turns a whole channel off, the locked switch aside", () => {
     expect(channelOn(groups, "app")).toBe(true);
     expect(channelBody(groups, "app")).toEqual({ orders: { app: false } });
-    expect(channelBody(groups, "email")).toEqual({ orders: { email: true }, disputes: { email: true } });
+    expect(channelBody(groups, "email")).toEqual({
+      orders: { email: true },
+      disputes: { email: true },
+    });
   });
 
   it("moves quiet hours around the clock", () => {
@@ -123,7 +143,11 @@ describe("notifications", () => {
 });
 
 describe("the word for the delivery person", () => {
-  const values: Record<string, string | null> = { none: null, after_17: "Après 17 h", call_first: "Appelez-moi" };
+  const values: Record<string, string | null> = {
+    none: null,
+    after_17: "Après 17 h",
+    call_first: "Appelez-moi",
+  };
   const choices = ["none", "after_17", "call_first"] as const;
   it("finds the ready word that is saved", () => {
     expect(noteChoiceOf(null, choices, (c) => values[c])).toBe("none");
@@ -159,7 +183,9 @@ describe("the sensitive zone", () => {
 
 describe("links", () => {
   it("puts a relative link on the API's origin", () => {
-    expect(absoluteUrl("/exports/a.zip", "http://127.0.0.1:8001")).toBe("http://127.0.0.1:8001/exports/a.zip");
+    expect(absoluteUrl("/exports/a.zip", "http://127.0.0.1:8001")).toBe(
+      "http://127.0.0.1:8001/exports/a.zip",
+    );
     expect(absoluteUrl("https://s3.local/a.zip", "http://x")).toBe("https://s3.local/a.zip");
   });
 });

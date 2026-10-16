@@ -8,7 +8,7 @@
 import { useState } from "react";
 import { Pressable, Switch, TextInput, View } from "react-native";
 
-import { Button, Sheet, SwitchRow, Text } from "@/components/ui";
+import { Button, Kicker, Pill, Sheet, SwitchRow, Text } from "@/components/ui";
 import { useLocale, useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 import { fontFamily } from "@/theme/fonts";
@@ -28,7 +28,7 @@ import {
 } from "../../web/components/steps/rules";
 import type { SetupCardProps } from "../../web/components/steps/types";
 import { labelOf } from "../../web/data";
-import { FieldError, GovernorateSheet, Kicker, PickerField, Pill, useTint } from "../parts";
+import { FieldError, GovernorateSheet, PickerField, useTint } from "../parts";
 import { useSummaryWords } from "./words";
 
 function isDescribedMode(code: string): code is DescribedMode {
@@ -89,7 +89,12 @@ export function DeliveryStep(props: SetupCardProps) {
                   width: size,
                   height: size,
                   borderRadius: size / 2,
-                  backgroundColor: look === "from" ? t.colors.text : look === "served" ? tint.stx : t.colors.lineHi,
+                  backgroundColor:
+                    look === "from"
+                      ? t.colors.text
+                      : look === "served"
+                        ? tint.stx
+                        : t.colors.lineHi,
                   zIndex: look === "from" ? 1 : 0,
                 }}
               />
@@ -119,7 +124,10 @@ export function DeliveryStep(props: SetupCardProps) {
 
       <View testID="modes">
         {reference.delivery_modes.map((mode, i) => (
-          <View key={mode.code} style={{ borderTopWidth: i === 0 ? 0 : 1, borderTopColor: t.colors.line2 }}>
+          <View
+            key={mode.code}
+            style={{ borderTopWidth: i === 0 ? 0 : 1, borderTopColor: t.colors.line2 }}
+          >
             <SwitchRow
               label={labelOf(mode.name, locale)}
               hint={isDescribedMode(mode.code) ? tr(`modes.${mode.code}.sub`) : undefined}
@@ -136,6 +144,7 @@ export function DeliveryStep(props: SetupCardProps) {
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
           {reference.fee_plans.map((plan) => (
             <Pill
+              role="checkbox"
               key={plan.code}
               testID={`plan-${plan.code}`}
               label={feePlanLabel(plan.code, delivery, reference, locale, words)}
@@ -211,7 +220,9 @@ function ZonesSheet({
             >
               <Switch
                 value={served}
-                onValueChange={() => onDeliveryChange(withZoneServed(delivery, gov.code, !served, reference))}
+                onValueChange={() =>
+                  onDeliveryChange(withZoneServed(delivery, gov.code, !served, reference))
+                }
                 trackColor={{ false: t.colors.line, true: t.colors.red }}
                 thumbColor={t.colors.text}
                 accessibilityLabel={name}
@@ -219,7 +230,9 @@ function ZonesSheet({
               />
               <Pressable
                 style={{ flex: 1 }}
-                onPress={() => onDeliveryChange(withZoneServed(delivery, gov.code, !served, reference))}
+                onPress={() =>
+                  onDeliveryChange(withZoneServed(delivery, gov.code, !served, reference))
+                }
               >
                 <Text weight={700} size={14} tone={served ? "text" : "faint"} numberOfLines={1}>
                   {name}

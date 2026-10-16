@@ -3,7 +3,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
-import { Card, Icon, Segmented, Skeleton, Text } from "@/components/ui";
+import { SharedProduct } from "@/components/brand";
+import { Card, Icon, OutlineChip, Segmented, Skeleton, Text } from "@/components/ui";
 import type { components } from "@/lib/api";
 import { useFormatter, useTranslations } from "@/lib/i18n";
 import { postHref, storeHref } from "@/lib/routes";
@@ -12,7 +13,6 @@ import { useTheme } from "@/theme";
 import { communityRow, initials, postRow, reviewRow, tintTokens } from "../phone";
 import { profileCommunities, profilePosts, profileReviews } from "../web/api";
 import { TABS, type Tab, type Tint } from "../web/data";
-import { SharedProductCard } from "./SharedProductCard";
 
 type Row = Record<string, unknown>;
 type Shared = components["schemas"]["SharedProductOut"];
@@ -194,7 +194,7 @@ function PostRow({ r, tint }: { r: Row; tint: Tint }) {
           </Text>
         ) : null}
       </Pressable>
-      {p.shared ? <SharedProductCard shared={p.shared as Shared} /> : null}
+      {p.shared ? <SharedProduct shared={p.shared as Shared} style={{ marginTop: 10 }} /> : null}
       <View style={{ flexDirection: "row", gap: 6, marginTop: 12 }}>
         <Tool>
           <ThumbsUp />
@@ -277,12 +277,13 @@ function ReviewRow({ r, tint }: { r: Row; tint: Tint }) {
             </View>
           ) : null}
           {v.asPictured != null ? (
-            <SmallChip
+            <OutlineChip
+              round
               label={t(v.asPictured ? "asPictured" : "notAsPictured")}
               tone={v.asPictured ? "green" : "warnText"}
             />
           ) : null}
-          {v.product ? <SmallChip label={v.product} tone="muted" /> : null}
+          {v.product ? <OutlineChip round label={v.product} tone="muted" /> : null}
         </View>
       ) : null}
       {v.text ? (
@@ -384,26 +385,6 @@ function Stamp({ label }: { label: string }) {
         tone="green"
         style={{ letterSpacing: 0.9, textTransform: "uppercase" }}
       >
-        {label}
-      </Text>
-    </View>
-  );
-}
-
-function SmallChip({ label, tone }: { label: string; tone: "green" | "warnText" | "muted" }) {
-  const theme = useTheme();
-  return (
-    <View
-      style={{
-        height: 24,
-        paddingHorizontal: 10,
-        justifyContent: "center",
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: theme.colors.line,
-      }}
-    >
-      <Text size={12} weight={700} tone={tone} numberOfLines={1}>
         {label}
       </Text>
     </View>

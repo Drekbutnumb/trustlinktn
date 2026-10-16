@@ -2,13 +2,13 @@ import * as Clipboard from "expo-clipboard";
 import { router, type Href } from "expo-router";
 import { View } from "react-native";
 
-import { Button, Card, Icon, Input, Label, Text } from "@/components/ui";
+import { Button, Card, Icon, Input, Label, OptionRow, Text } from "@/components/ui";
 import { useTranslations } from "@/lib/i18n";
 import { disputeHref } from "@/lib/routes";
 
 import { ABOUT_ICON, isPublicAbout } from "../data";
 import type { ClaimForm } from "../hooks/useClaimForm";
-import { Notice, OptionRow } from "./parts";
+import { Notice } from "./parts";
 
 /** Step 1 · Qui: what it is about, then the store link, the number or the delivery company. */
 export function WhoStep({ form }: { form: ClaimForm }) {
@@ -18,7 +18,11 @@ export function WhoStep({ form }: { form: ClaimForm }) {
 
   return (
     <View style={{ gap: 16 }}>
-      <View style={{ gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel={t("who.aboutAria")}>
+      <View
+        style={{ gap: 8 }}
+        accessibilityRole="radiogroup"
+        accessibilityLabel={t("who.aboutAria")}
+      >
         <Label>{t("who.aboutAria")}</Label>
         {form.abouts.map((a) => (
           <OptionRow
@@ -33,7 +37,11 @@ export function WhoStep({ form }: { form: ClaimForm }) {
       </View>
 
       {about === "company" ? (
-        <View style={{ gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel={t("who.company")}>
+        <View
+          style={{ gap: 8 }}
+          accessibilityRole="radiogroup"
+          accessibilityLabel={t("who.company")}
+        >
           <Label>{t("who.company")}</Label>
           {form.carriers.length === 0 ? (
             <Text tone="muted" size={13.5}>
@@ -106,7 +114,11 @@ export function WhoStep({ form }: { form: ClaimForm }) {
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <Icon name="check" size={18} tone="green" />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text weight={700} size={15.5} face={about === "store" || about === "company" ? "sans" : "mono"}>
+              <Text
+                weight={700}
+                size={15.5}
+                face={about === "store" || about === "company" ? "sans" : "mono"}
+              >
                 {form.target.label}
               </Text>
               <Text size={12.5} tone="muted">

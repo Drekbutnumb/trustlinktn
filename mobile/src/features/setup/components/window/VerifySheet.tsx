@@ -11,19 +11,31 @@
 import { router, type Href } from "expo-router";
 import { View } from "react-native";
 
-import { Button, Sheet, Text } from "@/components/ui";
+import { Button, Kicker, Sheet, Text } from "@/components/ui";
 import { useReference } from "@/lib/api";
 import { useLocale, useTranslations } from "@/lib/i18n";
 
-import { useVerifyFlow, type VerifyFlow, type WindowAction, type WindowError } from "../../hooks/useVerifyFlow";
+import {
+  useVerifyFlow,
+  type VerifyFlow,
+  type WindowAction,
+  type WindowError,
+} from "../../hooks/useVerifyFlow";
 import { platformName, retryLeft } from "../../logic";
 import { CODE_LENGTH } from "../../web/components/window/data";
 import { useNow } from "../../web/components/window/useNow";
 import { currentStep, kindOf, stepCount, type WindowView } from "../../web/components/window/view";
 import { MODERATOR_HREF } from "../../web/data";
 import type { VerificationWindowProps } from "../../web/types";
-import { Kicker } from "../parts";
-import { CheckingScreen, CodeScreen, DoneScreen, MailScreen, NotFoundScreen, StatusScreen, type StatusView } from "./screens";
+import {
+  CheckingScreen,
+  CodeScreen,
+  DoneScreen,
+  MailScreen,
+  NotFoundScreen,
+  StatusScreen,
+  type StatusView,
+} from "./screens";
 
 export function VerifySheet(props: VerificationWindowProps) {
   const { open, onClose } = props;
@@ -36,7 +48,14 @@ export function VerifySheet(props: VerificationWindowProps) {
   );
 }
 
-function VerifyContent({ store, details, refresh, onClose, onDone, nativeLimits }: VerificationWindowProps) {
+function VerifyContent({
+  store,
+  details,
+  refresh,
+  onClose,
+  onDone,
+  nativeLimits,
+}: VerificationWindowProps) {
   const tr = useTranslations("setup.window");
   const locale = useLocale();
   const reference = useReference();
@@ -48,12 +67,18 @@ function VerifyContent({ store, details, refresh, onClose, onDone, nativeLimits 
 
   const platform = platformName(reference.data, store.profile?.platform, locale);
   const handle = store.profile?.handle ? `@${store.profile.handle}` : (store.profile?.url ?? "");
-  const pageText = !store.profile || store.kind === "here" ? tr("slip.platformHere") : `${platform} · ${handle}`;
+  const pageText =
+    !store.profile || store.kind === "here" ? tr("slip.platformHere") : `${platform} · ${handle}`;
   const name =
-    details.name.trim() || store.profile?.name?.trim() || store.profile?.handle?.trim() || tr("fallbackName");
+    details.name.trim() ||
+    store.profile?.name?.trim() ||
+    store.profile?.handle?.trim() ||
+    tr("fallbackName");
 
   const kicker =
-    view === "done" ? tr("kickerDone") : tr("kickerStep", { n: currentStep(kind, view) + 1, total: stepCount(kind) });
+    view === "done"
+      ? tr("kickerDone")
+      : tr("kickerStep", { n: currentStep(kind, view) + 1, total: stepCount(kind) });
 
   const { text: errorText, now } = useErrorText(flow.error, flow.maxMb);
   const hint = errorText ?? hintOf(view, flow, tr);
@@ -113,7 +138,14 @@ function VerifyContent({ store, details, refresh, onClose, onDone, nativeLimits 
       );
       break;
     case "done":
-      body = <DoneScreen kind={kind} name={name} logoUrl={details.logo?.url} limits={nativeLimits ?? null} />;
+      body = (
+        <DoneScreen
+          kind={kind}
+          name={name}
+          logoUrl={details.logo?.url}
+          limits={nativeLimits ?? null}
+        />
+      );
       break;
     default:
       body = <StatusScreen view={view as StatusView} reason={verification.refused_reason} />;
@@ -123,7 +155,13 @@ function VerifyContent({ store, details, refresh, onClose, onDone, nativeLimits 
     <View style={{ gap: 14 }} testID={`verify-${view}`}>
       <View style={{ gap: 4 }}>
         <Kicker tone={kind === "here" ? "stepBlue" : "stepAmber"}>{kicker}</Kicker>
-        <Text face="display" weight={700} size={21} accessibilityRole="header" accessibilityLiveRegion="polite">
+        <Text
+          face="display"
+          weight={700}
+          size={21}
+          accessibilityRole="header"
+          accessibilityLiveRegion="polite"
+        >
           {tr(`titles.${view}`)}
         </Text>
       </View>
@@ -168,7 +206,14 @@ function Footer({ view, flow, blocked, canRenew, onClose, onDone }: FooterProps)
   const tr = useTranslations("setup.window");
   const later =
     view !== "checking" && view !== "done" && view !== "review" ? (
-      <Button variant="outline" size="lg" block label={tr("later")} onPress={onClose} haptic={false} />
+      <Button
+        variant="outline"
+        size="lg"
+        block
+        label={tr("later")}
+        onPress={onClose}
+        haptic={false}
+      />
     ) : null;
   const busy = flow.busy !== null;
 
@@ -226,10 +271,20 @@ function Footer({ view, flow, blocked, canRenew, onClose, onDone }: FooterProps)
       );
       break;
     case "done":
-      primary = <Button testID="verify-continue" size="lg" block label={tr("actions.continue")} onPress={onDone} />;
+      primary = (
+        <Button
+          testID="verify-continue"
+          size="lg"
+          block
+          label={tr("actions.continue")}
+          onPress={onDone}
+        />
+      );
       break;
     case "review":
-      primary = <Button size="lg" block variant="secondary" label={tr("close")} onPress={onClose} />;
+      primary = (
+        <Button size="lg" block variant="secondary" label={tr("close")} onPress={onClose} />
+      );
       break;
     case "taken":
       primary = (
@@ -290,12 +345,18 @@ function hintOf(view: WindowView, flow: VerifyFlow, tr: WindowT): string {
 /** An action waiting out a `rate_limited` delay. */
 function isBlocked(error: WindowError | null, action: WindowAction, now: number): boolean {
   return (
-    error?.action === action && error.line === "rate_limited" && error.retryUntil !== null && error.retryUntil > now
+    error?.action === action &&
+    error.line === "rate_limited" &&
+    error.retryUntil !== null &&
+    error.retryUntil > now
   );
 }
 
 /** The error as one line, with the time left on a rate limit, and the clock it was read with. */
-function useErrorText(error: WindowError | null, maxMb: number): { text: string | null; now: number } {
+function useErrorText(
+  error: WindowError | null,
+  maxMb: number,
+): { text: string | null; now: number } {
   const tr = useTranslations("setup.window.errors");
   const counting = error?.line === "rate_limited" && error.retryUntil !== null;
   const clock = useNow(1000, counting);

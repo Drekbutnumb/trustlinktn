@@ -2,7 +2,7 @@ import { router, type Href } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from "react-native";
 
-import { Button, EmptyState, Icon, Screen, Text, Title } from "@/components/ui";
+import { Button, EmptyState, Header, Icon, Screen, tap, Text } from "@/components/ui";
 import {
   listNotifications,
   markAllNotificationsRead,
@@ -14,9 +14,14 @@ import { useAppLocale, useFormatter, useTranslations } from "@/lib/i18n";
 import { ROUTES } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
-import { markRead, notificationRows, viewOf, type NotificationRow, type NotificationView } from "../notifications";
+import {
+  markRead,
+  notificationRows,
+  viewOf,
+  type NotificationRow,
+  type NotificationView,
+} from "../notifications";
 import { agoOf } from "../web/rules";
-import { tap } from "./parts";
 
 /** How many notifications a page asks for (the list goes on as the reader scrolls). */
 const PAGE = 20;
@@ -43,7 +48,6 @@ export function NotificationsScreen() {
   const tApp = useTranslations("app.home");
   const tGuest = useTranslations("shell.guest");
   const theme = useTheme();
-  const { rtl } = useAppLocale();
   const { isSignedIn, loading: meLoading } = useMe();
   const { reload: reloadCounters } = useCounters();
   const [list, setList] = useState<ListState>({ status: "loading" });
@@ -91,7 +95,11 @@ export function NotificationsScreen() {
       const page = await listNotifications(PAGE, { cursor: list.next });
       setList((prev) =>
         prev.status === "ready"
-          ? { status: "ready", items: [...prev.items, ...page.items.map(viewOf)], next: page.next_cursor ?? null }
+          ? {
+              status: "ready",
+              items: [...prev.items, ...page.items.map(viewOf)],
+              next: page.next_cursor ?? null,
+            }
           : prev,
       );
     } catch {
@@ -104,7 +112,9 @@ export function NotificationsScreen() {
   const readOne = async (item: NotificationView) => {
     tap();
     if (!item.read) {
-      setList((prev) => (prev.status === "ready" ? { ...prev, items: markRead(prev.items, [item.id]) } : prev));
+      setList((prev) =>
+        prev.status === "ready" ? { ...prev, items: markRead(prev.items, [item.id]) } : prev,
+      );
       try {
         await markNotificationRead(item.id);
         void reloadCounters();
@@ -119,52 +129,45 @@ export function NotificationsScreen() {
     tap();
     try {
       await markAllNotificationsRead();
-      setList((prev) => (prev.status === "ready" ? { ...prev, items: markRead(prev.items, "all") } : prev));
+      setList((prev) =>
+        prev.status === "ready" ? { ...prev, items: markRead(prev.items, "all") } : prev,
+      );
       void reloadCounters();
     } catch {
       // the red dots stay: the reader can try again
     }
   };
 
-  const rows = useMemo(() => (list.status === "ready" ? notificationRows(list.items, now) : []), [list, now]);
+  const rows = useMemo(
+    () => (list.status === "ready" ? notificationRows(list.items, now) : []),
+    [list, now],
+  );
   const anyUnread = list.status === "ready" && list.items.some((n) => !n.read);
 
   const head = (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingBottom: 6, paddingHorizontal: 16 }}>
-      <Pressable
-        testID="notifications-back"
-        accessibilityRole="button"
-        accessibilityLabel={tApp("back")}
-        onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)/home" as Href))}
-        hitSlop={6}
-        style={({ pressed }) => ({
-          width: 44,
-          height: 44,
-          marginStart: -10,
-          borderRadius: theme.radii.md,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: pressed ? theme.colors.panel2 : "transparent",
-        })}
-      >
-        <Icon name={rtl ? "arrowRight" : "arrowLeft"} size={20} />
-      </Pressable>
-      <Title size={24} style={{ flex: 1 }} accessibilityRole="header">
-        {t("title")}
-      </Title>
-      {anyUnread ? (
-        <Pressable
-          testID="notifications-read-all"
-          accessibilityRole="button"
-          onPress={() => void readAll()}
-          style={{ minHeight: 44, justifyContent: "center", paddingStart: 6 }}
-        >
-          <Text size={13} weight={600} tone="muted">
-            {t("markAll")}
-          </Text>
-        </Pressable>
-      ) : null}
-    </View>
+    <Header
+      back
+      backLabel={tApp("back")}
+      backTestID="notifications-back"
+      fallback="/(tabs)/home"
+      title={t("title")}
+      titleSize={24}
+      style={{ paddingBottom: 6, paddingHorizontal: 16 }}
+      end={
+        anyUnread ? (
+          <Pressable
+            testID="notifications-read-all"
+            accessibilityRole="button"
+            onPress={() => void readAll()}
+            style={{ minHeight: 44, justifyContent: "center", paddingStart: 6 }}
+          >
+            <Text size={13} weight={600} tone="muted">
+              {t("markAll")}
+            </Text>
+          </Pressable>
+        ) : null
+      }
+    />
   );
 
   if (!isSignedIn) {
@@ -176,7 +179,9 @@ export function NotificationsScreen() {
             icon="bell"
             title={t("title")}
             text={tApp("notificationsGuest")}
-            action={<Button label={tGuest("signIn")} onPress={() => router.push(ROUTES.signIn as Href)} />}
+            action={
+              <Button label={tGuest("signIn")} onPress={() => router.push(ROUTES.signIn as Href)} />
+            }
           />
         )}
       </Screen>
@@ -184,7 +189,12 @@ export function NotificationsScreen() {
   }
 
   return (
-    <Screen scroll={false} edges={["top", "bottom"]} contentStyle={{ paddingBottom: 0, paddingHorizontal: 0, gap: 0 }} testID="notifications-screen">
+    <Screen
+      scroll={false}
+      edges={["top", "bottom"]}
+      contentStyle={{ paddingBottom: 0, paddingHorizontal: 0, gap: 0 }}
+      testID="notifications-screen"
+    >
       {head}
       <FlatList<NotificationRow>
         style={{ flex: 1 }}
@@ -193,7 +203,15 @@ export function NotificationsScreen() {
         keyExtractor={(row) => row.key}
         renderItem={({ item }) =>
           item.type === "group" ? (
-            <View style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6, borderTopWidth: 1, borderTopColor: theme.colors.line2 }}>
+            <View
+              style={{
+                paddingHorizontal: 16,
+                paddingTop: 14,
+                paddingBottom: 6,
+                borderTopWidth: 1,
+                borderTopColor: theme.colors.line2,
+              }}
+            >
               <Text caps size={10.5} weight={600} tone="faint">
                 {t(`groups.${item.group}`)}
               </Text>
@@ -208,7 +226,14 @@ export function NotificationsScreen() {
               <ActivityIndicator color={theme.colors.muted} accessibilityLabel={t("title")} />
             </View>
           ) : list.status === "error" ? (
-            <View style={{ paddingHorizontal: 16, paddingVertical: 20, gap: 10, alignItems: "flex-start" }}>
+            <View
+              style={{
+                paddingHorizontal: 16,
+                paddingVertical: 20,
+                gap: 10,
+                alignItems: "flex-start",
+              }}
+            >
               <Text size={13.5} tone="muted">
                 {t("error")}
               </Text>
@@ -218,7 +243,11 @@ export function NotificationsScreen() {
             <EmptyState icon="bell" title={t("empty")} />
           )
         }
-        ListFooterComponent={more ? <ActivityIndicator color={theme.colors.red} style={{ paddingVertical: 16 }} /> : null}
+        ListFooterComponent={
+          more ? (
+            <ActivityIndicator color={theme.colors.red} style={{ paddingVertical: 16 }} />
+          ) : null
+        }
         onEndReached={() => void loadMore()}
         onEndReachedThreshold={0.5}
         refreshControl={
@@ -264,7 +293,7 @@ function Row({ item, now, onOpen }: { item: NotificationView; now: Date; onOpen:
     <Pressable
       testID={`notification-${item.id}`}
       accessibilityRole={item.href ? "link" : "button"}
-      accessibilityState={{ selected: !item.read }}
+      aria-selected={!item.read}
       onPress={onOpen}
       style={({ pressed }) => ({
         flexDirection: "row",
@@ -291,7 +320,12 @@ function Row({ item, now, onOpen }: { item: NotificationView; now: Date; onOpen:
         <Icon name={item.icon} size={16} tone="muted" strokeWidth={2.2} />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text size={14} weight={item.read ? 500 : 600} tone={item.read ? "muted" : "text"} lineHeight={20}>
+        <Text
+          size={14}
+          weight={item.read ? 500 : 600}
+          tone={item.read ? "muted" : "text"}
+          lineHeight={20}
+        >
           {t(item.key)}
         </Text>
         <Text face="mono" size={11.5} tone="faint">

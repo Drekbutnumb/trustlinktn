@@ -102,7 +102,8 @@ async function request(
   { pathname, language }: UseAssistantChatOptions,
 ): Promise<void> {
   const generation = chatStore.generation();
-  if (append) chatStore.dispatch({ type: "sent", message: { id: nextId("u"), role: "user", text } });
+  if (append)
+    chatStore.dispatch({ type: "sent", message: { id: nextId("u"), role: "user", text } });
   else chatStore.dispatch({ type: "retrying" });
   const stale = () => chatStore.generation() !== generation;
   const ask = (id: string | null) => askAssistant(text, pathname, { conversationId: id, language });
@@ -126,7 +127,11 @@ async function request(
     }
     if (stale()) return;
     storeConversationId(answer.conversation_id);
-    chatStore.dispatch({ type: "answered", reply: replyFromAnswer(answer), conversationId: answer.conversation_id });
+    chatStore.dispatch({
+      type: "answered",
+      reply: replyFromAnswer(answer),
+      conversationId: answer.conversation_id,
+    });
   } catch (raw) {
     if (stale()) return;
     const apiError = toApiError(raw);
@@ -194,7 +199,10 @@ export function useAssistantChat({ pathname, language }: UseAssistantChatOptions
     try {
       const conversation = await loadConversation(id);
       if (chatStore.generation() !== generation) return;
-      chatStore.dispatch({ type: "restored", messages: conversation.messages.map(messageFromStored) });
+      chatStore.dispatch({
+        type: "restored",
+        messages: conversation.messages.map(messageFromStored),
+      });
     } catch (raw) {
       if (chatStore.generation() !== generation) return;
       const apiError = toApiError(raw);

@@ -190,10 +190,19 @@ function ProofTile({
       }}
     >
       {proof.uri && proof.image ? (
-        <Image source={{ uri: proof.uri }} style={{ flex: 1 }} contentFit="cover" accessibilityIgnoresInvertColors />
+        <Image
+          source={{ uri: proof.uri }}
+          style={{ flex: 1 }}
+          contentFit="cover"
+          accessibilityIgnoresInvertColors
+        />
       ) : (
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 4 }}>
-          <Icon name={proof.image ? "image" : proof.mime.startsWith("video/") ? "picture" : "clipboard"} size={24} tone="muted" />
+          <Icon
+            name={proof.image ? "image" : proof.mime.startsWith("video/") ? "picture" : "clipboard"}
+            size={24}
+            tone="muted"
+          />
         </View>
       )}
       <View
@@ -262,7 +271,11 @@ function PendingTile({ pending }: { pending: Pending }) {
       }}
     >
       {pending.image ? (
-        <Image source={{ uri: pending.uri }} style={{ flex: 1, opacity: 0.45 }} contentFit="cover" />
+        <Image
+          source={{ uri: pending.uri }}
+          style={{ flex: 1, opacity: 0.45 }}
+          contentFit="cover"
+        />
       ) : (
         <View style={{ flex: 1 }} />
       )}
@@ -270,7 +283,9 @@ function PendingTile({ pending }: { pending: Pending }) {
         <Text face="mono" size={10.5} weight={700}>
           {tApp("uploading", { p: pct })}
         </Text>
-        <View style={{ height: 4, borderRadius: theme.radii.bar, backgroundColor: theme.colors.lineHi }}>
+        <View
+          style={{ height: 4, borderRadius: theme.radii.bar, backgroundColor: theme.colors.lineHi }}
+        >
           <View
             style={{
               width: `${Math.max(4, pct)}%`,

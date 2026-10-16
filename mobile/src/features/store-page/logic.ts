@@ -4,6 +4,7 @@
  * what the phone needs on top: reading the API's loose shapes, the layouts as drawn, the tint
  * tokens, the blocks' hidden state, the hours of a day, links.
  */
+import { categoryIcon } from "@/components/brand/product";
 import type { IconName } from "@/components/ui";
 import type { ThemeColors } from "@/theme";
 
@@ -13,7 +14,8 @@ import { blockOrder } from "./store/rules";
 /* ---------------------------------------------------------------- reading the API's shapes */
 
 export type Any = Record<string, unknown>;
-export const obj = (v: unknown): Any => (v && typeof v === "object" && !Array.isArray(v) ? (v as Any) : {});
+export const obj = (v: unknown): Any =>
+  v && typeof v === "object" && !Array.isArray(v) ? (v as Any) : {};
 export const str = (v: unknown): string => (typeof v === "string" ? v : "");
 export const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 export const list = (v: unknown): Any[] => (Array.isArray(v) ? (v as Any[]) : []);
@@ -34,7 +36,8 @@ export function layoutOf(code: unknown): Layout {
  */
 export function tabsFor(layout: Layout): Tab[] {
   if (layout === "journal") return ["posts", "showcase", "products", "buyers", "disputes", "infos"];
-  if (layout === "catalogue") return ["products", "showcase", "posts", "buyers", "disputes", "infos"];
+  if (layout === "catalogue")
+    return ["products", "showcase", "posts", "buyers", "disputes", "infos"];
   return [...TABS];
 }
 
@@ -102,30 +105,6 @@ export function tintTextToken(code: unknown, mode: "dark" | "light"): keyof Them
 }
 
 /* ---------------------------------------------------------------- photos and the cover */
-
-/**
- * The line icon of a category (the website's `CATEGORY_ICONS`, components/brand/ProductPhoto.tsx,
- * which the phone cannot sync: a category not listed shows a tag).
- */
-export const CATEGORY_ICONS: Record<string, IconName> = {
-  fashion: "dress",
-  beauty: "sparkles",
-  home: "box",
-  electronics: "phone",
-  food_craft: "bag",
-  kids: "star",
-  books: "clipboard",
-};
-
-export const categoryIcon = (code: string | null | undefined): IconName =>
-  (code && CATEGORY_ICONS[code]) || "tag";
-
-/** A stable tint for a product without a photo (the website's `tintOf`). */
-export function placeholderTint(seed: string): Tint {
-  let h = 0;
-  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
-  return TINTS[h % TINTS.length]!;
-}
 
 /** What the cover shows without a photo: the kinds of its pinned products, else its categories. */
 export function coverIcons(page: Any): IconName[] {
@@ -219,7 +198,8 @@ export const telLink = (phone: string): string => `tel:${phone.replace(/\s+/g, "
 export const monthDate = (month: string): Date => new Date(`${month}-15T12:00:00`);
 
 /** The rating's fill, 0..100, for the stars drawn over grey ones. */
-export const starsFill = (avg: number): number => Math.max(0, Math.min(100, Math.round((avg / 5) * 100)));
+export const starsFill = (avg: number): number =>
+  Math.max(0, Math.min(100, Math.round((avg / 5) * 100)));
 
 /** The product ids a products answer shows (flat list or month groups), for the audience count. */
 export function productIds(d: unknown): string[] {

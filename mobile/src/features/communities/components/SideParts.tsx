@@ -2,7 +2,7 @@ import { router, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
-import { Button, Card, Icon, Input, Label, Sheet, Text } from "@/components/ui";
+import { Button, Card, Icon, Input, Label, Pill, Sheet, Text, tick } from "@/components/ui";
 import { isApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useTranslations } from "@/lib/i18n";
@@ -22,7 +22,6 @@ import {
   type Subject,
 } from "../api";
 import { forYouRows, pulseOf, subjectLevel } from "../data";
-import { Pill, tick } from "./parts";
 
 /**
  * The website's right column of the Communautés view (`CommunitySide` + `CommunityExtras`), in the
@@ -151,7 +150,7 @@ export function PulseRow({
             <Pressable
               key={c.slug}
               accessibilityRole="button"
-              accessibilityState={{ selected: on }}
+              aria-selected={on}
               onPress={() => {
                 tick();
                 onPick(c.slug);
@@ -349,6 +348,7 @@ export function SubjectsRow({
               count={s.posts}
               on={picked === s.key}
               size={level === 0 ? "lg" : level === 1 ? "md" : "sm"}
+              textSize={level === 0 ? 14 : undefined}
               onPress={() => onPick(picked === s.key ? null : s.key)}
             />
           );

@@ -10,7 +10,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { useEffect, useMemo } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -49,10 +49,16 @@ export default function RootLayout() {
 /** The navigator in the theme's colours, laid out right to left in Arabic. */
 function Frame() {
   const t = useTheme();
-  const { rtl } = useAppLocale();
+  const { rtl, locale } = useAppLocale();
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(t.colors.bg);
   }, [t.colors.bg]);
+  // the browser build: the page says its language and direction, like the website
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof document === "undefined") return;
+    document.documentElement.lang = locale;
+    document.documentElement.dir = rtl ? "rtl" : "ltr";
+  }, [locale, rtl]);
   const navTheme = useMemo(() => {
     const base = t.mode === "dark" ? DarkTheme : DefaultTheme;
     return {

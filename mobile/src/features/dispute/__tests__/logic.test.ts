@@ -38,7 +38,16 @@ const turn = (over: Partial<Turn> = {}): Turn => ({
 
 const entry = (side: "buyer" | "seller", turnN: number): Block => ({
   type: "entry",
-  entry: { id: `${side}${turnN}`, side, kind: turnN === 0 ? "claim" : "reply", turn: turnN, at: "2026-10-01T10:00:00Z", title: null, text: [], proofs: [] },
+  entry: {
+    id: `${side}${turnN}`,
+    side,
+    kind: turnN === 0 ? "claim" : "reply",
+    turn: turnN,
+    at: "2026-10-01T10:00:00Z",
+    title: null,
+    text: [],
+    proofs: [],
+  },
 });
 
 function view(over: Partial<ThreadView> = {}): ThreadView {
@@ -54,7 +63,16 @@ function view(over: Partial<ThreadView> = {}): ThreadView {
     currency: "TND",
     incidentDate: "2026-09-30",
     createdAt: "2026-10-01T10:00:00Z",
-    target: { kind: "store", name: "Chic Store", initials: "CS", platform: "Instagram", href: null, verified: true, link: null, reportHref: null },
+    target: {
+      kind: "store",
+      name: "Chic Store",
+      initials: "CS",
+      platform: "Instagram",
+      href: null,
+      verified: true,
+      link: null,
+      reportHref: null,
+    },
     order: null,
     claimantSince: 2025,
     blocks: [entry("buyer", 0), { type: "rule", label: "check" }],
@@ -114,9 +132,15 @@ describe("ids", () => {
 describe("composer rules", () => {
   it("puts the requested proof or the reader's turn at the end of the thread", () => {
     expect(inlineComposerKind(view(), { cta: "proof" }, "buyer")).toBe("proof");
-    expect(inlineComposerKind(view({ turn: turn({ canWrite: true }) }), { cta: "reply" }, "buyer")).toBe("reply");
-    expect(inlineComposerKind(view({ turn: turn({ canAdd: true }) }), { cta: "add" }, "buyer")).toBeNull();
-    expect(inlineComposerKind(view({ turn: turn({ canWrite: true }) }), { cta: "reply" }, null)).toBeNull();
+    expect(
+      inlineComposerKind(view({ turn: turn({ canWrite: true }) }), { cta: "reply" }, "buyer"),
+    ).toBe("reply");
+    expect(
+      inlineComposerKind(view({ turn: turn({ canAdd: true }) }), { cta: "add" }, "buyer"),
+    ).toBeNull();
+    expect(
+      inlineComposerKind(view({ turn: turn({ canWrite: true }) }), { cta: "reply" }, null),
+    ).toBeNull();
   });
   it("maps each next-step button to its composer", () => {
     expect(composerForCta("answer")).toBe("reply");
@@ -155,7 +179,10 @@ describe("composer rules", () => {
     expect(canSend("long enough text", 0, [])).toBe(false);
   });
   it("spots the numbers that will be masked", () => {
-    expect(numbersIn("appelez le 22 345 678 ou +216 98.765.432")).toEqual(["22 345 678", "+216 98.765.432"]);
+    expect(numbersIn("appelez le 22 345 678 ou +216 98.765.432")).toEqual([
+      "22 345 678",
+      "+216 98.765.432",
+    ]);
     expect(numbersIn("rien ici")).toEqual([]);
   });
 });
@@ -172,10 +199,22 @@ describe("the thread's tail", () => {
     expect(waitTail(view({ status: "unanswered" }), false)).toBeNull();
   });
   it("needs no TOUR 1 rule when a turn already started", () => {
-    const blocks: Block[] = [...view().blocks, { type: "rule", label: "turn", turn: 1 }, entry("seller", 1)];
-    expect(waitTail(view({ blocks, turn: turn({ awaited: "buyer" }), viewer: "public" }), false)).toEqual({ rule: false });
-    expect(waitWords(view({ viewer: "store" }), { awaited: "buyer" })).toEqual({ who: "buyer", text: "store" });
-    expect(waitWords(view({ viewer: "public", target: null }), { awaited: "seller" })).toEqual({ who: "store", text: "public" });
+    const blocks: Block[] = [
+      ...view().blocks,
+      { type: "rule", label: "turn", turn: 1 },
+      entry("seller", 1),
+    ];
+    expect(
+      waitTail(view({ blocks, turn: turn({ awaited: "buyer" }), viewer: "public" }), false),
+    ).toEqual({ rule: false });
+    expect(waitWords(view({ viewer: "store" }), { awaited: "buyer" })).toEqual({
+      who: "buyer",
+      text: "store",
+    });
+    expect(waitWords(view({ viewer: "public", target: null }), { awaited: "seller" })).toEqual({
+      who: "store",
+      text: "public",
+    });
   });
 });
 
@@ -206,13 +245,27 @@ describe("band words", () => {
 describe("the footer's action", () => {
   it("is the reader's turn, in red", () => {
     const v = view({ viewer: "store", turn: turn({ canWrite: true }) });
-    expect(footerAction(nextPlan(v, false), false)).toEqual({ kind: "cta", cta: "answer", red: true });
+    expect(footerAction(nextPlan(v, false), false)).toEqual({
+      kind: "cta",
+      cta: "answer",
+      red: true,
+    });
   });
   it("answers a proposal from the other side", () => {
     const v = view({
       blocks: [
         ...view().blocks,
-        { type: "proposal", proposal: { id: "p", by: "seller", outcome: "refunded", at: "2026-10-02T10:00:00Z", canAnswer: true, state: "open" } },
+        {
+          type: "proposal",
+          proposal: {
+            id: "p",
+            by: "seller",
+            outcome: "refunded",
+            at: "2026-10-02T10:00:00Z",
+            canAnswer: true,
+            state: "open",
+          },
+        },
       ],
     });
     expect(footerAction(nextPlan(v, false), true)).toEqual({ kind: "deal", outcome: "refunded" });

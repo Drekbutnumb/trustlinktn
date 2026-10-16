@@ -23,7 +23,10 @@ import { DEFAULT_TINT, labelOf, type ChipState, type HeroState } from "./web/dat
 /* ---------- pictures ---------- */
 
 /** A picture's URL as the phone can load it (the API may give a path: "/api/v1/media/..."). */
-export function absUrl(url: string | null | undefined, origin: string = apiOrigin()): string | null {
+export function absUrl(
+  url: string | null | undefined,
+  origin: string = apiOrigin(),
+): string | null {
   if (!url) return null;
   if (/^(https?:|data:|blob:|file:)/i.test(url)) return url;
   return `${origin.replace(/\/+$/, "")}/${url.replace(/^\/+/, "")}`;
@@ -115,7 +118,9 @@ export function heroToneOf(state: HeroState): "stepBlue" | "warnText" {
 }
 
 /** "Lever le rideau" refused: the codes the page words (`setup.errors.<key>`). */
-export function openErrorKey(code: string): "setupIncomplete" | "alreadyOpen" | "notVerified" | "generic" {
+export function openErrorKey(
+  code: string,
+): "setupIncomplete" | "alreadyOpen" | "notVerified" | "generic" {
   if (code === "setup_incomplete") return "setupIncomplete";
   if (code === "already_open") return "alreadyOpen";
   if (code === "store_not_verified") return "notVerified";
@@ -171,7 +176,12 @@ export function modeShortLabel(
 
 /** The line under a step once it is done (what was chosen); null while it is to do. */
 export function stepSummaries(
-  input: { details: DetailsDraft; delivery: DeliveryDraft; reference: StoreReference; steps: readonly SetupStep[] },
+  input: {
+    details: DetailsDraft;
+    delivery: DeliveryDraft;
+    reference: StoreReference;
+    steps: readonly SetupStep[];
+  },
   locale: string,
   words: SummaryWords,
 ): Record<StepKey, string | null> {
@@ -252,7 +262,9 @@ export function retryLeft(
 ): { unit: "seconds" | "minutes"; n: number } | null {
   const seconds = Math.ceil((retryUntil - now) / 1000);
   if (seconds <= 0) return null;
-  return seconds <= 60 ? { unit: "seconds", n: seconds } : { unit: "minutes", n: Math.ceil(seconds / 60) };
+  return seconds <= 60
+    ? { unit: "seconds", n: seconds }
+    : { unit: "minutes", n: Math.ceil(seconds / 60) };
 }
 
 /* ---------- the set-up card's error lines (website steps/parts.tsx) ---------- */
@@ -288,7 +300,9 @@ export type StepErrorCode = (typeof STEP_ERROR_CODES)[number];
 /** A code of the API (or of the page: "network") as one of the steps' error lines. */
 export function stepErrorKey(code: string): StepErrorCode | "unknown" {
   if (code === "network_error") return "network";
-  return (STEP_ERROR_CODES as readonly string[]).includes(code) ? (code as StepErrorCode) : "unknown";
+  return (STEP_ERROR_CODES as readonly string[]).includes(code)
+    ? (code as StepErrorCode)
+    : "unknown";
 }
 
 /**

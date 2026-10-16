@@ -2,16 +2,16 @@ import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
 import { router, type Href } from "expo-router";
 import { useEffect, useState } from "react";
-import { Platform, Share, View } from "react-native";
-import * as Haptics from "expo-haptics";
+import { Share, View } from "react-native";
 
-import { Button, Card, Icon, Text, Title } from "@/components/ui";
+import { Seal } from "@/components/brand";
+import { Button, Card, Icon, Kicker, tap, Text, Title } from "@/components/ui";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme, type ThemeColors } from "@/theme";
 
 import { getMyStoreQr, type StoreSetup } from "../web/api";
 import { NEXTS, OPEN_LINKS, shareLabelOf } from "../web/data";
-import { Kicker, Seal, useTint } from "./parts";
+import { useTint } from "./parts";
 import { ShopFront } from "./ShopFront";
 
 /** How long "Lien copié ✓" stays (drawing: 1.8 s). */
@@ -29,7 +29,8 @@ const NEXT_TONE: Record<(typeof NEXTS)[number]["key"], keyof ThemeColors | null>
 function dataUrlOf(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => (typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("qr")));
+    reader.onload = () =>
+      typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("qr"));
     reader.onerror = () => reject(reader.error ?? new Error("qr"));
     reader.readAsDataURL(blob);
   });
@@ -77,7 +78,7 @@ export function OpenView({ store, name }: { store: StoreSetup; name: string }) {
     if (!pageUrl) return;
     try {
       await Clipboard.setStringAsync(pageUrl);
-      if (Platform.OS !== "web") void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      tap();
       setCopied(true);
     } catch {
       // the link stays readable on the page
@@ -119,7 +120,12 @@ export function OpenView({ store, name }: { store: StoreSetup; name: string }) {
                   source={{ uri: qr }}
                   accessibilityLabel={tr("qrAlt")}
                   contentFit="contain"
-                  style={{ width: 96, height: 96, borderRadius: t.radii.md, backgroundColor: t.colors.onRed }}
+                  style={{
+                    width: 96,
+                    height: 96,
+                    borderRadius: t.radii.md,
+                    backgroundColor: t.colors.onRed,
+                  }}
                 />
               ) : null}
               <View style={{ flex: 1, gap: 6 }}>
@@ -141,15 +147,31 @@ export function OpenView({ store, name }: { store: StoreSetup; name: string }) {
                     variant="outline"
                     icon="share"
                     label={ta("share")}
-                    onPress={() => void Share.share({ message: ta("shareMessage", { name, url: pageUrl }) }).catch(() => undefined)}
+                    onPress={() =>
+                      void Share.share({
+                        message: ta("shareMessage", { name, url: pageUrl }),
+                      }).catch(() => undefined)
+                    }
                   />
                 </View>
               </View>
             </View>
           ) : null}
           <View style={{ gap: 8 }}>
-            <Button block variant="outline" size="lg" label={tr("firstPost")} onPress={() => router.push(OPEN_LINKS.firstPost as Href)} />
-            <Button block variant="outline" size="lg" label={tr("dashboard")} onPress={() => router.push(OPEN_LINKS.dashboard as Href)} />
+            <Button
+              block
+              variant="outline"
+              size="lg"
+              label={tr("firstPost")}
+              onPress={() => router.push(OPEN_LINKS.firstPost as Href)}
+            />
+            <Button
+              block
+              variant="outline"
+              size="lg"
+              label={tr("dashboard")}
+              onPress={() => router.push(OPEN_LINKS.dashboard as Href)}
+            />
           </View>
         </View>
       </Card>
@@ -168,12 +190,37 @@ export function OpenView({ store, name }: { store: StoreSetup; name: string }) {
           return (
             <Card key={next.key}>
               <View style={{ flexDirection: "row", gap: 12 }}>
-                <View style={{ width: 38, height: 38, borderRadius: t.radii.tile, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-                  <View style={{ position: "absolute", top: 0, start: 0, end: 0, bottom: 0, backgroundColor: tone, opacity: 0.16 }} />
+                <View
+                  style={{
+                    width: 38,
+                    height: 38,
+                    borderRadius: t.radii.tile,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    overflow: "hidden",
+                  }}
+                >
+                  <View
+                    style={{
+                      position: "absolute",
+                      top: 0,
+                      start: 0,
+                      end: 0,
+                      bottom: 0,
+                      backgroundColor: tone,
+                      opacity: 0.16,
+                    }}
+                  />
                   <Icon name={next.icon} size={17} color={tone} strokeWidth={2.1} />
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Text face="mono" weight={700} size={11} tone="faint" style={{ letterSpacing: 1.5 }}>
+                  <Text
+                    face="mono"
+                    weight={700}
+                    size={11}
+                    tone="faint"
+                    style={{ letterSpacing: 1.5 }}
+                  >
                     {String(index + 1).padStart(2, "0")}
                   </Text>
                   <Text weight={700} size={15}>

@@ -1,4 +1,4 @@
-import { useFocusEffect, type Href } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AppState,
@@ -11,7 +11,17 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Button, EmptyState, Skeleton, Text } from "@/components/ui";
+import { PriceTag } from "@/components/brand";
+import {
+  BackButton,
+  Button,
+  DashedLine,
+  EmptyState,
+  IconButton,
+  Skeleton,
+  Text,
+} from "@/components/ui";
+import { TicketSheet } from "@/features/settings";
 import { useCounters, useMe } from "@/lib/api";
 import { useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
@@ -24,24 +34,14 @@ import {
   type ConversationStream,
   type StreamItem,
 } from "../api";
-import { CONVERSATION_POLL_MS } from "../data";
+import { CONVERSATION_POLL_MS, REPORT_SUBJECT } from "../data";
 import { kindTone, mergeStream, partySeed, streamRows, type StreamRow } from "../logic";
 import { otherName, railOf } from "../web/rules";
 import { Closed, Composer } from "./Composer";
 import { ContextSheet } from "./ContextSheet";
 import { MessageActionsSheet, PhotoViewer } from "./MessageSheets";
-import {
-  DashedLine,
-  DotsBackground,
-  goBack,
-  IconButton,
-  PriceTag,
-  Rail,
-  SignedOut,
-  Thumb,
-  VerifiedTag,
-} from "./parts";
-import { ReportSheet, type ReportTarget } from "./ReportSheet";
+import { DotsBackground, Rail, SignedOut, Thumb, VerifiedTag } from "./parts";
+
 import { Bubble, DayChip, EventLine, type Message, type Translation } from "./Stream";
 
 type Conv = ConversationStream["conversation"];
@@ -96,7 +96,8 @@ function Conversation({ id }: { id: string }) {
   const [failed, setFailed] = useState(false);
   const [pulling, setPulling] = useState(false);
   const [ctxOpen, setCtxOpen] = useState(false);
-  const [report, setReport] = useState<ReportTarget | null>(null);
+  // the message she reports: the ticket window opens on it (the website's `openTicket`)
+  const [report, setReport] = useState<{ id: string; label: string } | null>(null);
   const [actions, setActions] = useState<Message | null>(null);
   const [viewer, setViewer] = useState<string | null>(null);
   const [translations, setTranslations] = useState<Record<string, Translation>>({});
@@ -127,7 +128,11 @@ function Conversation({ id }: { id: string }) {
     (d: ConversationStream | null) => {
       if (!d) return;
       const newest = d.items[d.items.length - 1];
-      const key = newest ? (newest.type === "message" ? newest.id : `${newest.status}-${newest.at}`) : "none";
+      const key = newest
+        ? newest.type === "message"
+          ? newest.id
+          : `${newest.status}-${newest.at}`
+        : "none";
       if (key === lastMarked.current) return;
       lastMarked.current = key;
       markRead(id).then(
@@ -185,9 +190,15 @@ function Conversation({ id }: { id: string }) {
       setTranslations((x) => ({ ...x, [m.id]: { ...cur, open: !cur.open } }));
       return;
     }
-    setTranslations((x) => ({ ...x, [m.id]: { open: false, text: null, simple: false, busy: true } }));
+    setTranslations((x) => ({
+      ...x,
+      [m.id]: { open: false, text: null, simple: false, busy: true },
+    }));
     const out = await translate(m.body ?? "", locale).catch(() => null);
-    setTranslations((x) => ({ ...x, [m.id]: { open: true, text: out?.text ?? null, simple: out?.simple ?? false } }));
+    setTranslations((x) => ({
+      ...x,
+      [m.id]: { open: true, text: out?.text ?? null, simple: out?.simple ?? false },
+    }));
   };
 
   const openReport = (m: Message) =>
@@ -203,22 +214,38 @@ function Conversation({ id }: { id: string }) {
   if (!data) {
     if (!failed) return <Loading />;
     return (
-      <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: theme.colors.bg, padding: 16 }}>
+      <SafeAreaView
+        edges={["top", "bottom"]}
+        style={{ flex: 1, backgroundColor: theme.colors.bg, padding: 16 }}
+      >
         <View style={{ flexDirection: "row" }}>
-          <IconButton icon="arrowLeft" flip label={t("back")} onPress={() => goBack("/messages" as Href)} />
+          <BackButton round label={t("back")} fallback="/messages" />
         </View>
         <EmptyState
           icon="alert"
           title={t("loadFailed")}
-          action={<Button label={tCommon("retry")} variant="outline" onPress={() => void load().then(markSeen)} />}
+          action={
+            <Button
+              label={tCommon("retry")}
+              variant="outline"
+              onPress={() => void load().then(markSeen)}
+            />
+          }
         />
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: theme.colors.bg }} testID="conversation">
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+    <SafeAreaView
+      edges={["top", "bottom"]}
+      style={{ flex: 1, backgroundColor: theme.colors.bg }}
+      testID="conversation"
+    >
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={{ flex: 1 }}
+      >
         {conv ? <Head conv={conv} onContext={() => setCtxOpen(true)} /> : null}
         <View style={{ flex: 1 }}>
           <DotsBackground />
@@ -249,15 +276,32 @@ function Conversation({ id }: { id: string }) {
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => void loadOlder()}
-                  style={{ alignSelf: "center", minHeight: 36, justifyContent: "center", paddingHorizontal: 12 }}
+                  style={{
+                    alignSelf: "center",
+                    minHeight: 36,
+                    justifyContent: "center",
+                    paddingHorizontal: 12,
+                  }}
                 >
-                  <Text size={12.5} weight={700} tone="muted" style={{ textDecorationLine: "underline" }}>
+                  <Text
+                    size={12.5}
+                    weight={700}
+                    tone="muted"
+                    style={{ textDecorationLine: "underline" }}
+                  >
                     {t("older")}
                   </Text>
                 </Pressable>
               ) : null
             }
-            contentContainerStyle={{ flexGrow: 1, justifyContent: "flex-end", paddingHorizontal: 14, paddingTop: 16, paddingBottom: 12, gap: 9 }}
+            contentContainerStyle={{
+              flexGrow: 1,
+              justifyContent: "flex-end",
+              paddingHorizontal: 14,
+              paddingTop: 16,
+              paddingBottom: 12,
+              gap: 9,
+            }}
             refreshControl={
               <RefreshControl
                 refreshing={pulling}
@@ -267,7 +311,9 @@ function Conversation({ id }: { id: string }) {
                 progressBackgroundColor={theme.colors.panel2}
               />
             }
-            maintainVisibleContentPosition={Platform.OS === "web" ? undefined : { minIndexForVisible: 0 }}
+            maintainVisibleContentPosition={
+              Platform.OS === "web" ? undefined : { minIndexForVisible: 0 }
+            }
             onContentSizeChange={toEnd}
             onLayout={toEnd}
             onScroll={(e) => {
@@ -304,7 +350,20 @@ function Conversation({ id }: { id: string }) {
         onTranslate={(m) => void flipTranslation(m)}
         onReport={openReport}
       />
-      <ReportSheet target={report} onClose={() => setReport(null)} />
+      <TicketSheet
+        open={report !== null}
+        preset={
+          report
+            ? {
+                subject: REPORT_SUBJECT,
+                targetType: "message",
+                targetId: report.id,
+                targetLabel: report.label,
+              }
+            : undefined
+        }
+        onClose={() => setReport(null)}
+      />
       <PhotoViewer url={viewer} onClose={() => setViewer(null)} />
     </SafeAreaView>
   );
@@ -325,9 +384,17 @@ function Head({ conv, onContext }: { conv: Conv; onContext: () => void }) {
   const seed = conv.other.kind === "store" ? partySeed(conv.other, conv.id) : conv.id;
   return (
     <View style={{ zIndex: 2 }}>
-      <View style={{ backgroundColor: theme.colors.input, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 12, gap: 12 }}>
+      <View
+        style={{
+          backgroundColor: theme.colors.input,
+          paddingHorizontal: 12,
+          paddingTop: 8,
+          paddingBottom: 12,
+          gap: 12,
+        }}
+      >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <IconButton icon="arrowLeft" flip label={t("back")} onPress={() => goBack("/messages" as Href)} testID="conversation-back" />
+          <BackButton round label={t("back")} fallback="/messages" testID="conversation-back" />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t("ctx.aria")}
@@ -336,13 +403,22 @@ function Head({ conv, onContext }: { conv: Conv; onContext: () => void }) {
           >
             <Thumb url={photo} seed={seed} order={!!order} />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text face="mono" size={10.5} weight={600} tone={kc} numberOfLines={1} style={{ letterSpacing: 0.8, textTransform: "uppercase" }}>
+              <Text
+                face="mono"
+                size={10.5}
+                weight={600}
+                tone={kc}
+                numberOfLines={1}
+                style={{ letterSpacing: 0.8, textTransform: "uppercase" }}
+              >
                 {order ? t("kind.orderHead", { ref: order.reference }) : t("kind.questionHead")}
               </Text>
               <Text face="display" size={17} weight={700} numberOfLines={1}>
                 {title}
               </Text>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+              <View
+                style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}
+              >
                 <Text size={12.5} tone="muted" numberOfLines={1}>
                   {t("with", { name: otherName(conv.other) ?? t("buyerAnon") })}
                 </Text>
@@ -350,11 +426,21 @@ function Head({ conv, onContext }: { conv: Conv; onContext: () => void }) {
               </View>
             </View>
           </Pressable>
-          <IconButton icon="info" label={t("ctx.aria")} onPress={onContext} testID="conversation-context-open" />
+          <IconButton
+            icon="info"
+            variant="outline"
+            shape="round"
+            size={40}
+            iconSize={16}
+            hitSlop={4}
+            label={t("ctx.aria")}
+            onPress={onContext}
+            testID="conversation-context-open"
+          />
         </View>
         {!order && product?.price != null ? (
           <View style={{ paddingStart: 50 }}>
-            <PriceTag amount={formatDinars(product.price, locale)} unit={t("dt")} />
+            <PriceTag amount={formatDinars(product.price, locale)} unit={t("dt")} size="sm" />
           </View>
         ) : null}
         {order ? <Rail step={step} /> : null}

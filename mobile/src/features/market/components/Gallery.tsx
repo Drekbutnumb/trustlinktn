@@ -5,12 +5,13 @@
 import { useRef } from "react";
 import { FlatList, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 
+import { ProductPhoto } from "@/components/brand";
 import { Text } from "@/components/ui";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
 import type { Product } from "../api";
-import { Glass, ProductPhoto } from "./parts";
+import { Glass } from "./parts";
 
 type Photo = Product["photos"][number];
 
@@ -63,20 +64,32 @@ export function Gallery({
             />
           )}
         />
-        <Glass style={{ position: "absolute", end: 12, bottom: 12, paddingHorizontal: 9, paddingVertical: 3 }}>
+        <Glass
+          style={{
+            position: "absolute",
+            end: 12,
+            bottom: 12,
+            paddingHorizontal: 9,
+            paddingVertical: 3,
+          }}
+        >
           <Text face="mono" size={12} tone="onPhoto" accessibilityLiveRegion="polite">
             {Math.min(index + 1, total)} / {total}
           </Text>
         </Glass>
       </View>
       {photos.length > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}
+        >
           {photos.map((p, i) => (
             <Pressable
               key={p?.id ?? i}
               accessibilityRole="button"
               accessibilityLabel={t("photoN", { n: i + 1 })}
-              accessibilityState={{ selected: index === i }}
+              aria-selected={index === i}
               onPress={() => go(i)}
               style={{
                 width: 56,
@@ -87,7 +100,12 @@ export function Gallery({
                 borderColor: index === i ? theme.colors.text : "transparent",
               }}
             >
-              <ProductPhoto url={p?.thumb_url ?? p?.url} seed={product.id + i} category={product.category_code} style={{ flex: 1 }} />
+              <ProductPhoto
+                url={p?.thumb_url ?? p?.url}
+                seed={product.id + i}
+                category={product.category_code}
+                style={{ flex: 1 }}
+              />
             </Pressable>
           ))}
         </ScrollView>

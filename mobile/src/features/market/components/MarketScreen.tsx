@@ -9,7 +9,20 @@ import { router, useFocusEffect, useLocalSearchParams, type Href } from "expo-ro
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FlatList, Pressable, RefreshControl, ScrollView, TextInput, View } from "react-native";
 
-import { Button, EmptyState, Icon, Label, Screen, Segmented, Skeleton, Text, Title } from "@/components/ui";
+import {
+  Button,
+  EmptyState,
+  Header,
+  Icon,
+  IconButton,
+  Label,
+  Pill,
+  Screen,
+  Segmented,
+  Skeleton,
+  Text,
+  Title,
+} from "@/components/ui";
 import { pickFiles, useMe } from "@/lib/api";
 import { useAppLocale, useFormatter, useTranslations } from "@/lib/i18n";
 import { productHref } from "@/lib/routes";
@@ -26,14 +39,28 @@ import {
   type Card,
   type ListQuery,
 } from "../api";
-import { CATEGORIES_SHOWN, LAYOUTS, SAMPLES, VIEW_HREF, VIEWS, type Layout, type View as HomeView } from "../data";
+import {
+  CATEGORIES_SHOWN,
+  LAYOUTS,
+  SAMPLES,
+  VIEW_HREF,
+  VIEWS,
+  type Layout,
+  type View as HomeView,
+} from "../data";
 import { useBasketCount, useGovernorate, useMarketReference } from "../hooks";
 import { activeFilters, agoOf } from "../logic";
 import { chipsOf, SIGNED_IN_SORTS, SORTS, type Sort, type UnderstoodChip } from "../web/rules";
 import { BasketSheet } from "./BasketSheet";
 import { FeedCard, GridCard, RecentTile } from "./cards";
-import { FilterChip, IconButton, Toggle, TopBar } from "./parts";
-import { CategoriesSheet, FiltersSheet, GovernorateSheet, PhotoSourceSheet, type Filters } from "./sheets";
+import { Toggle } from "./parts";
+import {
+  CategoriesSheet,
+  FiltersSheet,
+  GovernorateSheet,
+  PhotoSourceSheet,
+  type Filters,
+} from "./sheets";
 import { BuyFacts, SideLists } from "./SideLists";
 
 type PhotoState = "busy" | number | "failed" | null;
@@ -178,7 +205,9 @@ export function MarketScreen() {
   const ago = useCallback(
     (at: string) => {
       const a = agoOf(at, now);
-      return a ? t(`ago.${a.unit}`, { n: a.n }) : format.dateTime(new Date(at), { day: "numeric", month: "short" });
+      return a
+        ? t(`ago.${a.unit}`, { n: a.n })
+        : format.dateTime(new Date(at), { day: "numeric", month: "short" });
     },
     [now, t, format],
   );
@@ -241,13 +270,17 @@ export function MarketScreen() {
 
   const header = (
     <View style={{ gap: 14, paddingBottom: 4 }}>
-      <TopBar
+      <Header
+        back
         backLabel={app("back")}
+        fallback="/home"
         title={t("pageTitle")}
+        titleSize={22}
         end={
           signedIn ? (
             <IconButton
               icon="bag"
+              iconSize={20}
               label={t("basketButton")}
               count={basket.count}
               testID="basket-button"
@@ -298,6 +331,7 @@ export function MarketScreen() {
         />
         <IconButton
           icon="image"
+          iconSize={20}
           label={t("photo.aria")}
           testID="market-photo"
           disabled={photo === "busy"}
@@ -312,10 +346,17 @@ export function MarketScreen() {
         />
       </View>
       {photo !== null ? (
-        <View testID="photo-results" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+        <View
+          testID="photo-results"
+          style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}
+        >
           <Icon name="image" size={14} tone="muted" />
           <Text size={13} style={{ flexShrink: 1 }}>
-            {photo === "busy" ? t("photo.busy") : photo === "failed" ? t("photo.failed") : t("photo.found", { n: photo })}
+            {photo === "busy"
+              ? t("photo.busy")
+              : photo === "failed"
+                ? t("photo.failed")
+                : t("photo.found", { n: photo })}
           </Text>
           {photo !== "busy" ? (
             <Pressable
@@ -363,13 +404,15 @@ export function MarketScreen() {
                 <Text size={12.5} weight={700}>
                   {c.kind === "hashtag"
                     ? `#${c.value}`
-                    : t(`chips.${c.kind}`, { value: c.kind === "category" ? labels.category(c.value) : c.value })}
+                    : t(`chips.${c.kind}`, {
+                        value: c.kind === "category" ? labels.category(c.value) : c.value,
+                      })}
                 </Text>
               </View>
             ))}
-            <FilterChip label={t("clear")} icon="close" onPress={clearSearch} />
+            <Pill label={t("clear")} icon="close" onPress={clearSearch} />
             {signedIn && asked ? (
-              <FilterChip
+              <Pill
                 testID="save-search"
                 icon="bookmark"
                 label={savedAsked === asked ? t("searchSaved") : t("saveSearch")}
@@ -395,7 +438,7 @@ export function MarketScreen() {
               {t("try")}
             </Text>
             {SAMPLES.map((s) => (
-              <FilterChip
+              <Pill
                 key={s}
                 label={s}
                 mono
@@ -422,10 +465,14 @@ export function MarketScreen() {
         />
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-        <FilterChip label={t("all")} on={category === ""} onPress={() => setCategory("")} />
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: 6 }}
+      >
+        <Pill label={t("all")} on={category === ""} onPress={() => setCategory("")} />
         {categories.map((c) => (
-          <FilterChip
+          <Pill
             key={c.code}
             label={labels.category(c.code)}
             on={category === c.code}
@@ -433,7 +480,7 @@ export function MarketScreen() {
           />
         ))}
         {allCategories.length > CATEGORIES_SHOWN ? (
-          <FilterChip
+          <Pill
             icon="grid"
             label={t("allCategories", { n: allCategories.length })}
             onPress={() => setSheet("cats")}
@@ -442,17 +489,17 @@ export function MarketScreen() {
       </ScrollView>
 
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-        <FilterChip
+        <Pill
           testID="market-governorate"
           icon="mapPin"
           label={`${t("deliveredTo")} : ${gov ? ref.govName(gov) : t("pickGov")}`}
           onPress={() => setSheet("gov")}
         />
-        <FilterChip
+        <Pill
           testID="market-filters-button"
           icon="sliders"
           label={t("filters")}
-          count={filterCount}
+          badge={filterCount}
           on={filterCount > 0}
           onPress={() => setSheet("filters")}
         />
@@ -508,7 +555,13 @@ export function MarketScreen() {
     <EmptyState
       icon="alert"
       title={app("loadFailed")}
-      action={<Button label={common("retry")} variant="secondary" onPress={() => setRound((n) => n + 1)} />}
+      action={
+        <Button
+          label={common("retry")}
+          variant="secondary"
+          onPress={() => setRound((n) => n + 1)}
+        />
+      }
     />
   ) : (
     <View testID="market-empty">
@@ -539,14 +592,22 @@ export function MarketScreen() {
   );
 
   return (
-    <Screen scroll={false} testID="market" contentStyle={{ paddingHorizontal: 0, paddingBottom: 0, gap: 0 }}>
+    <Screen
+      scroll={false}
+      testID="market"
+      contentStyle={{ paddingHorizontal: 0, paddingBottom: 0, gap: 0 }}
+    >
       <FlatList
         key={layout}
         data={data}
         numColumns={layout === "grid" ? 2 : 1}
         keyExtractor={(c) => c.id}
         columnWrapperStyle={layout === "grid" ? { gap: 10 } : undefined}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 36, gap: layout === "feed" ? 16 : 10 }}
+        contentContainerStyle={{
+          paddingHorizontal: 16,
+          paddingBottom: 36,
+          gap: layout === "feed" ? 16 : 10,
+        }}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
@@ -562,9 +623,21 @@ export function MarketScreen() {
         }
         renderItem={({ item }) =>
           layout === "feed" ? (
-            <FeedCard card={item} labels={labels} signedIn={signedIn} onOpen={openProduct} ago={ago} />
+            <FeedCard
+              card={item}
+              labels={labels}
+              signedIn={signedIn}
+              onOpen={openProduct}
+              ago={ago}
+            />
           ) : (
-            <GridCard card={item} labels={labels} signedIn={signedIn} onOpen={openProduct} ago={ago} />
+            <GridCard
+              card={item}
+              labels={labels}
+              signedIn={signedIn}
+              onOpen={openProduct}
+              ago={ago}
+            />
           )
         }
       />
@@ -592,7 +665,11 @@ export function MarketScreen() {
         labels={labels}
         onPick={setCategory}
       />
-      <PhotoSourceSheet open={sheet === "photo"} onClose={() => setSheet(null)} onPick={(s) => void searchPhoto(s)} />
+      <PhotoSourceSheet
+        open={sheet === "photo"}
+        onClose={() => setSheet(null)}
+        onPick={(s) => void searchPhoto(s)}
+      />
       {signedIn ? (
         <BasketSheet
           open={sheet === "basket"}

@@ -7,7 +7,9 @@ import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-nat
 import {
   Button,
   EmptyState,
+  Header,
   Icon,
+  IconButton,
   Screen,
   Segmented,
   Skeleton,
@@ -18,7 +20,7 @@ import {
 import { ApiError, useMe } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { webOrigin } from "@/lib/config";
-import { useAppLocale, useFormatter, useLocale, useTranslations } from "@/lib/i18n";
+import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { orderHref, ROUTES, storeHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
@@ -358,7 +360,7 @@ function Profile({
               <Pressable
                 key={k}
                 accessibilityRole="button"
-                accessibilityState={{ selected: tab === k }}
+                aria-selected={tab === k}
                 onPress={() => onTab(k)}
                 style={({ pressed }) => ({
                   flex: 1,
@@ -462,47 +464,26 @@ function Profile({
 /** The screen's own bar: back, the nickname, share. */
 function TopBar({ title, onShare }: { title: string; onShare?: () => void }) {
   const t = useTranslations("profile");
-  const theme = useTheme();
-  const { rtl } = useAppLocale();
-  const square = {
-    width: 44,
-    height: 44,
-    borderRadius: theme.radii.tile,
-    borderWidth: 1,
-    borderColor: theme.colors.line,
-    alignItems: "center" as const,
-    justifyContent: "center" as const,
-  };
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t("back")}
-        onPress={() =>
-          router.canGoBack() ? router.back() : router.replace("/(tabs)/profile" as Href)
-        }
-        style={({ pressed }) => [square, pressed ? { backgroundColor: theme.colors.panel2 } : null]}
-      >
-        <Icon name={rtl ? "arrowRight" : "arrowLeft"} size={17} />
-      </Pressable>
-      <Text face="display" weight={700} size={19} numberOfLines={1} style={{ flex: 1 }}>
-        {title}
-      </Text>
-      {onShare ? (
-        <Pressable
-          testID="profile-share"
-          accessibilityRole="button"
-          accessibilityLabel={t("share")}
-          onPress={onShare}
-          style={({ pressed }) => [
-            square,
-            pressed ? { backgroundColor: theme.colors.panel2 } : null,
-          ]}
-        >
-          <Icon name="share" size={17} />
-        </Pressable>
-      ) : null}
-    </View>
+    <Header
+      back
+      backLabel={t("back")}
+      fallback="/(tabs)/profile"
+      title={title}
+      titleSize={19}
+      end={
+        onShare ? (
+          <IconButton
+            icon="share"
+            variant="outline"
+            iconSize={17}
+            label={t("share")}
+            onPress={onShare}
+            testID="profile-share"
+          />
+        ) : null
+      }
+    />
   );
 }
 

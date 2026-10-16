@@ -1,9 +1,9 @@
-import * as Haptics from "expo-haptics";
 import { useState } from "react";
-import { Modal, Platform, ScrollView, Share, View } from "react-native";
+import { Modal, ScrollView, Share, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Button, Text } from "@/components/ui";
+import { ProductPhoto } from "@/components/brand";
+import { Button, Text, tick } from "@/components/ui";
 import { pickFiles, toUploadSource, uploadEvidence } from "@/lib/api";
 import { useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
@@ -11,7 +11,7 @@ import { useTheme } from "@/theme";
 
 import { labelText, nameOf } from "../../logic";
 import { setParcelPhoto, storeAction, type BoardItem } from "../../orders/api";
-import { Bar, CheckBox, ProductPhoto } from "../parts";
+import { Bar, CheckBox } from "../parts";
 
 type Shot = "busy" | "ok" | "failed";
 
@@ -44,7 +44,15 @@ export function PackMode({
   );
 }
 
-function Pack({ items, onClose, onDone }: { items: BoardItem[]; onClose: () => void; onDone: () => void }) {
+function Pack({
+  items,
+  onClose,
+  onDone,
+}: {
+  items: BoardItem[];
+  onClose: () => void;
+  onDone: () => void;
+}) {
   const t = useTranslations("orders.board");
   const lang = useLocale();
   const theme = useTheme();
@@ -120,15 +128,16 @@ function Pack({ items, onClose, onDone }: { items: BoardItem[]; onClose: () => v
                     on={on}
                     label={t("pack.tick", { ref: o.reference })}
                     onChange={(next) => {
-                      if (Platform.OS !== "web") void Haptics.selectionAsync();
+                      tick();
                       setPacked((p) => (next ? [...p, o.id] : p.filter((x) => x !== o.id)));
                     }}
                   />
                   <ProductPhoto
                     url={o.lines_summary?.photo?.url ?? null}
                     seed={o.id}
-                    width={72}
-                    height={72}
+                    category={null}
+                    size={72}
+                    iconSize={26}
                     radius={theme.radii.tile}
                   />
                   <View style={{ flex: 1, gap: 2 }}>
@@ -147,7 +156,11 @@ function Pack({ items, onClose, onDone }: { items: BoardItem[]; onClose: () => v
                 <View style={{ flexDirection: "row", gap: 8 }}>
                   <Button
                     label={
-                      shot ? t("pack.photoKept") : shots[o.id] === "failed" ? t("pack.photoFailed") : t("pack.photo")
+                      shot
+                        ? t("pack.photoKept")
+                        : shots[o.id] === "failed"
+                          ? t("pack.photoFailed")
+                          : t("pack.photo")
                     }
                     variant="outline"
                     icon="image"
@@ -161,7 +174,9 @@ function Pack({ items, onClose, onDone }: { items: BoardItem[]; onClose: () => v
                     variant="outline"
                     icon="share"
                     style={{ flex: 1 }}
-                    onPress={() => void Share.share({ title: t("label.title"), message: labelText([o], cash) })}
+                    onPress={() =>
+                      void Share.share({ title: t("label.title"), message: labelText([o], cash) })
+                    }
                   />
                 </View>
               </View>

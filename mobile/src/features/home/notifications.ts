@@ -211,6 +211,9 @@ export function notificationRows(items: readonly NotificationView[], now: Date):
 }
 
 /** Mark ids as read in a list (after "Tout marquer comme lu" or one tap). */
-export function markRead(items: readonly NotificationView[], ids: "all" | readonly string[]): NotificationView[] {
+export function markRead(
+  items: readonly NotificationView[],
+  ids: "all" | readonly string[],
+): NotificationView[] {
   return items.map((n) => (ids === "all" || ids.includes(n.id) ? { ...n, read: true } : n));
 }

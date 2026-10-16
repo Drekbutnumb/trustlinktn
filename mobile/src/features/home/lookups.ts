@@ -29,8 +29,10 @@ export function useCardWords(): CardWords {
     const app = (t: typeof types, code: string): string | null =>
       t.has(code as never) ? t(code as never) : null;
     return {
-      kind: (code) => nameIn(ref, "evidence_kinds", code, locale) ?? app(kinds, code) ?? kinds("other"),
-      type: (code) => nameIn(ref, "claim_types", code, locale) ?? app(types, code) ?? types("other"),
+      kind: (code) =>
+        nameIn(ref, "evidence_kinds", code, locale) ?? app(kinds, code) ?? kinds("other"),
+      type: (code) =>
+        nameIn(ref, "claim_types", code, locale) ?? app(types, code) ?? types("other"),
       outcome: (code) =>
         nameIn(ref, "claim_outcomes", code, locale) ?? app(outcomes, code) ?? outcomes("other"),
     };

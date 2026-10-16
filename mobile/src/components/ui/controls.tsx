@@ -136,8 +136,9 @@ export function Segmented<T extends string>({
           return (
             <Pressable
               key={o.id}
+              testID={testID ? `${testID}-${o.id}` : undefined}
               accessibilityRole="button"
-              accessibilityState={{ selected: on }}
+              aria-selected={on}
               onPress={() => onChange(o.id)}
               style={{
                 flexDirection: "row",

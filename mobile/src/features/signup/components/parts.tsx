@@ -1,15 +1,14 @@
 /**
- * Small parts of the sign-up screens, from the website's step stack: the error line (red cross
- * badge), the rate-limit countdown, the status boxes of the endings, the flag of the +216 box,
- * the folded strips of a done step and of a step ahead, the progress bar, the number dot, the
- * "this number already has an account" notice.
+ * Small parts of the sign-up screens, from the website's step stack: a step's error (the kit's
+ * error line) and its rate-limit countdown, the status boxes of the endings, the folded strips of
+ * a done step and of a step ahead, the progress bar, the number dot, the "this number already has
+ * an account" notice.
  */
 import { router, type Href } from "expo-router";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Animated, Easing, Pressable, View } from "react-native";
-import Svg, { Circle, Path, Rect } from "react-native-svg";
 
-import { Button, Icon, Text, type IconName } from "@/components/ui";
+import { Button, ErrorLine, Icon, Text, type IconName } from "@/components/ui";
 import { useAppLocale, useTranslations } from "@/lib/i18n";
 import { useTheme, type ThemeColors } from "@/theme";
 
@@ -26,49 +25,17 @@ export const isolate = (chunks: ReactNode) => (
   </Fragment>
 );
 
-/* ---------------------------------------------------------------- error line */
-
-/** The round red badge with a cross (website `badgeError`). */
-export function ErrorBadge() {
-  const t = useTheme();
-  return (
-    <View
-      style={{
-        width: 20,
-        height: 20,
-        borderRadius: 10,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: t.colors.accBg,
-      }}
-    >
-      <Icon name="close" size={10} strokeWidth={3.6} tone="redText" />
-    </View>
-  );
-}
-
-/** A red line with its badge, announced when it appears. */
-export function ErrorLine({ children, testID }: { children: ReactNode; testID?: string }) {
-  return (
-    <View
-      testID={testID}
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
-      style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
-    >
-      <ErrorBadge />
-      <Text size={13.5} weight={700} tone="redText" style={{ flex: 1 }}>
-        {children}
-      </Text>
-    </View>
-  );
-}
-
 /**
  * An error of a step (`signup.errors.<code>`). A `rate_limited` answer that said when to retry
  * counts down ("Réessayez dans 0:42") and goes away when the wait is over.
  */
-export function StepError({ code, retryAt = null }: { code: string | null; retryAt?: number | null }) {
+export function StepError({
+  code,
+  retryAt = null,
+}: {
+  code: string | null;
+  retryAt?: number | null;
+}) {
   const text = useStepErrorText();
   if (!code) return null;
   if (code === "rate_limited" && retryAt) return <RetryCountdown retryAt={retryAt} />;
@@ -81,7 +48,14 @@ function RetryCountdown({ retryAt }: { retryAt: number }) {
   if (seconds === 0) return null;
   return (
     <ErrorLine testID="step-error">
-      {t.rich("retryIn", { time: formatClock(seconds), clock: (chunks) => <Text face="mono" size={13.5} weight={700} tone="redText">{chunks}</Text> })}
+      {t.rich("retryIn", {
+        time: formatClock(seconds),
+        clock: (chunks) => (
+          <Text face="mono" size={13.5} weight={700} tone="redText">
+            {chunks}
+          </Text>
+        ),
+      })}
     </ErrorLine>
   );
 }
@@ -133,26 +107,6 @@ export function StatusBox({
         {children}
       </Text>
     </View>
-  );
-}
-
-/* ---------------------------------------------------------------- flag */
-
-/** The Tunisian flag of the +216 box (red field, white disc, red crescent and star). */
-export function TunisiaFlag({ width = 24 }: { width?: number }) {
-  const t = useTheme();
-  const height = (width * 2) / 3;
-  return (
-    <Svg width={width} height={height} viewBox="0 0 30 20">
-      <Rect x={0} y={0} width={30} height={20} rx={2} fill={t.colors.red} />
-      <Circle cx={15} cy={10} r={5} fill={t.colors.onRed} />
-      <Circle cx={15.6} cy={10} r={3.75} fill={t.colors.red} />
-      <Circle cx={16.6} cy={10} r={3} fill={t.colors.onRed} />
-      <Path
-        fill={t.colors.red}
-        d="M14.6 10 L16.75 10.7 L16.75 12.95 L18.07 11.12 L20.2 11.82 L18.88 10 L20.2 8.18 L18.07 8.88 L16.75 7.05 L16.75 9.3 Z"
-      />
-    </Svg>
   );
 }
 
@@ -340,12 +294,21 @@ export function TextLink({
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       hitSlop={8}
-      style={({ pressed }) => ({ minHeight: 36, justifyContent: "center", paddingHorizontal: 4, opacity: pressed ? 0.6 : 1 })}
+      style={({ pressed }) => ({
+        minHeight: 36,
+        justifyContent: "center",
+        paddingHorizontal: 4,
+        opacity: pressed ? 0.6 : 1,
+      })}
     >
       <Text
         size={size}
         weight={700}
-        style={{ textDecorationLine: "underline", textDecorationColor: t.colors.red, textDecorationStyle: "solid" }}
+        style={{
+          textDecorationLine: "underline",
+          textDecorationColor: t.colors.red,
+          textDecorationStyle: "solid",
+        }}
       >
         {label}
       </Text>
@@ -432,7 +395,13 @@ export function AccountExists() {
         block
         onPress={() => router.replace("/sign-in" as Href)}
       />
-      <Button label={t("change")} variant="outline" size="lg" block onPress={actions.changeNumber} />
+      <Button
+        label={t("change")}
+        variant="outline"
+        size="lg"
+        block
+        onPress={actions.changeNumber}
+      />
     </View>
   );
 }

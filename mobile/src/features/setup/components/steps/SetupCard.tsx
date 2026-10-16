@@ -9,7 +9,7 @@ import { router, type Href } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Animated, Pressable, View } from "react-native";
 
-import { Icon, Text, Title } from "@/components/ui";
+import { Icon, Kicker, Text, Title } from "@/components/ui";
 import { useLocale, useTranslations } from "@/lib/i18n";
 import { useTheme, type ThemeColors } from "@/theme";
 
@@ -17,7 +17,7 @@ import { otherErrorOf, stepSummaries } from "../../logic";
 import { LATER_LINKS, SETUP_STEPS, type StepDef } from "../../web/components/steps/data";
 import { progressStage, stepStateOf } from "../../web/components/steps/rules";
 import type { SetupCardProps, StepKey, StepState } from "../../web/components/steps/types";
-import { FieldError, Kicker, useTint } from "../parts";
+import { FieldError, useTint } from "../parts";
 import { DeliveryStep } from "./DeliveryStep";
 import { IdentityStep } from "./IdentityStep";
 import { ProductStep } from "./ProductStep";
@@ -132,14 +132,18 @@ function StepItem({
       turn.setValue(open ? 1 : 0);
       return;
     }
-    Animated.timing(turn, { toValue: open ? 1 : 0, duration: t.durations.base, useNativeDriver: true }).start();
+    Animated.timing(turn, {
+      toValue: open ? 1 : 0,
+      duration: t.durations.base,
+      useNativeDriver: true,
+    }).start();
   }, [open, turn, t.reducedMotion, t.durations.base]);
 
   return (
     <View testID={`step-${def.key}`}>
       <Pressable
         accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
+        aria-expanded={open}
         onPress={onToggle}
         style={({ pressed }) => ({
           flexDirection: "row",
@@ -153,8 +157,27 @@ function StepItem({
           backgroundColor: pressed ? t.colors.panel2 : "transparent",
         })}
       >
-        <View style={{ width: 44, height: 44, borderRadius: t.radii.strip, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-          <View style={{ position: "absolute", top: 0, start: 0, end: 0, bottom: 0, backgroundColor: tone, opacity: 0.16 }} />
+        <View
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: t.radii.strip,
+            alignItems: "center",
+            justifyContent: "center",
+            overflow: "hidden",
+          }}
+        >
+          <View
+            style={{
+              position: "absolute",
+              top: 0,
+              start: 0,
+              end: 0,
+              bottom: 0,
+              backgroundColor: tone,
+              opacity: 0.16,
+            }}
+          />
           <Icon name={def.icon} size={19} color={tone} strokeWidth={2.1} />
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -175,18 +198,36 @@ function StepItem({
             justifyContent: "center",
           }}
         >
-          <Text size={11.5} weight={700} tone={CHIP_TONE[state]} numberOfLines={1} testID={`step-state-${def.key}`}>
+          <Text
+            size={11.5}
+            weight={700}
+            tone={CHIP_TONE[state]}
+            numberOfLines={1}
+            testID={`step-state-${def.key}`}
+          >
             {tr(`state.${state}`)}
           </Text>
         </View>
         <Animated.View
-          style={{ transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "180deg"] }) }] }}
+          style={{
+            transform: [
+              { rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "180deg"] }) },
+            ],
+          }}
         >
           <Icon name="chevronDown" size={15} tone="muted" strokeWidth={2.6} />
         </Animated.View>
       </Pressable>
       {/* kept while closed, so what was typed in it stays */}
-      <View style={{ display: open ? "flex" : "none", paddingHorizontal: 16, paddingBottom: 20, paddingTop: 2, gap: 14 }}>
+      <View
+        style={{
+          display: open ? "flex" : "none",
+          paddingHorizontal: 16,
+          paddingBottom: 20,
+          paddingTop: 2,
+          gap: 14,
+        }}
+      >
         {children}
       </View>
     </View>
@@ -201,10 +242,18 @@ function SaveStatus({ saving }: { saving: SetupCardProps["saving"] }) {
   const tr = useTranslations("setup.steps.saving");
   if (saving === "idle") return null;
   return (
-    <View accessibilityLiveRegion="polite" style={{ flexDirection: "row", alignItems: "center", gap: 5 }} testID="save-status">
+    <View
+      accessibilityLiveRegion="polite"
+      style={{ flexDirection: "row", alignItems: "center", gap: 5 }}
+      testID="save-status"
+    >
       {saving === "saving" ? <ActivityIndicator size="small" color={t.colors.faint} /> : null}
       {saving === "saved" ? <Icon name="check" size={12} tone="faint" strokeWidth={2.6} /> : null}
-      <Text size={12} weight={saving === "error" ? 600 : 400} tone={saving === "error" ? "warnText" : "faint"}>
+      <Text
+        size={12}
+        weight={saving === "error" ? 600 : 400}
+        tone={saving === "error" ? "warnText" : "faint"}
+      >
         {tr(saving)}
       </Text>
     </View>
@@ -218,7 +267,15 @@ function LaterLinks({ native }: { native: boolean }) {
   const t = useTheme();
   const tr = useTranslations("setup.steps.later");
   return (
-    <View style={{ borderTopWidth: 1, borderTopColor: t.colors.line2, backgroundColor: t.colors.input, padding: 16, gap: 10 }}>
+    <View
+      style={{
+        borderTopWidth: 1,
+        borderTopColor: t.colors.line2,
+        backgroundColor: t.colors.input,
+        padding: 16,
+        gap: 10,
+      }}
+    >
       <Kicker>{tr("kicker")}</Kicker>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {LATER_LINKS.map((link) => {

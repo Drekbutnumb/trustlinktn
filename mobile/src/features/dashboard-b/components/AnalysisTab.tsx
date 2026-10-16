@@ -40,7 +40,11 @@ export function AnalysisTab({ sub }: { sub: string | null }) {
   return (
     <View style={{ gap: 14 }} testID="analysis-tab">
       <View accessibilityLabel={t("periodAria")}>
-        <Pills options={PERIODS.map((d) => ({ id: String(d), label: t("days", { n: d }) }))} value={String(days)} onChange={(d) => setDays(Number(d))} />
+        <Pills
+          options={PERIODS.map((d) => ({ id: String(d), label: t("days", { n: d }) }))}
+          value={String(days)}
+          onChange={(d) => setDays(Number(d))}
+        />
       </View>
       {sub === "reach" ? (
         <Reach days={days} />
@@ -108,7 +112,11 @@ function PerDay({ a, compare }: { a: Analysis; compare: boolean }) {
         </Text>
         <Text face="display" weight={700} size={21} lineHeight={26}>
           {t("perDaySay", { n: f.total, days })}{" "}
-          {f.diff > 0 ? t("more", { n: f.diff }) : f.diff < 0 ? t("less", { n: -f.diff }) : t("same")}
+          {f.diff > 0
+            ? t("more", { n: f.diff })
+            : f.diff < 0
+              ? t("less", { n: -f.diff })
+              : t("same")}
         </Text>
       </View>
       <View style={{ flexDirection: "row", gap: 22, marginTop: 12 }}>
@@ -148,7 +156,13 @@ function PerDay({ a, compare }: { a: Analysis; compare: boolean }) {
                   width={barW}
                   height={h}
                   rx={Math.min(3, barW / 2)}
-                  fill={picked === i ? theme.colors.text : last ? theme.colors[TINT] : theme.colors.lineHi}
+                  fill={
+                    picked === i
+                      ? theme.colors.text
+                      : last
+                        ? theme.colors[TINT]
+                        : theme.colors.lineHi
+                  }
                 />
               );
             })}
@@ -168,7 +182,16 @@ function PerDay({ a, compare }: { a: Analysis; compare: boolean }) {
           </Svg>
         ) : null}
         {/* one tap zone per day: its date and its orders below */}
-        <View style={{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, flexDirection: "row" }}>
+        <View
+          style={{
+            position: "absolute",
+            top: 0,
+            bottom: 0,
+            start: 0,
+            end: 0,
+            flexDirection: "row",
+          }}
+        >
           {a.per_day.map((d, i) => (
             <Pressable
               key={d.day}
@@ -198,7 +221,15 @@ function PerDay({ a, compare }: { a: Analysis; compare: boolean }) {
         </Text>
       </View>
 
-      <View style={{ marginTop: 14, borderTopWidth: 1, borderTopColor: theme.colors.line2, paddingTop: 12, gap: 8 }}>
+      <View
+        style={{
+          marginTop: 14,
+          borderTopWidth: 1,
+          borderTopColor: theme.colors.line2,
+          paddingTop: 12,
+          gap: 8,
+        }}
+      >
         <View style={{ gap: 3 }}>
           <Text caps size={10.5} weight={600} tone="faint">
             {t("hoursK")}
@@ -256,7 +287,15 @@ function HourStrip({ values, most, label }: { values: number[]; most: number; la
 
 /* ---------------------------------------------------------------- the four questions */
 
-function QuestionTiles({ a, open, onOpen }: { a: Analysis; open: Question; onOpen: (q: Question) => void }) {
+function QuestionTiles({
+  a,
+  open,
+  onOpen,
+}: {
+  a: Analysis;
+  open: Question;
+  onOpen: (q: Question) => void;
+}) {
   const t = useTranslations("dashboard.analysis");
   const locale = useLocale();
   const theme = useTheme();
@@ -264,18 +303,28 @@ function QuestionTiles({ a, open, onOpen }: { a: Analysis; open: Question; onOpe
   const tiles: Record<Question, { big: string; sub: string }> = {
     loss: { big: `${formatDinars(a.losses.fees_lost, locale)} ${t("dt")}`, sub: t("lossBig") },
     sells: { big: f.convert != null ? `${f.convert} %` : "—", sub: t("sellsBig") },
-    pictured: { big: f.picAll ? t("outOf", { n: a.pictured.yes, all: f.picAll }) : "—", sub: t("picturedBig") },
-    carrier: { big: f.avgDays != null ? t("daysAvg", { n: f.avgDays }) : "—", sub: t("carrierBig") },
+    pictured: {
+      big: f.picAll ? t("outOf", { n: a.pictured.yes, all: f.picAll }) : "—",
+      sub: t("picturedBig"),
+    },
+    carrier: {
+      big: f.avgDays != null ? t("daysAvg", { n: f.avgDays }) : "—",
+      sub: t("carrierBig"),
+    },
   };
   return (
-    <View accessibilityRole="tablist" accessibilityLabel={t("questionsAria")} style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+    <View
+      accessibilityRole="tablist"
+      accessibilityLabel={t("questionsAria")}
+      style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}
+    >
       {QUESTIONS.map((q, i) => {
         const on = q === open;
         return (
           <Pressable
             key={q}
             accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
+            aria-selected={on}
             onPress={() => onOpen(q)}
             testID={`question-${q}`}
             style={({ pressed }) => ({
@@ -285,7 +334,11 @@ function QuestionTiles({ a, open, onOpen }: { a: Analysis; open: Question; onOpe
               padding: 12,
               borderRadius: theme.radii.md,
               borderWidth: 1,
-              borderColor: on ? theme.colors[TINT] : pressed ? theme.colors.lineHi : theme.colors.line,
+              borderColor: on
+                ? theme.colors[TINT]
+                : pressed
+                  ? theme.colors.lineHi
+                  : theme.colors.line,
               backgroundColor: on ? theme.colors.panel2 : theme.colors.panel,
               borderBottomWidth: on ? 3 : 1,
               gap: 3,
@@ -321,12 +374,22 @@ function Answer({ a, open }: { a: Analysis; open: Question }) {
   const f = analysisFigures(a, false);
   const words = (r: BarRow) => ({
     k: r.k,
-    v: typeof r.v === "string" ? r.v : t(r.v.key as "outOf", r.v.values as { n: number; all: number }),
+    v:
+      typeof r.v === "string"
+        ? r.v
+        : t(r.v.key as "outOf", r.v.values as { n: number; all: number }),
     bar: r.bar,
     note: r.note ? t(r.note.key as "oneIn", r.note.values as { n: number }) : undefined,
   });
 
-  let answer: { big: string; say: string; todo: string; acts: Action[]; groups: Group[]; extra?: ReactNode };
+  let answer: {
+    big: string;
+    say: string;
+    todo: string;
+    acts: Action[];
+    groups: Group[];
+    extra?: ReactNode;
+  };
   if (open === "loss") {
     const l = lossAnswer(a, locale);
     answer = {
@@ -355,7 +418,13 @@ function Answer({ a, open }: { a: Analysis; open: Question }) {
           })),
         },
       ],
-      extra: l.dots ? <Dots total={l.dots} back={l.backDots} label={t("lossTitle", { returned: a.losses.returned, sent: a.losses.sent })} /> : null,
+      extra: l.dots ? (
+        <Dots
+          total={l.dots}
+          back={l.backDots}
+          label={t("lossTitle", { returned: a.losses.returned, sent: a.losses.sent })}
+        />
+      ) : null,
     };
   } else if (open === "sells") {
     const s = sellsAnswer(a);
@@ -363,7 +432,9 @@ function Answer({ a, open }: { a: Analysis; open: Question }) {
       big: s.best ? t("sellsTitle", { name: s.best }) : t("sellsNone"),
       say: t("sellsSay"),
       todo: t("sellsTodo"),
-      acts: [{ href: `${dashboardHref("market")}?sub=price`, label: t("seePrices"), primary: true }],
+      acts: [
+        { href: `${dashboardHref("market")}?sub=price`, label: t("seePrices"), primary: true },
+      ],
       groups: [
         { label: t("viewsK"), rows: s.views.map(words) },
         { label: t("savesK"), rows: s.saves.map(words) },
@@ -371,7 +442,9 @@ function Answer({ a, open }: { a: Analysis; open: Question }) {
     };
   } else if (open === "pictured") {
     answer = {
-      big: f.picAll ? t("picturedTitle", { yes: a.pictured.yes, all: f.picAll }) : t("picturedNone"),
+      big: f.picAll
+        ? t("picturedTitle", { yes: a.pictured.yes, all: f.picAll })
+        : t("picturedNone"),
       say: t("picturedNote"),
       todo: t("picturedTodo"),
       acts: [{ href: dashboardHref("products"), label: t("seeProducts"), primary: true }],
@@ -384,13 +457,21 @@ function Answer({ a, open }: { a: Analysis; open: Question }) {
       todo: t("carrierTodo"),
       acts: [
         { href: `${dashboardHref("delivery")}?sub=cash`, label: t("seeCash"), primary: true },
-        { href: `${dashboardHref("delivery")}?sub=carriers`, label: t("compareCarriers"), primary: false },
+        {
+          href: `${dashboardHref("delivery")}?sub=carriers`,
+          label: t("compareCarriers"),
+          primary: false,
+        },
       ],
       groups: carrierAnswer(a).map((c) => ({
         label: t("carrierGroup", { name: c.name }),
         rows: [
           { k: t("parcelsK"), v: String(c.parcels), bar: 100 },
-          { k: t("returnedK"), v: c.returnedPct != null ? `${c.returnedPct} %` : "—", bar: c.returnedBar },
+          {
+            k: t("returnedK"),
+            v: c.returnedPct != null ? `${c.returnedPct} %` : "—",
+            bar: c.returnedBar,
+          },
           { k: t("delayK"), v: c.days != null ? t("daysAvg", { n: c.days }) : "—", bar: c.daysBar },
         ],
       })),
@@ -444,7 +525,16 @@ function Answer({ a, open }: { a: Analysis; open: Question }) {
               {g.label}
             </Text>
             {g.rows.length ? (
-              g.rows.map((r, i) => <BarLine key={`${r.k}-${i}`} k={r.k} v={r.v} bar={r.bar} note={r.note} tint={TINT} />)
+              g.rows.map((r, i) => (
+                <BarLine
+                  key={`${r.k}-${i}`}
+                  k={r.k}
+                  v={r.v}
+                  bar={r.bar}
+                  note={r.note}
+                  tint={TINT}
+                />
+              ))
             ) : (
               <Text size={13.5} tone="muted" style={{ paddingVertical: 7 }}>
                 —
@@ -463,7 +553,11 @@ function Dots({ total, back, label }: { total: number; back: number; label: stri
   const theme = useTheme();
   return (
     <View style={{ gap: 6, marginTop: 6 }}>
-      <View accessibilityRole="image" accessibilityLabel={label} style={{ flexDirection: "row", flexWrap: "wrap", gap: 5 }}>
+      <View
+        accessibilityRole="image"
+        accessibilityLabel={label}
+        style={{ flexDirection: "row", flexWrap: "wrap", gap: 5 }}
+      >
         {Array.from({ length: total }, (_, i) => (
           <View
             key={i}
@@ -502,7 +596,15 @@ function ReachBody({ a }: { a: Audience }) {
     { k: "followers", v: a.followers, d: a.deltas.followers, pct: false },
   ] as const;
   const mostHour = Math.max(1, ...a.hours.map((h) => h.views));
-  const row = { flexDirection: "row" as const, justifyContent: "space-between" as const, gap: 10, minHeight: 40, alignItems: "center" as const, borderBottomWidth: 1, borderBottomColor: theme.colors.line2 };
+  const row = {
+    flexDirection: "row" as const,
+    justifyContent: "space-between" as const,
+    gap: 10,
+    minHeight: 40,
+    alignItems: "center" as const,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.line2,
+  };
   return (
     <View style={{ gap: 14 }} testID="analysis-reach">
       <Text size={13.5} tone="muted">
@@ -532,7 +634,15 @@ function ReachBody({ a }: { a: Audience }) {
         </Text>
         <View style={{ marginTop: 6 }}>
           {a.places.map((p) => (
-            <View key={p.place} style={{ paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: theme.colors.line2, gap: 4 }}>
+            <View
+              key={p.place}
+              style={{
+                paddingVertical: 9,
+                borderBottomWidth: 1,
+                borderBottomColor: theme.colors.line2,
+                gap: 4,
+              }}
+            >
               <Text size={14} weight={600}>
                 {t.has(`places.${p.place}` as never) ? t(`places.${p.place}` as never) : p.place}
               </Text>
@@ -590,7 +700,9 @@ function ReachBody({ a }: { a: Audience }) {
         <View style={{ marginTop: 4 }}>
           {a.actions.map((x) => (
             <View key={x.kind} style={row}>
-              <Text size={14}>{t.has(`actions.${x.kind}` as never) ? t(`actions.${x.kind}` as never) : x.kind}</Text>
+              <Text size={14}>
+                {t.has(`actions.${x.kind}` as never) ? t(`actions.${x.kind}` as never) : x.kind}
+              </Text>
               <Text face="mono" size={13.5} weight={700}>
                 {x.n}
               </Text>
@@ -602,7 +714,15 @@ function ReachBody({ a }: { a: Audience }) {
         </Text>
         {a.posts.length ? (
           a.posts.map((p) => (
-            <View key={p.post_id} style={{ paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: theme.colors.line2, gap: 2 }}>
+            <View
+              key={p.post_id}
+              style={{
+                paddingVertical: 9,
+                borderBottomWidth: 1,
+                borderBottomColor: theme.colors.line2,
+                gap: 2,
+              }}
+            >
               <Text size={14} numberOfLines={2}>
                 {p.title}
               </Text>
@@ -631,13 +751,26 @@ function HoursBars({ values, most, label }: { values: number[]; most: number; la
   const slot = (i: number) => (rtl ? w - barW - i * (barW + gap) : i * (barW + gap));
   return (
     <View style={{ marginTop: 12, gap: 3 }}>
-      <View onLayout={onLayout} style={{ height: H }} accessibilityRole="image" accessibilityLabel={label}>
+      <View
+        onLayout={onLayout}
+        style={{ height: H }}
+        accessibilityRole="image"
+        accessibilityLabel={label}
+      >
         {w ? (
           <Svg width={w} height={H}>
             {values.map((v, i) => {
               const h = (v / most) * H;
               return h > 0 ? (
-                <Rect key={i} x={slot(i)} y={H - h} width={barW} height={h} rx={Math.min(2, barW / 2)} fill={theme.colors[TINT]} />
+                <Rect
+                  key={i}
+                  x={slot(i)}
+                  y={H - h}
+                  width={barW}
+                  height={h}
+                  rx={Math.min(2, barW / 2)}
+                  fill={theme.colors[TINT]}
+                />
               ) : null;
             })}
           </Svg>

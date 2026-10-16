@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 
-import { Button, Icon, Input, Label, Sheet, Text } from "@/components/ui";
+import { Button, Icon, Input, Label, Pill, Sheet, Text } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
@@ -11,7 +11,7 @@ import { useLoad } from "../../hooks";
 import { phoneOk } from "../../logic";
 import { createBookOrder, lookupBuyer, myProducts } from "../../orders/api";
 import { CHANNELS } from "../../orders/data";
-import { Pill, PillRow } from "../parts";
+import { PillRow } from "../parts";
 
 type Checked = "busy" | { reported: boolean } | "failed" | null;
 
@@ -115,7 +115,13 @@ function NewOrder({ onClose, onCreated }: { onClose: () => void; onCreated: () =
         <Label>{t("new.whereK")}</Label>
         <PillRow>
           {CHANNELS.map((c) => (
-            <Pill key={c} small label={t(`new.channel.${c}`)} on={channel === c} onPress={() => setChannel(c)} />
+            <Pill
+              size="sm"
+              key={c}
+              label={t(`new.channel.${c}`)}
+              on={channel === c}
+              onPress={() => setChannel(c)}
+            />
           ))}
         </PillRow>
 
@@ -157,7 +163,9 @@ function NewOrder({ onClose, onCreated }: { onClose: () => void; onCreated: () =
         {checked && checked !== "busy" ? (
           <View style={box}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-              {checked !== "failed" && !checked.reported ? <Icon name="check" size={14} tone="green" /> : null}
+              {checked !== "failed" && !checked.reported ? (
+                <Icon name="check" size={14} tone="green" />
+              ) : null}
               <Text weight={700} size={13.5} style={{ flex: 1 }}>
                 {checked === "failed"
                   ? t("new.checkFailed")
@@ -180,7 +188,7 @@ function NewOrder({ onClose, onCreated }: { onClose: () => void; onCreated: () =
               <Pressable
                 key={p.id}
                 accessibilityRole="radio"
-                accessibilityState={{ checked: on }}
+                aria-checked={on}
                 onPress={() => setPicked(p.id)}
                 style={({ pressed }) => ({
                   flexDirection: "row",

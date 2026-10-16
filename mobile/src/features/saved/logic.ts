@@ -37,14 +37,19 @@ export function parseLayout(stored: string | null | undefined): Layout {
 
 /** `var(--step-amber)` -> `stepAmber`: the website's colour variable as a phone token. */
 export function tokenOf(cssVar: string): keyof ThemeColors {
-  const name = cssVar.replace(/^var\(\s*/, "").replace(/\s*\)$/, "").replace(/^--/, "");
+  const name = cssVar
+    .replace(/^var\(\s*/, "")
+    .replace(/\s*\)$/, "")
+    .replace(/^--/, "");
   return name.replace(/-(\w)/g, (_, c: string) => c.toUpperCase()) as keyof ThemeColors;
 }
 
 /** Each kind's ribbon colour and icon (the website's `KIND_LOOK`); an unknown kind: a muted bookmark. */
 export function lookOf(type: string): { icon: IconName; color: keyof ThemeColors } {
   const look = KIND_LOOK[type as keyof typeof KIND_LOOK];
-  return look ? { icon: look.icon, color: tokenOf(look.color) } : { icon: "bookmark", color: "muted" };
+  return look
+    ? { icon: look.icon, color: tokenOf(look.color) }
+    : { icon: "bookmark", color: "muted" };
 }
 
 /* ---------------------------------------------------------------- since the last visit */
@@ -59,7 +64,13 @@ export interface Since {
   gone: number;
 }
 
-const FRESH_KEYS = ["new_results", "new_products", "new_posts", "new_comments", "new_turns"] as const;
+const FRESH_KEYS = [
+  "new_results",
+  "new_products",
+  "new_posts",
+  "new_comments",
+  "new_turns",
+] as const;
 
 /** The strip "Depuis votre dernière visite", counted over the things on the page. */
 export function sinceOf(items: Any[]): Since {
@@ -68,7 +79,8 @@ export function sinceOf(items: Any[]): Since {
     changed: changed.length,
     drops: changed.filter((i) => num(obj(i.changes).dropped_by) > 0).length,
     back: changed.filter((i) => obj(i.changes).back_in_stock === true).length,
-    fresh: changed.filter((i) => FRESH_KEYS.reduce((n, k) => n + num(obj(i.changes)[k]), 0) > 0).length,
+    fresh: changed.filter((i) => FRESH_KEYS.reduce((n, k) => n + num(obj(i.changes)[k]), 0) > 0)
+      .length,
     gone: items.filter((i) => isGone(i)).length,
   };
 }
@@ -200,11 +212,21 @@ export function newsOf(it: Any, t: Tr): { tone: NewsTone; text: string }[] {
   const out: ({ tone: NewsTone; text: string } | null)[] = [
     ch.back_in_stock ? { tone: "green", text: t("changes.back") } : null,
     isGone(it) ? { tone: "muted", text: t("changes.soldOut") } : null,
-    num(ch.new_results) ? { tone: "blue", text: t("changes.newResults", { n: num(ch.new_results) }) } : null,
-    num(ch.new_products) ? { tone: "blue", text: t("changes.newProducts", { n: num(ch.new_products) }) } : null,
-    num(ch.new_posts) ? { tone: "blue", text: t("changes.newPosts", { n: num(ch.new_posts) }) } : null,
-    num(ch.new_comments) ? { tone: "blue", text: t("changes.newComments", { n: num(ch.new_comments) }) } : null,
-    num(ch.new_turns) ? { tone: "blue", text: t("changes.newTurns", { n: num(ch.new_turns) }) } : null,
+    num(ch.new_results)
+      ? { tone: "blue", text: t("changes.newResults", { n: num(ch.new_results) }) }
+      : null,
+    num(ch.new_products)
+      ? { tone: "blue", text: t("changes.newProducts", { n: num(ch.new_products) }) }
+      : null,
+    num(ch.new_posts)
+      ? { tone: "blue", text: t("changes.newPosts", { n: num(ch.new_posts) }) }
+      : null,
+    num(ch.new_comments)
+      ? { tone: "blue", text: t("changes.newComments", { n: num(ch.new_comments) }) }
+      : null,
+    num(ch.new_turns)
+      ? { tone: "blue", text: t("changes.newTurns", { n: num(ch.new_turns) }) }
+      : null,
     str(obj(ch.state_changed).to) ? { tone: "blue", text: t("changes.state") } : null,
   ];
   return out.filter((n): n is { tone: NewsTone; text: string } => n !== null);
@@ -225,11 +247,17 @@ export function barsOf(it: Any): Bars | null {
   const atSave = num(ch.price_at_save);
   const now = num(ch.price_now);
   if (str(it.type) !== "product" || atSave <= 0 || now <= 0 || isGone(it)) return null;
-  return { atSave, now, delta: Math.round((now - atSave) * 1000) / 1000, top: Math.max(atSave, now, 1) };
+  return {
+    atSave,
+    now,
+    delta: Math.round((now - atSave) * 1000) / 1000,
+    top: Math.max(atSave, now, 1),
+  };
 }
 
 /** A bar's height in percent of its box, never below 22 % (the website's floor). */
-export const barHeight = (value: number, top: number) => Math.max(22, Math.round((value / top) * 100));
+export const barHeight = (value: number, top: number) =>
+  Math.max(22, Math.round((value / top) * 100));
 
 /** The change as words: "↓ 10 DT", "↑ 5 DT" or "même prix". */
 export function deltaText(bars: Bars, t: Tr, locale: string): string {
@@ -270,35 +298,13 @@ export function swatchesOf(
     .slice(0, 3)
     .map((i) => {
       const it = obj(i.item);
-      return { seed: str(it.id) || str(i.key), url: photoOf(it, origin), category: str(it.category_code) || null };
+      return {
+        seed: str(it.id) || str(i.key),
+        url: photoOf(it, origin),
+        category: str(it.category_code) || null,
+      };
     });
 }
-
-/* ---------------------------------------------------------------- product placeholder */
-
-/** The six store tints of the website's placeholder (components/brand/ProductPhoto.tsx). */
-const TINTS = ["Sable", "Terracotta", "Olive", "Ocean", "Prune", "Ardoise"] as const;
-
-/** A stable tint for a product without a photo, as on the website: its two colour tokens. */
-export function tintOf(seed: string): { light: keyof ThemeColors; deep: keyof ThemeColors } {
-  let h = 0;
-  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
-  const name = TINTS[h % TINTS.length];
-  return { light: `tint${name}` as keyof ThemeColors, deep: `tint${name}Deep` as keyof ThemeColors };
-}
-
-/** The line icon a placeholder shows for a category (the website's `CATEGORY_ICONS`). */
-const CATEGORY_ICONS: Record<string, IconName> = {
-  fashion: "dress",
-  beauty: "sparkles",
-  home: "box",
-  electronics: "phone",
-  food_craft: "bag",
-  kids: "star",
-  books: "clipboard",
-};
-export const categoryIcon = (category: string | null | undefined): IconName =>
-  (category && CATEGORY_ICONS[category]) || "tag";
 
 /* ---------------------------------------------------------------- Prix à suivre */
 
@@ -323,7 +329,9 @@ export function watchRows(page: unknown, locale: string): WatchRow[] {
       history: list(r.price_history)
         .map((h) => formatDinars(h.price as string, locale))
         .join(" → "),
-      own: str(own.name) ? { name: str(own.name), price: formatDinars(own.price as string, locale) } : null,
+      own: str(own.name)
+        ? { name: str(own.name), price: formatDinars(own.price as string, locale) }
+        : null,
     };
   });
 }

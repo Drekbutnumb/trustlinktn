@@ -8,15 +8,22 @@ import { useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
-import { Card, Divider, Icon, Text } from "@/components/ui";
+import { Card, Divider, Icon, Kicker, Text, tick } from "@/components/ui";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
-import { channelBody, channelOn, stepHour, tokenOfVar, type Channel, type NotifGroup } from "../logic";
+import {
+  channelBody,
+  channelOn,
+  stepHour,
+  tokenOfVar,
+  type Channel,
+  type NotifGroup,
+} from "../logic";
 import { getNotifications, saveNotifications, type NotificationSettings } from "../web/api";
 import { CHANNELS, NOTIFICATION_GROUPS, QUIET_PRESETS } from "../web/data";
 import { dialPoint, quietLength } from "../web/rules";
-import { Block, Fact, Kicker, Loading, tick, Toggle, useLoad } from "./parts";
+import { Block, Fact, Loading, Toggle, useLoad } from "./parts";
 import { DailySummaryRow } from "./StoreSections";
 
 const COL = 54;
@@ -48,15 +55,17 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
       // the switch goes back with the next read
     }
   };
-  const known = (code: string) => (NOTIFICATION_GROUPS[store ? "store" : "buyer"] as readonly string[]).includes(code);
-  const groupName = (code: string) => (known(code) ? t(`groups.${store ? "store" : "buyer"}.${code}.k`) : code);
+  const known = (code: string) =>
+    (NOTIFICATION_GROUPS[store ? "store" : "buyer"] as readonly string[]).includes(code);
+  const groupName = (code: string) =>
+    known(code) ? t(`groups.${store ? "store" : "buyer"}.${code}.k`) : code;
 
   return (
     <View style={{ gap: 14 }} testID="notifications-section">
       <Card>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 24 }}>
           <View style={{ flex: 1 }}>
-            <Kicker>{t("k")}</Kicker>
+            <Kicker tone="muted">{t("k")}</Kicker>
           </View>
           {saved ? <Fact tone="green" label={t("saved")} stamp /> : null}
         </View>
@@ -81,13 +90,19 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
                 }}
               >
                 <Icon name={c.icon} size={14} tone={tokenOfVar(c.color)} />
-                <Text face="mono" size={9} tone="muted" style={{ textTransform: "uppercase", letterSpacing: 0.6 }} numberOfLines={1}>
+                <Text
+                  face="mono"
+                  size={9}
+                  tone="muted"
+                  style={{ textTransform: "uppercase", letterSpacing: 0.6 }}
+                  numberOfLines={1}
+                >
                   {t(`channels.${c.key}`)}
                 </Text>
                 {available(c.key) ? (
                   <Pressable
                     accessibilityRole="switch"
-                    accessibilityState={{ checked: on }}
+                    aria-checked={on}
                     accessibilityLabel={t("allOf", { channel: t(`channels.${c.key}`) })}
                     hitSlop={10}
                     testID={`notif-all-${c.key}`}
@@ -109,7 +124,14 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
                       alignItems: on ? "flex-end" : "flex-start",
                     }}
                   >
-                    <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: on ? theme.colors.bg : theme.colors.lineHi }} />
+                    <View
+                      style={{
+                        width: 14,
+                        height: 14,
+                        borderRadius: 7,
+                        backgroundColor: on ? theme.colors.bg : theme.colors.lineHi,
+                      }}
+                    />
                   </Pressable>
                 ) : (
                   <View style={{ height: 18 }} />
@@ -138,10 +160,19 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
                 const locked = !!g.locked?.includes(c.key);
                 const off = !available(c.key);
                 return (
-                  <View key={c.key} style={{ width: COL, alignItems: "center", justifyContent: "center", backgroundColor: theme.colors.panel2 }}>
+                  <View
+                    key={c.key}
+                    style={{
+                      width: COL,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      backgroundColor: theme.colors.panel2,
+                    }}
+                  >
                     <Pressable
                       accessibilityRole="checkbox"
-                      accessibilityState={{ checked: on, disabled: locked || off }}
+                      aria-checked={on}
+                      aria-disabled={locked || off}
                       accessibilityLabel={`${groupName(g.code)}, ${t(`channels.${c.key}`)}`}
                       accessibilityHint={locked ? t("locked") : undefined}
                       disabled={off}
@@ -151,7 +182,13 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
                         tick();
                         void save({ groups: { [g.code]: { [c.key]: !on } } });
                       }}
-                      style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", opacity: locked || off ? 0.55 : 1 }}
+                      style={{
+                        width: 44,
+                        height: 44,
+                        alignItems: "center",
+                        justifyContent: "center",
+                        opacity: locked || off ? 0.55 : 1,
+                      }}
                     >
                       <View
                         style={{
@@ -165,7 +202,14 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
                           justifyContent: "center",
                         }}
                       >
-                        {on ? <Icon name={locked ? "padlock" : "check"} size={12} strokeWidth={3} tone="bg" /> : null}
+                        {on ? (
+                          <Icon
+                            name={locked ? "padlock" : "check"}
+                            size={12}
+                            strokeWidth={3}
+                            tone="bg"
+                          />
+                        ) : null}
                       </View>
                     </Pressable>
                   </View>
@@ -189,7 +233,7 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
       <Card>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <View style={{ flex: 1 }}>
-            <Kicker>{t("quiet.k")}</Kicker>
+            <Kicker tone="muted">{t("quiet.k")}</Kicker>
           </View>
           <Toggle
             on={!!quiet}
@@ -225,7 +269,12 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
                     paddingStart: 10,
                   }}
                 >
-                  <Text face="mono" size={10} tone="muted" style={{ flex: 1, textTransform: "uppercase", letterSpacing: 0.8 }}>
+                  <Text
+                    face="mono"
+                    size={10}
+                    tone="muted"
+                    style={{ flex: 1, textTransform: "uppercase", letterSpacing: 0.8 }}
+                  >
                     {t(`quiet.${k}`)}
                   </Text>
                   <Pressable
@@ -235,11 +284,21 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
                       tick();
                       void save({ quiet_hours: { ...quiet, [k]: stepHour(quiet[k], -1) } });
                     }}
-                    style={{ width: 40, height: 44, alignItems: "center", justifyContent: "center" }}
+                    style={{
+                      width: 40,
+                      height: 44,
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
                   >
                     <Icon name="minus" size={15} />
                   </Pressable>
-                  <Text face="mono" weight={700} size={14} style={{ minWidth: 34, textAlign: "center" }}>
+                  <Text
+                    face="mono"
+                    weight={700}
+                    size={14}
+                    style={{ minWidth: 34, textAlign: "center" }}
+                  >
                     {quiet[k]} h
                   </Text>
                   <Pressable
@@ -249,7 +308,12 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
                       tick();
                       void save({ quiet_hours: { ...quiet, [k]: stepHour(quiet[k], 1) } });
                     }}
-                    style={{ width: 40, height: 44, alignItems: "center", justifyContent: "center" }}
+                    style={{
+                      width: 40,
+                      height: 44,
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
                   >
                     <Icon name="plus" size={15} />
                   </Pressable>
@@ -263,7 +327,7 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
                   <Pressable
                     key={`${s}-${e}`}
                     accessibilityRole="button"
-                    accessibilityState={{ selected: on }}
+                    aria-selected={on}
                     onPress={() => {
                       tick();
                       void save({ quiet_hours: { start: s, end: e } });
@@ -321,7 +385,14 @@ function Dial({ start, end }: { start: number; end: number }) {
           strokeWidth={10}
           strokeLinecap="round"
         />
-        <Circle cx={a.x} cy={a.y} r={6} fill={theme.colors.bg} stroke={theme.colors.text} strokeWidth={2.5} />
+        <Circle
+          cx={a.x}
+          cy={a.y}
+          r={6}
+          fill={theme.colors.bg}
+          stroke={theme.colors.text}
+          strokeWidth={2.5}
+        />
         <Circle cx={b.x} cy={b.y} r={6} fill={theme.colors.green} />
       </Svg>
     </View>

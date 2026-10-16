@@ -3,7 +3,6 @@ import { describe, expect, it } from "@jest/globals";
 import {
   absUrl,
   blocksState,
-  categoryIcon,
   coverIcons,
   daySlots,
   hashtag,
@@ -15,7 +14,6 @@ import {
   num,
   obj,
   photoOf,
-  placeholderTint,
   productIds,
   shownBlocks,
   starsFill,
@@ -86,20 +84,20 @@ describe("the store's tint", () => {
     expect(tintTextToken("prune", "dark")).toBe("tintPrune");
     expect(tintTextToken("prune", "light")).toBe("tintPruneDeep");
   });
-
-  it("gives a product without a photo a stable tint", () => {
-    expect(placeholderTint("abc")).toBe(placeholderTint("abc"));
-  });
 });
 
 describe("photos and the cover", () => {
   it("draws the pinned products' kinds, else the categories", () => {
     expect(
-      coverIcons({ showcase: { pinned: [{ category_code: "fashion" }, { category_code: "beauty" }] } }),
+      coverIcons({
+        showcase: { pinned: [{ category_code: "fashion" }, { category_code: "beauty" }] },
+      }),
     ).toEqual(["dress", "sparkles"]);
-    expect(coverIcons({ categories: [{ code: "home" }, { code: "unknown" }] })).toEqual(["box", "tag"]);
+    expect(coverIcons({ categories: [{ code: "home" }, { code: "unknown" }] })).toEqual([
+      "box",
+      "tag",
+    ]);
     expect(coverIcons({})).toEqual([]);
-    expect(categoryIcon(null)).toBe("tag");
   });
 
   it("makes two letters for a logo", () => {
@@ -127,9 +125,16 @@ describe("the owner's showcase blocks", () => {
       order: ["most_ordered", "pinned", "new", "latest_posts"],
       hidden: ["new", "latest_posts"],
     });
-    expect(blocksState([])).toEqual({ order: ["pinned", "new", "most_ordered", "latest_posts"], hidden: [] });
+    expect(blocksState([])).toEqual({
+      order: ["pinned", "new", "most_ordered", "latest_posts"],
+      hidden: [],
+    });
     // codes the page does not draw (delivery, faq) are left out, as on the website
-    expect(blocksState(["pinned", "delivery", "faq"]).hidden).toEqual(["new", "most_ordered", "latest_posts"]);
+    expect(blocksState(["pinned", "delivery", "faq"]).hidden).toEqual([
+      "new",
+      "most_ordered",
+      "latest_posts",
+    ]);
   });
 
   it("saves the shown blocks in order and keeps at least one", () => {
@@ -154,7 +159,13 @@ describe("the owner's showcase blocks", () => {
 
 describe("the shop and the links", () => {
   it("writes a day's hours, empty when closed", () => {
-    const days = { mon: [["09:00", "13:00"], ["15:00", "19:00"]], sun: [] };
+    const days = {
+      mon: [
+        ["09:00", "13:00"],
+        ["15:00", "19:00"],
+      ],
+      sun: [],
+    };
     expect(daySlots(days, "mon")).toBe("09:00–13:00, 15:00–19:00");
     expect(daySlots(days, "sun")).toBe("");
     expect(daySlots(days, "tue")).toBe("");
@@ -176,6 +187,8 @@ describe("the shop and the links", () => {
   it("fills the stars and lists the products shown", () => {
     expect(starsFill(4.2)).toBe(84);
     expect(starsFill(9)).toBe(100);
-    expect(productIds({ items: [{ id: "a" }], groups: [{ items: [{ id: "b" }, { x: 1 }] }] })).toEqual(["a", "b"]);
+    expect(
+      productIds({ items: [{ id: "a" }], groups: [{ items: [{ id: "b" }, { x: 1 }] }] }),
+    ).toEqual(["a", "b"]);
   });
 });

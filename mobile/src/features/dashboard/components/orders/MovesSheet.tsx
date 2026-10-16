@@ -2,16 +2,22 @@ import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { Button, Divider, Input, Label, Sheet, Text } from "@/components/ui";
+import { Button, Divider, Input, Label, Pill, Sheet, Text } from "@/components/ui";
 import { useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
 
 import { refreshDashboardCounts } from "../../frame/head";
 import { useErrorText } from "../../hooks";
 import { movesOf, storeOrderHref, type StoreMove } from "../../logic";
-import { refusedAtDoor, storeAction, storeCancel, wentWell, type BoardItem } from "../../orders/api";
+import {
+  refusedAtDoor,
+  storeAction,
+  storeCancel,
+  wentWell,
+  type BoardItem,
+} from "../../orders/api";
 import { DECLINE_REASONS, RETURN_REASONS, STORE_CANCEL_REASONS } from "../../orders/data";
-import { Pill, PillRow } from "../parts";
+import { PillRow } from "../parts";
 
 /**
  * "⋯" on a card: every move the store may make on this order now, from the order's own rules (the
@@ -91,7 +97,13 @@ function Moves({ o, onDone, onClose }: { o: BoardItem; onDone: () => void; onClo
               <Label>{t("todo.declineWhy")}</Label>
               <PillRow>
                 {DECLINE_REASONS.map((r) => (
-                  <Pill key={r} small label={t(`decline.${r}`)} on={decline === r} onPress={() => setDecline(r)} />
+                  <Pill
+                    size="sm"
+                    key={r}
+                    label={t(`decline.${r}`)}
+                    on={decline === r}
+                    onPress={() => setDecline(r)}
+                  />
                 ))}
               </PillRow>
               <Button
@@ -130,7 +142,11 @@ function Moves({ o, onDone, onClose }: { o: BoardItem; onDone: () => void; onClo
                 block
                 disabled={busy}
                 testID="move-ship"
-                onPress={() => void act(() => storeAction(o.id, "ship", { tracking_number: tracking.trim() || null }))}
+                onPress={() =>
+                  void act(() =>
+                    storeAction(o.id, "ship", { tracking_number: tracking.trim() || null }),
+                  )
+                }
               />
             </>
           ) : null}
@@ -170,7 +186,13 @@ function Moves({ o, onDone, onClose }: { o: BoardItem; onDone: () => void; onClo
               <Label>{t("todo.backWhy")}</Label>
               <PillRow>
                 {RETURN_REASONS.map((r) => (
-                  <Pill key={r} small label={t(`back.${r}`)} on={back === r} onPress={() => setBack(r)} />
+                  <Pill
+                    size="sm"
+                    key={r}
+                    label={t(`back.${r}`)}
+                    on={back === r}
+                    onPress={() => setBack(r)}
+                  />
                 ))}
               </PillRow>
               <Button
@@ -179,7 +201,9 @@ function Moves({ o, onDone, onClose }: { o: BoardItem; onDone: () => void; onClo
                 block
                 disabled={busy}
                 testID="move-returned"
-                onPress={() => void act(() => storeAction(o.id, "returned", { note: `reason: ${back}` }))}
+                onPress={() =>
+                  void act(() => storeAction(o.id, "returned", { note: `reason: ${back}` }))
+                }
               />
             </>
           ) : null}
@@ -233,7 +257,13 @@ function Moves({ o, onDone, onClose }: { o: BoardItem; onDone: () => void; onClo
           <Label>{t("todo.cancelWhy")}</Label>
           <PillRow>
             {STORE_CANCEL_REASONS.map((r) => (
-              <Pill key={r} small label={t(`storeCancel.${r}`)} on={cancel === r} onPress={() => setCancel(r)} />
+              <Pill
+                size="sm"
+                key={r}
+                label={t(`storeCancel.${r}`)}
+                on={cancel === r}
+                onPress={() => setCancel(r)}
+              />
             ))}
           </PillRow>
           <Button

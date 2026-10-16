@@ -1,14 +1,13 @@
 import { router, type Href } from "expo-router";
 import { Pressable, View } from "react-native";
 
-import { Card, Divider, Icon, ListRow, Text, Title } from "@/components/ui";
+import { Card, Divider, Icon, Kicker, ListRow, Text, Title } from "@/components/ui";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
 import { heroToneOf } from "../logic";
 import type { StoreSetup } from "../web/api";
 import { CANS, heroStateOf, HOW, isTakenPage, LOCKS } from "../web/data";
-import { Kicker } from "./parts";
 import { ShopFront } from "./ShopFront";
 
 export interface LockedViewProps {
@@ -81,7 +80,9 @@ export function LockedView({ store, name, onVerify }: LockedViewProps) {
                     {tr(`hero.how.${step.key}.k`)}
                   </Text>
                   <Text size={12.5} tone="muted" lineHeight={17}>
-                    {step.key === "copy" && code ? tr("hero.how.copy.vCode", { code }) : tr(`hero.how.${step.key}.v`)}
+                    {step.key === "copy" && code
+                      ? tr("hero.how.copy.vCode", { code })
+                      : tr(`hero.how.${step.key}.v`)}
                   </Text>
                 </View>
               </View>
@@ -99,7 +100,9 @@ export function LockedView({ store, name, onVerify }: LockedViewProps) {
 
       <View style={{ gap: 10 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <View style={{ width: 7, height: 7, borderRadius: 2, backgroundColor: t.colors.lineHi }} />
+          <View
+            style={{ width: 7, height: 7, borderRadius: 2, backgroundColor: t.colors.lineHi }}
+          />
           <Kicker>{tr("locks.title")}</Kicker>
           <View style={{ flex: 1, height: 1, backgroundColor: t.colors.line2 }} />
         </View>
@@ -149,7 +152,11 @@ export function LockedView({ store, name, onVerify }: LockedViewProps) {
         {CANS.map((can, i) => (
           <View key={can.key}>
             {i > 0 ? <Divider inset={44} /> : null}
-            <ListRow icon={can.icon} title={tr(`cans.${can.key}`)} onPress={() => router.push(can.href as Href)} />
+            <ListRow
+              icon={can.icon}
+              title={tr(`cans.${can.key}`)}
+              onPress={() => router.push(can.href as Href)}
+            />
           </View>
         ))}
       </Card>

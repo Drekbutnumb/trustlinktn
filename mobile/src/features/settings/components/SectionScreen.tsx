@@ -28,7 +28,13 @@ import { SellingSection, ShopSection } from "./StoreSections";
 import { TicketSheet } from "./TicketSheet";
 import { TicketsSection } from "./TicketsSection";
 
-export function SettingsSectionScreen({ section, emailToken }: { section: SectionKey; emailToken?: string | null }) {
+export function SettingsSectionScreen({
+  section,
+  emailToken,
+}: {
+  section: SectionKey;
+  emailToken?: string | null;
+}) {
   const { isSignedIn, loading } = useMe();
   const t = useTranslations("settings");
   const [version, setVersion] = useState(0);
@@ -87,16 +93,42 @@ function Section({
 
   const footer =
     section === "tickets" ? (
-      <Button label={t("tickets.new")} icon="plus" block size="lg" onPress={() => setTicketOpen(true)} testID="new-ticket" />
+      <Button
+        label={t("tickets.new")}
+        icon="plus"
+        block
+        size="lg"
+        onPress={() => setTicketOpen(true)}
+        testID="new-ticket"
+      />
     ) : section === "delivery" ? (
-      <Button label={t("delivery.add")} icon="plus" block size="lg" onPress={() => setAdding(true)} testID="address-add" />
+      <Button
+        label={t("delivery.add")}
+        icon="plus"
+        block
+        size="lg"
+        onPress={() => setAdding(true)}
+        testID="address-add"
+      />
     ) : undefined;
 
   return (
-    <Screen onRefresh={onRefresh} refreshing={refreshing} footer={footer} testID={`settings-${section}`}>
+    <Screen
+      onRefresh={onRefresh}
+      refreshing={refreshing}
+      footer={footer}
+      testID={`settings-${section}`}
+    >
       <TopBar title={t("title")} />
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <Text face="display" weight={700} size={30} tone={tone} accessibilityElementsHidden importantForAccessibility="no">
+        <Text
+          face="display"
+          weight={700}
+          size={30}
+          tone={tone}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+        >
           {sectionNumber(section, audience)}
         </Text>
         <IconTile name={meta.icon} tone={tone} />
@@ -109,7 +141,9 @@ function Section({
           </Text>
         </View>
       </View>
-      <View style={{ height: 2, borderRadius: 1, backgroundColor: theme.colors[tone], opacity: 0.7 }} />
+      <View
+        style={{ height: 2, borderRadius: 1, backgroundColor: theme.colors[tone], opacity: 0.7 }}
+      />
 
       {section === "account" ? (
         <AccountSection s={settings} emailToken={emailToken} />
@@ -131,7 +165,9 @@ function Section({
         <HelpSection onContact={() => setTicketOpen(true)} />
       )}
 
-      <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 10, marginTop: 4 }}>
+      <View
+        style={{ flexDirection: "row", justifyContent: "space-between", gap: 10, marginTop: 4 }}
+      >
         {prev ? (
           <Button
             variant="outline"
@@ -157,11 +193,7 @@ function Section({
         {t("autosave")}
       </Text>
 
-      <TicketSheet
-        open={ticketOpen}
-        onClose={() => setTicketOpen(false)}
-        onSent={onChanged}
-      />
+      <TicketSheet open={ticketOpen} onClose={() => setTicketOpen(false)} onSent={onChanged} />
     </Screen>
   );
 }

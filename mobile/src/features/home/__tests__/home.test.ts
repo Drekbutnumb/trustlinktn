@@ -5,7 +5,16 @@
  */
 import { describe, expect, it } from "@jest/globals";
 
-import { absoluteUrl, barHeight, clockOf, feedRows, filterCards, NO_FILTER, proofPath, todoHref } from "../data";
+import {
+  absoluteUrl,
+  barHeight,
+  clockOf,
+  feedRows,
+  filterCards,
+  NO_FILTER,
+  proofPath,
+  todoHref,
+} from "../data";
 import { detect, hubKindOf, parseTunisianPhone } from "../detect";
 import { nameIn } from "../names";
 import { dayGroup, markRead, notificationHref, notificationRows, viewOf } from "../notifications";
@@ -60,7 +69,11 @@ describe("the hub's box", () => {
   });
 
   it("sends a number as E.164 and shows it grouped", () => {
-    expect(detect("22 123 456")).toEqual({ kind: "phone", value: "+21622123456", display: "+216 22 123 456" });
+    expect(detect("22 123 456")).toEqual({
+      kind: "phone",
+      value: "+21622123456",
+      display: "+216 22 123 456",
+    });
     expect(parseTunisianPhone("0021622123456")?.e164).toBe("+21622123456");
     expect(parseTunisianPhone("2212345")).toBeNull();
     expect(parseTunisianPhone("+33612345678")).toBeNull();
@@ -71,15 +84,24 @@ describe("the feed", () => {
   const cards = [
     card({ caseNumber: "A", state: "verified", status: "resolved", at: "2026-10-05T12:00:00Z" }),
     card({ caseNumber: "B", state: "unverified", status: "decided", at: "2026-10-04T09:00:00Z" }),
-    card({ caseNumber: "C", state: "final_review", status: "disputed", at: "2026-10-04T08:00:00Z" }),
+    card({
+      caseNumber: "C",
+      state: "final_review",
+      status: "disputed",
+      at: "2026-10-04T08:00:00Z",
+    }),
     card({ caseNumber: "D", state: "verified", status: "awaiting", at: "2026-09-20T08:00:00Z" }),
   ];
 
   it("keeps every card without a filter, and filters by state and edge", () => {
     expect(filterCards(cards, NO_FILTER)).toHaveLength(4);
-    expect(filterCards(cards, { state: "verified", status: null }).map((c) => c.caseNumber)).toEqual(["A", "D"]);
+    expect(
+      filterCards(cards, { state: "verified", status: null }).map((c) => c.caseNumber),
+    ).toEqual(["A", "D"]);
     // "Contesté" keeps a moderator's decision too, as on the website
-    expect(filterCards(cards, { state: null, status: "disputed" }).map((c) => c.caseNumber)).toEqual(["B", "C"]);
+    expect(
+      filterCards(cards, { state: null, status: "disputed" }).map((c) => c.caseNumber),
+    ).toEqual(["B", "C"]);
     expect(filterCards(cards, { state: "verified", status: "disputed" })).toEqual([]);
   });
 
@@ -138,31 +160,59 @@ describe("the feed", () => {
     } as unknown as DisputeCard;
     const c = cardOf(api, { kind: (k) => `kind:${k}`, type: (k) => `type:${k}` }, proofPath);
     expect(c.status).toBe("resolved");
-    expect(c.target).toMatchObject({ initials: "CS", platform: "Instagram", href: "/stores/chic-store" });
+    expect(c.target).toMatchObject({
+      initials: "CS",
+      platform: "Instagram",
+      href: "/stores/chic-store",
+    });
     expect(c.typeLabel).toBe("type:wrong_size");
     expect(c.proofs).toEqual([
-      { number: 1, kindLabel: "kind:screenshot", src: "/api/v1/public/disputes/TL-2026-0001/evidence/1", masked: true },
+      {
+        number: 1,
+        kindLabel: "kind:screenshot",
+        src: "/api/v1/public/disputes/TL-2026-0001/evidence/1",
+        masked: true,
+      },
       { number: 2, kindLabel: "kind:photo", src: null, masked: false },
     ]);
-    expect(c.ending).toEqual({ outcome: "refunded", by: "both_parties", at: "2026-10-04T10:00:00Z" });
+    expect(c.ending).toEqual({
+      outcome: "refunded",
+      by: "both_parties",
+      at: "2026-10-04T10:00:00Z",
+    });
   });
 });
 
 describe("À vous", () => {
   it("leads each to-do to the page where it is done", () => {
-    expect(todoHref({ claim_id: "c-1", order_id: null, kind: "dispute_turn" })).toBe("/disputes/c-1");
-    expect(todoHref({ claim_id: null, order_id: "o-1", kind: "order_confirm" })).toBe("/orders/o-1");
-    expect(todoHref({ claim_id: null, order_id: null, kind: "orders_to_ship" })).toBe("/dashboard/orders");
-    expect(todoHref({ claim_id: null, order_id: null, kind: "rating_unanswered" })).toBe("/dashboard/products");
+    expect(todoHref({ claim_id: "c-1", order_id: null, kind: "dispute_turn" })).toBe(
+      "/disputes/c-1",
+    );
+    expect(todoHref({ claim_id: null, order_id: "o-1", kind: "order_confirm" })).toBe(
+      "/orders/o-1",
+    );
+    expect(todoHref({ claim_id: null, order_id: null, kind: "orders_to_ship" })).toBe(
+      "/dashboard/orders",
+    );
+    expect(todoHref({ claim_id: null, order_id: null, kind: "rating_unanswered" })).toBe(
+      "/dashboard/products",
+    );
     expect(todoHref({ claim_id: null, order_id: null, kind: "dispute_late" })).toBe("/disputes");
   });
 
   it("counts the days and hours left and how much of the time remains", () => {
     const now = Date.parse("2026-10-05T12:00:00Z");
-    const clock = clockOf({ deadline: "2026-10-07T16:00:00Z", started_at: "2026-10-01T12:00:00Z" }, now);
+    const clock = clockOf(
+      { deadline: "2026-10-07T16:00:00Z", started_at: "2026-10-01T12:00:00Z" },
+      now,
+    );
     expect(clock).toMatchObject({ d: 2, h: 4 });
     expect(clock!.rest).toBeCloseTo(52 / 148, 5);
-    expect(clockOf({ deadline: "2026-10-01T00:00:00Z", started_at: null }, now)).toMatchObject({ d: 0, h: 0, rest: 0 });
+    expect(clockOf({ deadline: "2026-10-01T00:00:00Z", started_at: null }, now)).toMatchObject({
+      d: 0,
+      h: 0,
+      rest: 0,
+    });
     expect(clockOf({ deadline: null, started_at: null }, now)).toBeNull();
   });
 
@@ -174,7 +224,9 @@ describe("À vous", () => {
 });
 
 describe("lookup words", () => {
-  const ref = { names: { claim_types: { wrong_size: { fr: "Mauvaise taille", ar: " ", en: null } } } };
+  const ref = {
+    names: { claim_types: { wrong_size: { fr: "Mauvaise taille", ar: " ", en: null } } },
+  };
   it("reads the database's word in the app's language, else nothing", () => {
     expect(nameIn(ref, "claim_types", "wrong_size", "fr")).toBe("Mauvaise taille");
     expect(nameIn(ref, "claim_types", "wrong_size", "ar")).toBeNull();
@@ -185,7 +237,12 @@ describe("lookup words", () => {
 });
 
 describe("the bell", () => {
-  const note = (kind: string, payload: Record<string, unknown> = {}, read = false, at = "2026-10-05T09:00:00Z") => ({
+  const note = (
+    kind: string,
+    payload: Record<string, unknown> = {},
+    read = false,
+    at = "2026-10-05T09:00:00Z",
+  ) => ({
     id: `n-${kind}-${at}`,
     kind,
     payload,
@@ -226,13 +283,9 @@ describe("the bell", () => {
       viewOf(note("order.shipped", {}, false, "2026-10-04T10:00:00Z")),
       viewOf(note("order.placed", {}, true, "2026-10-04T09:00:00Z")),
     ];
-    expect(notificationRows(items, NOW).map((r) => (r.type === "group" ? r.group : "item"))).toEqual([
-      "today",
-      "item",
-      "yesterday",
-      "item",
-      "item",
-    ]);
+    expect(
+      notificationRows(items, NOW).map((r) => (r.type === "group" ? r.group : "item")),
+    ).toEqual(["today", "item", "yesterday", "item", "item"]);
     expect(markRead(items, [items[0].id]).map((n) => n.read)).toEqual([true, false, true]);
     expect(markRead(items, "all").every((n) => n.read)).toBe(true);
   });

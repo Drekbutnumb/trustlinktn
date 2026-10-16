@@ -4,10 +4,36 @@
  * drawn from the theme's tokens.
  */
 import { router, type Href } from "expo-router";
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { Linking, Pressable, ScrollView, View, type LayoutChangeEvent, type ViewStyle } from "react-native";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  Linking,
+  Pressable,
+  ScrollView,
+  View,
+  type LayoutChangeEvent,
+  type ViewStyle,
+} from "react-native";
 
-import { Button, Card, EmptyState, Icon, Skeleton, Text, type IconName } from "@/components/ui";
+import {
+  Button,
+  Card,
+  EmptyState,
+  Icon,
+  OutlineChip,
+  Pill,
+  SectionLabel,
+  Skeleton,
+  Text,
+  type IconName,
+} from "@/components/ui";
 import { webOrigin } from "@/lib/config";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme, type ThemeColors } from "@/theme";
@@ -37,7 +63,13 @@ export function usePullHub() {
   return { register, onRefresh };
 }
 
-export function PullProvider({ register, children }: { register: (reload: Reload) => () => void; children: ReactNode }) {
+export function PullProvider({
+  register,
+  children,
+}: {
+  register: (reload: Reload) => () => void;
+  children: ReactNode;
+}) {
   return <PullContext.Provider value={register}>{children}</PullContext.Provider>;
 }
 
@@ -52,7 +84,10 @@ export interface Loaded<T> {
  * One call of a tab: loads on mount and when `key` changes; `reload` reads again without hiding
  * what is on screen (pull to refresh, after an action).
  */
-export function useLoad<T>(load: (signal: AbortSignal) => Promise<T>, key: unknown = null): Loaded<T> {
+export function useLoad<T>(
+  load: (signal: AbortSignal) => Promise<T>,
+  key: unknown = null,
+): Loaded<T> {
   const [data, setData] = useState<T | null>(null);
   const [failed, setFailed] = useState(false);
   const live = useRef(load);
@@ -94,7 +129,15 @@ export function openWeb(path: string) {
 /* ---------------------------------------------------------------- states */
 
 /** While a tab's data loads: grey blocks; when it failed: the retry. */
-export function LoadState({ failed, onRetry, blocks = 3 }: { failed: boolean; onRetry: () => void; blocks?: number }) {
+export function LoadState({
+  failed,
+  onRetry,
+  blocks = 3,
+}: {
+  failed: boolean;
+  onRetry: () => void;
+  blocks?: number;
+}) {
   const t = useTranslations("app.dashboardB");
   const tActions = useTranslations("common.actions");
   const tStatus = useTranslations("common.status");
@@ -127,7 +170,7 @@ export function Quiet({ children }: { children: ReactNode }) {
 
 /* ---------------------------------------------------------------- pieces */
 
-/** The website's filter pills: one row that scrolls sideways; the chosen one is filled. */
+/** The website's filter pills: one row that scrolls sideways; the chosen one is filled (the kit's pills). */
 export function Pills<T extends string>({
   options,
   value,
@@ -139,73 +182,80 @@ export function Pills<T extends string>({
   onChange: (id: T) => void;
   testID?: string;
 }) {
-  const t = useTheme();
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} testID={testID} contentContainerStyle={{ gap: 8 }}>
-      {options.map((o) => {
-        const on = o.id === value;
-        return (
-          <Pressable
-            key={o.id}
-            accessibilityRole="button"
-            accessibilityState={{ selected: on }}
-            onPress={() => onChange(o.id)}
-            hitSlop={{ top: 4, bottom: 4 }}
-            testID={testID ? `${testID}-${o.id}` : undefined}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 6,
-              height: 36,
-              paddingHorizontal: 13,
-              borderRadius: 18,
-              borderWidth: 1,
-              borderColor: on ? t.colors.text : t.colors.line,
-              backgroundColor: on ? t.colors.text : "transparent",
-            }}
-          >
-            {o.dot ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.colors[o.dot] }} /> : null}
-            <Text size={13} weight={700} tone={on ? "bg" : "text"} numberOfLines={1}>
-              {o.label}
-            </Text>
-            {o.count != null ? (
-              <Text face="mono" size={11} tone={on ? "bg" : "muted"}>
-                {o.count}
-              </Text>
-            ) : null}
-          </Pressable>
-        );
-      })}
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      testID={testID}
+      contentContainerStyle={{ gap: 8 }}
+    >
+      {options.map((o) => (
+        <Pill
+          key={o.id}
+          label={o.label}
+          count={o.count}
+          dot={o.dot}
+          on={o.id === value}
+          onPress={() => onChange(o.id)}
+          testID={testID ? `${testID}-${o.id}` : undefined}
+        />
+      ))}
     </ScrollView>
   );
 }
 
-/** A card's head as drawn: the tab's dot, the mono kicker, a rule fading out. */
-export function CardHead({ tint, children, end }: { tint: keyof ThemeColors; children: ReactNode; end?: ReactNode }) {
-  const t = useTheme();
+/** A card's head as drawn: the tab's dot, the mono kicker, the rule (the kit's section label). */
+export function CardHead({
+  tint,
+  children,
+  end,
+}: {
+  tint: keyof ThemeColors;
+  children: ReactNode;
+  end?: ReactNode;
+}) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 9, marginBottom: 4 }}>
-      <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: t.colors[tint] }} />
-      <Text caps size={10.5} tone="faint" weight={600} accessibilityRole="header" style={{ flexShrink: 1 }}>
+    <View style={{ marginBottom: 4 }}>
+      <SectionLabel tone="faint" dot={tint} end={end}>
         {children}
-      </Text>
-      <View style={{ flex: 1, height: 1, backgroundColor: t.colors.line, opacity: 0.7 }} />
-      {end}
+      </SectionLabel>
     </View>
   );
 }
 
 /** A thin bar (0-100), its fill in the tab's colour. */
-export function Bar({ value, tint, height = 6, min = true }: { value: number; tint: keyof ThemeColors; height?: number; min?: boolean }) {
+export function Bar({
+  value,
+  tint,
+  height = 6,
+  min = true,
+}: {
+  value: number;
+  tint: keyof ThemeColors;
+  height?: number;
+  min?: boolean;
+}) {
   const t = useTheme();
   const w = min ? barWidth(value) : Math.max(0, Math.min(100, value));
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={{ height, borderRadius: height / 2, backgroundColor: t.colors.line2, overflow: "hidden" }}
+      style={{
+        height,
+        borderRadius: height / 2,
+        backgroundColor: t.colors.line2,
+        overflow: "hidden",
+      }}
     >
-      <View style={{ width: `${w}%`, height: "100%", borderRadius: height / 2, backgroundColor: t.colors[tint] }} />
+      <View
+        style={{
+          width: `${w}%`,
+          height: "100%",
+          borderRadius: height / 2,
+          backgroundColor: t.colors[tint],
+        }}
+      />
     </View>
   );
 }
@@ -284,7 +334,14 @@ export function Figures({
             <Text caps size={10.5} tone="muted">
               {x.k}
             </Text>
-            <Text face="display" weight={700} size={22} tone={x.tone ?? "text"} numberOfLines={1} adjustsFontSizeToFit>
+            <Text
+              face="display"
+              weight={700}
+              size={22}
+              tone={x.tone ?? "text"}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
               {x.v}
             </Text>
             {x.sub}
@@ -332,7 +389,15 @@ export function LinkText({
 }
 
 /** A plain list card: rows split by thin lines (the website's `divide-y` lists). */
-export function ListCard({ children, testID, style }: { children: ReactNode; testID?: string; style?: ViewStyle }) {
+export function ListCard({
+  children,
+  testID,
+  style,
+}: {
+  children: ReactNode;
+  testID?: string;
+  style?: ViewStyle;
+}) {
   const t = useTheme();
   const rows = (Array.isArray(children) ? children : [children]).flat().filter(Boolean);
   return (
@@ -349,7 +414,12 @@ export function ListCard({ children, testID, style }: { children: ReactNode; tes
 /** The mono reference of an order, tappable (opens the order). */
 export function RefLink({ reference, onPress }: { reference: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="link" onPress={onPress} hitSlop={10} style={{ minHeight: 32, justifyContent: "center" }}>
+    <Pressable
+      accessibilityRole="link"
+      onPress={onPress}
+      hitSlop={10}
+      style={{ minHeight: 32, justifyContent: "center" }}
+    >
       <Text face="mono" weight={700} size={14} style={{ textDecorationLine: "underline" }}>
         {reference}
       </Text>
@@ -357,24 +427,9 @@ export function RefLink({ reference, onPress }: { reference: string; onPress: ()
   );
 }
 
-/** A small outlined state tag ("prouvée", "à prouver", "confirmé"). */
+/** A small outlined state tag ("prouvée", "à prouver", "confirmé"): the kit's outlined chip in capitals. */
 export function StateTag({ label, tone }: { label: string; tone: keyof ThemeColors }) {
-  const t = useTheme();
-  return (
-    <View
-      style={{
-        borderWidth: 1,
-        borderColor: t.colors[tone],
-        borderRadius: t.radii.xs,
-        paddingHorizontal: 6,
-        paddingVertical: 2,
-      }}
-    >
-      <Text face="mono" size={10} weight={700} tone={tone} style={{ textTransform: "uppercase" }}>
-        {label}
-      </Text>
-    </View>
-  );
+  return <OutlineChip size="sm" caps label={label} tone={tone} border={tone} />;
 }
 
 /** The width a chart can draw on (measured once laid out). */
@@ -387,28 +442,15 @@ export function useWidth(): [number, (e: LayoutChangeEvent) => void] {
   return [w, onLayout];
 }
 
-/** A pill that is a radio choice (a governorate, a fee plan, a delay). */
-export function Choice({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ checked: on }}
-      onPress={onPress}
-      hitSlop={{ top: 4, bottom: 4 }}
-      style={{
-        minHeight: 36,
-        justifyContent: "center",
-        paddingHorizontal: 13,
-        borderRadius: 18,
-        borderWidth: 1,
-        borderColor: on ? theme.colors.text : theme.colors.line,
-        backgroundColor: on ? theme.colors.text : "transparent",
-      }}
-    >
-      <Text size={13} weight={700} tone={on ? "bg" : "text"}>
-        {label}
-      </Text>
-    </Pressable>
-  );
+/** A pill that is a radio choice (a governorate, a fee plan, a delay): the kit's pill. */
+export function Choice({
+  label,
+  on,
+  onPress,
+}: {
+  label: string;
+  on: boolean;
+  onPress: () => void;
+}) {
+  return <Pill role="radio" label={label} on={on} onPress={onPress} />;
 }

@@ -89,8 +89,14 @@ describe("rules (the website's)", () => {
   });
 
   it("reads a store link like the scanner", () => {
-    expect(detectStoreLink("instagram.com/chic.store.demo")).toEqual({ platform: "instagram", handle: "chic.store.demo" });
-    expect(detectStoreLink("https://www.tiktok.com/@dar.jasmin")).toEqual({ platform: "tiktok", handle: "dar.jasmin" });
+    expect(detectStoreLink("instagram.com/chic.store.demo")).toEqual({
+      platform: "instagram",
+      handle: "chic.store.demo",
+    });
+    expect(detectStoreLink("https://www.tiktok.com/@dar.jasmin")).toEqual({
+      platform: "tiktok",
+      handle: "dar.jasmin",
+    });
     expect(detectStoreLink("shop.example.tn/x")).toEqual({ platform: "link", handle: "x" });
     expect(detectStoreLink("22 123 456")).toBeNull();
     expect(detectStoreLink("wa.me/21622123456")).toBeNull();
@@ -145,7 +151,10 @@ describe("flow", () => {
     const next = signupReducer(refused, { type: "field", field: "email", value: "b@exemple.tn" });
     expect(next.fieldErrors.email).toBeUndefined();
     expect(next.fields.email).toBe("b@exemple.tn");
-    const gone = signupReducer({ ...refused, formError: "network_error" }, { type: "go", step: "code", transition: "code" });
+    const gone = signupReducer(
+      { ...refused, formError: "network_error" },
+      { type: "go", step: "code", transition: "code" },
+    );
     expect(gone.formError).toBeNull();
     expect(gone.transition?.key).toBe("code");
   });

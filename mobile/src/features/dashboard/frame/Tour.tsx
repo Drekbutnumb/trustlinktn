@@ -12,7 +12,15 @@ import { TOUR } from "../shell/dashboard/data";
  * "Visite guidée" (drawing dashboard-desktop): a card at the bottom, one step per tab, in the
  * website's order. Each step opens its tab with `?tour=<step>`; closing it leaves the tab as it is.
  */
-export function Tour({ step, tint, bottom }: { step: number; tint: keyof ThemeColors; bottom: number }) {
+export function Tour({
+  step,
+  tint,
+  bottom,
+}: {
+  step: number;
+  tint: keyof ThemeColors;
+  bottom: number;
+}) {
   const t = useTranslations("shell.dashboard.tour");
   const theme = useTheme();
   const last = step === TOUR.length - 1;
@@ -61,7 +69,10 @@ export function Tour({ step, tint, bottom }: { step: number; tint: keyof ThemeCo
         {t(`steps.${id}.text` as "steps.today.text")}
       </Text>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 6 }}>
-        <View style={{ flexDirection: "row", gap: 4 }} importantForAccessibility="no-hide-descendants">
+        <View
+          style={{ flexDirection: "row", gap: 4 }}
+          importantForAccessibility="no-hide-descendants"
+        >
           {TOUR.map((x, i) => (
             <View
               key={x}
@@ -75,7 +86,13 @@ export function Tour({ step, tint, bottom }: { step: number; tint: keyof ThemeCo
           ))}
         </View>
         <View style={{ flex: 1 }} />
-        <Button label={t("prev")} variant="outline" size="sm" disabled={step === 0} onPress={() => go(step - 1)} />
+        <Button
+          label={t("prev")}
+          variant="outline"
+          size="sm"
+          disabled={step === 0}
+          onPress={() => go(step - 1)}
+        />
         <Button
           label={last ? t("end") : t("next")}
           size="sm"

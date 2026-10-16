@@ -54,7 +54,14 @@ export function useFeed(tab: FeedTab, platform: PlatformFilter) {
       const p = await getFeed(tab, platform, next);
       setPage((prev) =>
         prev && prev.key === key
-          ? { ...prev, items: [...prev.items, ...p.items.filter((c) => !prev.items.some((o) => o.case_number === c.case_number))], next: p.next }
+          ? {
+              ...prev,
+              items: [
+                ...prev.items,
+                ...p.items.filter((c) => !prev.items.some((o) => o.case_number === c.case_number)),
+              ],
+              next: p.next,
+            }
           : prev,
       );
     } catch {

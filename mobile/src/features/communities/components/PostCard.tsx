@@ -3,7 +3,8 @@ import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { Icon, Text, useToast } from "@/components/ui";
+import { SharedProduct } from "@/components/brand";
+import { Icon, Text, tick, useToast } from "@/components/ui";
 import { useTranslations } from "@/lib/i18n";
 import { postHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
@@ -17,10 +18,8 @@ import {
   MenuSheet,
   pictureUri,
   sharePost,
-  tick,
   useCardAgo,
 } from "./parts";
-import { SharedProduct } from "./SharedProduct";
 
 /**
  * One post of the communities feed (website home `PostCard`, drawing "community feed"): who wrote it

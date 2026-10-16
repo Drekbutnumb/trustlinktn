@@ -2,14 +2,14 @@ import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
-import { Text } from "@/components/ui";
+import { SectionLabel, Text } from "@/components/ui";
 import { useFormatter, useTranslations } from "@/lib/i18n";
 import { postHref } from "@/lib/routes";
 import { useTheme, type ThemeColors } from "@/theme";
 
 import { list, obj, str, type Any } from "../logic";
 import { blockOrder } from "../store/rules";
-import { EmptyLine, SectionHead } from "./bits";
+import { EmptyLine } from "./bits";
 import { ProductCard } from "./ProductCard";
 
 /**
@@ -48,7 +48,9 @@ export function Showcase({
       {order.map((b) =>
         b === "pinned" && pinned.length ? (
           <View key={b} style={{ gap: 12 }}>
-            <SectionHead label={t("pinned")} dot={tint} />
+            <SectionLabel tone="faint" dot={tint} dotShape="square">
+              {t("pinned")}
+            </SectionLabel>
             <ProductCard names={names} p={pinned[0]!} size="lg" badge={t("pinBadge")} />
             {pinned.slice(1, 3).map((p) => (
               <ProductCard key={str(p.id)} names={names} p={p} size="wide" badge={t("pinBadge")} />
@@ -56,7 +58,15 @@ export function Showcase({
           </View>
         ) : b === "new" && fresh.length ? (
           <View key={b} style={{ gap: 12 }}>
-            <SectionHead label={t("new")} dot={tint} action={t("allProducts")} onAction={onAll} />
+            <SectionLabel
+              tone="faint"
+              dot={tint}
+              dotShape="square"
+              action={t("allProducts")}
+              onAction={onAll}
+            >
+              {t("new")}
+            </SectionLabel>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -65,16 +75,27 @@ export function Showcase({
               contentContainerStyle={{ gap: 12, paddingEnd: 4 }}
             >
               {fresh.slice(0, 6).map((p) => (
-                <ProductCard key={str(p.id)} names={names} p={p} badge={t("newBadge")} style={{ width: 156 }} />
+                <ProductCard
+                  key={str(p.id)}
+                  names={names}
+                  p={p}
+                  badge={t("newBadge")}
+                  style={{ width: 156 }}
+                />
               ))}
             </ScrollView>
           </View>
         ) : b === "most_ordered" && top.length ? (
           <View key={b} style={{ gap: 12 }}>
-            <SectionHead label={t("mostOrdered")} dot={tint} />
+            <SectionLabel tone="faint" dot={tint} dotShape="square">
+              {t("mostOrdered")}
+            </SectionLabel>
             <View style={{ gap: 8 }}>
               {top.slice(0, 3).map((p, i) => (
-                <View key={str(p.id)} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                <View
+                  key={str(p.id)}
+                  style={{ flexDirection: "row", alignItems: "center", gap: 10 }}
+                >
                   <Text face="mono" size={18} tone="muted" style={{ width: 28 }}>
                     {String(i + 1).padStart(2, "0")}
                   </Text>
@@ -85,7 +106,15 @@ export function Showcase({
           </View>
         ) : b === "latest_posts" && posts.length ? (
           <View key={b} style={{ gap: 12 }}>
-            <SectionHead label={t("latestPosts")} dot={tint} action={t("allPosts")} onAction={onPosts} />
+            <SectionLabel
+              tone="faint"
+              dot={tint}
+              dotShape="square"
+              action={t("allPosts")}
+              onAction={onPosts}
+            >
+              {t("latestPosts")}
+            </SectionLabel>
             {posts.slice(0, 1).map((p) => {
               const shared = obj(p.shared_product);
               return (
@@ -104,7 +133,10 @@ export function Showcase({
                     {str(p.created_at) ? format.relativeTime(new Date(str(p.created_at)), now) : ""}
                     {str(obj(p.community).name) ? ` · ${str(obj(p.community).name)}` : ""}
                   </Text>
-                  <Pressable accessibilityRole="link" onPress={() => router.push(postHref(str(p.id)) as Href)}>
+                  <Pressable
+                    accessibilityRole="link"
+                    onPress={() => router.push(postHref(str(p.id)) as Href)}
+                  >
                     <Text face="display" weight={700} size={16} lineHeight={21}>
                       {str(p.title) || str(p.body_preview)}
                     </Text>

@@ -113,17 +113,39 @@ describe("errors and clocks", () => {
 
   it("checks a new password with the website's rules", () => {
     expect(checkNewPassword("12345678", "22123456").allOk).toBe(false);
-    expect(checkNewPassword("x22123456y", "22123456").rules.find((r) => r.id === "personal")?.ok).toBe(false);
+    expect(
+      checkNewPassword("x22123456y", "22123456").rules.find((r) => r.id === "personal")?.ok,
+    ).toBe(false);
     expect(checkNewPassword("Olive-Sfax-2026", "22123456").allOk).toBe(true);
   });
 });
 
 describe("demo help", () => {
   const inbox = [
-    { at: "2026-10-16T10:02:00Z", channel: "whatsapp", to: "+21622123456", text: "Commande 123456" },
-    { at: "2026-10-16T10:01:00Z", channel: "sms", to: "+21622123456", text: "TrustLinkTN : 482913 est votre code." },
-    { at: "2026-10-16T10:00:00Z", channel: "sms", to: "+21622123456", text: "TrustLinkTN : 111111" },
-    { at: "2026-10-16T09:00:00Z", channel: "sms", to: "+21650000000", text: "TrustLinkTN : 999999" },
+    {
+      at: "2026-10-16T10:02:00Z",
+      channel: "whatsapp",
+      to: "+21622123456",
+      text: "Commande 123456",
+    },
+    {
+      at: "2026-10-16T10:01:00Z",
+      channel: "sms",
+      to: "+21622123456",
+      text: "TrustLinkTN : 482913 est votre code.",
+    },
+    {
+      at: "2026-10-16T10:00:00Z",
+      channel: "sms",
+      to: "+21622123456",
+      text: "TrustLinkTN : 111111",
+    },
+    {
+      at: "2026-10-16T09:00:00Z",
+      channel: "sms",
+      to: "+21650000000",
+      text: "TrustLinkTN : 999999",
+    },
   ];
 
   it("reads the newest SMS code of the number", () => {
@@ -135,7 +157,10 @@ describe("demo help", () => {
   });
 
   it("does not take a longer number for a code", () => {
-    const sms = latestSms([{ at: "x", channel: "sms", to: "+21622123456", text: "1234567 puis 654321" }], "+21622123456");
+    const sms = latestSms(
+      [{ at: "x", channel: "sms", to: "+21622123456", text: "1234567 puis 654321" }],
+      "+21622123456",
+    );
     expect(sms?.code).toBe("654321");
   });
 

@@ -2,7 +2,7 @@ import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { Icon, Text, useToast } from "@/components/ui";
+import { Icon, Text, tick, useToast } from "@/components/ui";
 import { isApiError } from "@/lib/api";
 import { useLocale, useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
@@ -21,7 +21,7 @@ import {
 import { countWith, nameOf } from "../data";
 import { isMeToo, looksForeign, REPORT_REASONS, tagsOf, type Tag as TagCode } from "../post/rules";
 import { CLAIM_TAB } from "./ComposerSheet";
-import { DashedNote, FlatAction, Mark, MenuSheet, Picture, Tag, tick, usePageAgo } from "./parts";
+import { DashedNote, FlatAction, Mark, MenuSheet, Picture, Tag, usePageAgo } from "./parts";
 
 const TAG_TONE: Record<TagCode, "warn" | "seller" | "ok" | "plain"> = {
   accepted: "ok",

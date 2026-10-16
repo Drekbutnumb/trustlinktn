@@ -172,7 +172,8 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
           });
         })
         .catch(() => {
-          if (!controller.signal.aborted) patch({ nicknameCheck: { status: "idle", reason: null, suggestion: null } });
+          if (!controller.signal.aborted)
+            patch({ nicknameCheck: { status: "idle", reason: null, suggestion: null } });
         });
     }, NICKNAME_DEBOUNCE_MS);
     return () => {
@@ -227,7 +228,9 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
         const e = toApiError(error);
         if (e.code === "otp_invalid") {
           const left =
-            typeof e.details.attempts_left === "number" ? e.details.attempts_left : Math.max(0, s.attemptsLeft - 1);
+            typeof e.details.attempts_left === "number"
+              ? e.details.attempts_left
+              : Math.max(0, s.attemptsLeft - 1);
           buzz(Haptics.NotificationFeedbackType.Error);
           patch({ codeState: left > 0 ? "wrong" : "locked", attemptsLeft: left });
           if (left > 0) later(() => patch({ code: "", codeState: "idle" }), WRONG_CODE_MS);
@@ -333,7 +336,13 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
       if (e.code === "signup_token_invalid") {
         // Back to the phone step first: "go" clears formError, the code must survive it.
         dispatch({ type: "go", step: "phone", transition: null });
-        patch({ submitting: false, signupToken: null, code: "", codeState: "idle", formError: e.code });
+        patch({
+          submitting: false,
+          signupToken: null,
+          code: "",
+          codeState: "idle",
+          formError: e.code,
+        });
       } else if (e.code === "account_exists") {
         patch({ submitting: false, accountExists: true });
       } else if (field) {
@@ -371,13 +380,20 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
         current = await getStoreChallenge(challenge.challenge_id);
       }
       const status =
-        current.status === "verified" ? "verified" : current.status === "pending_review" ? "pending_review" : "failed";
+        current.status === "verified"
+          ? "verified"
+          : current.status === "pending_review"
+            ? "pending_review"
+            : "failed";
       // Still "checking" after ~1 min of polling: stop spinning, let the owner retry.
-      const message = current.status === "checking" ? "check_timeout" : (current.last_check_message ?? null);
+      const message =
+        current.status === "checking" ? "check_timeout" : (current.last_check_message ?? null);
       // Verified: the account is now a verified store (its menu and badge follow).
       if (status === "verified") await getMe().catch(() => undefined);
       buzz(
-        status === "failed" ? Haptics.NotificationFeedbackType.Warning : Haptics.NotificationFeedbackType.Success,
+        status === "failed"
+          ? Haptics.NotificationFeedbackType.Warning
+          : Haptics.NotificationFeedbackType.Success,
       );
       patch({ storeVerification: { status, message } });
     } catch (error) {
@@ -442,7 +458,10 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
             return;
           }
           if (!asset.fileSize) patch({ shot: { ...stateRef.current.shot, size: file.size } });
-          const evidence = await uploadEvidence(file, { kind: "profile_screenshot", signal: controller.signal });
+          const evidence = await uploadEvidence(file, {
+            kind: "profile_screenshot",
+            signal: controller.signal,
+          });
           if (run !== shotRun.current) return;
           patch({ shot: { ...stateRef.current.shot, status: "ready", evidenceId: evidence.id } });
         } catch (error) {
@@ -483,7 +502,11 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
         dispatch({ type: "go", step: "phone", transition: null });
       },
       setField: (field, value) =>
-        dispatch({ type: "field", field, value: field === "nickname" ? cleanNickname(value) : value }),
+        dispatch({
+          type: "field",
+          field,
+          value: field === "nickname" ? cleanNickname(value) : value,
+        }),
       useNicknameSuggestion: () => {
         const suggestion = stateRef.current.nicknameCheck.suggestion;
         if (suggestion) dispatch({ type: "field", field: "nickname", value: suggestion });
@@ -513,7 +536,18 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
         dispatch({ type: "reset" });
       },
     }),
-    [checkEmail, chooseShot, patch, removeShot, resendCode, sendCode, setCode, submit, submitShot, verifyStore],
+    [
+      checkEmail,
+      chooseShot,
+      patch,
+      removeShot,
+      resendCode,
+      sendCode,
+      setCode,
+      submit,
+      submitShot,
+      verifyStore,
+    ],
   );
 
   const pages = useMemo<SignupPages>(
@@ -521,7 +555,10 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
     [page, setPage, focusRequest, requestFocus],
   );
 
-  const flow = useMemo<SignupFlow>(() => ({ state, derived, actions, pages }), [state, derived, actions, pages]);
+  const flow = useMemo<SignupFlow>(
+    () => ({ state, derived, actions, pages }),
+    [state, derived, actions, pages],
+  );
   return <SignupFlowContext.Provider value={flow}>{children}</SignupFlowContext.Provider>;
 }
 

@@ -19,15 +19,6 @@ export const PHOTO_SOURCES: { key: "camera" | "library"; icon: IconName; camera:
   { key: "library", icon: "image", camera: false },
 ];
 
-/** The website's ticket window: the shortest text a ticket accepts (the server says the same). */
-export const MIN_REPORT_TEXT = 20;
-
-/** The report's proof buttons and the evidence kind each file is filed under (website `PROOFS`). */
-export const REPORT_PROOFS: { key: "shot" | "photo"; icon: IconName; kind: string }[] = [
-  { key: "shot", icon: "image", kind: "chat_screenshot" },
-  { key: "photo", icon: "picture", kind: "item_photo" },
-];
-
 /** What a reported message's ticket carries (website: `openTicket({ subject: "message", ... })`). */
 export const REPORT_SUBJECT = "message";
 

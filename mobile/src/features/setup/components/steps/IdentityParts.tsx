@@ -8,13 +8,19 @@ import * as Clipboard from "expo-clipboard";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { Button, Icon, Input, Segmented, Text } from "@/components/ui";
+import { Button, Icon, Input, Kicker, OutlineChip, Pill, Segmented, Text } from "@/components/ui";
 import { isApiError, pickFiles, toUploadSource } from "@/lib/api";
 import { useLocale, useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
 import { tintColors } from "../../logic";
-import { HASHTAG_INPUT_MAX, hoursPresets, NAMED_TINTS, SHOP_ADDRESS_MAX, type NamedTint } from "../../web/components/steps/data";
+import {
+  HASHTAG_INPUT_MAX,
+  hoursPresets,
+  NAMED_TINTS,
+  SHOP_ADDRESS_MAX,
+  type NamedTint,
+} from "../../web/components/steps/data";
 import {
   checkHashtag,
   hashtagIdeas,
@@ -27,7 +33,7 @@ import {
 } from "../../web/components/steps/rules";
 import type { SetupCardProps } from "../../web/components/steps/types";
 import { DEFAULT_TINT, labelOf } from "../../web/data";
-import { FieldError, GovernorateSheet, Kicker, Note, PickerField, Pill, StatusChip, StoreLogo } from "../parts";
+import { FieldError, GovernorateSheet, Note, PickerField, StoreLogo } from "../parts";
 
 /* ---------------------------------------------------------------- hashtags */
 
@@ -114,13 +120,26 @@ export function HashtagsField({ reference, details, onDetailsChange, errors }: S
               onSubmitEditing={() => add(draft)}
             />
           </View>
-          <Button variant="outline" size="lg" label={tr("add")} onPress={() => add(draft)} haptic={false} />
+          <Button
+            variant="outline"
+            size="lg"
+            label={tr("add")}
+            onPress={() => add(draft)}
+            haptic={false}
+          />
         </View>
       ) : null}
       {ideas.length > 0 ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }} testID="hashtag-ideas">
           {ideas.map((idea) => (
-            <Pill key={idea} mono label={`+ #${idea}`} on={false} onPress={() => add(idea)} />
+            <Pill
+              role="checkbox"
+              key={idea}
+              mono
+              label={`+ #${idea}`}
+              on={false}
+              onPress={() => add(idea)}
+            />
           ))}
         </View>
       ) : null}
@@ -190,7 +209,9 @@ export function ShopFields({ reference, details, onDetailsChange, errors }: Setu
             label={tr("governorate")}
             value={pickedName}
             placeholder={ta("pick")}
-            accessibilityLabel={pickedName ? tr("governorateValue", { name: pickedName }) : tr("governorateAria")}
+            accessibilityLabel={
+              pickedName ? tr("governorateValue", { name: pickedName }) : tr("governorateAria")
+            }
             onPress={() => setGovOpen(true)}
           />
           <FieldError code={errors.shop_governorate} />
@@ -210,12 +231,15 @@ export function ShopFields({ reference, details, onDetailsChange, errors }: Setu
                 const on = hours === preset.id;
                 return (
                   <Pill
+                    role="checkbox"
                     key={preset.id}
                     testID={`hours-${preset.id}`}
                     label={tr(`hoursPresets.${preset.id}`)}
                     on={on}
                     // a second tap on the picked one clears it
-                    onPress={() => onDetailsChange({ shop_hours: on ? null : hoursOfPreset(preset.id) })}
+                    onPress={() =>
+                      onDetailsChange({ shop_hours: on ? null : hoursOfPreset(preset.id) })
+                    }
                   />
                 );
               })}
@@ -223,7 +247,11 @@ export function ShopFields({ reference, details, onDetailsChange, errors }: Setu
             <FieldError code={errors.shop_hours} />
           </View>
 
-          <MapsField value={details.maps_url} error={errors.maps_url} onChange={(maps_url) => onDetailsChange({ maps_url })} />
+          <MapsField
+            value={details.maps_url}
+            error={errors.maps_url}
+            onChange={(maps_url) => onDetailsChange({ maps_url })}
+          />
         </View>
       ) : null}
     </View>
@@ -235,7 +263,15 @@ export function ShopFields({ reference, details, onDetailsChange, errors }: Setu
  * "Coller". Only a real Maps link (or nothing) goes up, so a half-typed link never blocks the
  * other changes of the same save.
  */
-function MapsField({ value, error, onChange }: { value: string; error: string | undefined; onChange: (url: string) => void }) {
+function MapsField({
+  value,
+  error,
+  onChange,
+}: {
+  value: string;
+  error: string | undefined;
+  onChange: (url: string) => void;
+}) {
   const tr = useTranslations("setup.steps.identity");
   const ta = useTranslations("app.setup");
   const [text, setText] = useState(value);
@@ -262,7 +298,7 @@ function MapsField({ value, error, onChange }: { value: string; error: string | 
         <View style={{ flex: 1 }}>
           <Kicker>{tr("maps")}</Kicker>
         </View>
-        <StatusChip label={tr(`mapsState.${state}`)} tone={MAPS_TONE[state]} />
+        <OutlineChip label={tr(`mapsState.${state}`)} tone={MAPS_TONE[state]} />
       </View>
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
         <View style={{ flex: 1 }}>
@@ -345,7 +381,11 @@ export function LogoRow({
       <Kicker>{tr("logo")}</Kicker>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         <StoreLogo name={name} url={logoUrl} size={48} />
-        <View accessibilityRole="radiogroup" accessibilityLabel={tr("tintsAria")} style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 2 }}>
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel={tr("tintsAria")}
+          style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 2 }}
+        >
           {tints.map((code) => {
             const on = tint === code;
             const c = tintColors(code, t.colors as unknown as Record<string, string>, t.mode);
@@ -355,7 +395,7 @@ export function LogoRow({
                 testID={`tint-${code}`}
                 accessibilityRole="radio"
                 accessibilityLabel={tintName(code)}
-                accessibilityState={{ checked: on }}
+                aria-checked={on}
                 onPress={() => onDetailsChange({ tint: code })}
                 hitSlop={4}
                 style={{ width: 36, height: 40, alignItems: "center", justifyContent: "center" }}
@@ -370,7 +410,9 @@ export function LogoRow({
                     padding: 2,
                   }}
                 >
-                  <View style={{ flex: 1, borderRadius: 12, overflow: "hidden", flexDirection: "row" }}>
+                  <View
+                    style={{ flex: 1, borderRadius: 12, overflow: "hidden", flexDirection: "row" }}
+                  >
                     <View style={{ flex: 1, backgroundColor: c.light }} />
                     <View style={{ flex: 1, backgroundColor: c.st }} />
                   </View>
@@ -399,10 +441,17 @@ export function LogoRow({
           onPress={() => void pick(true)}
         />
         {logoUrl && !busy ? (
-          <Button testID="logo-remove" variant="ghost" label={tr("logoRemove")} onPress={() => onDetailsChange({ logo: null })} />
+          <Button
+            testID="logo-remove"
+            variant="ghost"
+            label={tr("logoRemove")}
+            onPress={() => onDetailsChange({ logo: null })}
+          />
         ) : null}
       </View>
-      <FieldError code={upload.status === "error" ? upload.code : (errors.logo_media_id ?? errors.tint)} />
+      <FieldError
+        code={upload.status === "error" ? upload.code : (errors.logo_media_id ?? errors.tint)}
+      />
     </View>
   );
 }

@@ -25,7 +25,9 @@ export function StoreSearch({ open, onClose }: { open: boolean; onClose: () => v
     if (asked.length < 2) return;
     const c = new AbortController();
     const id = setTimeout(() => {
-      unwrap(api.GET("/api/v1/me/store/search", { params: { query: { q: asked } }, signal: c.signal })).then(
+      unwrap(
+        api.GET("/api/v1/me/store/search", { params: { query: { q: asked } }, signal: c.signal }),
+      ).then(
         (out) => setFound({ q: asked, out }),
         () => undefined,
       );

@@ -9,19 +9,33 @@ import { router, type Href } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Platform, Pressable, TextInput, View } from "react-native";
 
-import { Button, Icon, ListRow, Sheet, Text, Divider, type IconName } from "@/components/ui";
+import {
+  Button,
+  DashedLine,
+  Icon,
+  ListRow,
+  Sheet,
+  Text,
+  Divider,
+  type IconName,
+} from "@/components/ui";
 import { ApiError, pickFiles, type PickedAsset } from "@/lib/api";
 import { useAppLocale, useFormatter, useTranslations } from "@/lib/i18n";
 import { ROUTES } from "@/lib/routes";
 import { useTheme } from "@/theme";
 import { fontFamily } from "@/theme/fonts";
 
-import { checkDraft, sendMessage, uploadPickedPhoto, type ConversationStream, type StreamItem } from "../api";
+import {
+  checkDraft,
+  sendMessage,
+  uploadPickedPhoto,
+  type ConversationStream,
+  type StreamItem,
+} from "../api";
 import { CHECK_DEBOUNCE_MS, PHOTO_SOURCES } from "../data";
 import { canSendDraft, composerHeight, guardsOf, linesOf } from "../logic";
 import { MAX_CHARS } from "../web/data";
 import { fillReply } from "../web/rules";
-import { DashedLine } from "./parts";
 
 type Conv = ConversationStream["conversation"];
 
@@ -79,7 +93,9 @@ export function Composer({ conv, onSent }: { conv: Conv; onSent: (m: StreamItem)
       if (e instanceof ApiError && e.code === "content_blocked") setLabels(true);
       else
         setError(
-          e instanceof ApiError && errors.has(e.code as never) ? errors(e.code as never) : t("composer.failed"),
+          e instanceof ApiError && errors.has(e.code as never)
+            ? errors(e.code as never)
+            : t("composer.failed"),
         );
     } finally {
       setSending(false);
@@ -90,14 +106,26 @@ export function Composer({ conv, onSent }: { conv: Conv; onSent: (m: StreamItem)
     pseudo: conv.other.name,
     commande: conv.order?.reference ?? null,
     jour: conv.order?.expected_on
-      ? format.dateTime(new Date(`${conv.order.expected_on}T12:00:00`), { weekday: "long", day: "numeric", month: "long" })
+      ? format.dateTime(new Date(`${conv.order.expected_on}T12:00:00`), {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+        })
       : null,
   };
   const ready = store ? (conv.ready_replies ?? []).slice(0, 3) : [];
 
   return (
     <View
-      style={{ borderTopWidth: 1, borderTopColor: theme.colors.line2, backgroundColor: theme.colors.paper, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 8, gap: 8 }}
+      style={{
+        borderTopWidth: 1,
+        borderTopColor: theme.colors.line2,
+        backgroundColor: theme.colors.paper,
+        paddingHorizontal: 12,
+        paddingTop: 10,
+        paddingBottom: 8,
+        gap: 8,
+      }}
       testID="composer"
     >
       {ready.length ? (
@@ -129,7 +157,12 @@ export function Composer({ conv, onSent }: { conv: Conv; onSent: (m: StreamItem)
         </View>
       ) : null}
       {guards.map((g) => (
-        <View key={g.key} accessibilityRole="text" accessibilityLiveRegion="polite" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <View
+          key={g.key}
+          accessibilityRole="text"
+          accessibilityLiveRegion="polite"
+          style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+        >
           <Icon name="flag" size={13} tone={g.tone} />
           <Text size={12.5} weight={600} tone={g.tone} style={{ flex: 1 }}>
             {t(`composer.${g.key}`)}
@@ -150,11 +183,20 @@ export function Composer({ conv, onSent }: { conv: Conv; onSent: (m: StreamItem)
             backgroundColor: theme.colors.greenBg,
           }}
         >
-          <Image source={{ uri: photo.uri }} style={{ width: 40, height: 40, borderRadius: theme.radii.sm }} contentFit="cover" />
+          <Image
+            source={{ uri: photo.uri }}
+            style={{ width: 40, height: 40, borderRadius: theme.radii.sm }}
+            contentFit="cover"
+          />
           <Text size={13} numberOfLines={1} style={{ flex: 1 }}>
             {photo.fileName ?? t("photo")}
           </Text>
-          <Button label={t("composer.remove")} variant="secondary" size="sm" onPress={() => setPhoto(null)} />
+          <Button
+            label={t("composer.remove")}
+            variant="secondary"
+            size="sm"
+            onPress={() => setPhoto(null)}
+          />
         </View>
       ) : null}
       <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
@@ -181,7 +223,13 @@ export function Composer({ conv, onSent }: { conv: Conv; onSent: (m: StreamItem)
           onChangeText={setDraft}
           multiline
           maxLength={MAX_CHARS}
-          placeholder={t(conv.kind === "order" ? "composer.phOrder" : store ? "composer.phAskStore" : "composer.phAskBuyer")}
+          placeholder={t(
+            conv.kind === "order"
+              ? "composer.phOrder"
+              : store
+                ? "composer.phAskStore"
+                : "composer.phAskBuyer",
+          )}
           placeholderTextColor={theme.colors.faint}
           selectionColor={theme.colors.red}
           accessibilityLabel={t("composer.aria")}
@@ -212,7 +260,12 @@ export function Composer({ conv, onSent }: { conv: Conv; onSent: (m: StreamItem)
           disabled={!canSend}
           onPress={() => void send()}
           testID="composer-send"
-          style={{ height: 44, borderRadius: theme.radii.tile, paddingHorizontal: 16, alignSelf: "flex-end" }}
+          style={{
+            height: 44,
+            borderRadius: theme.radii.tile,
+            paddingHorizontal: 16,
+            alignSelf: "flex-end",
+          }}
         />
       </View>
       {error ? (
@@ -282,14 +335,23 @@ export function Closed({ conv }: { conv: Conv }) {
   return (
     <View testID="conversation-closed">
       <DashedLine />
-      <View style={{ backgroundColor: theme.colors.input, paddingHorizontal: 16, paddingVertical: 14, gap: 10 }}>
+      <View
+        style={{
+          backgroundColor: theme.colors.input,
+          paddingHorizontal: 16,
+          paddingVertical: 14,
+          gap: 10,
+        }}
+      >
         <View style={{ flexDirection: "row", gap: 12 }}>
           <View style={{ paddingTop: 2 }}>
             <Icon name="padlock" size={16} tone="muted" />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
             <Text size={13} weight={700}>
-              {t("composer.closedK", { date: at ? format.dateTime(at, { day: "2-digit", month: "2-digit" }) : "—" })}
+              {t("composer.closedK", {
+                date: at ? format.dateTime(at, { day: "2-digit", month: "2-digit" }) : "—",
+              })}
             </Text>
             <Text size={13} tone="muted">
               {t("composer.closedV")}
@@ -301,7 +363,11 @@ export function Closed({ conv }: { conv: Conv }) {
           variant="outline"
           size="sm"
           icon="claims"
-          onPress={() => router.push(`${ROUTES.newClaim}?about=${conv.side === "store" ? "buyer" : "store"}` as Href)}
+          onPress={() =>
+            router.push(
+              `${ROUTES.newClaim}?about=${conv.side === "store" ? "buyer" : "store"}` as Href,
+            )
+          }
         />
       </View>
     </View>

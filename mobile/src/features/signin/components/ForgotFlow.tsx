@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 
-import { Icon, Label, Text, Title } from "@/components/ui";
+import { Icon, Label, PasswordField, Text, Title } from "@/components/ui";
 import { useAppLocale, useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
@@ -23,7 +23,16 @@ import type { OnDemoTarget } from "../web/components/sms/types";
 import { useCodeChallenge, type CodeChallenge } from "../web/components/sms/useCodeChallenge";
 import { useDemoTarget } from "../web/components/sms/useDemoTarget";
 import { useFooterAction } from "./FooterAction";
-import { CodeBoxes, CodeStatus, ErrorLine, InlineLink, NoAccount, PasswordField, PasswordRules, PhoneRow, StrengthBar } from "./parts";
+import {
+  CodeBoxes,
+  CodeStatus,
+  ErrorLine,
+  InlineLink,
+  NoAccount,
+  PasswordRules,
+  PhoneRow,
+  StrengthBar,
+} from "./parts";
 
 export interface ForgotFlowProps {
   onSignedIn: () => void;
@@ -80,7 +89,9 @@ export function ForgotFlow({ onSignedIn, onBack, onDemoTarget }: ForgotFlowProps
   const index = STEPS.indexOf(step);
 
   const canFill =
-    step === "code" && (s.codeState === "idle" || s.codeState === "wrong") && s.codeError !== "no_account";
+    step === "code" &&
+    (s.codeState === "idle" || s.codeState === "wrong") &&
+    s.codeError !== "no_account";
   useDemoTarget(onDemoTarget, challenge.e164, canFill ? setCode : null);
 
   const restart = useCallback(
@@ -130,14 +141,24 @@ export function ForgotFlow({ onSignedIn, onBack, onDemoTarget }: ForgotFlowProps
           accessibilityRole="button"
           onPress={onBack}
           hitSlop={6}
-          style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingEnd: 10 }}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 6,
+            minHeight: 44,
+            paddingEnd: 10,
+          }}
         >
           <Icon name={rtl ? "arrowRight" : "arrowLeft"} size={15} strokeWidth={2.4} tone="muted" />
           <Text size={13.5} weight={700} tone="muted">
             {t("back")}
           </Text>
         </Pressable>
-        <View style={{ flexDirection: "row", gap: 5 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <View
+          style={{ flexDirection: "row", gap: 5 }}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
           {STEPS.map((id, i) => (
             <View
               key={id}
@@ -145,7 +166,12 @@ export function ForgotFlow({ onSignedIn, onBack, onDemoTarget }: ForgotFlowProps
                 width: 20,
                 height: 3,
                 borderRadius: 2,
-                backgroundColor: i < index ? theme.colors.green : i === index ? theme.colors.red : theme.colors.line,
+                backgroundColor:
+                  i < index
+                    ? theme.colors.green
+                    : i === index
+                      ? theme.colors.red
+                      : theme.colors.line,
               }}
             />
           ))}
@@ -200,7 +226,15 @@ export function ForgotFlow({ onSignedIn, onBack, onDemoTarget }: ForgotFlowProps
   );
 }
 
-function PhoneStep({ challenge, notice, onSend }: { challenge: CodeChallenge; notice: string | null; onSend: () => void }) {
+function PhoneStep({
+  challenge,
+  notice,
+  onSend,
+}: {
+  challenge: CodeChallenge;
+  notice: string | null;
+  onSend: () => void;
+}) {
   const t = useTranslations("signin.forgot");
   const now = useNow();
   const { state: s } = challenge;
@@ -247,15 +281,23 @@ function CodeStep({ challenge }: { challenge: CodeChallenge }) {
   const noAccount = s.codeError === "no_account";
   const expired = s.expiresAt !== null && secondsUntil(s.expiresAt, now) === 0;
   const waiting = s.codeError === "rate_limited" && secondsUntil(s.rateLimitedUntil, now) > 0;
-  const readOnly = s.codeState === "checking" || s.codeState === "ok" || s.codeState === "locked" || noAccount;
-  const sentAt = s.expiresAt === null ? null : s.expiresAt - (s.ttlSeconds ?? DEFAULT_TTL_SECONDS) * 1000;
+  const readOnly =
+    s.codeState === "checking" || s.codeState === "ok" || s.codeState === "locked" || noAccount;
+  const sentAt =
+    s.expiresAt === null ? null : s.expiresAt - (s.ttlSeconds ?? DEFAULT_TTL_SECONDS) * 1000;
   const resendIn = sentAt === null ? 0 : secondsUntil(sentAt + RESEND_SECONDS * 1000, now);
 
   useFooterAction(null);
 
   return (
     <View style={{ gap: 12 }}>
-      <CodeBoxes label={t("codeLabel")} code={s.code} codeState={s.codeState} onChange={challenge.setCode} readOnly={readOnly} />
+      <CodeBoxes
+        label={t("codeLabel")}
+        code={s.code}
+        codeState={s.codeState}
+        onChange={challenge.setCode}
+        readOnly={readOnly}
+      />
       {noAccount ? (
         <NoAccount onChangeNumber={challenge.changeNumber} />
       ) : (
@@ -294,7 +336,15 @@ interface NewPasswordStepProps {
  * "Enregistrer et me connecter" in the footer. The account's number sits in a hidden username
  * field, so the phone's password manager saves the new password for the right account.
  */
-function NewPasswordStep({ phone, e164, saving, error, retryAt, onSubmit, onEdit }: NewPasswordStepProps) {
+function NewPasswordStep({
+  phone,
+  e164,
+  saving,
+  error,
+  retryAt,
+  onSubmit,
+  onEdit,
+}: NewPasswordStepProps) {
   const t = useTranslations("signin.forgot");
   const tp = useTranslations("signin.password");
   const [password, setPassword] = useState("");

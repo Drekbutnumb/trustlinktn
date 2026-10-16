@@ -3,7 +3,16 @@ import { router, type Href } from "expo-router";
 import { useEffect, useState, type RefObject } from "react";
 import { Linking, Pressable, ScrollView, TextInput, View } from "react-native";
 
-import { Button, Icon, Segmented, Sheet, Text } from "@/components/ui";
+import {
+  Button,
+  Icon,
+  OutlineChip,
+  Pill,
+  SearchField,
+  Segmented,
+  Sheet,
+  Text,
+} from "@/components/ui";
 import { apiOrigin } from "@/lib/config";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { dashboardHref, disputeHref, postHref } from "@/lib/routes";
@@ -23,7 +32,7 @@ import {
 } from "../store/api";
 import { REVIEW_FILTERS, REVIEW_SORTS, SORTS, type Sort, type Tab } from "../store/data";
 import { label, outOfTen } from "../store/rules";
-import { Box, EmptyLine, MaskedText, Pill, ReviewStars, SearchField, ToggleChip } from "./bits";
+import { Box, EmptyLine, MaskedText, ReviewStars } from "./bits";
 import { ProductCard } from "./ProductCard";
 
 /** The store's tabs after "Vitrine", each loading its own list (again on pull to refresh). */
@@ -57,7 +66,8 @@ export function StoreTabs({
         refreshKey={refreshKey}
       />
     );
-  if (tab === "posts") return <Posts profileId={str(page.profile_id)} owner={owner} refreshKey={refreshKey} />;
+  if (tab === "posts")
+    return <Posts profileId={str(page.profile_id)} owner={owner} refreshKey={refreshKey} />;
   if (tab === "buyers") return <Buyers slug={str(page.slug)} refreshKey={refreshKey} />;
   if (tab === "disputes") return <Disputes slug={str(page.slug)} refreshKey={refreshKey} />;
   return <Infos page={page} />;
@@ -122,11 +132,22 @@ function Products({
 
   return (
     <View style={{ gap: 12 }} testID="store-products">
-      <SearchField inputRef={searchRef} value={q} onChange={onQ} placeholder={tStore("searchIn", { name })} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-        <ToggleChip label={t("allCategories")} on={!category} onPress={() => setCategory(null)} />
+      <SearchField
+        ref={searchRef}
+        testID="store-search"
+        value={q}
+        onChangeText={onQ}
+        placeholder={tStore("searchIn", { name })}
+        clearLabel={tClose("close")}
+      />
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: 8 }}
+      >
+        <Pill label={t("allCategories")} on={!category} onPress={() => setCategory(null)} />
         {cats.map((c) => (
-          <ToggleChip
+          <Pill
             key={str(c.code)}
             label={label(c.name, locale)}
             count={num(c.count)}
@@ -203,10 +224,14 @@ function Products({
       )}
 
       {sort === "new" && groups.length > 1 ? (
-        <View accessibilityLabel={t("timeline")} style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+        <View
+          accessibilityLabel={t("timeline")}
+          style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}
+        >
           {groups.map((g) => (
             <Text key={str(g.month)} face="mono" size={11.5} tone="muted">
-              {format.dateTime(monthDate(str(g.month)), { month: "short", year: "numeric" })} · {num(g.count)}
+              {format.dateTime(monthDate(str(g.month)), { month: "short", year: "numeric" })} ·{" "}
+              {num(g.count)}
             </Text>
           ))}
         </View>
@@ -218,7 +243,7 @@ function Products({
             <Pressable
               key={s}
               accessibilityRole="radio"
-              accessibilityState={{ checked: sort === s }}
+              aria-checked={sort === s}
               onPress={() => {
                 setSort(s);
                 setSorting(false);
@@ -241,7 +266,13 @@ function Products({
             </Pressable>
           ))}
         </View>
-        <Button label={tClose("close")} variant="subtle" block onPress={() => setSorting(false)} haptic={false} />
+        <Button
+          label={tClose("close")}
+          variant="subtle"
+          block
+          onPress={() => setSorting(false)}
+          haptic={false}
+        />
       </Sheet>
     </View>
   );
@@ -249,7 +280,15 @@ function Products({
 
 /* ---------------------------------------------------------------- Publications */
 
-function Posts({ profileId, owner, refreshKey }: { profileId: string; owner: boolean; refreshKey: number }) {
+function Posts({
+  profileId,
+  owner,
+  refreshKey,
+}: {
+  profileId: string;
+  owner: boolean;
+  refreshKey: number;
+}) {
   const t = useTranslations("store.posts");
   const format = useFormatter();
   const theme = useTheme();
@@ -401,7 +440,13 @@ function Buyers({ slug, refreshKey }: { slug: string; refreshKey: number }) {
         testID="review-filters"
       >
         {REVIEW_FILTERS.map((k) => (
-          <ToggleChip key={k} label={t(`filters.${k}`)} count={num(counts[k])} on={filter === k} onPress={() => setFilter(k)} />
+          <Pill
+            key={k}
+            label={t(`filters.${k}`)}
+            count={num(counts[k])}
+            on={filter === k}
+            onPress={() => setFilter(k)}
+          />
         ))}
       </ScrollView>
       <Segmented
@@ -430,11 +475,20 @@ function Buyers({ slug, refreshKey }: { slug: string; refreshKey: number }) {
             <Text size={12.5} tone="muted" numberOfLines={1} style={{ flex: 1 }}>
               {str(obj(r.product).name) ? `· ${str(obj(r.product).name)}` : ""}
             </Text>
-            <Pill label={t("verifiedPurchase")} tone="green" border="okLine" caps />
+            <OutlineChip
+              size="sm"
+              label={t("verifiedPurchase")}
+              tone="green"
+              border="okLine"
+              caps
+            />
           </View>
-          {num(r.stars) ? <ReviewStars n={num(r.stars)} label={t("stars", { n: num(r.stars) })} /> : null}
+          {num(r.stars) ? (
+            <ReviewStars n={num(r.stars)} label={t("stars", { n: num(r.stars) })} />
+          ) : null}
           {r.shape === "review" && typeof r.as_described === "boolean" ? (
-            <Pill
+            <OutlineChip
+              size="sm"
               label={r.as_described ? t("asDescribed.yes") : t("asDescribed.no")}
               tone={r.as_described ? "green" : "warnText"}
               border={r.as_described ? "okLine" : "warnText"}
@@ -446,7 +500,11 @@ function Buyers({ slug, refreshKey }: { slug: string; refreshKey: number }) {
             </Text>
           ) : null}
           {list(r.photos).length ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 8 }}
+            >
               {list(r.photos).map((ph) => (
                 // checked by a moderator before it shows
                 <Pressable
@@ -473,7 +531,13 @@ function Buyers({ slug, refreshKey }: { slug: string; refreshKey: number }) {
           ) : null}
           <Useful id={str(r.id)} count={num(r.useful_count)} mine={r.viewer_useful === true} />
           {str(r.store_reply) || str(obj(r.store_reply).text) ? (
-            <View style={{ borderStartWidth: 2, borderStartColor: theme.colors.lineHi, paddingStart: 10 }}>
+            <View
+              style={{
+                borderStartWidth: 2,
+                borderStartColor: theme.colors.lineHi,
+                paddingStart: 10,
+              }}
+            >
               <Text size={13} tone="muted">
                 <Text size={13} weight={700}>
                   {t("storeReply")}
@@ -507,7 +571,7 @@ function Useful({ id, count, mine }: { id: string; count: number; mine: boolean 
     <Pressable
       testID="review-useful"
       accessibilityRole="button"
-      accessibilityState={{ selected: on }}
+      aria-selected={on}
       hitSlop={{ top: 6, bottom: 6 }}
       onPress={() => {
         const was = on;
@@ -653,16 +717,32 @@ function Infos({ page }: { page: Any }) {
 }
 
 /** One question and its answer, opened by a tap (the website's `<details>`). */
-export function FaqRow({ q, a, first, small }: { q: string; a: string; first?: boolean; small?: boolean }) {
+export function FaqRow({
+  q,
+  a,
+  first,
+  small,
+}: {
+  q: string;
+  a: string;
+  first?: boolean;
+  small?: boolean;
+}) {
   const theme = useTheme();
   const [open, setOpen] = useState(false);
   return (
     <View style={{ borderTopWidth: first ? 0 : 1, borderTopColor: theme.colors.line2 }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
+        aria-expanded={open}
         onPress={() => setOpen((o) => !o)}
-        style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingVertical: 8 }}
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 8,
+          minHeight: 44,
+          paddingVertical: 8,
+        }}
       >
         <Text size={small ? 13 : 13.5} weight={700} style={{ flex: 1 }}>
           {q}

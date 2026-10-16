@@ -2,7 +2,20 @@ import { router, useFocusEffect, type Href } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { Button, Card, Divider, EmptyState, Icon, Screen, Skeleton, Text, useToast } from "@/components/ui";
+import { PriceTag, ProductPhoto } from "@/components/brand";
+import {
+  Button,
+  Card,
+  Divider,
+  EmptyState,
+  goBack,
+  Header,
+  Icon,
+  Screen,
+  Skeleton,
+  Text,
+  useToast,
+} from "@/components/ui";
 import { useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
 import { checkoutHref, ROUTES } from "@/lib/routes";
@@ -14,7 +27,7 @@ import { GOV_KEY } from "../data";
 import { groupBlocked, storeOff } from "../logic";
 import { nameIn, useRefs } from "../refs";
 import { GovSheet } from "./GovSheet";
-import { goBack, PriceTag, ProductPhoto, SelectField, TopBar } from "./parts";
+import { SelectField } from "./parts";
 
 /**
  * The basket (decision "The basket, and the ordering page in its own tab"; the website's BasketPanel):
@@ -56,7 +69,8 @@ export function BasketView() {
   );
 
   const axisName = (code: string) => nameIn(refs?.axes.get(code), locale, code);
-  const valueName = (axis: string, code: string) => nameIn(refs?.values.get(`${axis}:${code}`), locale, code);
+  const valueName = (axis: string, code: string) =>
+    nameIn(refs?.values.get(`${axis}:${code}`), locale, code);
   const govName = gov ? nameIn(refs?.govs.find((g) => g.code === gov)?.name, locale, gov) : null;
 
   return (
@@ -69,10 +83,11 @@ export function BasketView() {
       }}
       refreshing={refreshing}
     >
-      <TopBar
+      <Header
+        titleSize={24}
         title={t("title")}
         backLabel={tc("backToMarket")}
-        onBack={() => goBack(ROUTES.market)}
+        back={() => goBack(ROUTES.market)}
         end={
           <Text face="mono" size={13} tone="muted">
             {basket?.count ?? 0}
@@ -91,7 +106,14 @@ export function BasketView() {
         <EmptyState
           icon="alert"
           title={tc("failed")}
-          action={<Button style={{ alignSelf: "center" }} label={tActions("retry")} variant="outline" onPress={() => void load()} />}
+          action={
+            <Button
+              style={{ alignSelf: "center" }}
+              label={tActions("retry")}
+              variant="outline"
+              onPress={() => void load()}
+            />
+          }
         />
       ) : !basket ? (
         <View style={{ gap: 12 }}>
@@ -104,7 +126,12 @@ export function BasketView() {
             icon="bag"
             title={t("empty")}
             action={
-              <Button style={{ alignSelf: "center" }} label={tc("backToMarket")} variant="outline" onPress={() => router.push(ROUTES.market as Href)} />
+              <Button
+                style={{ alignSelf: "center" }}
+                label={tc("backToMarket")}
+                variant="outline"
+                onPress={() => router.push(ROUTES.market as Href)}
+              />
             }
           />
         </View>
@@ -120,7 +147,14 @@ export function BasketView() {
               {g.lines.map((l, li) => (
                 <View key={l.id}>
                   {li > 0 ? <Divider inset={14} /> : null}
-                  <View style={{ flexDirection: "row", gap: 12, paddingHorizontal: 14, paddingVertical: 10 }}>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      gap: 12,
+                      paddingHorizontal: 14,
+                      paddingVertical: 10,
+                    }}
+                  >
                     <ProductPhoto
                       url={l.product.photo?.thumb_url}
                       seed={l.product.id}
@@ -167,7 +201,12 @@ export function BasketView() {
                         }}
                         style={{ minHeight: 32, justifyContent: "center" }}
                       >
-                        <Text size={12.5} weight={700} tone="muted" style={{ textDecorationLine: "underline" }}>
+                        <Text
+                          size={12.5}
+                          weight={700}
+                          tone="muted"
+                          style={{ textDecorationLine: "underline" }}
+                        >
                           {t("remove")}
                         </Text>
                       </Pressable>
@@ -187,16 +226,29 @@ export function BasketView() {
                 }}
               >
                 <Text size={12.5} tone="muted" style={{ flex: 1 }}>
-                  {g.delivery ? (g.delivery.delivered ? t("toCourier") : t("notDelivered")) : t("pickGov")}
+                  {g.delivery
+                    ? g.delivery.delivered
+                      ? t("toCourier")
+                      : t("notDelivered")
+                    : t("pickGov")}
                 </Text>
-                <PriceTag amount={formatDinars(g.delivery?.total ?? g.subtotal, locale)} unit={t("dt")} size="sm" />
+                <PriceTag
+                  amount={formatDinars(g.delivery?.total ?? g.subtotal, locale)}
+                  unit={t("dt")}
+                  size="sm"
+                />
               </View>
               {g.blocked === "first_order_pending" ? (
                 <Text size={12.5} tone="warnText" style={{ marginHorizontal: 14 }}>
                   {t("firstOrder")}
                 </Text>
               ) : storeOff(g) ? (
-                <Text size={12.5} tone="warnText" style={{ marginHorizontal: 14 }} testID="basket-store-off">
+                <Text
+                  size={12.5}
+                  tone="warnText"
+                  style={{ marginHorizontal: 14 }}
+                  testID="basket-store-off"
+                >
                   {errors(g.blocked as "store_paused")}
                 </Text>
               ) : null}

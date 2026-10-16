@@ -9,7 +9,7 @@ import { useState } from "react";
 import { Linking, Pressable, ScrollView, View } from "react-native";
 import type { DateTimeFormatOptions } from "use-intl";
 
-import { Button, Card, Icon, Text } from "@/components/ui";
+import { Button, Card, Icon, Text, tick } from "@/components/ui";
 import { useCounters, useMe } from "@/lib/api";
 import { webOrigin } from "@/lib/config";
 import { useAppLocale, useFormatter, useTranslations } from "@/lib/i18n";
@@ -28,7 +28,7 @@ import {
   getWeekStats,
   markTourSeen,
 } from "../web/api";
-import { Dot, Section, tap, useLoad } from "./parts";
+import { Dot, Section, useLoad } from "./parts";
 
 /* ---------------------------------------------------------------- VOS ÉCHÉANCES */
 
@@ -41,21 +41,32 @@ export function Agenda({ refreshKey }: { refreshKey: number }) {
   const data = useLoad(getDeadlines, isSignedIn, refreshKey);
   const [picked, setPicked] = useState<string | null>(null);
   if (!data) return null;
-  const day = (iso: string, opts: DateTimeFormatOptions) => format.dateTime(new Date(`${iso}T12:00:00Z`), opts);
+  const day = (iso: string, opts: DateTimeFormatOptions) =>
+    format.dateTime(new Date(`${iso}T12:00:00Z`), opts);
   const items = data.days
     .filter((d) => picked === null || d.date === picked)
     .flatMap((d) => d.items.map((it) => ({ ...it, date: d.date })));
   const when = (date: string, deadline: string) =>
-    `${date === data.from ? t("today") : day(date, { weekday: "short" })} ${format.dateTime(new Date(deadline), {
-      hour: "2-digit",
-      minute: "2-digit",
-    })}`;
+    `${date === data.from ? t("today") : day(date, { weekday: "short" })} ${format.dateTime(
+      new Date(deadline),
+      {
+        hour: "2-digit",
+        minute: "2-digit",
+      },
+    )}`;
 
   return (
     <Card testID="agenda">
       <View style={{ gap: 10 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <Text caps tone="redText" size={10.5} weight={600} style={{ flex: 1 }} accessibilityRole="header">
+          <Text
+            caps
+            tone="redText"
+            size={10.5}
+            weight={600}
+            style={{ flex: 1 }}
+            accessibilityRole="header"
+          >
             {t("title")}
           </Text>
           <Text face="mono" size={10.5} tone="faint">
@@ -72,10 +83,13 @@ export function Agenda({ refreshKey }: { refreshKey: number }) {
               <Pressable
                 key={d.date}
                 accessibilityRole="button"
-                accessibilityState={{ selected: on }}
-                accessibilityLabel={t("dayAria", { date: day(d.date, { weekday: "long", day: "numeric" }), n: d.items.length })}
+                aria-selected={on}
+                accessibilityLabel={t("dayAria", {
+                  date: day(d.date, { weekday: "long", day: "numeric" }),
+                  n: d.items.length,
+                })}
                 onPress={() => {
-                  tap("select");
+                  tick();
                   setPicked(on ? null : d.date);
                 }}
                 style={({ pressed }) => ({
@@ -90,7 +104,12 @@ export function Agenda({ refreshKey }: { refreshKey: number }) {
                   backgroundColor: on || pressed ? theme.colors.panel2 : "transparent",
                 })}
               >
-                <Text face="mono" size={10} weight={i === 0 ? 700 : 500} tone={i === 0 ? "redText" : "faint"}>
+                <Text
+                  face="mono"
+                  size={10}
+                  weight={i === 0 ? 700 : 500}
+                  tone={i === 0 ? "redText" : "faint"}
+                >
                   {day(d.date, { weekday: "narrow" }).toUpperCase()}
                 </Text>
                 <Text face="display" size={15} weight={700} lineHeight={16}>
@@ -184,7 +203,13 @@ export function MineTiles({ refreshKey }: { refreshKey: number }) {
         <Pressable
           accessibilityRole="link"
           onPress={open}
-          style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 3, paddingStart: 8 }}
+          style={{
+            minHeight: 44,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 3,
+            paddingStart: 8,
+          }}
         >
           <Text size={13} weight={600} tone="muted">
             {t("all")}
@@ -222,7 +247,12 @@ export function MineTiles({ refreshKey }: { refreshKey: number }) {
                 borderEndColor: theme.colors.line2,
               }}
             >
-              <Text face="display" weight={700} size={21} tone={k === "toAnswer" && counts[key] > 0 ? "redText" : "text"}>
+              <Text
+                face="display"
+                weight={700}
+                size={21}
+                tone={k === "toAnswer" && counts[key] > 0 ? "redText" : "text"}
+              >
                 {counts[key] ?? 0}
               </Text>
               <Text size={11} tone="muted" numberOfLines={1}>
@@ -231,7 +261,15 @@ export function MineTiles({ refreshKey }: { refreshKey: number }) {
             </View>
           ))
         ) : (
-          <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8, paddingHorizontal: 14, paddingVertical: 12 }}>
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "baseline",
+              gap: 8,
+              paddingHorizontal: 14,
+              paddingVertical: 12,
+            }}
+          >
             <Text face="display" weight={700} size={24} tone={n > 0 ? "redText" : "text"}>
               {n}
             </Text>
@@ -268,7 +306,11 @@ export function StoreNews({ refreshKey }: { refreshKey: number }) {
   return (
     <Section title={items.length ? t("title") : sug("title")} testID="side-news">
       {items.length ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 8 }}
+        >
           {items.slice(0, 6).map((n, i) => (
             <Pressable
               key={i}
@@ -305,7 +347,9 @@ export function StoreNews({ refreshKey }: { refreshKey: number }) {
                   <Text weight={700} size={13.5} numberOfLines={1} style={{ flexShrink: 1 }}>
                     {n.store.name}
                   </Text>
-                  {n.store.verified ? <Icon name="verify" size={13} tone="redText" strokeWidth={2.4} /> : null}
+                  {n.store.verified ? (
+                    <Icon name="verify" size={13} tone="redText" strokeWidth={2.4} />
+                  ) : null}
                 </View>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                   <Dot size={6} tone={NEWS_TONE[n.kind]} />
@@ -322,7 +366,11 @@ export function StoreNews({ refreshKey }: { refreshKey: number }) {
         </ScrollView>
       ) : null}
       {directory.length ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, alignItems: "center" }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 6, alignItems: "center" }}
+        >
           <Text size={11.5} tone="faint" accessibilityHint={sug("note")}>
             {items.length ? sug("more") : sug("follow")}
           </Text>
@@ -332,13 +380,13 @@ export function StoreNews({ refreshKey }: { refreshKey: number }) {
               <Pressable
                 key={s.profile_id}
                 accessibilityRole={isSignedIn ? "button" : "link"}
-                accessibilityState={isSignedIn ? { selected: on } : undefined}
+                aria-selected={isSignedIn ? on : undefined}
                 onPress={async () => {
                   if (!isSignedIn) {
                     router.push(scanReportHref(s.url) as Href);
                     return;
                   }
-                  tap("select");
+                  tick();
                   setFollowed((prev) => {
                     const copy = new Set(prev);
                     if (on) copy.delete(s.profile_id);
@@ -392,7 +440,9 @@ export function WeekStats({ refreshKey }: { refreshKey: number }) {
   if (!week) return null;
   const top = Math.max(1, ...week.days.map((d) => Math.max(d.filed, d.resolved)));
   const inTime =
-    week.answers_due > 0 ? format.number(week.answered_in_time / week.answers_due, { style: "percent" }) : "—";
+    week.answers_due > 0
+      ? format.number(week.answered_in_time / week.answers_due, { style: "percent" })
+      : "—";
   const last = week.days.length - 1;
   const tiles = [
     [String(week.filed), t("filed"), false],
@@ -433,9 +483,21 @@ export function WeekStats({ refreshKey }: { refreshKey: number }) {
           </View>
         ))}
       </View>
-      <View accessibilityLabel={t("barsAria")} style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, height: 62 }}>
+      <View
+        accessibilityLabel={t("barsAria")}
+        style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, height: 62 }}
+      >
         {week.days.map((d, i) => (
-          <View key={d.date} style={{ flex: 1, height: "100%", alignItems: "center", justifyContent: "flex-end", gap: 5 }}>
+          <View
+            key={d.date}
+            style={{
+              flex: 1,
+              height: "100%",
+              alignItems: "center",
+              justifyContent: "flex-end",
+              gap: 5,
+            }}
+          >
             <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 2 }}>
               <View
                 style={{
@@ -456,21 +518,42 @@ export function WeekStats({ refreshKey }: { refreshKey: number }) {
                 }}
               />
             </View>
-            <Text face="mono" size={10.5} weight={i === last ? 700 : 500} tone={i === last ? "text" : "faint"}>
-              {format.dateTime(new Date(`${d.date}T12:00:00Z`), { weekday: "narrow" }).toUpperCase()}
+            <Text
+              face="mono"
+              size={10.5}
+              weight={i === last ? 700 : 500}
+              tone={i === last ? "text" : "faint"}
+            >
+              {format
+                .dateTime(new Date(`${d.date}T12:00:00Z`), { weekday: "narrow" })
+                .toUpperCase()}
             </Text>
           </View>
         ))}
       </View>
       <View style={{ flexDirection: "row", gap: 14 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-          <View style={{ width: 8, height: 8, borderRadius: theme.radii.bar, backgroundColor: theme.colors.lineHi }} />
+          <View
+            style={{
+              width: 8,
+              height: 8,
+              borderRadius: theme.radii.bar,
+              backgroundColor: theme.colors.lineHi,
+            }}
+          />
           <Text size={11.5} tone="faint">
             {t("legendFiled")}
           </Text>
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-          <View style={{ width: 8, height: 8, borderRadius: theme.radii.bar, backgroundColor: theme.colors.green }} />
+          <View
+            style={{
+              width: 8,
+              height: 8,
+              borderRadius: theme.radii.bar,
+              backgroundColor: theme.colors.green,
+            }}
+          />
           <Text size={11.5} tone="faint">
             {t("legendResolved")}
           </Text>

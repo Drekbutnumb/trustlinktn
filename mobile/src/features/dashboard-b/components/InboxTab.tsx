@@ -114,7 +114,7 @@ function InboxFilters({
           <Pressable
             key={f}
             accessibilityRole="button"
-            accessibilityState={{ selected: on }}
+            aria-selected={on}
             onPress={() => onFilter(f)}
             testID={`inbox-filter-${f}`}
             style={{
@@ -215,7 +215,15 @@ function InboxRow({ it, onPress }: { it: InboxItem; onPress: () => void }) {
 }
 
 /** The open thread: its context, the messages, the answer box and a proposed answer. */
-function Thread({ itemKey, onAnswered, onLeave }: { itemKey: string; onAnswered: () => void; onLeave: () => void }) {
+function Thread({
+  itemKey,
+  onAnswered,
+  onLeave,
+}: {
+  itemKey: string;
+  onAnswered: () => void;
+  onLeave: () => void;
+}) {
   const t = useTranslations("dashboard.inbox");
   const tApp = useTranslations("app.dashboardB");
   const errors = useTranslations("errors.codes");
@@ -258,7 +266,11 @@ function Thread({ itemKey, onAnswered, onLeave }: { itemKey: string; onAnswered:
       toast.show(tApp("sent"), "success");
       onAnswered();
     } catch (e) {
-      setNote(e instanceof ApiError && errors.has(e.code as never) ? errors(e.code as never) : t("failed"));
+      setNote(
+        e instanceof ApiError && errors.has(e.code as never)
+          ? errors(e.code as never)
+          : t("failed"),
+      );
     } finally {
       setBusy(false);
     }
@@ -311,7 +323,13 @@ function Thread({ itemKey, onAnswered, onLeave }: { itemKey: string; onAnswered:
                     overflow: "hidden",
                   }}
                 >
-                  {photo ? <Image source={{ uri: photo }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : null}
+                  {photo ? (
+                    <Image
+                      source={{ uri: photo }}
+                      style={{ width: "100%", height: "100%" }}
+                      contentFit="cover"
+                    />
+                  ) : null}
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text caps size={10.5} tone="muted">
@@ -342,7 +360,12 @@ function Thread({ itemKey, onAnswered, onLeave }: { itemKey: string; onAnswered:
                   }}
                   style={{ minHeight: 32, justifyContent: "center", alignSelf: "flex-start" }}
                 >
-                  <Text face="mono" weight={700} size={14} style={{ textDecorationLine: "underline" }}>
+                  <Text
+                    face="mono"
+                    weight={700}
+                    size={14}
+                    style={{ textDecorationLine: "underline" }}
+                  >
                     {thread.order.reference}
                   </Text>
                 </Pressable>
@@ -376,7 +399,12 @@ function Thread({ itemKey, onAnswered, onLeave }: { itemKey: string; onAnswered:
                 {m.mine ? t("you") : m.who ? `@${m.who}` : t("someone")}
               </Text>
               <Text face="mono" size={10} tone="faint">
-                {format.dateTime(new Date(m.at), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                {format.dateTime(new Date(m.at), {
+                  day: "2-digit",
+                  month: "2-digit",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
               </Text>
             </View>
             <Text size={14.5}>{m.text}</Text>
@@ -384,7 +412,9 @@ function Thread({ itemKey, onAnswered, onLeave }: { itemKey: string; onAnswered:
         ))}
       </View>
 
-      <View style={{ gap: 8, borderTopWidth: 1, borderTopColor: theme.colors.line2, paddingTop: 12 }}>
+      <View
+        style={{ gap: 8, borderTopWidth: 1, borderTopColor: theme.colors.line2, paddingTop: 12 }}
+      >
         {!thread.canAnswer ? (
           <Text size={13} tone="muted" testID="inbox-closed">
             {t("closed")}

@@ -4,7 +4,6 @@ import type { Basket, BasketGroup } from "../checkout/api";
 import { stepReady, type CheckoutState } from "../checkout/rules";
 import { CONTACT_FIELDS, ORDER_GROUPS, ORDER_TABS, STEP_ICONS, STEP_STATUS } from "../data";
 import {
-  absoluteUrl,
   articleCount,
   cashOnTheWay,
   countIn,
@@ -24,16 +23,27 @@ import {
   storeOff,
   stubOf,
   timesOf,
-  tintOf,
   tokenKey,
 } from "../logic";
 import { STEPS } from "../orders/rules";
 
 const line = (over: Partial<BasketGroup["lines"][number]> = {}) =>
-  ({ id: "l1", quantity: 1, missing_options: [], in_stock: true, ...over }) as BasketGroup["lines"][number];
+  ({
+    id: "l1",
+    quantity: 1,
+    missing_options: [],
+    in_stock: true,
+    ...over,
+  }) as BasketGroup["lines"][number];
 const group = (id: string, over: Partial<BasketGroup> = {}) =>
-  ({ store: { profile_id: id, name: id }, lines: [line()], blocked: null, ...over }) as unknown as BasketGroup;
-const basket = (...groups: BasketGroup[]) => ({ count: groups.length, phone_masked: null, groups }) as Basket;
+  ({
+    store: { profile_id: id, name: id },
+    lines: [line()],
+    blocked: null,
+    ...over,
+  }) as unknown as BasketGroup;
+const basket = (...groups: BasketGroup[]) =>
+  ({ count: groups.length, phone_masked: null, groups }) as Basket;
 
 describe("the basket and the steps", () => {
   it("picks the store's group, else the first one, else nothing", () => {
@@ -97,11 +107,56 @@ describe("the basket and the steps", () => {
 
 describe("the orders", () => {
   const rows = [
-    { id: "1", reference: "TL-1", status: "delivered", buyer_answer: null, next_action: "answer_received", total: "10.000", store: { name: "Chic" }, lines_summary: { first_name: "Robe" } },
-    { id: "2", reference: "TL-2", status: "shipped", buyer_answer: null, next_action: null, total: "25.500", store: { name: "Mode Sfax" }, lines_summary: { first_name: "Sac" } },
-    { id: "3", reference: "TL-3", status: "confirmed", buyer_answer: null, next_action: null, total: "4.500", store: { name: "Dar Rayhana" }, lines_summary: { first_name: "Savon" } },
-    { id: "4", reference: "TL-4", status: "delivered", buyer_answer: "received", next_action: null, total: "99.000", store: { name: "Chic" }, lines_summary: { first_name: "Jupe" } },
-    { id: "5", reference: "TL-5", status: "pending_confirmation", buyer_answer: null, next_action: "cancel_possible", total: "7.000", store: { name: "Tech" }, lines_summary: { first_name: "Coque" } },
+    {
+      id: "1",
+      reference: "TL-1",
+      status: "delivered",
+      buyer_answer: null,
+      next_action: "answer_received",
+      total: "10.000",
+      store: { name: "Chic" },
+      lines_summary: { first_name: "Robe" },
+    },
+    {
+      id: "2",
+      reference: "TL-2",
+      status: "shipped",
+      buyer_answer: null,
+      next_action: null,
+      total: "25.500",
+      store: { name: "Mode Sfax" },
+      lines_summary: { first_name: "Sac" },
+    },
+    {
+      id: "3",
+      reference: "TL-3",
+      status: "confirmed",
+      buyer_answer: null,
+      next_action: null,
+      total: "4.500",
+      store: { name: "Dar Rayhana" },
+      lines_summary: { first_name: "Savon" },
+    },
+    {
+      id: "4",
+      reference: "TL-4",
+      status: "delivered",
+      buyer_answer: "received",
+      next_action: null,
+      total: "99.000",
+      store: { name: "Chic" },
+      lines_summary: { first_name: "Jupe" },
+    },
+    {
+      id: "5",
+      reference: "TL-5",
+      status: "pending_confirmation",
+      buyer_answer: null,
+      next_action: "cancel_possible",
+      total: "7.000",
+      store: { name: "Tech" },
+      lines_summary: { first_name: "Coque" },
+    },
   ];
 
   it("reads an order as the website's rules do", () => {
@@ -144,9 +199,15 @@ describe("the orders", () => {
   });
 
   it("chooses the parcel label's day and tone", () => {
-    expect(stubOf("delivered", "2026-10-02", null)).toEqual({ label: "delivered", tone: "warn", iso: "2026-10-02" });
+    expect(stubOf("delivered", "2026-10-02", null)).toEqual({
+      label: "delivered",
+      tone: "warn",
+      iso: "2026-10-02",
+    });
     expect(stubOf("shipped", "2026-10-02", null).tone).toBe("red");
-    expect(stubOf("received", "2026-10-02", "2026-10-03T08:00:00Z").iso).toBe("2026-10-03T08:00:00Z");
+    expect(stubOf("received", "2026-10-02", "2026-10-03T08:00:00Z").iso).toBe(
+      "2026-10-03T08:00:00Z",
+    );
     expect(stubOf("placed", null, null)).toEqual({ label: "expected", tone: "faint", iso: null });
   });
 
@@ -173,15 +234,11 @@ describe("the orders", () => {
 });
 
 describe("small helpers", () => {
-  it("makes initials, token keys, absolute URLs and stable tints", () => {
+  it("makes initials and token keys", () => {
     expect(initials("Atelier Bois Sousse")).toBe("AB");
     expect(initials("@chic")).toBe("CH");
     expect(initials("")).toBe("");
     expect(tokenKey("--tier-one")).toBe("tierOne");
-    expect(absoluteUrl("/media/a.jpg", "http://127.0.0.1:8001")).toBe("http://127.0.0.1:8001/media/a.jpg");
-    expect(absoluteUrl("https://s3/a.jpg", "http://x")).toBe("https://s3/a.jpg");
-    expect(absoluteUrl(null, "http://x")).toBeNull();
-    expect(tintOf("p1")).toBe(tintOf("p1"));
   });
 
   it("keeps one entry per route step and the lists' shapes", () => {

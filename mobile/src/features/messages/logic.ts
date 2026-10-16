@@ -7,7 +7,6 @@
 import type { ThemeColors } from "@/theme";
 
 import type { StreamItem } from "./web/api";
-import { MIN_REPORT_TEXT } from "./data";
 import { hasPhone, looksPayFirst, withDays } from "./web/rules";
 
 /** The six store tints (tokens `tint<Name>` / `tint<Name>Deep`), as on the website. */
@@ -72,13 +71,19 @@ export interface Guard {
 export function guardsOf(draft: string, store: boolean, labels: boolean): Guard[] {
   const out: Guard[] = [];
   if (labels) out.push({ key: "guardLabel", tone: "redText" });
-  if (hasPhone(draft)) out.push({ key: store ? "guardNumberStore" : "guardNumberBuyer", tone: "warnText" });
+  if (hasPhone(draft))
+    out.push({ key: store ? "guardNumberStore" : "guardNumberBuyer", tone: "warnText" });
   if (store && looksPayFirst(draft)) out.push({ key: "guardPayFirst", tone: "warnText" });
   return out;
 }
 
 /** "Envoyer" works with words or a photo, never with a label word, never twice at once. */
-export function canSendDraft(draft: string, hasPhoto: boolean, labels: boolean, sending: boolean): boolean {
+export function canSendDraft(
+  draft: string,
+  hasPhoto: boolean,
+  labels: boolean,
+  sending: boolean,
+): boolean {
   return (draft.trim().length > 0 || hasPhoto) && !labels && !sending;
 }
 
@@ -92,7 +97,8 @@ export function streamRows(items: StreamItem[]): StreamRow[] {
   return withDays(items).map((x, i) => {
     if (x.kind === "day") return { key: `d-${x.day}`, kind: "day", at: x.at };
     const item = x.item;
-    if (item.type === "event") return { key: `e-${item.at}-${item.status}-${i}`, kind: "event", item };
+    if (item.type === "event")
+      return { key: `e-${item.at}-${item.status}-${i}`, kind: "event", item };
     return { key: `m-${item.id}`, kind: "message", item };
   });
 }
@@ -108,37 +114,6 @@ export function mergeStream(older: StreamItem[], latest: StreamItem[]): StreamIt
     out.push(item);
   }
   return out;
-}
-
-/** The report of a message (the website's ticket window, subject "message"): when "Envoyer" works. */
-export function reportReady(r: {
-  reason: string | null;
-  text: string;
-  textBad: boolean;
-  proofRequired: boolean;
-  proofs: number;
-}): boolean {
-  return (
-    !!r.reason &&
-    r.text.trim().length >= MIN_REPORT_TEXT &&
-    !r.textBad &&
-    (!r.proofRequired || r.proofs > 0)
-  );
-}
-
-/** Which hint the report shows under its box (the website's `hints.*`). */
-export function reportHint(r: {
-  reason: string | null;
-  text: string;
-  textBad: boolean;
-  proofRequired: boolean;
-  proofs: number;
-}): "s3" | "short" | "bad" | "proof" | "ok4" {
-  if (!r.reason) return "s3";
-  if (r.text.trim().length < MIN_REPORT_TEXT) return "short";
-  if (r.textBad) return "bad";
-  if (r.proofRequired && r.proofs === 0) return "proof";
-  return "ok4";
 }
 
 /** The text box grows with its words, between one line and six (website: 44 to 132 px). */

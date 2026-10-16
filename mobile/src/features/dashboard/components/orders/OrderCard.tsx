@@ -1,6 +1,7 @@
 import { router, type Href } from "expo-router";
 import { Linking, Pressable, View } from "react-native";
 
+import { PriceTag, ProductPhoto } from "@/components/brand";
 import { Button, Icon, Text } from "@/components/ui";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
@@ -9,7 +10,7 @@ import { useTheme } from "@/theme";
 import { cardLine, nameOf, storeOrderHref } from "../../logic";
 import { storeAction, whatsappAgain, type BoardItem } from "../../orders/api";
 import type { BoardColumn } from "../../orders/data";
-import { CheckBox, PriceTag, ProductPhoto } from "../parts";
+import { CheckBox } from "../parts";
 
 /**
  * One order on the board (the website's board Card): its photo and reference, what it is, for whom
@@ -49,7 +50,9 @@ export function OrderCard({
   const lineText = !line
     ? null
     : line.key === "confirmBy"
-      ? t("card.confirmBy", { time: format.dateTime(new Date(line.at), { hour: "2-digit", minute: "2-digit" }) })
+      ? t("card.confirmBy", {
+          time: format.dateTime(new Date(line.at), { hour: "2-digit", minute: "2-digit" }),
+        })
       : line.key === "expected"
         ? t("card.expected", { day: format.dateTime(new Date(line.day), { weekday: "long" }) })
         : line.key === "tracking"
@@ -77,7 +80,7 @@ export function OrderCard({
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
         <Pressable
           accessibilityRole="button"
-          accessibilityState={{ selected: picked }}
+          aria-selected={picked}
           onPress={() => router.push(storeOrderHref(o.id) as Href)}
           onLongPress={() => onPick(!picked)}
           style={({ pressed }) => ({ flex: 1, gap: 8, opacity: pressed ? 0.7 : 1 })}
@@ -86,8 +89,9 @@ export function OrderCard({
             <ProductPhoto
               url={o.lines_summary?.photo?.url ?? null}
               seed={o.id}
-              width={40}
-              height={40}
+              category={null}
+              size={40}
+              iconSize={14}
               radius={theme.radii.sm}
             />
             <View style={{ flex: 1, gap: 2 }}>
@@ -124,7 +128,11 @@ export function OrderCard({
               }}
             >
               <Text size={11} weight={700}>
-                {book ? (o.channel ? nameOf(o.channel.name, lang) : t("source.book")) : t("source.market")}
+                {book
+                  ? o.channel
+                    ? nameOf(o.channel.name, lang)
+                    : t("source.book")
+                  : t("source.market")}
               </Text>
             </View>
             <View style={{ flex: 1 }} />

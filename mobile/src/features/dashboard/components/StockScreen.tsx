@@ -2,7 +2,7 @@ import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 
-import { Button, Card, Divider, Text, useToast } from "@/components/ui";
+import { Button, Card, Divider, SectionLabel, Text, useToast } from "@/components/ui";
 import { useAppLocale, useFormatter, useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 import { fontFamily } from "@/theme/fonts";
@@ -12,7 +12,7 @@ import { refreshDashboardCounts } from "../frame/head";
 import { useErrorText, useLoad } from "../hooks";
 import { cellLabel, digits, productEditorHref, receptionCells } from "../logic";
 import { getReleases, getStock, receiveStock, type StockBoard } from "../web/api";
-import { Kicker, LoadBlock } from "./parts";
+import { LoadBlock } from "./parts";
 
 /**
  * "Ma boutique › Produits › Stock" (drawing dashboard-desktop, products / stock; the website's
@@ -23,7 +23,12 @@ import { Kicker, LoadBlock } from "./parts";
 export function StockScreen() {
   const [round, setRound] = useState(0);
   return (
-    <DashboardFrame tab="products" sub="stock" onRefresh={() => setRound((n) => n + 1)} testID="stock-screen">
+    <DashboardFrame
+      tab="products"
+      sub="stock"
+      onRefresh={() => setRound((n) => n + 1)}
+      testID="stock-screen"
+    >
       <Stock round={round} />
     </DashboardFrame>
   );
@@ -34,7 +39,11 @@ function Stock({ round }: { round: number }) {
   const s = useLoad((signal) => getStock(signal), String(round));
   if (!s.data)
     return (
-      <LoadBlock loading={s.loading} error={s.error ? errorText(s.error) : null} onRetry={() => void s.reload()} />
+      <LoadBlock
+        loading={s.loading}
+        error={s.error ? errorText(s.error) : null}
+        onRetry={() => void s.reload()}
+      />
     );
   return (
     <View style={{ gap: 12 }} testID="stock-tab">
@@ -87,12 +96,16 @@ function Reception({ p, onDone }: { p: StockBoard["products"][number]; onDone: (
           return (
             <View key={i}>
               {i > 0 ? <Divider /> : null}
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8 }}>
+              <View
+                style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8 }}
+              >
                 <View style={{ flex: 1, gap: 3 }}>
                   <Text weight={600} size={14}>
                     {label}
                   </Text>
-                  <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 10, rowGap: 2 }}>
+                  <View
+                    style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 10, rowGap: 2 }}
+                  >
                     <Fact k={t("col.stock")} v={String(c.stock)} warn={c.stock === 0} />
                     <Fact k={t("col.sold")} v={String(c.sold_14d)} />
                     <Fact k={t("col.days")} v={c.days_left == null ? "—" : String(c.days_left)} />
@@ -166,7 +179,12 @@ function Fact({ k, v, warn = false }: { k: string; v: string; warn?: boolean }) 
 export function ReleasesScreen() {
   const [round, setRound] = useState(0);
   return (
-    <DashboardFrame tab="products" sub="releases" onRefresh={() => setRound((n) => n + 1)} testID="releases-screen">
+    <DashboardFrame
+      tab="products"
+      sub="releases"
+      onRefresh={() => setRound((n) => n + 1)}
+      testID="releases-screen"
+    >
       <Releases round={round} />
     </DashboardFrame>
   );
@@ -179,13 +197,17 @@ function Releases({ round }: { round: number }) {
   const r = useLoad((signal) => getReleases(signal), String(round));
   if (!r.data)
     return (
-      <LoadBlock loading={r.loading} error={r.error ? errorText(r.error) : null} onRetry={() => void r.reload()} />
+      <LoadBlock
+        loading={r.loading}
+        error={r.error ? errorText(r.error) : null}
+        onRetry={() => void r.reload()}
+      />
     );
   return (
     <View style={{ gap: 14 }} testID="releases-tab">
       <Card>
         <View style={{ gap: 8 }}>
-          <Kicker>{t("upcomingK")}</Kicker>
+          <SectionLabel>{t("upcomingK")}</SectionLabel>
           {r.data.upcoming.length === 0 ? (
             <Text size={13.5} tone="muted">
               {t("noneUpcoming")}
@@ -217,7 +239,7 @@ function Releases({ round }: { round: number }) {
       </Card>
       <Card>
         <View style={{ gap: 8 }}>
-          <Kicker>{t("recentK")}</Kicker>
+          <SectionLabel>{t("recentK")}</SectionLabel>
           {r.data.recent.map((x, i) => (
             <View key={x.product_id}>
               {i > 0 ? <Divider /> : null}

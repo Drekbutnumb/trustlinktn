@@ -46,7 +46,13 @@ export function ShopFront({ name, stage, done }: ShopFrontProps) {
   }, [pct, height, t.reducedMotion]);
 
   const note =
-    stage === 1 ? tr("noteLocked") : isOpen ? tr("noteOpen") : done >= 4 ? tr("noteReady") : tr("noteSteps");
+    stage === 1
+      ? tr("noteLocked")
+      : isOpen
+        ? tr("noteOpen")
+        : done >= 4
+          ? tr("noteReady")
+          : tr("noteSteps");
   const pctLabel = stage === 1 ? tr("pctLocked") : isOpen ? tr("pctOpen") : tr("pct", { done });
 
   return (
@@ -64,7 +70,16 @@ export function ShopFront({ name, stage, done }: ShopFrontProps) {
         overflow: "hidden",
       }}
     >
-      <View style={{ height: 46, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, paddingHorizontal: 12 }}>
+      <View
+        style={{
+          height: 46,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 9,
+          paddingHorizontal: 12,
+        }}
+      >
         <Icon name="storefront" size={18} tone={lit ? "text" : "muted"} />
         <Text
           face="display"
@@ -72,7 +87,15 @@ export function ShopFront({ name, stage, done }: ShopFrontProps) {
           size={19}
           tone={lit ? "text" : "muted"}
           numberOfLines={1}
-          style={lit ? { textShadowColor: tint.stx, textShadowRadius: 18, textShadowOffset: { width: 0, height: 0 } } : null}
+          style={
+            lit
+              ? {
+                  textShadowColor: tint.stx,
+                  textShadowRadius: 18,
+                  textShadowOffset: { width: 0, height: 0 },
+                }
+              : null
+          }
         >
           {name}
         </Text>
@@ -105,9 +128,32 @@ export function ShopFront({ name, stage, done }: ShopFrontProps) {
         }}
       >
         {lit ? (
-          <View pointerEvents="none" style={{ position: "absolute", top: 0, start: 0, end: 0, bottom: 0, backgroundColor: tint.stx, opacity: 0.16 }} />
+          <View
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              top: 0,
+              start: 0,
+              end: 0,
+              bottom: 0,
+              backgroundColor: tint.stx,
+              opacity: 0.16,
+            }}
+          />
         ) : null}
-        <View style={{ position: "absolute", top: 0, start: 0, end: 0, bottom: 0, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 18 }}>
+        <View
+          style={{
+            position: "absolute",
+            top: 0,
+            start: 0,
+            end: 0,
+            bottom: 0,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 18,
+          }}
+        >
           <Icon name="dress" size={30} strokeWidth={1.3} tone="muted" />
           <Icon name="tag" size={30} strokeWidth={1.3} color={tint.stx} />
           <Icon name="orders" size={30} strokeWidth={1.3} tone="muted" />
@@ -127,7 +173,13 @@ export function ShopFront({ name, stage, done }: ShopFrontProps) {
             transform: [{ rotate: "-4deg" }],
           }}
         >
-          <Text face="mono" weight={700} size={10} tone={isOpen ? "green" : "muted"} style={{ letterSpacing: 1.4 }}>
+          <Text
+            face="mono"
+            weight={700}
+            size={10}
+            tone={isOpen ? "green" : "muted"}
+            style={{ letterSpacing: 1.4 }}
+          >
             {isOpen ? tr("open") : tr("closed")}
           </Text>
         </View>
@@ -147,7 +199,17 @@ export function ShopFront({ name, stage, done }: ShopFrontProps) {
           }}
         >
           {SLATS.map((i) => (
-            <View key={i} style={{ position: "absolute", top: i * 10 + 9, start: 0, end: 0, height: 1, backgroundColor: t.colors.lineHi }} />
+            <View
+              key={i}
+              style={{
+                position: "absolute",
+                top: i * 10 + 9,
+                start: 0,
+                end: 0,
+                height: 1,
+                backgroundColor: t.colors.lineHi,
+              }}
+            />
           ))}
         </Animated.View>
         {stage === 1 ? (
@@ -172,7 +234,15 @@ export function ShopFront({ name, stage, done }: ShopFrontProps) {
         ) : null}
       </View>
 
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingBottom: 14 }}>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 10,
+          paddingHorizontal: 16,
+          paddingBottom: 14,
+        }}
+      >
         <Text size={12.5} tone="muted" style={{ flex: 1 }}>
           {note}
         </Text>

@@ -16,11 +16,12 @@ import type { AssistantEngine } from "./types";
 /* ------------------------------------------------------------------ */
 
 /** The engines the backend can answer with and their words under `assistant.engine.*`. */
-export const ENGINES: readonly { code: AssistantEngine; labelKey: `engine.${AssistantEngine}` }[] = [
-  { code: "internal", labelKey: "engine.internal" },
-  { code: "external", labelKey: "engine.external" },
-  { code: "rules", labelKey: "engine.rules" },
-];
+export const ENGINES: readonly { code: AssistantEngine; labelKey: `engine.${AssistantEngine}` }[] =
+  [
+    { code: "internal", labelKey: "engine.internal" },
+    { code: "external", labelKey: "engine.external" },
+    { code: "rules", labelKey: "engine.rules" },
+  ];
 
 export function engineLabelKey(code: AssistantEngine): `engine.${AssistantEngine}` | null {
   return ENGINES.find((e) => e.code === code)?.labelKey ?? null;
@@ -139,7 +140,9 @@ export function actionTarget(route: string): ActionTarget | null {
   const target = ROUTE_TABLE.get(normalizePathname(pathname));
   if (!target) return null;
   const query = target.kind === "app" ? queryOf(search) : undefined;
-  return query && target.kind === "app" ? { ...target, query: { ...target.query, ...query } } : { ...target };
+  return query && target.kind === "app"
+    ? { ...target, query: { ...target.query, ...query } }
+    : { ...target };
 }
 
 /** A button ready to be shown: an app href for the router, or a website path. */
@@ -167,7 +170,10 @@ export function actionLink(route: string, context: ActionContext): ActionLink | 
   const target = actionTarget(route);
   if (!target) return null;
   if (target.kind === "web") {
-    return { kind: "web", path: target.hash ? `${target.pathname}#${target.hash}` : target.pathname };
+    return {
+      kind: "web",
+      path: target.hash ? `${target.pathname}#${target.hash}` : target.pathname,
+    };
   }
   if (context.routes && !routeExists(context.routes, target.pathname)) return null;
   const needed = MODULE_PAGE_TABLE.get(target.pathname);
@@ -197,7 +203,11 @@ const isCatchAll = (segment: string) => segment.startsWith("[...");
 
 function hrefString(href: unknown): string | null {
   if (typeof href === "string") return href;
-  if (href && typeof href === "object" && typeof (href as { pathname?: unknown }).pathname === "string") {
+  if (
+    href &&
+    typeof href === "object" &&
+    typeof (href as { pathname?: unknown }).pathname === "string"
+  ) {
     return (href as { pathname: string }).pathname;
   }
   return null;
@@ -221,7 +231,10 @@ export function appRoutePatterns(root: SitemapNode | null): RoutePattern[] | nul
     if (base.startsWith("_") || base.startsWith("+")) return;
     const href = hrefString(node.href);
     if (href === null) return;
-    const segments = href.split(/[?#]/, 1)[0]!.split("/").filter((s) => s && !isGroup(s));
+    const segments = href
+      .split(/[?#]/, 1)[0]!
+      .split("/")
+      .filter((s) => s && !isGroup(s));
     if (segments.some(isCatchAll)) return;
     out.push(segments);
   };

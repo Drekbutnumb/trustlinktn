@@ -79,8 +79,13 @@ export default function ProfileTab() {
             </Text>
             <Text tone="muted">{tApp("guestText")}</Text>
             <View style={{ flexDirection: "row", gap: 10 }}>
-              <Button label={tApp("signIn")} onPress={() => router.push("/sign-in" as Href)} />
               <Button
+                testID="profile-sign-in"
+                label={tApp("signIn")}
+                onPress={() => router.push("/sign-in" as Href)}
+              />
+              <Button
+                testID="profile-sign-up"
                 label={tApp("signUp")}
                 variant="outline"
                 onPress={() => router.push("/sign-up" as Href)}

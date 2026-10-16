@@ -16,7 +16,6 @@ import {
   sinceOf,
   subLine,
   swatchesOf,
-  tintOf,
   tokenOf,
   watchRows,
   type Any,
@@ -26,7 +25,11 @@ import { KINDS } from "../web/data";
 
 /** A translator that shows the key and its values, so the tests read what was asked. */
 const t: Tr = (key, values) =>
-  values ? `${key}(${Object.entries(values).map(([k, v]) => `${k}=${v}`).join(",")})` : key;
+  values
+    ? `${key}(${Object.entries(values)
+        .map(([k, v]) => `${k}=${v}`)
+        .join(",")})`
+    : key;
 
 const product = (over: Partial<Any> = {}, changes: Any = {}): Any => ({
   key: "product:p1",
@@ -44,11 +47,7 @@ const product = (over: Partial<Any> = {}, changes: Any = {}): Any => ({
     promo_price: "89.000",
     store: { name: "Chic Store" },
     category_code: "fashion",
-    sizes: [
-      { code: "s", in_stock: true },
-      { code: "m", in_stock: false },
-      { code: "l" },
-    ],
+    sizes: [{ code: "s", in_stock: true }, { code: "m", in_stock: false }, { code: "l" }],
     photos: [{ url: "/media/p1.jpg", thumb_url: "/media/p1-thumb.jpg" }],
   },
   changes: {
@@ -88,11 +87,6 @@ describe("look", () => {
     expect(lookOf("dispute")).toEqual({ icon: "claims", color: "stepMint" });
     expect(lookOf("unknown")).toEqual({ icon: "bookmark", color: "muted" });
   });
-
-  it("keeps a product's placeholder tint stable", () => {
-    expect(tintOf("p1")).toEqual(tintOf("p1"));
-    expect(tintOf("p1").deep).toMatch(/^tint[A-Z][a-z]+Deep$/);
-  });
 });
 
 describe("since the last visit", () => {
@@ -100,8 +94,20 @@ describe("since the last visit", () => {
     const items = [
       product({ unseen: true }, { dropped_by: "10.000" }),
       product({ key: "product:p2", unseen: true }, { back_in_stock: true }),
-      { key: "search:s1", type: "search", unseen: true, item: { id: "s1" }, changes: { new_results: 3 } },
-      { key: "post:x", type: "post", unseen: true, item: { id: "x" }, changes: { new_comments: 0 } },
+      {
+        key: "search:s1",
+        type: "search",
+        unseen: true,
+        item: { id: "s1" },
+        changes: { new_results: 3 },
+      },
+      {
+        key: "post:x",
+        type: "post",
+        unseen: true,
+        item: { id: "x" },
+        changes: { new_comments: 0 },
+      },
       product({ key: "product:p3", unseen: false }, { sold_out: true }),
       product({ key: "product:p4", item: null, unseen: false }, { off_sale: true }),
     ];
@@ -132,8 +138,12 @@ describe("one saved thing", () => {
   it("links to the website's URLs (the phone's own paths)", () => {
     expect(itemHref(product())).toBe("/products/p1");
     expect(itemHref({ type: "post", item: { id: "x1" } })).toBe("/posts/x1");
-    expect(itemHref({ type: "dispute", item: { case_number: "TL-2026-0001" } })).toBe("/disputes/TL-2026-0001");
-    expect(itemHref({ type: "store", item: { profile_id: "sp1", slug: "chic-store" } })).toBe("/stores/chic-store");
+    expect(itemHref({ type: "dispute", item: { case_number: "TL-2026-0001" } })).toBe(
+      "/disputes/TL-2026-0001",
+    );
+    expect(itemHref({ type: "store", item: { profile_id: "sp1", slug: "chic-store" } })).toBe(
+      "/stores/chic-store",
+    );
     expect(itemHref({ type: "store", item: { profile_id: "sp1", slug: null } })).toBeNull();
     expect(itemHref({ type: "search", item: { id: "s", query: { q: "robe & lin" } } })).toBe(
       "/market?q=robe%20%26%20lin",
@@ -145,27 +155,60 @@ describe("one saved thing", () => {
   it("writes the line under the title, as drawn", () => {
     expect(subLine(product(), t, "fr")).toBe("Chic Store · S, L");
     expect(
-      subLine({ type: "post", item: { author: { display_name: "Amira" }, community: { name: "Mode" } } }, t, "fr"),
+      subLine(
+        { type: "post", item: { author: { display_name: "Amira" }, community: { name: "Mode" } } },
+        t,
+        "fr",
+      ),
     ).toBe("sub.post(author=Amira,community=Mode)");
     expect(
-      subLine({ type: "dispute", item: { respondent: { name: "ColisExpress" }, public_state: "final_review" } }, t, "fr"),
+      subLine(
+        {
+          type: "dispute",
+          item: { respondent: { name: "ColisExpress" }, public_state: "final_review" },
+        },
+        t,
+        "fr",
+      ),
     ).toBe("sub.dispute(name=ColisExpress) · sub.finalReview");
-    expect(subLine({ type: "dispute", item: { case_number: "TL-1", public_state: "verified" } }, t, "fr")).toBe(
-      "TL-1 · sub.verified",
-    );
     expect(
-      subLine({ type: "search", item: { query: { q: "robe", price_max: "120.000" }, last_count: 4 } }, t, "fr"),
+      subLine(
+        { type: "dispute", item: { case_number: "TL-1", public_state: "verified" } },
+        t,
+        "fr",
+      ),
+    ).toBe("TL-1 · sub.verified");
+    expect(
+      subLine(
+        { type: "search", item: { query: { q: "robe", price_max: "120.000" }, last_count: 4 } },
+        t,
+        "fr",
+      ),
     ).toBe("sub.max(n=120) · sub.count(n=4)");
-    expect(subLine({ type: "store", item: { verification_kind: "native" } }, t, "fr")).toBe("sub.storeNative");
-    expect(subLine({ type: "store", item: { verification_kind: "social" } }, t, "fr")).toBe("sub.storeSocial");
+    expect(subLine({ type: "store", item: { verification_kind: "native" } }, t, "fr")).toBe(
+      "sub.storeNative",
+    );
+    expect(subLine({ type: "store", item: { verification_kind: "social" } }, t, "fr")).toBe(
+      "sub.storeSocial",
+    );
     expect(subLine({ type: "store", item: { verification_kind: null } }, t, "fr")).toBe("");
   });
 
   it("lists what moved as facts", () => {
-    expect(newsOf(product({}, { back_in_stock: true }), t)).toEqual([{ tone: "green", text: "changes.back" }]);
-    expect(newsOf(product({}, { off_sale: true }), t)).toEqual([{ tone: "muted", text: "changes.soldOut" }]);
+    expect(newsOf(product({}, { back_in_stock: true }), t)).toEqual([
+      { tone: "green", text: "changes.back" },
+    ]);
+    expect(newsOf(product({}, { off_sale: true }), t)).toEqual([
+      { tone: "muted", text: "changes.soldOut" },
+    ]);
     expect(
-      newsOf({ type: "dispute", changes: { new_turns: 2, state_changed: { from: "unverified", to: "verified" } } }, t),
+      newsOf(
+        {
+          type: "dispute",
+          changes: { new_turns: 2, state_changed: { from: "unverified", to: "verified" } },
+        },
+        t,
+      ),
     ).toEqual([
       { tone: "blue", text: "changes.newTurns(n=2)" },
       { tone: "blue", text: "changes.state" },
@@ -192,15 +235,19 @@ describe("price", () => {
   });
 
   it("says when the price went up or stayed", () => {
-    expect(deltaText(barsOf(product({}, { price_at_save: "80", price_now: "85.5" }))!, t, "fr")).toBe(
-      "changes.up(n=5,5)",
+    expect(
+      deltaText(barsOf(product({}, { price_at_save: "80", price_now: "85.5" }))!, t, "fr"),
+    ).toBe("changes.up(n=5,5)");
+    expect(deltaText(barsOf(product({}, { price_at_save: "80", price_now: "80" }))!, t, "fr")).toBe(
+      "changes.same",
     );
-    expect(deltaText(barsOf(product({}, { price_at_save: "80", price_now: "80" }))!, t, "fr")).toBe("changes.same");
   });
 
   it("draws no bars without both prices, for a gone product or another kind", () => {
     expect(barsOf(product())).toBeNull();
-    expect(barsOf(product({}, { price_at_save: "99", price_now: "89", sold_out: true }))).toBeNull();
+    expect(
+      barsOf(product({}, { price_at_save: "99", price_now: "89", sold_out: true })),
+    ).toBeNull();
     expect(barsOf({ type: "search", changes: { price_at_save: "1", price_now: "2" } })).toBeNull();
   });
 
@@ -213,13 +260,17 @@ describe("price", () => {
 
 describe("photos", () => {
   it("makes the API's relative URLs absolute, keeps full ones", () => {
-    expect(absolute("/media/a.jpg", "http://127.0.0.1:8001/")).toBe("http://127.0.0.1:8001/media/a.jpg");
+    expect(absolute("/media/a.jpg", "http://127.0.0.1:8001/")).toBe(
+      "http://127.0.0.1:8001/media/a.jpg",
+    );
     expect(absolute("https://cdn.example/a.jpg", "http://x")).toBe("https://cdn.example/a.jpg");
     expect(absolute("", "http://x")).toBe("");
   });
 
   it("takes the first photo's thumbnail", () => {
-    expect(photoOf((product().item as Any) ?? {}, "http://api")).toBe("http://api/media/p1-thumb.jpg");
+    expect(photoOf((product().item as Any) ?? {}, "http://api")).toBe(
+      "http://api/media/p1-thumb.jpg",
+    );
     expect(photoOf({ photos: [] }, "http://api")).toBeNull();
   });
 
@@ -234,7 +285,11 @@ describe("photos", () => {
     ];
     expect(swatchesOf(all, "L1", "http://api").map((s) => s.seed)).toEqual(["p1", "p2", "p4"]);
     expect(swatchesOf(all, null, "http://api")).toHaveLength(3);
-    expect(swatchesOf(all, "L2", "http://api")[0]).toEqual({ seed: "p3", url: null, category: null });
+    expect(swatchesOf(all, "L2", "http://api")[0]).toEqual({
+      seed: "p3",
+      url: null,
+      category: null,
+    });
   });
 });
 
@@ -248,7 +303,11 @@ describe("Prix à suivre", () => {
             price_history: [{ price: "120.000" }, { price: "99.500" }],
             nearest_own: { id: "o1", name: "Montre sport", price: "95.000" },
           },
-          { product: { id: "w2", name: "Plateau", store: { name: "Bois d'olivier" } }, price_history: [], nearest_own: null },
+          {
+            product: { id: "w2", name: "Plateau", store: { name: "Bois d'olivier" } },
+            price_history: [],
+            nearest_own: null,
+          },
         ],
       },
       "fr",

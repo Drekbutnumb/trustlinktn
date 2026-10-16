@@ -9,7 +9,13 @@ import { createResource, useResource } from "@/lib/api";
 import { useLocale } from "@/lib/i18n";
 import { getItem, removeItem, setItem } from "@/lib/storage";
 
-import { getBasket, getMyGovernorate, getReference, getStoreReference, setGovernorate } from "./api";
+import {
+  getBasket,
+  getMyGovernorate,
+  getReference,
+  getStoreReference,
+  setGovernorate,
+} from "./api";
 import { GOV_KEY } from "./data";
 import { labelsOf, type Labels } from "./web/components/labels";
 
@@ -33,7 +39,10 @@ export function useMarketReference(): MarketReference {
   const catalogue = useResource(catalogueResource);
   const stores = useResource(storesResource);
   const labels = useMemo(() => labelsOf(catalogue.data ?? null, locale), [catalogue.data, locale]);
-  const governorates = useMemo(() => (stores.data?.governorates ?? []) as Governorate[], [stores.data]);
+  const governorates = useMemo(
+    () => (stores.data?.governorates ?? []) as Governorate[],
+    [stores.data],
+  );
   const govName = useCallback(
     (code: string) => {
       const g = governorates.find((x) => x.code === code);

@@ -7,7 +7,8 @@ import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { Card, Icon, Text } from "@/components/ui";
+import { ProductPhoto } from "@/components/brand";
+import { Card, Icon, OutlineChip, Text } from "@/components/ui";
 import { apiOrigin } from "@/lib/config";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
@@ -28,7 +29,7 @@ import {
   type Any,
   type Layout,
 } from "../logic";
-import { AlertToggle, Kicker, NewsChips, Pill, PriceBars, PriceTag, ProductPhoto, Ribbon } from "./parts";
+import { AlertToggle, KindKicker, NewsChips, PhotoPrice, PriceBars, Ribbon } from "./parts";
 
 export interface SavedItemProps {
   it: Any;
@@ -57,7 +58,8 @@ export function SavedItem({ it, layout, lists, width, onMore, onAlert, onNote }:
   const href = itemHref(it);
   const gone = isGone(it);
   const missing = it.item == null;
-  const title = itemTitle(it) || (missing ? (type === "product" ? tCommon("gone") : ta("unavailable")) : "");
+  const title =
+    itemTitle(it) || (missing ? (type === "product" ? tCommon("gone") : ta("unavailable")) : "");
   const sub = subLine(it, (k, v) => tr(k, v), locale);
   const news = newsOf(it, (k, v) => tr(k, v));
   const bars = barsOf(it);
@@ -91,14 +93,21 @@ export function SavedItem({ it, layout, lists, width, onMore, onAlert, onNote }:
         </Text>
       </View>
     ) : (
-      <Text face="display" size={grid ? 15 : 16} weight={700} numberOfLines={2} tone={missing ? "muted" : "text"} lineHeight={grid ? 19 : 20}>
+      <Text
+        face="display"
+        size={grid ? 15 : 16}
+        weight={700}
+        numberOfLines={2}
+        tone={missing ? "muted" : "text"}
+        lineHeight={grid ? 19 : 20}
+      >
         {title}
       </Text>
     );
 
   const body = (
     <View style={{ flex: 1, gap: 5, minWidth: 0 }}>
-      <Kicker
+      <KindKicker
         icon={grid || type === "product" ? look.icon : undefined}
         color={look.color}
         label={tr(`kindOne.${type}`)}
@@ -164,10 +173,23 @@ export function SavedItem({ it, layout, lists, width, onMore, onAlert, onNote }:
         borderTopColor: t.colors.lineHi,
       }}
     >
-      <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, minWidth: 0 }}>
-        {myList ? <Pill text={str(myList.name)} /> : null}
+      <View
+        style={{
+          flex: 1,
+          flexDirection: "row",
+          flexWrap: "wrap",
+          alignItems: "center",
+          gap: 6,
+          minWidth: 0,
+        }}
+      >
+        {myList ? <OutlineChip label={str(myList.name)} /> : null}
         {type === "product" && !gone && !missing ? (
-          <AlertToggle on={it.alert_price === true} onPress={() => onAlert(it)} label={tr("alertPrice")} />
+          <AlertToggle
+            on={it.alert_price === true}
+            onPress={() => onAlert(it)}
+            label={tr("alertPrice")}
+          />
         ) : null}
         {savedAt ? (
           <Text face="mono" size={10.5} tone="faint" numberOfLines={1}>
@@ -219,9 +241,10 @@ export function SavedItem({ it, layout, lists, width, onMore, onAlert, onNote }:
                 seed={str(item.id) || str(it.key)}
                 category={str(item.category_code) || null}
                 dim={gone}
+                iconSize={26}
                 style={{ width: "100%", height: "100%" }}
               />
-              {price != null ? <PriceTag price={price} /> : null}
+              {price != null ? <PhotoPrice price={price} /> : null}
             </View>
           ) : null}
           <View style={{ paddingHorizontal: 12, paddingTop: 12, paddingBottom: 8 }}>{body}</View>
@@ -255,6 +278,7 @@ export function SavedItem({ it, layout, lists, width, onMore, onAlert, onNote }:
             seed={str(item.id) || str(it.key)}
             category={str(item.category_code) || null}
             dim={gone}
+            iconSize={26}
             style={{ width: 68, height: 68, borderRadius: t.radii.tile }}
           />
         ) : (

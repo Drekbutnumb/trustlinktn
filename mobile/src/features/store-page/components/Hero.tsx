@@ -9,7 +9,20 @@ import { apiOrigin } from "@/lib/config";
 import { useAppLocale, useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { useTheme, type ThemeColors } from "@/theme";
 
-import { absUrl, coverIcons, hashtag, hashtagSearch, initials, list, num, obj, str, telLink, type Any, type Layout } from "../logic";
+import {
+  absUrl,
+  coverIcons,
+  hashtag,
+  hashtagSearch,
+  initials,
+  list,
+  num,
+  obj,
+  str,
+  telLink,
+  type Any,
+  type Layout,
+} from "../logic";
 import { showBusinessPhone } from "../store/api";
 import { label } from "../store/rules";
 import { Gradient } from "./bits";
@@ -22,7 +35,10 @@ const ART = [
 ] as const;
 
 /** The layouts' shop fronts (drawing `.sp-journal`, `.sp-catalogue`): cover height, logo, art scale. */
-const FRONT: Record<Layout, { cover: number; logo: number; radius: number; art: number; overlap: number }> = {
+const FRONT: Record<
+  Layout,
+  { cover: number; logo: number; radius: number; art: number; overlap: number }
+> = {
   vitrine: { cover: 170, logo: 88, radius: 24, art: 0.5, overlap: 40 },
   journal: { cover: 150, logo: 92, radius: 46, art: 0.46, overlap: 46 },
   catalogue: { cover: 104, logo: 68, radius: 20, art: 0.3, overlap: 26 },
@@ -93,7 +109,9 @@ export function Hero({
   const metaParts = [
     `@${str(page.slug)}`,
     gov,
-    since ? t("since", { date: format.dateTime(new Date(since), { month: "long", year: "numeric" }) }) : "",
+    since
+      ? t("since", { date: format.dateTime(new Date(since), { month: "long", year: "numeric" }) })
+      : "",
   ].filter(Boolean);
 
   const logoBox: ViewStyle = {
@@ -127,7 +145,11 @@ export function Hero({
           />
         ) : (
           <>
-            <Gradient from={theme.colors[tint.hi]} to={theme.colors[tint.deep]} glow={theme.colors.onPhoto} />
+            <Gradient
+              from={theme.colors[tint.hi]}
+              to={theme.colors[tint.deep]}
+              glow={theme.colors.onPhoto}
+            />
             <Dots />
             <View
               pointerEvents="none"
@@ -142,8 +164,19 @@ export function Hero({
               }}
             >
               {coverIcons(page).map((icon, i) => (
-                <View key={i} style={{ opacity: ART[i]!.opacity, transform: [{ rotate: `${ART[i]!.turn}deg` }] }}>
-                  <Icon name={icon} size={Math.round(ART[i]!.size * front.art)} strokeWidth={1} tone="onPhoto" />
+                <View
+                  key={i}
+                  style={{
+                    opacity: ART[i]!.opacity,
+                    transform: [{ rotate: `${ART[i]!.turn}deg` }],
+                  }}
+                >
+                  <Icon
+                    name={icon}
+                    size={Math.round(ART[i]!.size * front.art)}
+                    strokeWidth={1}
+                    tone="onPhoto"
+                  />
                 </View>
               ))}
             </View>
@@ -168,7 +201,14 @@ export function Hero({
                 backgroundColor: theme.colors.header,
               }}
             >
-              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.green }} />
+              <View
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: 4,
+                  backgroundColor: theme.colors.green,
+                }}
+              />
               <Text size={12} weight={700}>
                 {t("repliesIn", { h: Math.max(1, Math.round(num(facts.reply_hours))) })}
               </Text>
@@ -214,8 +254,17 @@ export function Hero({
                 />
               ) : (
                 <>
-                  <Gradient from={theme.colors[tint.deep]} to={theme.colors[tint.deep]} shade={theme.colors.bg} />
-                  <Text face="display" weight={700} size={Math.round(front.logo * 0.32)} tone="onPhoto">
+                  <Gradient
+                    from={theme.colors[tint.deep]}
+                    to={theme.colors[tint.deep]}
+                    shade={theme.colors.bg}
+                  />
+                  <Text
+                    face="display"
+                    weight={700}
+                    size={Math.round(front.logo * 0.32)}
+                    tone="onPhoto"
+                  >
                     {initials(name)}
                   </Text>
                 </>
@@ -236,7 +285,10 @@ export function Hero({
           >
             {name}
           </Text>
-          <VerifiedTag native={native} shorts={accounts.map((a) => plat(str(a.platform), "short"))} />
+          <VerifiedTag
+            native={native}
+            shorts={accounts.map((a) => plat(str(a.platform), "short"))}
+          />
           <Text face="mono" size={12} tone="faint" align={centred ? "center" : undefined}>
             {metaParts.join(" · ")}
           </Text>
@@ -245,13 +297,26 @@ export function Hero({
         {centred ? <Counts counts={counts} centred /> : null}
 
         {str(page.tagline) || str(page.description) ? (
-          <Text size={15} tone="muted" lineHeight={23} align={centred ? "center" : undefined} numberOfLines={4}>
+          <Text
+            size={15}
+            tone="muted"
+            lineHeight={23}
+            align={centred ? "center" : undefined}
+            numberOfLines={4}
+          >
             {str(page.tagline) || str(page.description)}
           </Text>
         ) : null}
 
         {hashtags.length ? (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4, justifyContent: centred ? "center" : "flex-start" }}>
+          <View
+            style={{
+              flexDirection: "row",
+              flexWrap: "wrap",
+              gap: 4,
+              justifyContent: centred ? "center" : "flex-start",
+            }}
+          >
             {hashtags.map((h) => (
               <Pressable
                 key={h}
@@ -268,8 +333,17 @@ export function Hero({
           </View>
         ) : null}
 
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, justifyContent: centred ? "center" : "flex-start" }}>
-          {label(obj(page.type).name, locale) ? <InfoChip icon="storefront" text={label(obj(page.type).name, locale)} /> : null}
+        <View
+          style={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            gap: 6,
+            justifyContent: centred ? "center" : "flex-start",
+          }}
+        >
+          {label(obj(page.type).name, locale) ? (
+            <InfoChip icon="storefront" text={label(obj(page.type).name, locale)} />
+          ) : null}
           {list(page.categories).map((c) => (
             <InfoChip key={str(c.code)} icon="tag" text={label(c.name, locale)} muted />
           ))}
@@ -330,7 +404,12 @@ function VerifiedTag({ native, shorts }: { native: boolean; shorts: string[] }) 
         backgroundColor: native ? "transparent" : theme.colors.panel2,
       }}
     >
-      <Icon name={native ? "rings" : "shieldCheck"} size={14} strokeWidth={2.4} tone={native ? "text" : "redText"} />
+      <Icon
+        name={native ? "rings" : "shieldCheck"}
+        size={14}
+        strokeWidth={2.4}
+        tone={native ? "text" : "redText"}
+      />
       <Text size={12.5} weight={700}>
         {t(native ? "verifiedNative" : "verified")}
       </Text>
@@ -343,7 +422,17 @@ function VerifiedTag({ native, shorts }: { native: boolean; shorts: string[] }) 
   );
 }
 
-function InfoChip({ icon, text, muted, onPress }: { icon: IconName; text: string; muted?: boolean; onPress?: () => void }) {
+function InfoChip({
+  icon,
+  text,
+  muted,
+  onPress,
+}: {
+  icon: IconName;
+  text: string;
+  muted?: boolean;
+  onPress?: () => void;
+}) {
   const theme = useTheme();
   const body = (
     <>

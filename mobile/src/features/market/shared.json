@@ -1,5 +1,1 @@
-[
-  "api.ts",
-  "rules.ts",
-  "components/labels.ts"
-]
+["api.ts", "rules.ts", "components/labels.ts"]

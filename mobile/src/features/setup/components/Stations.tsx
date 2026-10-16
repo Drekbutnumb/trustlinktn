@@ -17,9 +17,20 @@ export function Stations({ stage, native }: { stage: Stage; native: boolean }) {
   return (
     <View accessibilityRole="list" accessibilityLabel={tr("label")} style={{ paddingTop: 4 }}>
       {/* the track, between the first and the last node */}
-      <View pointerEvents="none" style={{ position: "absolute", top: 21, start: "16.66%", end: "16.66%", height: 4 }}>
+      <View
+        pointerEvents="none"
+        style={{ position: "absolute", top: 21, start: "16.66%", end: "16.66%", height: 4 }}
+      >
         <Svg width="100%" height={4}>
-          <Line x1="0" y1="2" x2="100%" y2="2" stroke={t.colors.lineHi} strokeWidth={4} strokeDasharray="8 6" />
+          <Line
+            x1="0"
+            y1="2"
+            x2="100%"
+            y2="2"
+            stroke={t.colors.lineHi}
+            strokeWidth={4}
+            strokeDasharray="8 6"
+          />
         </Svg>
         <View
           style={{
@@ -42,7 +53,7 @@ export function Stations({ stage, native }: { stage: Stage; native: boolean }) {
             <View
               key={station.key}
               accessibilityRole="text"
-              accessibilityState={{ selected: here }}
+              aria-selected={here}
               style={{ flex: 1, alignItems: "center", gap: 8 }}
             >
               <View style={{ height: 42, alignItems: "center", justifyContent: "center" }}>
@@ -79,11 +90,18 @@ export function Stations({ stage, native }: { stage: Stage; native: boolean }) {
                 )}
               </View>
               <View style={{ alignItems: "center", paddingHorizontal: 4 }}>
-                <Text face="display" weight={700} size={15} tone={passed || here ? "text" : "muted"}>
+                <Text
+                  face="display"
+                  weight={700}
+                  size={15}
+                  tone={passed || here ? "text" : "muted"}
+                >
                   {tr(`${station.key}.k`)}
                 </Text>
                 <Text size={11.5} tone="muted" align="center" lineHeight={15}>
-                  {station.key === "verify" ? tr(native ? "verify.here" : "verify.page") : tr(`${station.key}.v`)}
+                  {station.key === "verify"
+                    ? tr(native ? "verify.here" : "verify.page")
+                    : tr(`${station.key}.v`)}
                 </Text>
               </View>
             </View>

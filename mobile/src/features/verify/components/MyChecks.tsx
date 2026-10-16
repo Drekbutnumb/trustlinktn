@@ -1,13 +1,13 @@
 import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { Card, Divider, Icon, Text } from "@/components/ui";
+import { Card, Divider, Icon, OutlineChip, Text } from "@/components/ui";
 import { useFormatter, useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
 import { forgetCheck, myChecks, type MyCheck, type MyChecks as Checks } from "../api";
 import { initialsOf, isChangeKind, isSummaryCode } from "../data";
-import { Mark, OutlineChip, TextAction } from "./parts";
+import { Mark, TextAction } from "./parts";
 
 /**
  * The reader's checks (`GET /me/checks`): the screen loads them each time it is back at the start
@@ -20,7 +20,9 @@ export function useMyChecks(signedIn: boolean) {
     await myChecks().then(setChecks, () => undefined);
   }, [signedIn]);
   const forget = useCallback(async (id: string) => {
-    setChecks((prev) => (prev ? { ...prev, recent: prev.recent.filter((c) => c.id !== id) } : prev));
+    setChecks((prev) =>
+      prev ? { ...prev, recent: prev.recent.filter((c) => c.id !== id) } : prev,
+    );
     await forgetCheck(id).catch(() => undefined);
   }, []);
   return { checks, reload, forget };
@@ -47,10 +49,16 @@ export function MyChecks({
       <View style={{ padding: 14, gap: 6 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <Icon name="clock" size={15} tone="redText" strokeWidth={2.2} />
-          <Text face="display" weight={700} size={16} style={{ flexShrink: 1 }} accessibilityRole="header">
+          <Text
+            face="display"
+            weight={700}
+            size={16}
+            style={{ flexShrink: 1 }}
+            accessibilityRole="header"
+          >
             {t("title")}
           </Text>
-          <OutlineChip label={t("private")} />
+          <OutlineChip size="lg" label={t("private")} />
         </View>
         <Text size={12.5} tone="muted">
           {t("note")}
@@ -60,7 +68,13 @@ export function MyChecks({
         <Group k={t("followedK")} rows={checks.followed} followed onOpen={onOpen} onForget={null} />
       ) : null}
       {checks.recent.length > 0 ? (
-        <Group k={t("recentK")} rows={checks.recent} followed={false} onOpen={onOpen} onForget={onForget} />
+        <Group
+          k={t("recentK")}
+          rows={checks.recent}
+          followed={false}
+          onOpen={onOpen}
+          onForget={onForget}
+        />
       ) : null}
     </Card>
   );
@@ -88,7 +102,12 @@ function Group({
   return (
     <View>
       <Divider />
-      <Text caps tone="faint" weight={600} style={{ paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4 }}>
+      <Text
+        caps
+        tone="faint"
+        weight={600}
+        style={{ paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4 }}
+      >
         {k}
       </Text>
       {rows.map((c, i) => {
@@ -120,11 +139,19 @@ function Group({
             >
               <Mark text={initialsOf(name)} size={38} />
               <View style={{ flex: 1, gap: 3 }}>
-                <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8, rowGap: 2 }}>
+                <View
+                  style={{
+                    flexDirection: "row",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    columnGap: 8,
+                    rowGap: 2,
+                  }}
+                >
                   <Text weight={700} size={14.5} numberOfLines={1} style={{ flexShrink: 1 }}>
                     {name}
                   </Text>
-                  {followed ? <OutlineChip label={t("followedTag")} /> : null}
+                  {followed ? <OutlineChip size="lg" label={t("followedTag")} /> : null}
                 </View>
                 {c.store.handle ? (
                   <Text face="mono" size={12} tone="muted" numberOfLines={1}>
@@ -135,13 +162,25 @@ function Group({
                   {tiers(`${c.tier}.label`)}
                   {facts ? ` · ${facts}` : ""}
                 </Text>
-                <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 10 }}>
+                <View
+                  style={{
+                    flexDirection: "row",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    columnGap: 10,
+                  }}
+                >
                   <Text face="mono" size={11.5} tone="faint">
                     {c.checked_at
                       ? format.dateTime(new Date(c.checked_at), { day: "numeric", month: "short" })
                       : t("never")}
                   </Text>
-                  <Text size={12.5} weight={700} tone={changed ? "redText" : "muted"} style={{ flexShrink: 1 }}>
+                  <Text
+                    size={12.5}
+                    weight={700}
+                    tone={changed ? "redText" : "muted"}
+                    style={{ flexShrink: 1 }}
+                  >
                     {changed || t("nothingNew")}
                   </Text>
                 </View>

@@ -21,13 +21,26 @@ import { useTheme, type ThemeColors } from "@/theme";
 
 import { firstFieldOn, PROFILE_PAGES, type ProfilePageId } from "../data";
 import { useErrorText } from "../errors";
-import { formatFullPhone, isDetectedPlatform, STORE_NAME_MAX, type StoreNameStatus } from "../rules";
+import {
+  formatFullPhone,
+  isDetectedPlatform,
+  STORE_NAME_MAX,
+  type StoreNameStatus,
+} from "../rules";
 import { firstMissing, useSignupFlow } from "../useSignupFlow";
 import type { SignupField } from "../web/types";
 import { AccountTypeChoice, StoreKindChoice } from "./Choices";
 import { Field, FieldError, FieldHint, type FieldTone } from "./Field";
 import { PasswordCompact, PasswordPanel } from "./PasswordPanel";
-import { AccountExists, DoneStrip, isolate, Pill, StepError, TextLink, useForwardIcon } from "./parts";
+import {
+  AccountExists,
+  DoneStrip,
+  isolate,
+  Pill,
+  StepError,
+  TextLink,
+  useForwardIcon,
+} from "./parts";
 
 type NoteTone = "faint" | "warn" | "error" | "ok";
 
@@ -46,7 +59,10 @@ const NOTE_BORDER: Record<NoteTone, FieldTone> = {
 };
 
 /** The live hint under the store's name: its tone and its `storeName.hint.<key>` text. */
-const STORE_NAME_HINT: Record<StoreNameStatus, { tone: NoteTone; key: "empty" | "short" | "free" }> = {
+const STORE_NAME_HINT: Record<
+  StoreNameStatus,
+  { tone: NoteTone; key: "empty" | "short" | "free" }
+> = {
   empty: { tone: "faint", key: "empty" },
   short: { tone: "warn", key: "short" },
   ok: { tone: "ok", key: "free" },
@@ -92,7 +108,11 @@ export function ProfilePages() {
   return (
     <View style={{ gap: 20 }} testID={`profile-page-${page.id}`}>
       {body}
-      {state.accountExists ? <AccountExists /> : <StepError code={state.formError} retryAt={state.rateLimitedUntil} />}
+      {state.accountExists ? (
+        <AccountExists />
+      ) : (
+        <StepError code={state.formError} retryAt={state.rateLimitedUntil} />
+      )}
     </View>
   );
 }
@@ -211,15 +231,28 @@ function TypePage({ register }: { register: Register }) {
                         backgroundColor: th.colors.panel2,
                       }}
                     >
-                      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: th.colors.green }} />
+                      <View
+                        style={{
+                          width: 6,
+                          height: 6,
+                          borderRadius: 3,
+                          backgroundColor: th.colors.green,
+                        }}
+                      />
                       <Text size={12.5} weight={700}>
-                        {isDetectedPlatform(store.platform) ? tKinds(store.platform) : store.platform}
+                        {isDetectedPlatform(store.platform)
+                          ? tKinds(store.platform)
+                          : store.platform}
                         {store.handle ? ` ${tCommon("separator")} ` : ""}
                         {store.handle ? isolate(`@${store.handle}`) : null}
                       </Text>
                     </View>
                   ) : null}
-                  {storeError ? <FieldError>{errorText(storeError)}</FieldError> : <FieldHint>{t("store.hint")}</FieldHint>}
+                  {storeError ? (
+                    <FieldError>{errorText(storeError)}</FieldError>
+                  ) : (
+                    <FieldHint>{t("store.hint")}</FieldHint>
+                  )}
                 </>
               }
             />
@@ -240,7 +273,13 @@ interface NicknameNote {
   suggestion: string | null;
 }
 
-function IdentityPage({ register, focusNext }: { register: Register; focusNext: (field: SignupField) => void }) {
+function IdentityPage({
+  register,
+  focusNext,
+}: {
+  register: Register;
+  focusNext: (field: SignupField) => void;
+}) {
   const t = useTranslations("signup.profile");
   const th = useTheme();
   const errorText = useErrorText();
@@ -251,10 +290,16 @@ function IdentityPage({ register, focusNext }: { register: Register; focusNext: 
     const server = fieldErrors.nickname;
     const check = state.nicknameCheck;
     if (server === "nickname_taken") {
-      return { tone: "error", text: t("nickname.takenNow"), dot: true, suggestion: check.suggestion };
+      return {
+        tone: "error",
+        text: t("nickname.takenNow"),
+        dot: true,
+        suggestion: check.suggestion,
+      };
     }
     if (server) return { tone: "warn", text: errorText(server), dot: true, suggestion: null };
-    if (!fields.nickname) return { tone: "faint", text: t("nickname.hint"), dot: false, suggestion: null };
+    if (!fields.nickname)
+      return { tone: "faint", text: t("nickname.hint"), dot: false, suggestion: null };
     switch (check.status) {
       case "checking":
         return { tone: "faint", text: t("nickname.checking"), dot: true, suggestion: null };
@@ -264,13 +309,20 @@ function IdentityPage({ register, focusNext }: { register: Register; focusNext: 
         return {
           tone: "warn",
           text:
-            check.reason === "nickname_not_allowed" ? t("nickname.noPhone") : errorText(check.reason ?? "nickname_invalid"),
+            check.reason === "nickname_not_allowed"
+              ? t("nickname.noPhone")
+              : errorText(check.reason ?? "nickname_invalid"),
           dot: true,
           suggestion: null,
         };
       case "unavailable":
         return !check.reason || check.reason === "nickname_taken"
-          ? { tone: "error", text: errorText("nickname_taken"), dot: true, suggestion: check.suggestion }
+          ? {
+              tone: "error",
+              text: errorText("nickname_taken"),
+              dot: true,
+              suggestion: check.suggestion,
+            }
           : { tone: "warn", text: errorText(check.reason), dot: true, suggestion: null };
       default:
         return { tone: "faint", text: t("nickname.hint"), dot: false, suggestion: null };
@@ -298,7 +350,9 @@ function IdentityPage({ register, focusNext }: { register: Register; focusNext: 
         onSubmitEditing={() => focusNext("nickname")}
         onFocus={() => actions.setFocus("fullName")}
         onBlur={() => actions.setFocus(null)}
-        note={fieldErrors.fullName ? <FieldError>{errorText(fieldErrors.fullName)}</FieldError> : null}
+        note={
+          fieldErrors.fullName ? <FieldError>{errorText(fieldErrors.fullName)}</FieldError> : null
+        }
       />
       <Field
         testID="field-nickname"
@@ -326,10 +380,23 @@ function IdentityPage({ register, focusNext }: { register: Register; focusNext: 
           <View
             testID="nickname-status"
             accessibilityLiveRegion="polite"
-            style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, minHeight: 18 }}
+            style={{
+              flexDirection: "row",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: 6,
+              minHeight: 18,
+            }}
           >
             {nick.dot ? (
-              <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: th.colors[NOTE_TEXT[nick.tone]] }} />
+              <View
+                style={{
+                  width: 6,
+                  height: 6,
+                  borderRadius: 3,
+                  backgroundColor: th.colors[NOTE_TEXT[nick.tone]],
+                }}
+              />
             ) : null}
             <Text size={12.5} weight={600} tone={NOTE_TEXT[nick.tone]} style={{ flexShrink: 1 }}>
               {nick.text}
@@ -369,7 +436,11 @@ function EmailPage({ register }: { register: Register }) {
   const { state, derived, actions, pages } = useSignupFlow();
   const { fields, fieldErrors, focus } = state;
   // A typed address that does not look right, once the reader moved on.
-  const emailFormatHint = !fieldErrors.email && fields.email.trim().length > 0 && !derived.emailValid && focus !== "email";
+  const emailFormatHint =
+    !fieldErrors.email &&
+    fields.email.trim().length > 0 &&
+    !derived.emailValid &&
+    focus !== "email";
   return (
     <Field
       testID="field-email"
@@ -377,7 +448,15 @@ function EmailPage({ register }: { register: Register }) {
       label={t("email.label")}
       privacy="private"
       lead="mail"
-      tone={fieldErrors.email ? "error" : emailFormatHint ? "warn" : derived.emailValid ? "ok" : "neutral"}
+      tone={
+        fieldErrors.email
+          ? "error"
+          : emailFormatHint
+            ? "warn"
+            : derived.emailValid
+              ? "ok"
+              : "neutral"
+      }
       value={fields.email}
       onChangeText={(value) => actions.setField("email", value)}
       placeholder={t("email.placeholder")}
@@ -411,7 +490,13 @@ function EmailPage({ register }: { register: Register }) {
 
 /* ---------------------------------------------------------------- password */
 
-function PasswordPage({ register, focusNext }: { register: Register; focusNext: (field: SignupField) => void }) {
+function PasswordPage({
+  register,
+  focusNext,
+}: {
+  register: Register;
+  focusNext: (field: SignupField) => void;
+}) {
   const t = useTranslations("signup.profile");
   const th = useTheme();
   const errorText = useErrorText();
@@ -424,8 +509,18 @@ function PasswordPage({ register, focusNext }: { register: Register; focusNext: 
   // Open while typing the password itself (drawing), or while a rule still fails.
   const showPanel = focus === "password" || (hasPassword && !password.allOk);
   const showCompact = !showPanel && hasPassword && password.allOk;
-  const passwordTone: FieldTone = fieldErrors.password ? "error" : !hasPassword ? "neutral" : password.allOk ? "ok" : "bad";
-  const confirmTone: FieldTone = !fields.passwordConfirm ? "neutral" : derived.passwordsMatch ? "ok" : "bad";
+  const passwordTone: FieldTone = fieldErrors.password
+    ? "error"
+    : !hasPassword
+      ? "neutral"
+      : password.allOk
+        ? "ok"
+        : "bad";
+  const confirmTone: FieldTone = !fields.passwordConfirm
+    ? "neutral"
+    : derived.passwordsMatch
+      ? "ok"
+      : "bad";
 
   return (
     <>
@@ -460,7 +555,9 @@ function PasswordPage({ register, focusNext }: { register: Register; focusNext: 
             <Icon name={shown ? "eyeOff" : "eye"} size={18} strokeWidth={2.2} tone="muted" />
           </Pressable>
         }
-        note={fieldErrors.password ? <FieldError>{errorText(fieldErrors.password)}</FieldError> : null}
+        note={
+          fieldErrors.password ? <FieldError>{errorText(fieldErrors.password)}</FieldError> : null
+        }
       />
       <Field
         testID="field-passwordConfirm"
@@ -558,7 +655,9 @@ export function ProfileFooter() {
       loading={last && state.submitting}
       size="xl"
       block
-      accessibilityHint={last && !derived.formValid ? t("missing", { count: derived.missing.length }) : undefined}
+      accessibilityHint={
+        last && !derived.formValid ? t("missing", { count: derived.missing.length }) : undefined
+      }
       style={ready ? undefined : { opacity: 0.5 }}
       onPress={press}
     />

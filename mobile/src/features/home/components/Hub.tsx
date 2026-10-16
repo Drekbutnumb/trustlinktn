@@ -3,7 +3,7 @@ import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
 
-import { Icon, Text, type IconName } from "@/components/ui";
+import { Icon, OutlineChip, tap, Text, type IconName } from "@/components/ui";
 import { useAppLocale, useTranslations } from "@/lib/i18n";
 import { ROUTES, scanReportHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
@@ -11,7 +11,7 @@ import { fontFamily } from "@/theme/fonts";
 
 import { DEMO_NUMBER_ANY, DEMO_STORE_RESOLVED, detect, hubKindOf, type HubKind } from "../detect";
 import { getStoreBrief, search, type SearchResult } from "../web/api";
-import { Flat, OutlineChip, tap } from "./parts";
+import { Flat } from "./parts";
 
 /** A known store's one-line answer, or null (unknown store, or the endpoint not there). */
 interface StoreBrief {
@@ -28,7 +28,11 @@ type Answer =
   | { kind: "results"; q: string; results: SearchResult }
   | null;
 
-const KIND_ICON: Record<HubKind, IconName> = { store: "storefront", number: "phone", words: "search" };
+const KIND_ICON: Record<HubKind, IconName> = {
+  store: "storefront",
+  number: "phone",
+  words: "search",
+};
 
 /**
  * The hub (drawing "the hub"): one box for a store, a number, a product or a question. A known
@@ -53,7 +57,9 @@ export function Hub() {
       name: out.store.name,
       initials: out.store.name.slice(0, 2).toUpperCase(),
       verified: out.store.verified,
-      tierLabel: tiers.has(`${out.tier}.label` as never) ? tiers(`${out.tier}.label` as never) : out.tier,
+      tierLabel: tiers.has(`${out.tier}.label` as never)
+        ? tiers(`${out.tier}.label` as never)
+        : out.tier,
       fact: t("brief", { ...out.facts }),
     };
   };
@@ -66,7 +72,11 @@ export function Hub() {
     setBusy(true);
     try {
       if (k === "store") {
-        setAnswer({ kind: "store", link: found.value, brief: await brief(found.value).catch(() => null) });
+        setAnswer({
+          kind: "store",
+          link: found.value,
+          brief: await brief(found.value).catch(() => null),
+        });
       } else if (k === "number") {
         setAnswer({ kind: "number" });
       } else {
@@ -163,7 +173,7 @@ export function Hub() {
         <Pressable
           testID="hub-submit"
           accessibilityRole="button"
-          accessibilityState={{ disabled: !kind || busy }}
+          aria-disabled={!kind || busy}
           disabled={!kind || busy}
           onPress={() => void run()}
           style={({ pressed }) => ({
@@ -226,7 +236,9 @@ export function Hub() {
                 </Text>
               </View>
               <View style={{ flex: 1, gap: 3 }}>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                <View
+                  style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}
+                >
                   <Text weight={700} size={14}>
                     {answer.brief.name}
                   </Text>
@@ -271,7 +283,11 @@ export function Hub() {
           <Text size={13} tone="muted" style={{ flex: 1 }}>
             {t("numberPrivate")}
           </Text>
-          <Flat label={`${t("openCheck")} ›`} strong onPress={() => router.push(ROUTES.check as Href)} />
+          <Flat
+            label={`${t("openCheck")} ›`}
+            strong
+            onPress={() => router.push(ROUTES.check as Href)}
+          />
         </View>
       ) : answer?.kind === "results" ? (
         <Results q={answer.q} results={answer.results} onClose={() => setAnswer(null)} />
@@ -280,7 +296,15 @@ export function Hub() {
       <Text size={12} tone="faint" lineHeight={18} style={{ paddingHorizontal: 4 }}>
         {t("help")}
       </Text>
-      <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6, paddingHorizontal: 4 }}>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 6,
+          paddingHorizontal: 4,
+        }}
+      >
         <Text size={12.5} tone="faint">
           {t("try")}
         </Text>
@@ -317,11 +341,25 @@ export function Hub() {
 }
 
 /** What the words found: verified stores (to their report), communities, posts. */
-function Results({ q, results, onClose }: { q: string; results: SearchResult; onClose: () => void }) {
+function Results({
+  q,
+  results,
+  onClose,
+}: {
+  q: string;
+  results: SearchResult;
+  onClose: () => void;
+}) {
   const t = useTranslations("home.hub.results");
   const theme = useTheme();
   const count = results.posts.length + results.stores.length + results.communities.length;
-  const row = { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 40, paddingHorizontal: 6 } as const;
+  const row = {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    minHeight: 40,
+    paddingHorizontal: 6,
+  } as const;
   return (
     <View
       testID="hub-results"
@@ -355,7 +393,13 @@ function Results({ q, results, onClose }: { q: string; results: SearchResult; on
           key={`s-${s.id}`}
           accessibilityRole="link"
           onPress={() => router.push(s.href as Href)}
-          style={({ pressed }) => [row, { borderRadius: theme.radii.md, backgroundColor: pressed ? theme.colors.panel2 : "transparent" }]}
+          style={({ pressed }) => [
+            row,
+            {
+              borderRadius: theme.radii.md,
+              backgroundColor: pressed ? theme.colors.panel2 : "transparent",
+            },
+          ]}
         >
           <Icon name="storefront" size={15} tone="muted" strokeWidth={2.2} />
           <Text weight={700} size={14} numberOfLines={1} style={{ flexShrink: 1 }}>

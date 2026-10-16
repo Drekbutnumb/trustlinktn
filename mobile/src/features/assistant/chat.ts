@@ -52,7 +52,12 @@ export const initialChatState: ChatState = {
 export function chatReducer(state: ChatState, action: ChatAction): ChatState {
   switch (action.type) {
     case "sent":
-      return { ...state, status: "sending", error: null, messages: [...state.messages, action.message] };
+      return {
+        ...state,
+        status: "sending",
+        error: null,
+        messages: [...state.messages, action.message],
+      };
     case "retrying":
       return { ...state, status: "sending", error: null };
     case "answered":
@@ -82,7 +87,11 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         ),
       };
     case "reset":
-      return { ...initialChatState, available: state.available, conversationId: action.conversationId };
+      return {
+        ...initialChatState,
+        available: state.available,
+        conversationId: action.conversationId,
+      };
   }
 }
 
@@ -135,7 +144,10 @@ export function cleanMessage(text: string, max: number): string {
 }
 
 /** Whether the thumbs may send `helpful` for this message (the website's guard). */
-export function canRate(message: ChatMessage | undefined, helpful: boolean): message is AssistantReply {
+export function canRate(
+  message: ChatMessage | undefined,
+  helpful: boolean,
+): message is AssistantReply {
   if (!message || message.role !== "assistant" || !message.messageId) return false;
   return !message.feedback.pending && message.feedback.helpful !== helpful;
 }
@@ -170,7 +182,8 @@ export function logItems(
 ): LogItem[] {
   const items: LogItem[] = [{ key: "greeting", kind: "greeting" }];
   const empty = state.messages.length === 0 && state.status === "idle";
-  if (empty && options.available && options.hasTopics) items.push({ key: "topics", kind: "topics" });
+  if (empty && options.available && options.hasTopics)
+    items.push({ key: "topics", kind: "topics" });
   if (state.status === "restoring") items.push({ key: "restoring", kind: "restoring" });
   for (const message of state.messages) items.push({ key: message.id, kind: "message", message });
   if (state.status === "sending") items.push({ key: "pending", kind: "pending" });

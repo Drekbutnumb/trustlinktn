@@ -139,10 +139,15 @@ export function channelOn(groups: NotifGroup[], ch: Channel): boolean {
 }
 
 /** The body that turns a whole channel on or off (locked switches stay as they are). */
-export function channelBody(groups: NotifGroup[], ch: Channel): Record<string, Partial<Record<Channel, boolean>>> {
+export function channelBody(
+  groups: NotifGroup[],
+  ch: Channel,
+): Record<string, Partial<Record<Channel, boolean>>> {
   const on = !channelOn(groups, ch);
   return Object.fromEntries(
-    groups.filter((g) => !g.locked?.includes(ch) && !!g[ch] !== on).map((g) => [g.code, { [ch]: on }]),
+    groups
+      .filter((g) => !g.locked?.includes(ch) && !!g[ch] !== on)
+      .map((g) => [g.code, { [ch]: on }]),
   );
 }
 
@@ -164,7 +169,9 @@ export function noteChoiceOf<C extends string>(
 
 /* ---------------------------------------------------------------- sessions */
 
-export function isPhoneDevice(device: { platform?: string | null; system?: string | null } | null | undefined): boolean {
+export function isPhoneDevice(
+  device: { platform?: string | null; system?: string | null } | null | undefined,
+): boolean {
   return /android|ios|iphone/i.test(`${device?.system ?? ""} ${device?.platform ?? ""}`);
 }
 

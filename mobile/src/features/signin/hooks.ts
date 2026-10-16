@@ -58,7 +58,11 @@ export function useShake(): { offset: Animated.Value; shake: () => void } {
     if (t.reducedMotion) return;
     offset.setValue(0);
     const step = (to: number) =>
-      Animated.timing(offset, { toValue: to, duration: 55, useNativeDriver: Platform.OS !== "web" });
+      Animated.timing(offset, {
+        toValue: to,
+        duration: 55,
+        useNativeDriver: Platform.OS !== "web",
+      });
     Animated.sequence([step(-7), step(7), step(-5), step(5), step(-2), step(0)]).start();
   }, [offset, t.reducedMotion]);
   return { offset, shake };
@@ -75,8 +79,16 @@ export function usePulse(): Animated.Value {
     }
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(value, { toValue: 0.35, duration: t.durations.slow * 2, useNativeDriver: Platform.OS !== "web" }),
-        Animated.timing(value, { toValue: 1, duration: t.durations.slow * 2, useNativeDriver: Platform.OS !== "web" }),
+        Animated.timing(value, {
+          toValue: 0.35,
+          duration: t.durations.slow * 2,
+          useNativeDriver: Platform.OS !== "web",
+        }),
+        Animated.timing(value, {
+          toValue: 1,
+          duration: t.durations.slow * 2,
+          useNativeDriver: Platform.OS !== "web",
+        }),
       ]),
     );
     loop.start();
@@ -130,7 +142,11 @@ export function useLastSms(phone: string | null, active: boolean, wake?: unknown
         const sms = latestSms(messages, phone);
         setFound((previous) => {
           if (!sms) return previous?.phone === phone ? null : previous;
-          if (previous?.phone === phone && previous.sms.at === sms.at && previous.sms.text === sms.text) {
+          if (
+            previous?.phone === phone &&
+            previous.sms.at === sms.at &&
+            previous.sms.text === sms.text
+          ) {
             return previous;
           }
           return { phone, sms };

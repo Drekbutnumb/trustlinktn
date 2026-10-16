@@ -2,7 +2,7 @@ import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { Button, Card, Icon, Text } from "@/components/ui";
+import { Button, Card, Icon, OutlineChip, Pill, Text, tick } from "@/components/ui";
 import { useMe } from "@/lib/api";
 import { disputeHref, ROUTES } from "@/lib/routes";
 import { useAppLocale, useFormatter, useNow, useTranslations } from "@/lib/i18n";
@@ -10,7 +10,7 @@ import { useTheme } from "@/theme";
 
 import { clockOf, TODO_CATEGORIES, todoHref, type TodoCategory } from "../data";
 import { getTodo, type TodoItem } from "../web/api";
-import { Dot, OutlineChip, Pill, Ring, tap, useLoad } from "./parts";
+import { Dot, Ring, useLoad } from "./parts";
 
 /**
  * "À vous" (drawing "À vous, version 2"): closed, one card with the most urgent thing, its clock
@@ -33,7 +33,13 @@ export function AVous({ refreshKey }: { refreshKey: number }) {
   if (!todo || (todo.items.length === 0 && todo.info.length === 0)) return null;
   const [urgent, ...rest] = todo.items;
   const until = (iso: string) =>
-    format.dateTime(new Date(iso), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    format.dateTime(new Date(iso), {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
   const untilShort = (iso: string) =>
     format.dateTime(new Date(iso), { weekday: "short", hour: "2-digit", minute: "2-digit" });
   const clock = urgent ? clockOf(urgent, now) : null;
@@ -52,7 +58,13 @@ export function AVous({ refreshKey }: { refreshKey: number }) {
               onPress={() => go(todoHref(urgent))}
               style={{ flex: 1, minWidth: 0, gap: 2 }}
             >
-              <Text face="mono" weight={600} size={11} tone="redText" style={{ letterSpacing: 1.4 }}>
+              <Text
+                face="mono"
+                weight={600}
+                size={11}
+                tone="redText"
+                style={{ letterSpacing: 1.4 }}
+              >
                 {t("k", { n: todo.counts.all })}
               </Text>
               <Text weight={700} size={15} numberOfLines={2}>
@@ -68,10 +80,10 @@ export function AVous({ refreshKey }: { refreshKey: number }) {
             <Pressable
               testID="avous-toggle"
               accessibilityRole="button"
-              accessibilityState={{ expanded: open }}
+              aria-expanded={open}
               accessibilityLabel={open ? t("close") : t("open")}
               onPress={() => {
-                tap("select");
+                tick();
                 setOpen((o) => !o);
               }}
               hitSlop={6}
@@ -125,9 +137,19 @@ export function AVous({ refreshKey }: { refreshKey: number }) {
           {urgent ? (
             <>
               {store ? (
-                <View accessibilityLabel={t("catsAria")} style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                <View
+                  accessibilityLabel={t("catsAria")}
+                  style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
+                >
                   {TODO_CATEGORIES.map((c) => (
-                    <Pill key={c} label={t(`cats.${c}`)} count={todo.counts[c]} on={cat === c} onPress={() => setCat(c)} />
+                    <Pill
+                      size="sm"
+                      key={c}
+                      label={t(`cats.${c}`)}
+                      count={todo.counts[c]}
+                      on={cat === c}
+                      onPress={() => setCat(c)}
+                    />
                   ))}
                 </View>
               ) : null}
@@ -140,7 +162,9 @@ export function AVous({ refreshKey }: { refreshKey: number }) {
                   gap: 6,
                 }}
               >
-                <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+                <View
+                  style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}
+                >
                   <Text weight={700} size={15} style={{ flexShrink: 1 }}>
                     <ItemTitle item={urgent} />
                   </Text>
@@ -169,16 +193,24 @@ export function AVous({ refreshKey }: { refreshKey: number }) {
                       borderWidth: 1,
                       borderColor: pressed ? theme.colors.lineHi : theme.colors.line2,
                       borderStartWidth: 3,
-                      borderStartColor: urgent.quote?.side === "claimant" ? theme.colors.buyer : theme.colors.seller,
+                      borderStartColor:
+                        urgent.quote?.side === "claimant"
+                          ? theme.colors.buyer
+                          : theme.colors.seller,
                     })}
                   >
                     <Text size={12.5}>
                       <Text size={12.5} weight={700}>
-                        {urgent.quote.side === "claimant" ? t("buyer") : (urgent.store?.name ?? t("store"))}
+                        {urgent.quote.side === "claimant"
+                          ? t("buyer")
+                          : (urgent.store?.name ?? t("store"))}
                       </Text>{" "}
                       <Text size={12.5} tone="muted">
                         {t("quoteMeta", {
-                          date: format.dateTime(new Date(urgent.quote.at), { day: "2-digit", month: "2-digit" }),
+                          date: format.dateTime(new Date(urgent.quote.at), {
+                            day: "2-digit",
+                            month: "2-digit",
+                          }),
                           proofs: urgent.quote.proofs,
                         })}
                       </Text>
@@ -215,7 +247,12 @@ export function AVous({ refreshKey }: { refreshKey: number }) {
                           {r.deadline ? ` · ${t("before", { when: untilShort(r.deadline) })}` : ""}
                         </Text>
                       </View>
-                      <Button label={t(`cta.${r.kind}`)} variant="outline" size="sm" onPress={() => go(todoHref(r))} />
+                      <Button
+                        label={t(`cta.${r.kind}`)}
+                        variant="outline"
+                        size="sm"
+                        onPress={() => go(todoHref(r))}
+                      />
                     </View>
                   ))}
                 </View>
@@ -276,6 +313,7 @@ function ItemTitle({ item, short = false }: { item: TodoItem; short?: boolean })
     n: item.count ?? 0,
     reference: item.order_reference ?? "",
   };
-  const key = item.kind === "dispute_turn" && values.who === "buyer" ? "dispute_turn_buyer" : item.kind;
+  const key =
+    item.kind === "dispute_turn" && values.who === "buyer" ? "dispute_turn_buyer" : item.kind;
   return <>{short ? t(`short.${key}`, values) : t(`long.${key}`, values)}</>;
 }

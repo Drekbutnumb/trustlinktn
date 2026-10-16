@@ -2,7 +2,8 @@ import { router, type Href } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 
-import { Button, Icon, Input, Segmented, Sheet, Text, useToast } from "@/components/ui";
+import { SharedProduct } from "@/components/brand";
+import { Button, Icon, Input, Pill, Segmented, Sheet, Text, useToast } from "@/components/ui";
 import { isApiError, pickFiles, toUploadSource, useMe } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
 import { ROUTES } from "@/lib/routes";
@@ -29,8 +30,7 @@ import {
   type Blocked,
 } from "../data";
 import { QUICK_STARTS } from "../home/data";
-import { Picture, Pill } from "./parts";
-import { SharedProduct } from "./SharedProduct";
+import { Picture } from "./parts";
 
 type Kind = "question" | "discussion";
 type Shape = "big" | "mini";

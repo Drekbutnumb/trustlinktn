@@ -51,7 +51,15 @@ export function ProductStep({ steps, onSkipProduct }: SetupCardProps) {
         />
       ) : null}
       {state === "todo" ? (
-        <Button testID="skip-product" size="lg" block variant="outline" label={tr("skip")} loading={busy} onPress={() => void skip()} />
+        <Button
+          testID="skip-product"
+          size="lg"
+          block
+          variant="outline"
+          label={tr("skip")}
+          loading={busy}
+          onPress={() => void skip()}
+        />
       ) : null}
       <FieldError code={error} />
     </View>

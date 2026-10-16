@@ -15,7 +15,10 @@ const DAY = 86_400_000;
 
 /** The basket's group of one store (`?store=<profile id>`); as on the website, the first group when
  * that store has nothing left in the basket; null for an empty basket. */
-export function pickGroup(basket: Basket | null, storeId: string | null | undefined): BasketGroup | null {
+export function pickGroup(
+  basket: Basket | null,
+  storeId: string | null | undefined,
+): BasketGroup | null {
   if (!basket) return null;
   return basket.groups.find((g) => g.store.profile_id === storeId) ?? basket.groups[0] ?? null;
 }
@@ -66,7 +69,11 @@ interface OrderFacts {
 
 /** An order as the website's rules read it. */
 export function likeOf(o: OrderFacts): OrderLike {
-  return { status: o.status, received: o.buyer_answer === "received", nextAction: o.next_action ?? null };
+  return {
+    status: o.status,
+    received: o.buyer_answer === "received",
+    nextAction: o.next_action ?? null,
+  };
 }
 
 interface ListedOrder extends OrderFacts {
@@ -77,13 +84,19 @@ interface ListedOrder extends OrderFacts {
 }
 
 /** "Mes commandes": the tab and the search (a product, a store's name or an order number). */
-export function filterOrders<T extends ListedOrder>(rows: readonly T[], tab: OrderTab, q: string): T[] {
+export function filterOrders<T extends ListedOrder>(
+  rows: readonly T[],
+  tab: OrderTab,
+  q: string,
+): T[] {
   const needle = q.trim().toLowerCase();
   return rows.filter(
     (o) =>
       (tab === "all" || groupOf(likeOf(o)) === tab) &&
       (!needle ||
-        `${o.reference} ${o.store?.name ?? ""} ${o.lines_summary?.first_name ?? ""}`.toLowerCase().includes(needle)),
+        `${o.reference} ${o.store?.name ?? ""} ${o.lines_summary?.first_name ?? ""}`
+          .toLowerCase()
+          .includes(needle)),
   );
 }
 
@@ -94,7 +107,9 @@ export function countIn(rows: readonly OrderFacts[], group: Group): number {
 
 /** The cash to prepare for the delivery people (orders on their way). */
 export function cashOnTheWay(rows: readonly ListedOrder[]): number {
-  return rows.filter((o) => groupOf(likeOf(o)) === "onTheWay").reduce((sum, o) => sum + Number(o.total ?? 0), 0);
+  return rows
+    .filter((o) => groupOf(likeOf(o)) === "onTheWay")
+    .reduce((sum, o) => sum + Number(o.total ?? 0), 0);
 }
 
 /** When each step happened (status -> ISO), and "received" when the buyer said so. */
@@ -123,10 +138,16 @@ export function stubOf(
   sentence: Sentence,
   expectedOn: string | null | undefined,
   receivedAt: string | null | undefined,
-): { label: "delivered" | "arrives" | "received" | "expected"; tone: "warn" | "red" | "faint"; iso: string | null } {
-  if (sentence === "delivered") return { label: "delivered", tone: "warn", iso: expectedOn ?? null };
+): {
+  label: "delivered" | "arrives" | "received" | "expected";
+  tone: "warn" | "red" | "faint";
+  iso: string | null;
+} {
+  if (sentence === "delivered")
+    return { label: "delivered", tone: "warn", iso: expectedOn ?? null };
   if (sentence === "shipped") return { label: "arrives", tone: "red", iso: expectedOn ?? null };
-  if (sentence === "received") return { label: "received", tone: "faint", iso: receivedAt ?? expectedOn ?? null };
+  if (sentence === "received")
+    return { label: "received", tone: "faint", iso: receivedAt ?? expectedOn ?? null };
   return { label: "expected", tone: "faint", iso: expectedOn ?? null };
 }
 
@@ -140,7 +161,9 @@ export function statusDot(status: string, received: boolean): "blue" | "amber" |
 
 /** ISO days from tomorrow ("Je ne serai pas là", a store's other day), as the website counts them. */
 export function nextDays(base: number, count: number): string[] {
-  return Array.from({ length: count }, (_, i) => new Date(base + (i + 1) * DAY).toISOString().slice(0, 10));
+  return Array.from({ length: count }, (_, i) =>
+    new Date(base + (i + 1) * DAY).toISOString().slice(0, 10),
+  );
 }
 
 /** Hours left before an order cancels itself (the store's 24 h to confirm), never below 0. */
@@ -161,18 +184,4 @@ export function initials(name: string): string {
 /** "--tier-one" -> "tierOne" (a tier's colour token, as the theme names it). */
 export function tokenKey(token: string): string {
   return token.replace(/^--/, "").replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
-}
-
-/** A relative photo URL from the API, made absolute for the phone. */
-export function absoluteUrl(url: string | null | undefined, origin: string): string | null {
-  if (!url) return null;
-  return /^(https?:|data:|blob:|file:)/.test(url) ? url : `${origin}${url.startsWith("/") ? "" : "/"}${url}`;
-}
-
-/** A stable tint for a product without a photo (the website's ProductPhoto placeholder). */
-const TINTS = ["Sable", "Terracotta", "Olive", "Ocean", "Prune", "Ardoise"] as const;
-export function tintOf(seed: string): (typeof TINTS)[number] {
-  let h = 0;
-  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
-  return TINTS[h % TINTS.length];
 }

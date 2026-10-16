@@ -2,25 +2,25 @@ import { useEffect, useId, useState } from "react";
 import { Animated, Easing, View } from "react-native";
 import Svg, { Circle, Defs, Path, Text as SvgText, TextPath } from "react-native-svg";
 
-import { Icon } from "@/components/ui";
 import { useAppLocale } from "@/lib/i18n";
 import { useTheme, type ThemeColors } from "@/theme";
 import { fontFamily } from "@/theme/fonts";
 
-/**
- * The round seal of the drawings (the website's `components/brand/Seal.tsx`, on the phone): a
- * dotted rim, the words turning slowly on a circle, a disc with the tick, stamped in. Decorative:
- * the title next to it says the same thing. Still when the reader asked for less motion.
- */
-export function Seal({
-  size,
-  text,
-  tone = "green",
-}: {
+export interface SealProps {
   size: number;
+  /** The words turning on the rim, e.g. "TENU PAR TRUSTLINKTN · DES FAITS, PAS UNE NOTE ·". */
   text: string;
+  /** Its colour token (green by default). */
   tone?: keyof ThemeColors;
-}) {
+}
+
+/**
+ * The round seal of the drawings (store set-up, buyer profile, store record; the website's
+ * components/brand/Seal.tsx): a dotted rim, the words turning slowly on a circle, a disc with the
+ * tick, stamped in. Decorative: the title next to it says the same thing. Still when the reader
+ * asked for less motion.
+ */
+export function Seal({ size, text, tone = "green" }: SealProps) {
   const t = useTheme();
   const { rtl } = useAppLocale();
   const arc = `seal-arc-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -112,29 +112,5 @@ export function Seal({
         </View>
       </Animated.View>
     </Animated.View>
-  );
-}
-
-/** The seal of a limited account: a warning disc instead of the tick (the website's `sealOff`). */
-export function SealOff({ size }: { size: number }) {
-  const t = useTheme();
-  const c = t.colors.warnText;
-  return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        borderWidth: 2,
-        borderColor: c,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: t.colors.warnBg,
-      }}
-    >
-      <Icon name="alert" size={size * 0.5} tone="warnText" strokeWidth={2.6} />
-    </View>
   );
 }

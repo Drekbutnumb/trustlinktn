@@ -4,12 +4,11 @@
  * récents". The store answers in its colour. A message asking to pay first stays, with a warning
  * under it; comments never change a store's level. On the phone, writing opens a sheet.
  */
-import * as Haptics from "expo-haptics";
 import { router, type Href } from "expo-router";
 import { useEffect, useState } from "react";
-import { Platform, Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 
-import { Button, Icon, Input, Sheet, Text } from "@/components/ui";
+import { Button, Icon, Input, Pill, SectionLabel, Sheet, Text, tick } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { useFormatter, useTranslations } from "@/lib/i18n";
 import { ROUTES } from "@/lib/routes";
@@ -26,7 +25,6 @@ import {
   type ThreadSort,
 } from "../data";
 import { withAlpha } from "../logic";
-import { FilterChip, SectionLabel } from "./parts";
 
 export function Thread({
   productId,
@@ -82,12 +80,18 @@ export function Thread({
       });
       setBody("");
       if (replyTo) {
-        setItems((prev) => prev.map((x) => (x.id === replyTo.id ? { ...x, replies: [...(x.replies ?? []), c] } : x)));
+        setItems((prev) =>
+          prev.map((x) => (x.id === replyTo.id ? { ...x, replies: [...(x.replies ?? []), c] } : x)),
+        );
         setReplyTo(null);
       } else setItems((prev) => [c, ...prev]);
       setComposing(false);
     } catch (e) {
-      setError(e instanceof ApiError && errors.has(e.code as never) ? errors(e.code as never) : t("failed"));
+      setError(
+        e instanceof ApiError && errors.has(e.code as never)
+          ? errors(e.code as never)
+          : t("failed"),
+      );
     } finally {
       setBusy(false);
     }
@@ -108,13 +112,17 @@ export function Thread({
   return (
     <View style={{ gap: 12 }} testID="product-thread">
       <SectionLabel>{t("title")}</SectionLabel>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: 6 }}
+      >
         {THREAD_FILTERS.map((f) => (
-          <FilterChip key={f} label={t(`filters.${f}`)} on={filter === f} onPress={() => setFilter(f)} />
+          <Pill key={f} label={t(`filters.${f}`)} on={filter === f} onPress={() => setFilter(f)} />
         ))}
         <View style={{ width: 1, marginHorizontal: 4, backgroundColor: theme.colors.line }} />
         {THREAD_SORTS.map((s) => (
-          <FilterChip key={s} label={t(`sorts.${s}`)} on={sort === s} onPress={() => setSort(s)} />
+          <Pill key={s} label={t(`sorts.${s}`)} on={sort === s} onPress={() => setSort(s)} />
         ))}
       </ScrollView>
 
@@ -178,7 +186,13 @@ export function Thread({
         </View>
       )}
       {cursor ? (
-        <Button label={t("more")} variant="secondary" size="sm" loading={moreBusy} onPress={() => void more()} />
+        <Button
+          label={t("more")}
+          variant="secondary"
+          size="sm"
+          loading={moreBusy}
+          onPress={() => void more()}
+        />
       ) : null}
 
       <Sheet
@@ -198,7 +212,11 @@ export function Thread({
         }
       >
         {replyTo ? (
-          <Pressable accessibilityRole="button" onPress={() => setReplyTo(null)} style={{ alignSelf: "flex-start" }}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setReplyTo(null)}
+            style={{ alignSelf: "flex-start" }}
+          >
             <Text size={13} weight={700} style={{ textDecorationLine: "underline" }}>
               {t("cancel")}
             </Text>
@@ -206,7 +224,7 @@ export function Thread({
         ) : !isOwner ? (
           <View accessibilityLabel={t("kindAria")} style={{ flexDirection: "row", gap: 6 }}>
             {COMMENT_KINDS.map((k) => (
-              <FilterChip key={k} label={t(`kinds.${k}`)} on={kind === k} onPress={() => setKind(k)} />
+              <Pill key={k} label={t(`kinds.${k}`)} on={kind === k} onPress={() => setKind(k)} />
             ))}
           </View>
         ) : null}
@@ -327,15 +345,21 @@ function Message({
       <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
         <Pressable
           accessibilityRole="button"
-          accessibilityState={{ selected: upvoted, disabled: !canVote }}
+          aria-selected={upvoted}
+          aria-disabled={!canVote}
           disabled={!canVote}
           hitSlop={6}
           onPress={async () => {
-            if (Platform.OS !== "web") void Haptics.selectionAsync();
+            tick();
             setUpvoted(!upvoted);
             await reactComment(comment.id, !upvoted).catch(() => setUpvoted(upvoted));
           }}
-          style={{ minHeight: 36, justifyContent: "center", paddingHorizontal: 6, opacity: canVote ? 1 : 0.6 }}
+          style={{
+            minHeight: 36,
+            justifyContent: "center",
+            paddingHorizontal: 6,
+            opacity: canVote ? 1 : 0.6,
+          }}
         >
           <Text size={12.5} weight={700} tone={upvoted ? "green" : "textSoft"}>
             {t("useful", { n })}
@@ -355,7 +379,14 @@ function Message({
         ) : null}
       </View>
       {(comment.replies ?? []).length > 0 ? (
-        <View style={{ gap: 8, borderStartWidth: 2, borderStartColor: theme.colors.line2, paddingStart: 10 }}>
+        <View
+          style={{
+            gap: 8,
+            borderStartWidth: 2,
+            borderStartColor: theme.colors.line2,
+            paddingStart: 10,
+          }}
+        >
           {(comment.replies ?? []).map((r) => (
             <Message key={r.id} comment={r} signedIn={signedIn} onReply={onReply} nested />
           ))}

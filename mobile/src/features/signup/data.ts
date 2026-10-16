@@ -63,7 +63,8 @@ export const SCREENS: readonly ScreenId[] = [
 
 /** The screen shown for a flow step (and, in the profile, the page). */
 export function screenOf(step: SignupStep, page: number): ScreenId {
-  if (step === "profile") return PROFILE_PAGES[Math.min(Math.max(page, 0), PROFILE_PAGES.length - 1)].id;
+  if (step === "profile")
+    return PROFILE_PAGES[Math.min(Math.max(page, 0), PROFILE_PAGES.length - 1)].id;
   return step;
 }
 
@@ -141,7 +142,10 @@ export type ContinueKey = "home" | "checkNumber" | "next";
  * `?next=` path the reader came from, else the scan. On the phone the website's landing scanner
  * is the Vérifier tab.
  */
-export function continueTarget(next: string | null | undefined): { href: string; key: ContinueKey } {
+export function continueTarget(next: string | null | undefined): {
+  href: string;
+  key: ContinueKey;
+} {
   const href = safeNextPath(next);
   if (href === "/") return { href: "/check", key: "home" };
   const path = href.split(/[?#]/)[0];

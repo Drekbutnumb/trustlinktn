@@ -2,7 +2,8 @@ import { useState, type ReactNode } from "react";
 import { LayoutAnimation, Platform, Pressable, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
-import { Icon, Text } from "@/components/ui";
+import { Seal } from "@/components/brand";
+import { DashedLine, Icon, Text } from "@/components/ui";
 import { useAppLocale, useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
@@ -17,8 +18,6 @@ import {
 } from "../phone";
 import type { Record_ } from "../web/api";
 import { WHYS, type Eye, type Tint } from "../web/data";
-import { Dashed } from "./Dashed";
-import { Seal, SealOff } from "./Seal";
 
 const SEAL = 92;
 /** The dial's half circle (radius 34): its length, for the dash that fills it. */
@@ -100,7 +99,7 @@ export function RecordCard({
           </Text>
         </View>
       </View>
-      <Dashed />
+      <DashedLine />
       <Notch side="start" />
       <Notch side="end" />
 
@@ -139,7 +138,7 @@ export function RecordCard({
       </View>
 
       {/* four cells, two by two */}
-      <Dashed />
+      <DashedLine />
       <View style={{ flexDirection: "row" }}>
         <Cell k={t("orders")} sub={t("ordersSub", { n: f.placed })}>
           <Big n={f.confirmed} unit={t("ordersUnit")} />
@@ -161,7 +160,7 @@ export function RecordCard({
             ))}
           </Viz>
         </Cell>
-        <Dashed vertical />
+        <DashedLine vertical />
         <Cell
           k={t("finished")}
           sub={`${t("inProgress", { n: f.inProgress })} · ${t("finishedSub", { n: f.problems })}`}
@@ -185,7 +184,7 @@ export function RecordCard({
           </Viz>
         </Cell>
       </View>
-      <Dashed />
+      <DashedLine />
       <View style={{ flexDirection: "row" }}>
         <Cell k={t("saidReceived")} sub={t("saidReceivedSub")}>
           <Value>{f.said ? t(f.said.unit === "h" ? "hours" : "days", { n: f.said.n }) : "—"}</Value>
@@ -212,7 +211,7 @@ export function RecordCard({
             </Text>
           </Viz>
         </Cell>
-        <Dashed vertical />
+        <DashedLine vertical />
         <Cell k={t("reports")} sub={t("reportsSub")}>
           <Value>{f.reviewed ? String(f.reviewed) : t("none")}</Value>
           <Viz>
@@ -256,7 +255,7 @@ export function RecordCard({
       </View>
       <Pressable
         accessibilityRole="button"
-        accessibilityState={{ expanded: why }}
+        aria-expanded={why}
         onPress={() => {
           if (Platform.OS !== "web" && !theme.reducedMotion) LayoutAnimation.easeInEaseOut();
           setWhy((w) => !w);
@@ -280,7 +279,7 @@ export function RecordCard({
       </Pressable>
       {why ? (
         <View style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 14, gap: 12 }}>
-          <Dashed />
+          <DashedLine />
           {WHYS.map((k) => (
             <View key={k} style={{ gap: 2 }}>
               <Text size={13} weight={700}>
@@ -463,6 +462,29 @@ function Big({ n, unit }: { n: number; unit: string }) {
       <Text size={13} weight={600} tone="muted">
         {unit}
       </Text>
+    </View>
+  );
+}
+
+/** The seal of a limited account: a warning disc instead of the tick (the website's `sealOff`). */
+function SealOff({ size }: { size: number }) {
+  const t = useTheme();
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        borderWidth: 2,
+        borderColor: t.colors.warnText,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: t.colors.warnBg,
+      }}
+    >
+      <Icon name="alert" size={size * 0.5} tone="warnText" strokeWidth={2.6} />
     </View>
   );
 }

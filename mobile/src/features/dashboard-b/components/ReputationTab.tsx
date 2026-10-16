@@ -3,7 +3,16 @@ import { Image } from "expo-image";
 import { useState } from "react";
 import { Linking, Pressable, Share, View } from "react-native";
 
-import { Button, Card, Icon, Input, Segmented, Text, useToast, type IconName } from "@/components/ui";
+import {
+  Button,
+  Card,
+  Icon,
+  Input,
+  Segmented,
+  Text,
+  useToast,
+  type IconName,
+} from "@/components/ui";
 import { refreshDashboardCounts } from "@/features/dashboard";
 import type { Tier } from "@/lib/api";
 import { apiOrigin } from "@/lib/config";
@@ -12,7 +21,13 @@ import { disputeHref, storeHref } from "@/lib/routes";
 import { tierLook } from "@/lib/tiers";
 import { useTheme, type ThemeColors } from "@/theme";
 
-import { getReputation, getStoreSettings, replyToReview, reputationReviews, type Reputation } from "../dashboard/api";
+import {
+  getReputation,
+  getStoreSettings,
+  replyToReview,
+  reputationReviews,
+  type Reputation,
+} from "../dashboard/api";
 import { REVIEW_FILTERS, REVIEW_SORTS } from "../dashboard/data";
 import {
   absoluteUrl,
@@ -75,7 +90,9 @@ function PublicView({ rep }: { rep: Reputation }) {
     {
       icon: "picture",
       k: t("facts.pictured"),
-      v: f.as_pictured?.answered ? t("facts.outOf", { yes: f.as_pictured.yes, all: f.as_pictured.answered }) : "—",
+      v: f.as_pictured?.answered
+        ? t("facts.outOf", { yes: f.as_pictured.yes, all: f.as_pictured.answered })
+        : "—",
     },
     {
       icon: "clock",
@@ -90,9 +107,15 @@ function PublicView({ rep }: { rep: Reputation }) {
     {
       icon: "star",
       k: t("facts.ratings"),
-      v: f.ratings?.count ? t("facts.ratingsV", { avg: f.ratings.average ?? 0, n: f.ratings.count }) : "—",
+      v: f.ratings?.count
+        ? t("facts.ratingsV", { avg: f.ratings.average ?? 0, n: f.ratings.count })
+        : "—",
     },
-    { icon: "claims", k: t("facts.disputes"), v: t("facts.disputesV", { resolved: disputes.resolved, open: disputes.open }) },
+    {
+      icon: "claims",
+      k: t("facts.disputes"),
+      v: t("facts.disputesV", { resolved: disputes.resolved, open: disputes.open }),
+    },
   ];
   const pickedMonth = picked != null ? months[picked] : undefined;
 
@@ -114,7 +137,9 @@ function PublicView({ rep }: { rep: Reputation }) {
           <Text size={14} tone="muted">
             {t("tierSay", { n: disputes.all, resolved: disputes.resolved, open: disputes.open })}
           </Text>
-          {slug ? <LinkText label={t("seePage")} tone="muted" onPress={() => go(storeHref(slug))} /> : null}
+          {slug ? (
+            <LinkText label={t("seePage")} tone="muted" onPress={() => go(storeHref(slug))} />
+          ) : null}
 
           <View style={{ gap: 8 }}>
             <Text caps size={10.5} weight={600} tone="faint">
@@ -128,12 +153,15 @@ function PublicView({ rep }: { rep: Reputation }) {
                   <Pressable
                     key={m.month}
                     accessibilityRole="button"
-                    accessibilityState={{ selected: on }}
-                    accessibilityLabel={`${format.dateTime(new Date(`${m.month}-15`), { month: "long" })} · ${t("monthTip", {
-                      finished: m.orders_finished,
-                      opened: m.disputes_opened,
-                      resolved: m.disputes_resolved,
-                    })}`}
+                    aria-selected={on}
+                    accessibilityLabel={`${format.dateTime(new Date(`${m.month}-15`), { month: "long" })} · ${t(
+                      "monthTip",
+                      {
+                        finished: m.orders_finished,
+                        opened: m.disputes_opened,
+                        resolved: m.disputes_resolved,
+                      },
+                    )}`}
                     onPress={() => setPicked(on ? null : i)}
                     testID="reputation-month"
                     style={{ flex: 1, minHeight: 44, gap: 5, paddingTop: 4 }}
@@ -170,7 +198,14 @@ function PublicView({ rep }: { rep: Reputation }) {
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14 }}>
               {(["quiet", "open", "clear"] as MonthState[]).map((k) => (
                 <View key={k} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                  <View style={{ width: 14, height: 8, borderRadius: theme.radii.bar, backgroundColor: theme.colors[MONTH_TONE[k]] }} />
+                  <View
+                    style={{
+                      width: 14,
+                      height: 8,
+                      borderRadius: theme.radii.bar,
+                      backgroundColor: theme.colors[MONTH_TONE[k]],
+                    }}
+                  />
                   <Text size={12} tone="muted">
                     {t(`legend.${k}`)}
                   </Text>
@@ -221,7 +256,12 @@ function PublicView({ rep }: { rep: Reputation }) {
             }}
           >
             <View style={{ paddingTop: 2 }}>
-              <Icon name={k === "never" ? "close" : "check"} size={15} strokeWidth={2.6} tone={k === "never" ? "muted" : "green"} />
+              <Icon
+                name={k === "never" ? "close" : "check"}
+                size={15}
+                strokeWidth={2.6}
+                tone={k === "never" ? "muted" : "green"}
+              />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text size={14} weight={700}>
@@ -274,7 +314,19 @@ function Stamp({ label, color }: { label: string; color: keyof ThemeColors }) {
         }}
       />
       <Icon name="check" size={22} strokeWidth={2.6} color={c} />
-      <Text face="mono" weight={700} size={8.5} align="center" style={{ color: c, maxWidth: 76, marginTop: 3, letterSpacing: 1, textTransform: "uppercase" }}>
+      <Text
+        face="mono"
+        weight={700}
+        size={8.5}
+        align="center"
+        style={{
+          color: c,
+          maxWidth: 76,
+          marginTop: 3,
+          letterSpacing: 1,
+          textTransform: "uppercase",
+        }}
+      >
         {label}
       </Text>
     </View>
@@ -306,12 +358,21 @@ function Disputes({ rep }: { rep: Reputation }) {
             {textOf(d.title)}
           </Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-            <Text size={12.5} weight={d.answered ? 400 : 700} tone={d.answered ? "green" : "warnText"}>
+            <Text
+              size={12.5}
+              weight={d.answered ? 400 : 700}
+              tone={d.answered ? "green" : "warnText"}
+            >
               {d.answered ? t("answered") : t("toAnswer")}
             </Text>
             {d.deadline && !d.answered ? (
               <Text face="mono" size={12} tone="muted">
-                {format.dateTime(new Date(d.deadline), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                {format.dateTime(new Date(d.deadline), {
+                  day: "2-digit",
+                  month: "2-digit",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
               </Text>
             ) : null}
             <View style={{ flex: 1 }} />
@@ -332,17 +393,28 @@ function Reviews({ rep, onDone }: { rep: Reputation; onDone: () => Promise<void>
   const t = useTranslations("dashboard.reputation");
   const [filter, setFilter] = useState<ReviewFilter>("all");
   const [sort, setSort] = useState<ReviewSort>("newest");
-  const page = useLoad((signal) => reputationReviews({ filter, sort }, signal), `${filter}|${sort}|${rep.reviews.length}`);
+  const page = useLoad(
+    (signal) => reputationReviews({ filter, sort }, signal),
+    `${filter}|${sort}|${rep.reviews.length}`,
+  );
   const rows = page.data?.items ?? rep.reviews ?? [];
   return (
     <View style={{ gap: 12 }} testID="reputation-reviews">
       <Pills
-        options={REVIEW_FILTERS.map((k) => ({ id: k, label: t(`filters.${k}`), count: page.data?.counts[k] ?? null }))}
+        options={REVIEW_FILTERS.map((k) => ({
+          id: k,
+          label: t(`filters.${k}`),
+          count: page.data?.counts[k] ?? null,
+        }))}
         value={filter}
         onChange={setFilter}
       />
       <View accessibilityLabel={t("sortAria")}>
-        <Segmented options={REVIEW_SORTS.map((k) => ({ id: k, label: t(`sorts.${k}`) }))} value={sort} onChange={setSort} />
+        <Segmented
+          options={REVIEW_SORTS.map((k) => ({ id: k, label: t(`sorts.${k}`) }))}
+          value={sort}
+          onChange={setSort}
+        />
       </View>
       {rows.length === 0 ? (
         <Quiet>{t("noReviews")}</Quiet>
@@ -363,7 +435,13 @@ function Reviews({ rep, onDone }: { rep: Reputation; onDone: () => Promise<void>
   );
 }
 
-function ReviewRow({ r, onDone }: { r: Reputation["reviews"][number]; onDone: () => Promise<void> }) {
+function ReviewRow({
+  r,
+  onDone,
+}: {
+  r: Reputation["reviews"][number];
+  onDone: () => Promise<void>;
+}) {
   const t = useTranslations("dashboard.reputation");
   const tApp = useTranslations("app.dashboardB");
   const theme = useTheme();
@@ -384,7 +462,10 @@ function ReviewRow({ r, onDone }: { r: Reputation["reviews"][number]; onDone: ()
         </Text>
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-        <View style={{ flexDirection: "row", gap: 2 }} accessibilityLabel={t("starsOf", { n: r.stars })}>
+        <View
+          style={{ flexDirection: "row", gap: 2 }}
+          accessibilityLabel={t("starsOf", { n: r.stars })}
+        >
           {[1, 2, 3, 4, 5].map((i) => (
             <View key={i} style={{ opacity: i <= r.stars ? 1 : 0.25 }}>
               <Icon name="star" size={13} tone="warnText" fill={i <= r.stars} />
@@ -412,7 +493,13 @@ function ReviewRow({ r, onDone }: { r: Reputation["reviews"][number]; onDone: ()
                 key={ph.url}
                 source={{ uri }}
                 accessibilityIgnoresInvertColors
-                style={{ width: 72, height: 72, borderRadius: theme.radii.md, borderWidth: 1, borderColor: theme.colors.line }}
+                style={{
+                  width: 72,
+                  height: 72,
+                  borderRadius: theme.radii.md,
+                  borderWidth: 1,
+                  borderColor: theme.colors.line,
+                }}
                 contentFit="cover"
               />
             ) : null;
@@ -427,7 +514,9 @@ function ReviewRow({ r, onDone }: { r: Reputation["reviews"][number]; onDone: ()
         </Text>
       ) : null}
       {r.replied && r.reply_text ? (
-        <View style={{ borderStartWidth: 2, borderStartColor: theme.colors.lineHi, paddingStart: 12 }}>
+        <View
+          style={{ borderStartWidth: 2, borderStartColor: theme.colors.lineHi, paddingStart: 12 }}
+        >
           <Text size={14} tone="muted">
             {r.reply_text}
           </Text>
@@ -435,7 +524,13 @@ function ReviewRow({ r, onDone }: { r: Reputation["reviews"][number]; onDone: ()
       ) : null}
       {!r.replied ? (
         <View style={{ gap: 8 }}>
-          <Input value={draft} onChangeText={setDraft} placeholder={t("replyPh")} accessibilityLabel={t("replyPh")} multiline />
+          <Input
+            value={draft}
+            onChangeText={setDraft}
+            placeholder={t("replyPh")}
+            accessibilityLabel={t("replyPh")}
+            multiline
+          />
           <Button
             label={t("reply")}
             disabled={!draft.trim() || busy}
@@ -482,8 +577,19 @@ function Cards({ rep }: { rep: Reputation }) {
             <View key={c.id ?? i} style={{ paddingHorizontal: 14, paddingVertical: 12, gap: 8 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                 {c.url ? (
-                  <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(c.url!)} hitSlop={8} style={{ flex: 1 }}>
-                    <Text face="mono" weight={700} size={13.5} style={{ textDecorationLine: "underline" }} numberOfLines={1}>
+                  <Pressable
+                    accessibilityRole="link"
+                    onPress={() => void Linking.openURL(c.url!)}
+                    hitSlop={8}
+                    style={{ flex: 1 }}
+                  >
+                    <Text
+                      face="mono"
+                      weight={700}
+                      size={13.5}
+                      style={{ textDecorationLine: "underline" }}
+                      numberOfLines={1}
+                    >
                       {c.slug ?? c.url}
                     </Text>
                   </Pressable>

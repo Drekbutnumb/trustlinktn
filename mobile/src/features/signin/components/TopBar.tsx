@@ -5,11 +5,10 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
+import { Crescent, Wordmark } from "@/components/brand";
 import { Icon, ListRow, Sheet, Text } from "@/components/ui";
 import { LOCALES, useAppLocale, useTranslations, type Locale } from "@/lib/i18n";
 import { useTheme, useThemeControls } from "@/theme";
-
-import { Crescent, Wordmark } from "./brand";
 
 export function TopBar({ onBack }: { onBack: () => void }) {
   const t = useTranslations("signin.page");
@@ -33,7 +32,13 @@ export function TopBar({ onBack }: { onBack: () => void }) {
 
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-      <Pressable testID="signin-back" accessibilityRole="button" accessibilityLabel={t("back")} onPress={onBack} style={square}>
+      <Pressable
+        testID="signin-back"
+        accessibilityRole="button"
+        accessibilityLabel={t("back")}
+        onPress={onBack}
+        style={square}
+      >
         <Icon name={rtl ? "arrowRight" : "arrowLeft"} size={16} strokeWidth={2.4} tone="muted" />
       </Pressable>
       <View style={{ flex: 1, alignItems: "flex-start" }}>
@@ -58,7 +63,12 @@ export function TopBar({ onBack }: { onBack: () => void }) {
         onPress={() => setMode(mode === "dark" ? "light" : "dark")}
         style={square}
       >
-        <Crescent size={22} fill={theme.colors.text} fillOpacity={mode === "dark" ? 0.9 : 0.55} mirror={rtl} />
+        <Crescent
+          size={22}
+          fill={theme.colors.text}
+          fillOpacity={mode === "dark" ? 0.9 : 0.55}
+          mirror={rtl}
+        />
       </Pressable>
 
       <Sheet open={languages} onClose={() => setLanguages(false)} title={tApp("language")}>

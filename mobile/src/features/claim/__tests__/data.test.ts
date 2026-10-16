@@ -64,14 +64,20 @@ describe("the steps", () => {
   it("ticks a step from the website's checklist", () => {
     const ready = checklist(base, "2026-10-05");
     expect(STEPS.every((s) => stepDone(s, ready))).toBe(true);
-    const noPhoto = checklist({ ...base, proofs: [{ ...base.proofs[0], image: false }] }, "2026-10-05");
+    const noPhoto = checklist(
+      { ...base, proofs: [{ ...base.proofs[0], image: false }] },
+      "2026-10-05",
+    );
     expect(stepDone("proofs", noPhoto)).toBe(false);
     expect(stepDone("review", noPhoto)).toBe(false);
     expect(stepDone("story", checklist({ ...base, incidentDate: "" }, "2026-10-05"))).toBe(false);
   });
 
   it("lets masking only warn, never block the review", () => {
-    const masking = checklist({ ...base, proofs: [{ ...base.proofs[0], toMask: true }] }, "2026-10-05");
+    const masking = checklist(
+      { ...base, proofs: [{ ...base.proofs[0], toMask: true }] },
+      "2026-10-05",
+    );
     expect(stepDone("review", masking)).toBe(true);
   });
 });
@@ -90,7 +96,10 @@ describe("the draft", () => {
   });
 
   it("falls back for what an account may not use or a bad value", () => {
-    const f = readDraft({ about: "buyer", incidentDate: "3 oct", amount: "12,5 DT", title: 4 }, false);
+    const f = readDraft(
+      { about: "buyer", incidentDate: "3 oct", amount: "12,5 DT", title: 4 },
+      false,
+    );
     expect(f.about).toBe("store");
     expect(f.incidentDate).toBe("");
     expect(f.amount).toBe("12.5");
@@ -101,7 +110,7 @@ describe("the draft", () => {
 
   it("makes uuid-shaped ids", () => {
     let seed = 0;
-    const id = newDraftId(() => ((seed += 0.37) % 1));
+    const id = newDraftId(() => (seed += 0.37) % 1);
     expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(newDraftId()).toMatch(/^[0-9a-f-]{36}$/);
   });
@@ -109,7 +118,9 @@ describe("the draft", () => {
   it("brings a draft's files back as proofs", () => {
     const p = proofFromEvidence({ id: "e9", kind: "chat_screenshot", mime: "image/png" }, 1);
     expect(p).toMatchObject({ id: "e9", image: true, name: "P2", uri: null, masked: false });
-    expect(proofFromEvidence({ id: "e8", kind: "other", mime: "application/pdf" }, 0).image).toBe(false);
+    expect(proofFromEvidence({ id: "e8", kind: "other", mime: "application/pdf" }, 0).image).toBe(
+      false,
+    );
   });
 });
 

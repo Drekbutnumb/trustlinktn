@@ -69,11 +69,26 @@ export function DemoHelp({ personas, phone, onFillCode, onReset, onSignedIn }: D
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={open ? t("fold") : t("unfold")}
-        accessibilityState={{ expanded: open }}
+        aria-expanded={open}
         onPress={() => setOpen((v) => !v)}
-        style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingStart: 12, paddingEnd: 8 }}
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 8,
+          minHeight: 44,
+          paddingStart: 12,
+          paddingEnd: 8,
+        }}
       >
-        <View style={{ height: 22, paddingHorizontal: 8, borderRadius: theme.radii.xs, backgroundColor: theme.colors.warnBg, justifyContent: "center" }}>
+        <View
+          style={{
+            height: 22,
+            paddingHorizontal: 8,
+            borderRadius: theme.radii.xs,
+            backgroundColor: theme.colors.warnBg,
+            justifyContent: "center",
+          }}
+        >
           <Text face="mono" weight={700} size={11} tone="warnText">
             {t("chip")}
           </Text>
@@ -117,20 +132,39 @@ export function DemoHelp({ personas, phone, onFillCode, onReset, onSignedIn }: D
                 </Text>
               </View>
               {onFillCode ? (
-                <Button testID="demo-fill" label={t("fillCode")} variant="outline" size="lg" block onPress={() => onFillCode(sms.code)} />
+                <Button
+                  testID="demo-fill"
+                  label={t("fillCode")}
+                  variant="outline"
+                  size="lg"
+                  block
+                  onPress={() => onFillCode(sms.code)}
+                />
               ) : null}
             </View>
           ) : null}
 
-          <Button label={t("reset")} variant="secondary" size="lg" block icon="reset" onPress={onReset} />
+          <Button
+            label={t("reset")}
+            variant="secondary"
+            size="lg"
+            block
+            icon="reset"
+            onPress={onReset}
+          />
 
           {accounts.length > 0 ? (
             <>
               <Pressable
                 accessibilityRole="button"
-                accessibilityState={{ expanded: showPersonas }}
+                aria-expanded={showPersonas}
                 onPress={() => setShowPersonas((v) => !v)}
-                style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 44 }}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  minHeight: 44,
+                }}
               >
                 <Text size={12.5} tone="muted">
                   {t("signInAs")} ({accounts.length})

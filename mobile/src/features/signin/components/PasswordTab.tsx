@@ -11,7 +11,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Platform, TextInput, View } from "react-native";
 
-import { Icon, Text } from "@/components/ui";
+import { TunisiaFlag } from "@/components/brand";
+import { Icon, PasswordField, Text } from "@/components/ui";
 import { useAppLocale, useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 import { fontFamily } from "@/theme/fonts";
@@ -23,9 +24,8 @@ import { useSecondsLeft, waitFor, type Wait } from "../web/hooks/useSecondsLeft"
 import { signinErrorKey } from "../web/components/sms/errors";
 import { COUNTRY_PREFIX } from "../web/components/sms/phone";
 import { formatClock } from "../web/components/sms/time";
-import { TunisiaFlag } from "./brand";
 import { useFooterAction } from "./FooterAction";
-import { Dot, ErrorBox, FieldLabel, InlineLink, PasswordField } from "./parts";
+import { Dot, ErrorBox, FieldLabel, InlineLink } from "./parts";
 
 export interface PasswordTabProps {
   /** `restored`: this sign-in cancelled a pending account deletion. */
@@ -38,7 +38,13 @@ export interface PasswordTabProps {
   onErrorShown: (shown: boolean) => void;
 }
 
-export function PasswordTab({ onSignedIn, onForgot, onUseSms, onRefused, onErrorShown }: PasswordTabProps) {
+export function PasswordTab({
+  onSignedIn,
+  onForgot,
+  onUseSms,
+  onRefused,
+  onErrorShown,
+}: PasswordTabProps) {
   const t = useTranslations("signin");
   const theme = useTheme();
   const { rtl } = useAppLocale();
@@ -54,7 +60,8 @@ export function PasswordTab({ onSignedIn, onForgot, onUseSms, onRefused, onError
   const secondsLeft = useSecondsLeft(wait);
   const locked = secondsLeft > 0;
   const kind = identifierKind(identifier);
-  const ready = isIdentifierReady(identifier) && password.length >= MIN_PASSWORD_LENGTH && !busy && !locked;
+  const ready =
+    isIdentifierReady(identifier) && password.length >= MIN_PASSWORD_LENGTH && !busy && !locked;
   const shownError = error === "rate_limited" && wait && !locked ? null : error;
   const errorShown = shownError !== null;
   const errorShownRef = useRef(onErrorShown);
@@ -108,7 +115,9 @@ export function PasswordTab({ onSignedIn, onForgot, onUseSms, onRefused, onError
 
   useFooterAction({
     testID: "signin-submit",
-    label: locked ? t("password.retryIn", { time: formatClock(secondsLeft) }) : t("password.submit"),
+    label: locked
+      ? t("password.retryIn", { time: formatClock(secondsLeft) })
+      : t("password.submit"),
     ready,
     busy,
     iconEnd: rtl ? "arrowLeft" : "arrowRight",
@@ -116,7 +125,11 @@ export function PasswordTab({ onSignedIn, onForgot, onUseSms, onRefused, onError
   });
 
   const invalid = shownError !== null;
-  const identBorder = invalid ? theme.colors.redText : identFocused ? theme.colors.lineHi : theme.colors.line;
+  const identBorder = invalid
+    ? theme.colors.redText
+    : identFocused
+      ? theme.colors.lineHi
+      : theme.colors.line;
 
   return (
     <View style={{ gap: 16 }} testID="password-tab">
@@ -223,7 +236,12 @@ export function PasswordTab({ onSignedIn, onForgot, onUseSms, onRefused, onError
               size={13}
               onPress={onForgot}
               suppressHighlighting
-              style={{ paddingVertical: 10, paddingStart: 12, textDecorationLine: "underline", textDecorationColor: theme.colors.red }}
+              style={{
+                paddingVertical: 10,
+                paddingStart: 12,
+                textDecorationLine: "underline",
+                textDecorationColor: theme.colors.red,
+              }}
             >
               {t("password.forgot")}
             </Text>
@@ -232,7 +250,7 @@ export function PasswordTab({ onSignedIn, onForgot, onUseSms, onRefused, onError
           {t("password.label")}
         </FieldLabel>
         <PasswordField
-          inputRef={passwordRef}
+          ref={passwordRef}
           testID="signin-password"
           accessibilityLabel={t("password.label")}
           value={password}
@@ -251,7 +269,15 @@ export function PasswordTab({ onSignedIn, onForgot, onUseSms, onRefused, onError
 }
 
 /** Neutral for wrong credentials, the wait (and the SMS way out) for a lock. */
-function PasswordError({ code, locked, onUseSms }: { code: string; locked: boolean; onUseSms: () => void }) {
+function PasswordError({
+  code,
+  locked,
+  onUseSms,
+}: {
+  code: string;
+  locked: boolean;
+  onUseSms: () => void;
+}) {
   const t = useTranslations("signin");
   if (code === "invalid_credentials") {
     return <ErrorBox title={t("errors.invalid_credentials")}>{t("password.neutral")}</ErrorBox>;

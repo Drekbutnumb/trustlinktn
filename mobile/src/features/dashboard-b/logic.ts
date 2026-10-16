@@ -71,7 +71,10 @@ export function pct(part: number, all: number): number {
 /* ---------------------------------------------------------------- Livraison */
 
 /** The carriers this store uses come first (its parcels went through them these 90 days). */
-export function sortCarriers<T extends { code: string }>(rows: readonly T[], board: Board | null): T[] {
+export function sortCarriers<T extends { code: string }>(
+  rows: readonly T[],
+  board: Board | null,
+): T[] {
   const mine = new Set((board?.carriers ?? []).map((c) => c.code));
   return [...rows].sort((a, b) => Number(mine.has(b.code)) - Number(mine.has(a.code)));
 }
@@ -86,7 +89,9 @@ export interface CarrierStats {
 }
 
 /** The three public lines of a carrier card (delay, came back or refused, delivered first time). */
-export function carrierLines(s: CarrierStats): { key: "delay" | "returned" | "delivered"; n: number; bar: number }[] {
+export function carrierLines(
+  s: CarrierStats,
+): { key: "delay" | "returned" | "delivered"; n: number; bar: number }[] {
   if (!s.enough_data) return [];
   const days = s.avg_days_to_deliver ?? 0;
   const back = pct(s.returned + s.refused, s.orders);
@@ -99,7 +104,9 @@ export function carrierLines(s: CarrierStats): { key: "delay" | "returned" | "de
 }
 
 /** The zones a store serves (a zone switched off is not listed). */
-export function servedZones<Z extends { served?: boolean | null }>(zones: readonly Z[] | null | undefined): Z[] {
+export function servedZones<Z extends { served?: boolean | null }>(
+  zones: readonly Z[] | null | undefined,
+): Z[] {
   return (zones ?? []).filter((z) => z.served !== false);
 }
 
@@ -170,7 +177,10 @@ export type Question = (typeof QUESTIONS)[number];
 export function analysisFigures(a: Analysis, compare: boolean) {
   const total = a.per_day.reduce((n, d) => n + d.orders, 0);
   const before = a.per_day.reduce((n, d) => n + d.previous, 0);
-  const most = Math.max(1, ...a.per_day.map((d) => (compare ? Math.max(d.orders, d.previous) : d.orders)));
+  const most = Math.max(
+    1,
+    ...a.per_day.map((d) => (compare ? Math.max(d.orders, d.previous) : d.orders)),
+  );
   const mostHour = Math.max(1, ...a.hours.map((h) => h.orders));
   const peak = a.hours.reduce((b, h) => (h.orders > b.orders ? h : b), { hour: 0, orders: 0 });
   const sold = a.sells.reduce((n, s) => n + s.orders, 0);
@@ -210,7 +220,8 @@ export function lossAnswer(a: Analysis, locale: string) {
   const govs = a.losses.by_governorate.filter((g) => g.sent > 0);
   const worstRate = Math.max(0.0001, ...govs.map((g) => g.returned / g.sent));
   const oneIn = (g: { sent: number; returned: number }) => Math.round(g.sent / g.returned);
-  const bad = (g: { sent: number; returned: number }) => g.returned > 0 && g.returned / g.sent > 0.25;
+  const bad = (g: { sent: number; returned: number }) =>
+    g.returned > 0 && g.returned / g.sent > 0.25;
   const worst = govs.filter(bad).sort((x, y) => y.returned / y.sent - x.returned / x.sent)[0];
   const mostReason = Math.max(1, ...a.losses.reasons.map((r) => r.n));
   const byGov: BarRow[] = govs.map((g) => ({
@@ -219,7 +230,11 @@ export function lossAnswer(a: Analysis, locale: string) {
     bar: (g.returned / g.sent / worstRate) * 100,
     note: bad(g) ? { key: "oneIn", values: { n: oneIn(g) } } : undefined,
   }));
-  const reasons = a.losses.reasons.map((r) => ({ code: r.code, n: r.n, bar: (r.n / mostReason) * 100 }));
+  const reasons = a.losses.reasons.map((r) => ({
+    code: r.code,
+    n: r.n,
+    bar: (r.n / mostReason) * 100,
+  }));
   const dots = Math.min(120, a.losses.sent);
   return {
     byGov,
@@ -291,7 +306,10 @@ export function barWidth(v: number): number {
 type PriceItem = MarketBoard["prices"][number];
 
 /** The product shown under "Les prix": the picked one, else the first with close products. */
-export function pickPriceItem(items: readonly PriceItem[], pick: string | null): PriceItem | undefined {
+export function pickPriceItem(
+  items: readonly PriceItem[],
+  pick: string | null,
+): PriceItem | undefined {
   return items.find((x) => x.product_id === pick) ?? items.find((x) => x.close.length) ?? items[0];
 }
 
@@ -342,7 +360,9 @@ export function benchPlaces(r: BenchRow): { mine: number; median: number } | nul
 
 /** How many points a percent row is from the median (0 for the other units). */
 export function benchGap(r: BenchRow): number {
-  return r.unit === "percent" && r.mine != null && r.median != null ? Math.round(Math.abs(r.mine - r.median)) : 0;
+  return r.unit === "percent" && r.mine != null && r.median != null
+    ? Math.round(Math.abs(r.mine - r.median))
+    : 0;
 }
 
 /** A hashtag's trend colour: up green, down amber, flat muted. */

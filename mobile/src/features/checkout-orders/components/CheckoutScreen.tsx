@@ -1,9 +1,26 @@
-import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Animated, BackHandler, Platform, Pressable, View } from "react-native";
+import { Animated, BackHandler, Pressable, View } from "react-native";
 
-import { Button, Card, Chip, EmptyState, Icon, Input, Screen, Sheet, Skeleton, Text, useToast } from "@/components/ui";
+import { PriceTag, ProductPhoto } from "@/components/brand";
+import {
+  Button,
+  buzz,
+  Card,
+  Chip,
+  EmptyState,
+  goBack,
+  Header,
+  Icon,
+  Input,
+  Kicker,
+  Pill,
+  Screen,
+  Sheet,
+  Skeleton,
+  Text,
+  useToast,
+} from "@/components/ui";
 import { ApiError, useCounters } from "@/lib/api";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars, totalOf } from "@/lib/money";
@@ -24,14 +41,27 @@ import {
 import { NEVER_SEES, NEXT_STEPS, NOTE_CHOICES, RULES, SEES } from "../checkout/data";
 import { slipFilled, stepReady, STEPS, type CheckoutState, type Step } from "../checkout/rules";
 import { GOV_KEY, NOTE_MAX } from "../data";
-import { articleCount, expectedDay, firstStep, modeKey, nextStepOf, pickGroup, storeOff } from "../logic";
+import {
+  articleCount,
+  expectedDay,
+  firstStep,
+  modeKey,
+  nextStepOf,
+  pickGroup,
+  storeOff,
+} from "../logic";
 import { nameIn, useRefs, type Names } from "../refs";
 import { BasketView } from "./BasketView";
 import { GovSheet } from "./GovSheet";
-import { CheckRow, goBack, Kicker, Pill, PriceTag, ProductPhoto, SelectField, SignedIn, TopBar } from "./parts";
+import { CheckRow, SelectField, SignedIn } from "./parts";
 
 type Axis = { code: string; values: { code: string; hex?: string | null; in_stock: boolean }[] };
-type Mode = { code: string; fee: string | null; delivered: boolean | null; delay_days: number | null };
+type Mode = {
+  code: string;
+  fee: string | null;
+  delivered: boolean | null;
+  delay_days: number | null;
+};
 
 /**
  * The ordering page (docs/design/order-desktop.dc.html; build map ORD-2), on the phone: `/checkout`
@@ -206,7 +236,7 @@ function Checkout({ storeId }: { storeId: string }) {
         basket_line_ids: group.lines.map((l) => l.id),
       });
       setPlaced(out);
-      if (Platform.OS !== "web") void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      buzz("success");
       counters.reload().catch(() => undefined);
     } catch (e) {
       fail(e);
@@ -221,12 +251,19 @@ function Checkout({ storeId }: { storeId: string }) {
   if (!basket)
     return (
       <Screen>
-        <TopBar title={t("title")} backLabel={t("back")} onBack={leave} />
+        <Header titleSize={24} title={t("title")} backLabel={t("back")} back={leave} />
         {loadFailed ? (
           <EmptyState
             icon="alert"
             title={t("failed")}
-            action={<Button style={{ alignSelf: "center" }} label={tActions("retry")} variant="outline" onPress={() => setAttempt((n) => n + 1)} />}
+            action={
+              <Button
+                style={{ alignSelf: "center" }}
+                label={tActions("retry")}
+                variant="outline"
+                onPress={() => setAttempt((n) => n + 1)}
+              />
+            }
           />
         ) : (
           <View style={{ gap: 12 }}>
@@ -241,14 +278,19 @@ function Checkout({ storeId }: { storeId: string }) {
   if (!group)
     return (
       <Screen>
-        <TopBar title={t("title")} backLabel={t("back")} onBack={leave} />
+        <Header titleSize={24} title={t("title")} backLabel={t("back")} back={leave} />
         <Card testID="checkout-empty">
           <EmptyState
             icon="bag"
             title={t("empty.title")}
             text={t("empty.text")}
             action={
-              <Button style={{ alignSelf: "center" }} label={t("backToMarket")} variant="outline" onPress={() => router.replace(ROUTES.market as Href)} />
+              <Button
+                style={{ alignSelf: "center" }}
+                label={t("backToMarket")}
+                variant="outline"
+                onPress={() => router.replace(ROUTES.market as Href)}
+              />
             }
           />
         </Card>
@@ -270,13 +312,23 @@ function Checkout({ storeId }: { storeId: string }) {
         iconEnd="arrowRight"
         onPress={() => router.replace(orderHref(placed.id) as Href)}
       />
-      <Button block variant="outline" label={t("backToMarket")} onPress={() => router.replace(ROUTES.market as Href)} />
+      <Button
+        block
+        variant="outline"
+        label={t("backToMarket")}
+        onPress={() => router.replace(ROUTES.market as Href)}
+      />
     </View>
   ) : (
     <View style={{ gap: 10 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         {first ? (
-          <ProductPhoto url={first.product.photo?.thumb_url} seed={first.product.id} category={first.product.category_code} size={40} />
+          <ProductPhoto
+            url={first.product.photo?.thumb_url}
+            seed={first.product.id}
+            category={first.product.category_code}
+            size={40}
+          />
         ) : null}
         <View style={{ flex: 1 }}>
           <Text weight={700} size={13.5} numberOfLines={1}>
@@ -315,11 +367,12 @@ function Checkout({ storeId }: { storeId: string }) {
 
   return (
     <Screen footer={footer} testID="checkout">
-      <TopBar
+      <Header
+        titleSize={24}
         title={placed ? t("thanks") : t("title")}
         backLabel={t("back")}
-        onBack={() => (placed ? leave() : setLeaving(true))}
-        sub={
+        back={() => (placed ? leave() : setLeaving(true))}
+        below={
           <View style={{ gap: 8 }}>
             <Text size={13.5} tone="muted">
               {placed ? t("thanksSub") : tApp("sub")}
@@ -379,7 +432,8 @@ function Checkout({ storeId }: { storeId: string }) {
                 >
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityState={{ expanded: isOpen, disabled: !(ready && !isOpen) }}
+                    aria-expanded={isOpen}
+                    aria-disabled={!(ready && !isOpen)}
                     accessibilityLabel={`${i + 1}. ${t(`steps.${s}.title`)}${ready && !isOpen ? `, ${t("edit")}` : ""}`}
                     disabled={!(ready && !isOpen)}
                     onPress={() => setOpen(s)}
@@ -393,7 +447,12 @@ function Checkout({ storeId }: { storeId: string }) {
                         borderWidth: 1,
                         alignItems: "center",
                         justifyContent: "center",
-                        borderColor: ready && !isOpen ? theme.colors.text : isOpen ? theme.colors.red : theme.colors.lineHi,
+                        borderColor:
+                          ready && !isOpen
+                            ? theme.colors.text
+                            : isOpen
+                              ? theme.colors.red
+                              : theme.colors.lineHi,
                         backgroundColor: ready && !isOpen ? theme.colors.text : "transparent",
                       }}
                     >
@@ -465,7 +524,12 @@ function Checkout({ storeId }: { storeId: string }) {
                 leave();
               }}
             />
-            <Button label={t("leave.stay")} style={{ flex: 1 }} block onPress={() => setLeaving(false)} />
+            <Button
+              label={t("leave.stay")}
+              style={{ flex: 1 }}
+              block
+              onPress={() => setLeaving(false)}
+            />
           </View>
         }
       >
@@ -484,8 +548,15 @@ function Checkout({ storeId }: { storeId: string }) {
   );
 
   function summaryOf(s: Step): string {
-    if (s === "product") return t("summary.product", { n: articleCount(group!), sub: formatDinars(group!.subtotal, locale) });
-    if (s === "delivery") return [govName ?? "", mode ? t(`modes.${modeKey(mode)}.title`) : ""].filter(Boolean).join(" · ");
+    if (s === "product")
+      return t("summary.product", {
+        n: articleCount(group!),
+        sub: formatDinars(group!.subtotal, locale),
+      });
+    if (s === "delivery")
+      return [govName ?? "", mode ? t(`modes.${modeKey(mode)}.title`) : ""]
+        .filter(Boolean)
+        .join(" · ");
     if (s === "data") return t("summary.data");
     return "";
   }
@@ -508,7 +579,12 @@ function Checkout({ storeId }: { storeId: string }) {
                 opacity: lineBusy === l.id ? 0.6 : 1,
               }}
             >
-              <ProductPhoto url={l.product.photo?.thumb_url} seed={l.product.id} category={l.product.category_code} size={64} />
+              <ProductPhoto
+                url={l.product.photo?.thumb_url}
+                seed={l.product.id}
+                category={l.product.category_code}
+                size={64}
+              />
               <View style={{ flex: 1, gap: 10 }}>
                 <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 6 }}>
                   <Text weight={700} size={14} style={{ flex: 1 }}>
@@ -522,23 +598,36 @@ function Checkout({ storeId }: { storeId: string }) {
                     accessibilityLabel={t("removeLine")}
                     hitSlop={8}
                     onPress={() => void editLine(l.id, () => removeLine(l.id))}
-                    style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center", marginTop: -6 }}
+                    style={{
+                      width: 32,
+                      height: 32,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      marginTop: -6,
+                    }}
                   >
                     <Icon name="close" size={15} tone="muted" />
                   </Pressable>
                 </View>
                 {(axes[l.product.id] ?? []).map((axis) => (
                   <View key={axis.code} style={{ gap: 6 }}>
-                    <Text size={12.5} tone={l.missing_options.includes(axis.code) ? "warnText" : "muted"}>
+                    <Text
+                      size={12.5}
+                      tone={l.missing_options.includes(axis.code) ? "warnText" : "muted"}
+                    >
                       {axis.code === "colour" ? t("colour") : t("size")}
                     </Text>
                     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                       {axis.values.map((v) => {
-                        const on = (l.options as Record<string, string> | null)?.[axis.code] === v.code;
+                        const on =
+                          (l.options as Record<string, string> | null)?.[axis.code] === v.code;
                         const pick = () =>
                           void editLine(l.id, () =>
                             patchLine(l.id, {
-                              options: { ...((l.options ?? {}) as Record<string, string>), [axis.code]: v.code },
+                              options: {
+                                ...((l.options ?? {}) as Record<string, string>),
+                                [axis.code]: v.code,
+                              },
                             }),
                           );
                         return axis.code === "colour" ? (
@@ -546,7 +635,8 @@ function Checkout({ storeId }: { storeId: string }) {
                             key={v.code}
                             accessibilityRole="radio"
                             accessibilityLabel={value(axis.code, v.code)}
-                            accessibilityState={{ checked: on, disabled: !v.in_stock }}
+                            aria-checked={on}
+                            aria-disabled={!v.in_stock}
                             disabled={!v.in_stock}
                             onPress={pick}
                             style={{
@@ -560,14 +650,21 @@ function Checkout({ storeId }: { storeId: string }) {
                             }}
                           >
                             {/* the product's own colour (data), not a theme colour */}
-                            <View style={{ flex: 1, borderRadius: 16, backgroundColor: v.hex ?? theme.colors.panel2 }} />
+                            <View
+                              style={{
+                                flex: 1,
+                                borderRadius: 16,
+                                backgroundColor: v.hex ?? theme.colors.panel2,
+                              }}
+                            />
                           </Pressable>
                         ) : (
                           <Pressable
                             key={v.code}
                             accessibilityRole="radio"
                             accessibilityLabel={value(axis.code, v.code)}
-                            accessibilityState={{ checked: on, disabled: !v.in_stock }}
+                            aria-checked={on}
+                            aria-disabled={!v.in_stock}
                             disabled={!v.in_stock}
                             onPress={pick}
                             style={{
@@ -587,7 +684,9 @@ function Checkout({ storeId }: { storeId: string }) {
                               face="mono"
                               size={13}
                               weight={on ? 700 : 400}
-                              style={v.in_stock ? undefined : { textDecorationLine: "line-through" }}
+                              style={
+                                v.in_stock ? undefined : { textDecorationLine: "line-through" }
+                              }
                             >
                               {value(axis.code, v.code)}
                             </Text>
@@ -600,12 +699,22 @@ function Checkout({ storeId }: { storeId: string }) {
                 <Text size={12.5} tone="muted">
                   {t("quantity")}
                 </Text>
-                <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: -4 }}>
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: 8,
+                    marginTop: -4,
+                  }}
+                >
                   <StepButton
                     icon="minus"
                     label={t("less")}
                     disabled={l.quantity <= 1}
-                    onPress={() => void editLine(l.id, () => patchLine(l.id, { quantity: l.quantity - 1 }))}
+                    onPress={() =>
+                      void editLine(l.id, () => patchLine(l.id, { quantity: l.quantity - 1 }))
+                    }
                   />
                   <Text face="mono" size={15} weight={700} style={{ minWidth: 24 }} align="center">
                     {l.quantity}
@@ -613,7 +722,9 @@ function Checkout({ storeId }: { storeId: string }) {
                   <StepButton
                     icon="plus"
                     label={t("more")}
-                    onPress={() => void editLine(l.id, () => patchLine(l.id, { quantity: l.quantity + 1 }))}
+                    onPress={() =>
+                      void editLine(l.id, () => patchLine(l.id, { quantity: l.quantity + 1 }))
+                    }
                   />
                   {!l.in_stock ? (
                     <Text size={12.5} tone="redText">
@@ -633,7 +744,9 @@ function Checkout({ storeId }: { storeId: string }) {
     if (s === "delivery")
       return (
         <View style={{ gap: 12 }}>
-          <Kicker tone="muted">{t("how")}</Kicker>
+          <Kicker header tone="muted">
+            {t("how")}
+          </Kicker>
           <View accessibilityRole="radiogroup" accessibilityLabel={t("how")} style={{ gap: 8 }}>
             {modes.map((m) => {
               const on = mode === m.code;
@@ -643,7 +756,8 @@ function Checkout({ storeId }: { storeId: string }) {
                   key={m.code}
                   testID={`mode-${m.code}`}
                   accessibilityRole="radio"
-                  accessibilityState={{ checked: on, disabled }}
+                  aria-checked={on}
+                  aria-disabled={disabled}
                   disabled={disabled}
                   onPress={() => setMode(m.code)}
                   style={({ pressed }) => ({
@@ -659,13 +773,19 @@ function Checkout({ storeId }: { storeId: string }) {
                     opacity: disabled ? 0.5 : 1,
                   })}
                 >
-                  <Icon name={m.code === "pickup" ? "storefront" : m.code === "own" ? "van" : "truck"} size={18} tone="muted" />
+                  <Icon
+                    name={m.code === "pickup" ? "storefront" : m.code === "own" ? "van" : "truck"}
+                    size={18}
+                    tone="muted"
+                  />
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text weight={700} size={14}>
                       {t(`modes.${modeKey(m.code)}.title`)}
                     </Text>
                     <Text size={12.5} tone="muted">
-                      {!gov || m.delivered || m.code === "pickup" ? t(`modes.${modeKey(m.code)}.text`) : t("notDelivered")}
+                      {!gov || m.delivered || m.code === "pickup"
+                        ? t(`modes.${modeKey(m.code)}.text`)
+                        : t("notDelivered")}
                     </Text>
                   </View>
                   {m.fee !== null ? (
@@ -679,7 +799,9 @@ function Checkout({ storeId }: { storeId: string }) {
           </View>
           {mode !== "pickup" ? (
             <>
-              <Kicker tone="muted">{t("where")}</Kicker>
+              <Kicker header tone="muted">
+                {t("where")}
+              </Kicker>
               <SelectField
                 testID="checkout-governorate"
                 label={t("governorate")}
@@ -705,7 +827,9 @@ function Checkout({ storeId }: { storeId: string }) {
               />
             </>
           ) : null}
-          <Kicker tone="muted">{t("forWhom")}</Kicker>
+          <Kicker header tone="muted">
+            {t("forWhom")}
+          </Kicker>
           <Input
             testID="checkout-recipient"
             label={t("recipient")}
@@ -730,10 +854,18 @@ function Checkout({ storeId }: { storeId: string }) {
               </Text>
             </View>
           ) : null}
-          <Kicker tone="muted">{t("noteK")}</Kicker>
+          <Kicker header tone="muted">
+            {t("noteK")}
+          </Kicker>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {NOTE_CHOICES.map((k) => (
-              <Pill key={k} label={t(`notes.${k}`)} on={note === t(`notes.${k}`)} onPress={() => setNote(t(`notes.${k}`))} />
+              <Pill
+                size="lg"
+                key={k}
+                label={t(`notes.${k}`)}
+                on={note === t(`notes.${k}`)}
+                onPress={() => setNote(t(`notes.${k}`))}
+              />
             ))}
           </View>
           <Input
@@ -751,7 +883,9 @@ function Checkout({ storeId }: { storeId: string }) {
       return (
         <View style={{ gap: 12 }}>
           <View style={box(theme)}>
-            <Kicker tone="green">{t("sees.k")}</Kicker>
+            <Kicker header tone="green">
+              {t("sees.k")}
+            </Kicker>
             {SEES.map((k) => (
               <View key={k} style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
                 <Icon name="check" size={13} tone="green" />
@@ -767,7 +901,9 @@ function Checkout({ storeId }: { storeId: string }) {
             ))}
           </View>
           <View style={box(theme)}>
-            <Kicker tone="muted">{t("never.k")}</Kicker>
+            <Kicker header tone="muted">
+              {t("never.k")}
+            </Kicker>
             {NEVER_SEES.map((k) => (
               <View key={k} style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
                 <Icon name="close" size={13} tone="muted" />
@@ -835,7 +971,9 @@ function Checkout({ storeId }: { storeId: string }) {
           ))}
         </View>
         <View style={[box(theme), { borderColor: theme.colors.warnText, gap: 8 }]}>
-          <Kicker tone="warnText">{t("missed.k")}</Kicker>
+          <Kicker header tone="warnText">
+            {t("missed.k")}
+          </Kicker>
           <Text face="display" weight={700} size={16}>
             {t("missed.title")}
           </Text>
@@ -886,7 +1024,7 @@ function StepButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled: !!disabled }}
+      aria-disabled={!!disabled}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => ({
@@ -944,7 +1082,12 @@ function Slip({
       stamp.setValue(1);
       return;
     }
-    Animated.spring(stamp, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }).start();
+    Animated.spring(stamp, {
+      toValue: 1,
+      friction: 5,
+      tension: 120,
+      useNativeDriver: true,
+    }).start();
   }, [placed, stamp, theme.reducedMotion]);
   const row = (k: string, body: ReactNode) => (
     <View style={{ flexDirection: "row", gap: 12 }}>
@@ -955,9 +1098,15 @@ function Slip({
     </View>
   );
   return (
-    <Card testID="order-slip" accessibilityLabel={t("slip.k")} style={{ borderStyle: "dashed", borderColor: theme.colors.lineHi, gap: 12 }}>
+    <Card
+      testID="order-slip"
+      accessibilityLabel={t("slip.k")}
+      style={{ borderStyle: "dashed", borderColor: theme.colors.lineHi, gap: 12 }}
+    >
       <View>
-        <Kicker tone="redText">{t("slip.k")}</Kicker>
+        <Kicker header tone="redText">
+          {t("slip.k")}
+        </Kicker>
         <Text face="mono" weight={700} size={14}>
           {placed ? placed.reference : t("slip.number")}
         </Text>
@@ -1028,7 +1177,10 @@ function Slip({
           </Text>
           {fee !== null ? (
             <Text size={12} tone="muted">
-              {t("slip.split", { sub: formatDinars(group.subtotal, locale), fee: formatDinars(fee, locale) })}
+              {t("slip.split", {
+                sub: formatDinars(group.subtotal, locale),
+                fee: formatDinars(fee, locale),
+              })}
             </Text>
           ) : null}
         </View>
@@ -1043,11 +1195,20 @@ function Slip({
             {t("slip.nothingNow")}
           </Text>
         </View>
-        <View style={{ flexDirection: "row", gap: 4 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <View
+          style={{ flexDirection: "row", gap: 4 }}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
           {[0, 1, 2, 3].map((i) => (
             <View
               key={i}
-              style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i < filled ? theme.colors.text : theme.colors.line }}
+              style={{
+                flex: 1,
+                height: 4,
+                borderRadius: 2,
+                backgroundColor: i < filled ? theme.colors.text : theme.colors.line,
+              }}
             />
           ))}
         </View>
@@ -1085,7 +1246,13 @@ function Dots() {
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={{ width: 112, height: 12, borderBottomWidth: 1, borderStyle: "dotted", borderColor: theme.colors.lineHi }}
+      style={{
+        width: 112,
+        height: 12,
+        borderBottomWidth: 1,
+        borderStyle: "dotted",
+        borderColor: theme.colors.lineHi,
+      }}
     />
   );
 }
@@ -1096,7 +1263,9 @@ function Done({ store, dayWord }: { store: string; dayWord: string }) {
   const theme = useTheme();
   return (
     <View testID="checkout-done" style={{ gap: 10 }}>
-      <Kicker tone="green">{t("done.k")}</Kicker>
+      <Kicker header tone="green">
+        {t("done.k")}
+      </Kicker>
       <Text face="display" weight={700} size={21}>
         {t("done.title", { store })}
       </Text>
@@ -1154,4 +1323,3 @@ const warnBox = (theme: ReturnType<typeof useTheme>) => ({
   borderColor: theme.colors.warnText,
   backgroundColor: theme.colors.warnBg,
 });
-

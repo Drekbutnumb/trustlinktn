@@ -51,7 +51,10 @@ export const OPEN_STATUSES: ReadonlySet<string> = new Set([
 
 export type PublicState = "unverified" | "final_review" | "verified";
 /** How a public state looks (drawing's badges; words `myDisputes.followed.state.<id>`). */
-export const STATE_LOOKS: Record<PublicState, { icon: IconName; tone: keyof ThemeColors; dashed: boolean }> = {
+export const STATE_LOOKS: Record<
+  PublicState,
+  { icon: IconName; tone: keyof ThemeColors; dashed: boolean }
+> = {
   verified: { icon: "verify", tone: "green", dashed: false },
   final_review: { icon: "sparkles", tone: "warnText", dashed: false },
   unverified: { icon: "clock", tone: "muted", dashed: true },
@@ -74,7 +77,8 @@ export interface Row {
 /** Filed by me, then about me, each with what waits for me on it. */
 export function buildRows(filed: MyClaim[], about: MyClaim[], todos: readonly Todo[]): Row[] {
   const due = new Map<string, Todo>();
-  for (const item of todos) if (item.claim_id && !due.has(item.claim_id)) due.set(item.claim_id, item);
+  for (const item of todos)
+    if (item.claim_id && !due.has(item.claim_id)) due.set(item.claim_id, item);
   return [
     ...filed.map((claim) => ({ claim, mine: true, todo: due.get(claim.id) ?? null })),
     ...about.map((claim) => ({ claim, mine: false, todo: due.get(claim.id) ?? null })),
@@ -122,7 +126,10 @@ export function statusKey(status: string): StatusKey {
 }
 
 /** Days and hours left before a deadline (never below zero); null without a deadline. */
-export function timeLeft(deadline: string | null | undefined, now: number): { d: number; h: number } | null {
+export function timeLeft(
+  deadline: string | null | undefined,
+  now: number,
+): { d: number; h: number } | null {
   if (!deadline) return null;
   const at = Date.parse(deadline);
   if (Number.isNaN(at)) return null;
@@ -159,7 +166,10 @@ export function otherRole(me: string): "claimant" | "respondent" {
 }
 
 /** How much of the turn's time is gone (0..1), for the bar; null without a running clock. */
-export function turnSpan(turn: Pick<Turn, "started_at" | "deadline"> | null | undefined, now: number): number | null {
+export function turnSpan(
+  turn: Pick<Turn, "started_at" | "deadline"> | null | undefined,
+  now: number,
+): number | null {
   if (!turn?.started_at || !turn.deadline) return null;
   const start = Date.parse(turn.started_at);
   const end = Date.parse(turn.deadline);
@@ -204,14 +214,20 @@ export function filterFollowed(
   const needle = q.trim().toLowerCase();
   if (!needle) return [...list];
   return list.filter((d) =>
-    [d.case_number, d.respondent?.name ?? "", titleOf(d)].some((s) => s.toLowerCase().includes(needle)),
+    [d.case_number, d.respondent?.name ?? "", titleOf(d)].some((s) =>
+      s.toLowerCase().includes(needle),
+    ),
   );
 }
 
 /* ---------------------------------------------------------------- the four numbers */
 
 /** A tile's number: the API's counts; the drafts count follows the drafts on screen once loaded. */
-export function tileCount(id: TileId, counts: ClaimCounts | null, drafts: readonly ClaimDraft[] | null): number | null {
+export function tileCount(
+  id: TileId,
+  counts: ClaimCounts | null,
+  drafts: readonly ClaimDraft[] | null,
+): number | null {
   if (id === "drafts") return drafts ? drafts.length : (counts?.drafts ?? null);
   if (!counts) return null;
   if (id === "toAnswer") return counts.to_answer;
@@ -219,7 +235,10 @@ export function tileCount(id: TileId, counts: ClaimCounts | null, drafts: readon
 }
 
 /** The counts on the tabs. */
-export function tabCounts(rows: readonly Row[] | null, counts: ClaimCounts | null): Record<Tab, number> {
+export function tabCounts(
+  rows: readonly Row[] | null,
+  counts: ClaimCounts | null,
+): Record<Tab, number> {
   const list = rows ?? [];
   return {
     all: list.length,
@@ -235,7 +254,14 @@ export type EmptyReason = "none" | "filter" | "followed";
 
 /** One line of the phone's list (a FlatList of heads, rows, drafts and followed disputes). */
 export type ListItem =
-  | { kind: "head"; key: string; group: Group | "drafts"; n: number; foldable: boolean; open: boolean }
+  | {
+      kind: "head";
+      key: string;
+      group: Group | "drafts";
+      n: number;
+      foldable: boolean;
+      open: boolean;
+    }
   | { kind: "claim"; key: string; row: Row; group: Group }
   | { kind: "draft"; key: string; draft: ClaimDraft }
   | { kind: "followed"; key: string; dispute: FollowedDispute }
@@ -265,7 +291,9 @@ export function buildItems(input: ListInput): ListItem[] {
     if (followed === null) return [{ kind: "loading", key: "loading" }];
     const list = filterFollowed(followed, q, input.followedTitle);
     if (list.length === 0) {
-      return [{ kind: "empty", key: "empty", reason: followed.length === 0 ? "followed" : "filter" }];
+      return [
+        { kind: "empty", key: "empty", reason: followed.length === 0 ? "followed" : "filter" },
+      ];
     }
     return list.map((d) => ({ kind: "followed", key: `f-${d.case_number}`, dispute: d }));
   }
@@ -284,10 +312,19 @@ export function buildItems(input: ListInput): ListItem[] {
     const foldable = g === "done" && filter !== "done";
     const open = !foldable || doneOpen;
     items.push({ kind: "head", key: `h-${g}`, group: g, n: list.length, foldable, open });
-    if (open) for (const row of list) items.push({ kind: "claim", key: `c-${row.claim.id}`, row, group: g });
+    if (open)
+      for (const row of list)
+        items.push({ kind: "claim", key: `c-${row.claim.id}`, row, group: g });
   }
   if ((filter === "all" || filter === "drafts") && drafts.length > 0) {
-    items.push({ kind: "head", key: "h-drafts", group: "drafts", n: drafts.length, foldable: false, open: true });
+    items.push({
+      kind: "head",
+      key: "h-drafts",
+      group: "drafts",
+      n: drafts.length,
+      foldable: false,
+      open: true,
+    });
     for (const d of drafts) items.push({ kind: "draft", key: `d-${d.id}`, draft: d });
   }
   if (items.length === 0) items.push({ kind: "empty", key: "empty", reason: "filter" });

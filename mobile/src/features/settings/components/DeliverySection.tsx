@@ -7,14 +7,33 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { Button, Card, EmptyState, Input, Label, Segmented, Sheet, Text, useToast } from "@/components/ui";
+import {
+  Button,
+  Card,
+  EmptyState,
+  Input,
+  Kicker,
+  Label,
+  Segmented,
+  Sheet,
+  Text,
+  tick,
+  useToast,
+} from "@/components/ui";
 import { useLocale, useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
 import { labelIn, noteChoiceOf } from "../logic";
-import { addAddress, listAddresses, makeDefault, removeAddress, saveDeliveryNote, storeReference } from "../web/api";
+import {
+  addAddress,
+  listAddresses,
+  makeDefault,
+  removeAddress,
+  saveDeliveryNote,
+  storeReference,
+} from "../web/api";
 import { NOTE_CHOICES } from "../web/data";
-import { Fact, Kicker, Loading, Row, tick, useErrorText, useLoad } from "./parts";
+import { Fact, Loading, Row, useErrorText, useLoad } from "./parts";
 
 type Addr = {
   id: string;
@@ -27,7 +46,13 @@ type Addr = {
   is_default?: boolean;
 };
 
-export function DeliverySection({ adding, onAdding }: { adding: boolean; onAdding: (open: boolean) => void }) {
+export function DeliverySection({
+  adding,
+  onAdding,
+}: {
+  adding: boolean;
+  onAdding: (open: boolean) => void;
+}) {
   const t = useTranslations("settings.delivery");
   const theme = useTheme();
   const locale = useLocale();
@@ -38,12 +63,13 @@ export function DeliverySection({ adding, onAdding }: { adding: boolean; onAddin
   if (!data) return <Loading rows={4} />;
   const items = ((data as { items?: Addr[] }).items ?? []) as Addr[];
   const note = (data as { default_note?: string | null }).default_note ?? null;
-  const valueOf = (c: (typeof NOTE_CHOICES)[number]) => (c === "none" ? null : t(`note.values.${c}`));
+  const valueOf = (c: (typeof NOTE_CHOICES)[number]) =>
+    c === "none" ? null : t(`note.values.${c}`);
   const choice = noteChoiceOf(note, NOTE_CHOICES, valueOf);
 
   return (
     <View style={{ gap: 14 }} testID="delivery-section">
-      <Kicker>{t("k")}</Kicker>
+      <Kicker tone="muted">{t("k")}</Kicker>
       {items.length === 0 ? (
         <Card>
           <EmptyState icon="mapPin" title={t("add")} />
@@ -64,7 +90,7 @@ export function DeliverySection({ adding, onAdding }: { adding: boolean; onAddin
         >
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <View style={{ flex: 1 }}>
-              <Kicker>{t("labelK")}</Kicker>
+              <Kicker tone="muted">{t("labelK")}</Kicker>
             </View>
             {a.is_default ? <Fact tone="green" label={t("default")} stamp /> : null}
           </View>
@@ -95,7 +121,12 @@ export function DeliverySection({ adding, onAdding }: { adding: boolean; onAddin
                 onPress={() => void makeDefault(a.id).then(reload, say)}
               />
             ) : null}
-            <Button variant="subtle" size="sm" label={t("remove")} onPress={() => void removeAddress(a.id).then(reload, say)} />
+            <Button
+              variant="subtle"
+              size="sm"
+              label={t("remove")}
+              onPress={() => void removeAddress(a.id).then(reload, say)}
+            />
           </View>
         </View>
       ))}
@@ -125,15 +156,32 @@ export function DeliverySection({ adding, onAdding }: { adding: boolean; onAddin
   );
 }
 
-function AddressSheet({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: () => void }) {
+function AddressSheet({
+  open,
+  onClose,
+  onDone,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onDone: () => void;
+}) {
   const t = useTranslations("settings.delivery.form");
   const td = useTranslations("settings.delivery");
   const theme = useTheme();
   const locale = useLocale();
   const errorText = useErrorText(td("failed"));
   const ref = useLoad(storeReference, open);
-  const govs = ((ref.data as { governorates?: { code: string; name: Record<string, string> }[] } | null)?.governorates ?? []);
-  const empty = { label: "", governorate_code: "sfax", city: "", address: "", recipient: "", phone2: "" };
+  const govs =
+    (ref.data as { governorates?: { code: string; name: Record<string, string> }[] } | null)
+      ?.governorates ?? [];
+  const empty = {
+    label: "",
+    governorate_code: "sfax",
+    city: "",
+    address: "",
+    recipient: "",
+    phone2: "",
+  };
   const [f, setF] = useState(empty);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -184,10 +232,26 @@ function AddressSheet({ open, onClose, onDone }: { open: boolean; onClose: () =>
       }
     >
       <Input label={t("label")} value={f.label} onChangeText={set("label")} />
-      <Input label={t("recipient")} value={f.recipient} onChangeText={set("recipient")} autoComplete="name" />
-      <Input label={t("address")} value={f.address} onChangeText={set("address")} autoComplete="street-address" />
+      <Input
+        label={t("recipient")}
+        value={f.recipient}
+        onChangeText={set("recipient")}
+        autoComplete="name"
+      />
+      <Input
+        label={t("address")}
+        value={f.address}
+        onChangeText={set("address")}
+        autoComplete="street-address"
+      />
       <Input label={t("city")} value={f.city} onChangeText={set("city")} />
-      <Input label={t("phone2")} value={f.phone2} onChangeText={set("phone2")} keyboardType="phone-pad" mono />
+      <Input
+        label={t("phone2")}
+        value={f.phone2}
+        onChangeText={set("phone2")}
+        keyboardType="phone-pad"
+        mono
+      />
       <View style={{ gap: 8 }}>
         <Label>{t("governorate")}</Label>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
@@ -197,7 +261,7 @@ function AddressSheet({ open, onClose, onDone }: { open: boolean; onClose: () =>
               <Pressable
                 key={g.code}
                 accessibilityRole="radio"
-                accessibilityState={{ checked: on }}
+                aria-checked={on}
                 onPress={() => {
                   tick();
                   set("governorate_code")(g.code);

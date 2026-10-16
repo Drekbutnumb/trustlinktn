@@ -41,7 +41,12 @@ export function ScanSteps({ kind }: { kind: "store" | "phone" }) {
               borderRadius: theme.radii.sm,
             }}
           >
-            <Icon name={i < at ? "check" : "clock"} size={13} strokeWidth={2.4} tone={on ? "text" : "faint"} />
+            <Icon
+              name={i < at ? "check" : "clock"}
+              size={13}
+              strokeWidth={2.4}
+              tone={on ? "text" : "faint"}
+            />
             <Text size={12.5} weight={600} tone={on ? "text" : "faint"}>
               {t(step)}
             </Text>

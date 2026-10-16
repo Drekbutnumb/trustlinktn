@@ -1,16 +1,16 @@
 /**
  * Small pieces the communities' screens share (the website's `home.module.css` classes and the
- * post page's `parts.tsx`, on the phone): the author's mark, the flat action button, the community
- * pill, the tag chip, a picture with its full-screen view, a menu as a bottom sheet, the haptic tick.
+ * post page's `parts.tsx`, on the phone): the author's mark, the flat action button, the tag chip,
+ * a picture with its full-screen view, a menu as a bottom sheet. The pills, the section labels, the
+ * shared product and the haptic tick come from the kit and the brand pieces.
  */
 import * as Clipboard from "expo-clipboard";
-import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import { useState, type ReactNode } from "react";
 import { Modal, Platform, Pressable, Share, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Icon, Sheet, Text, type IconName } from "@/components/ui";
+import { Icon, OutlineChip, Sheet, Text, type IconName } from "@/components/ui";
 import { apiOrigin, webOrigin } from "@/lib/config";
 import { useFormatter, useTranslations } from "@/lib/i18n";
 import { useTheme, type ThemeColors } from "@/theme";
@@ -18,11 +18,6 @@ import { useTheme, type ThemeColors } from "@/theme";
 import { absoluteUrl, initials, postWebUrl } from "../data";
 import { agoOf as cardAgoOf } from "../home/rules";
 import { agoOf as pageAgoOf } from "../post/rules";
-
-/** A light tick on a toggle (Utile, Enregistrer, a pill); nothing in the browser preview. */
-export function tick(): void {
-  if (Platform.OS !== "web") void Haptics.selectionAsync();
-}
 
 /** A picture's address (relative URLs are the API's). */
 export function pictureUri(url: string | null | undefined): string | null {
@@ -162,7 +157,8 @@ export function FlatAction({
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityState={{ selected: on, disabled }}
+      aria-selected={on}
+      aria-disabled={disabled}
       disabled={disabled}
       onPress={onPress}
       hitSlop={{ top: 5, bottom: 5 }}
@@ -185,113 +181,19 @@ export function FlatAction({
   );
 }
 
-/** The website's `.pill` (a community, a subject, a sort): filled when picked. */
-export function Pill({
-  label,
-  count,
-  on = false,
-  onPress,
-  size = "md",
-  testID,
-}: {
-  label: string;
-  count?: number;
-  on?: boolean;
-  onPress: () => void;
-  size?: "sm" | "md" | "lg";
-  testID?: string;
-}) {
-  const t = useTheme();
-  const height = size === "lg" ? 38 : size === "sm" ? 32 : 36;
-  return (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityState={{ selected: on }}
-      onPress={() => {
-        tick();
-        onPress();
-      }}
-      hitSlop={{ top: 4, bottom: 4 }}
-      style={({ pressed }) => ({
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-        height,
-        paddingHorizontal: size === "sm" ? 11 : 13,
-        borderRadius: 999,
-        borderWidth: 1,
-        borderColor: on ? t.colors.text : size === "lg" ? t.colors.lineHi : t.colors.line,
-        backgroundColor: on ? t.colors.text : pressed ? t.colors.panel2 : "transparent",
-      })}
-    >
-      <Text
-        size={size === "lg" ? 14 : size === "sm" ? 12.5 : 13}
-        weight={700}
-        tone={on ? "bg" : "text"}
-        numberOfLines={1}
-      >
-        {label}
-      </Text>
-      {count !== undefined ? (
-        <Text face="mono" size={11} tone={on ? "bg" : "muted"} style={{ opacity: 0.8 }}>
-          {count}
-        </Text>
-      ) : null}
-    </Pressable>
-  );
-}
+/** How the post page's small chips after a name look (website post `Chip`): words and border. */
+const TAG_LOOK = {
+  warn: { fg: "warnText", border: "warnText" },
+  seller: { fg: "seller", border: "seller" },
+  red: { fg: "redText", border: "red" },
+  ok: { fg: "green", border: "okLine" },
+  plain: { fg: "muted", border: "line" },
+} as const satisfies Record<string, { fg: keyof ThemeColors; border: keyof ThemeColors }>;
 
-/** The post page's small chips after a name (website post `Chip`). */
-export function Tag({
-  tone,
-  label,
-}: {
-  tone: "warn" | "seller" | "red" | "ok" | "plain";
-  label: string;
-}) {
-  const t = useTheme();
-  const look: Record<typeof tone, { border: string; fg: keyof ThemeColors }> = {
-    warn: { border: t.colors.warnText, fg: "warnText" },
-    seller: { border: t.colors.seller, fg: "seller" },
-    red: { border: t.colors.red, fg: "redText" },
-    ok: { border: t.colors.okLine, fg: "green" },
-    plain: { border: t.colors.line, fg: "muted" },
-  };
+/** The post page's small chips after a name: the kit's outlined chip in the role's colour. */
+export function Tag({ tone, label }: { tone: keyof typeof TAG_LOOK; label: string }) {
   return (
-    <View
-      style={{
-        height: 22,
-        paddingHorizontal: 6,
-        borderRadius: t.radii.xs,
-        borderWidth: 1,
-        borderColor: look[tone].border,
-        justifyContent: "center",
-      }}
-    >
-      <Text size={11} weight={700} tone={look[tone].fg} numberOfLines={1}>
-        {label}
-      </Text>
-    </View>
-  );
-}
-
-/** A section's small label with the line after it (the post page's aside kickers). */
-export function Kicker({
-  children,
-  tone = "faint",
-}: {
-  children: string;
-  tone?: keyof ThemeColors;
-}) {
-  const t = useTheme();
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-      <Text caps size={10.5} weight={600} tone={tone}>
-        {children}
-      </Text>
-      <View style={{ flex: 1, height: 1, backgroundColor: t.colors.line }} />
-    </View>
+    <OutlineChip size="sm" label={label} tone={TAG_LOOK[tone].fg} border={TAG_LOOK[tone].border} />
   );
 }
 

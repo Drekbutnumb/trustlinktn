@@ -28,8 +28,13 @@ from `docs/design/openapi.json`.
   `api.ts`, `index.ts` (public entry), `messages.json` (app-only words), `__tests__/`.
   Features never import each other's internals (only `@/components/ui`, `@/lib/*`, `@/theme`, and a
   feature's `index.ts`).
-- Kit: `@/components/ui` (Text/Title/Label, Icon, Button, Card, Chip, Badge, Avatar, ListRow,
-  Divider, Skeleton, EmptyState, Input, Segmented, SwitchRow, Sheet, Toast, TierChip, Screen).
+- Kit: `@/components/ui` (Text/Title/Label, Kicker, SectionLabel, Icon, IconButton, Button, Card,
+  Chip, OutlineChip, Badge, Avatar, ListRow, Divider, DashedLine, Skeleton, EmptyState, Input,
+  SearchField, Segmented, SwitchRow, Pill, OptionRow, StepBar, Sheet, DateSheet, Toast, TierChip,
+  Screen with `back`, Header, BackButton, goBack, the auth fields PhoneRow / CodeBoxes /
+  PasswordField / ErrorLine / ErrorBadge / OkBadge, the haptics tick / tap / buzz).
+  Brand: `@/components/brand` (ProductPhoto + tintOf / categoryIcon / mediaUrl, PriceTag,
+  SharedProduct, Seal, TunisiaFlag, LogoMark, Wordmark, Crescent). Use them before drawing your own.
 - Data: `@/lib/api` (the typed client `api` + `unwrap`, the website's hooks `useMe`, `useCounters`,
   `useReference`, `createResource`, `ApiError` / `toApiError`); files from the phone:
   `pickFiles()` + `toUploadSource()` then the website's `uploadEvidence` / `uploadMedia`.

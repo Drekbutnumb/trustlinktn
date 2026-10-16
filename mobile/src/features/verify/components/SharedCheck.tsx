@@ -23,7 +23,8 @@ export function SharedCheck({ code }: { code: string }) {
   useEffect(() => {
     const c = new AbortController();
     sharedReport(code, c.signal).then(
-      (shared) => router.replace({ pathname: ROUTES.check, params: { q: shared.store.url } } as Href),
+      (shared) =>
+        router.replace({ pathname: ROUTES.check, params: { q: shared.store.url } } as Href),
       () => {
         if (!c.signal.aborted) setGone(true);
       },
@@ -37,7 +38,12 @@ export function SharedCheck({ code }: { code: string }) {
         <EmptyState
           icon="link"
           title={tApp("gone")}
-          action={<Button label={t("search.check")} onPress={() => router.replace(ROUTES.check as Href)} />}
+          action={
+            <Button
+              label={t("search.check")}
+              onPress={() => router.replace(ROUTES.check as Href)}
+            />
+          }
         />
       ) : (
         <View style={{ alignItems: "center", gap: 12, paddingVertical: 40 }}>

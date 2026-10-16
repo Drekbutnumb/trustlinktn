@@ -186,7 +186,11 @@ export function monthDate(month: string): Date {
  * else the website's report page for the store link (store links are public; a number never
  * travels, so this is only ever called for a store).
  */
-export function shareLinkOf(shareUrl: string | null | undefined, input: string, web: string): string {
+export function shareLinkOf(
+  shareUrl: string | null | undefined,
+  input: string,
+  web: string,
+): string {
   return shareUrl || `${web}${scanReportHref(input)}`;
 }
 

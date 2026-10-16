@@ -9,7 +9,7 @@ import { router, type Href } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { Linking, Pressable, View } from "react-native";
 
-import { Button, Icon, Input, Sheet, Text, useToast } from "@/components/ui";
+import { Button, Icon, Input, Kicker, Sheet, Text, useToast } from "@/components/ui";
 import { logout, useMe } from "@/lib/api";
 import { apiOrigin } from "@/lib/config";
 import { useFormatter, useTranslations } from "@/lib/i18n";
@@ -31,7 +31,7 @@ import {
   unhideAccount,
   type StoreSettings,
 } from "../web/api";
-import { Block, GoLink, Kicker, Loading, Note, Row, Toggle, useErrorText, useLoad } from "./parts";
+import { Block, GoLink, Loading, Note, Row, Toggle, useErrorText, useLoad } from "./parts";
 import { storePrivacyRows, useStoreSettings } from "./StoreSections";
 
 type Switches = { show_finished_orders?: boolean; show_governorate?: boolean };
@@ -66,7 +66,8 @@ function BuyerPrivacy() {
   const { me } = useMe();
   const profile = useLoad(myProfile);
   type Profile = NonNullable<typeof profile.data>;
-  const switchesOf = (p: unknown) => (((p as { switches?: Switches } | null)?.switches ?? {}) as Switches);
+  const switchesOf = (p: unknown) =>
+    ((p as { switches?: Switches } | null)?.switches ?? {}) as Switches;
   const sw: Switches | null = profile.data ? switchesOf(profile.data) : profile.error ? {} : null;
   const flip = async (k: keyof Switches) => {
     const before = profile.data;
@@ -87,7 +88,14 @@ function BuyerPrivacy() {
             key={k}
             k={t(`${k}.k`)}
             sub={t(`${k}.sub`)}
-            end={<Toggle on={!!sw[k]} label={t(`${k}.k`)} onFlip={() => void flip(k)} testID={`switch-${k}`} />}
+            end={
+              <Toggle
+                on={!!sw[k]}
+                label={t(`${k}.k`)}
+                onFlip={() => void flip(k)}
+                testID={`switch-${k}`}
+              />
+            }
           />
         ))}
         <Row k={t("looked.k")} sub={t("looked.sub")}>
@@ -101,7 +109,12 @@ function BuyerPrivacy() {
       <Text size={12.5} tone="muted">
         {t("never")}
       </Text>
-      <DangerZone isStore={false} nickname={me?.nickname ?? ""} store={null} onChanged={() => undefined} />
+      <DangerZone
+        isStore={false}
+        nickname={me?.nickname ?? ""}
+        store={null}
+        onChanged={() => undefined}
+      />
     </View>
   );
 }
@@ -198,7 +211,14 @@ function HiddenAccounts() {
             testID="hide-input"
           />
         </View>
-        <Button variant="secondary" label={t("add")} loading={busy} disabled={!draft.trim()} onPress={() => void add()} style={{ height: 46 }} />
+        <Button
+          variant="secondary"
+          label={t("add")}
+          loading={busy}
+          disabled={!draft.trim()}
+          onPress={() => void add()}
+          style={{ height: 46 }}
+        />
       </View>
     </Row>
   );
@@ -220,11 +240,20 @@ function MyData({ isStore }: { isStore: boolean }) {
     return () => clearTimeout(id);
   }, [status, x, reload]);
   const until = x?.expires_at
-    ? format.dateTime(new Date(x.expires_at), { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })
+    ? format.dateTime(new Date(x.expires_at), {
+        day: "numeric",
+        month: "short",
+        hour: "numeric",
+        minute: "2-digit",
+      })
     : "";
   const known = ready || !!loadError;
   return (
-    <Row k={t("k")} sub={status === "ready" ? t("ready", { until }) : t(isStore ? "subStore" : "sub")} testID="my-data">
+    <Row
+      k={t("k")}
+      sub={status === "ready" ? t("ready", { until }) : t(isStore ? "subStore" : "sub")}
+      testID="my-data"
+    >
       {!known ? null : status === "ready" && x?.download_url ? (
         <Button
           size="sm"
@@ -378,7 +407,13 @@ function DangerZone({
   return frame(
     <>
       <Row k={t(`${kind}.k`)} sub={t(`${kind}.sub`)}>
-        <Button size="sm" variant="outline" label={t(`${kind}.btn`)} onPress={() => setOpen(true)} testID="danger-open" />
+        <Button
+          size="sm"
+          variant="outline"
+          label={t(`${kind}.btn`)}
+          onPress={() => setOpen(true)}
+          testID="danger-open"
+        />
       </Row>
       <Sheet
         open={open}

@@ -1,6 +1,6 @@
 /**
  * Surfaces of the website's kit, on the phone: Card (panel, line border, top highlight), Chip,
- * Badge, Divider, Avatar, Skeleton, EmptyState, ListRow.
+ * OutlineChip, Badge, Divider, Avatar, Skeleton, EmptyState, ListRow.
  */
 import { useEffect, useState, type ReactNode } from "react";
 import {
@@ -123,6 +123,94 @@ export function Chip({
     >
       {icon ? <Icon name={icon} size={size === "sm" ? 11 : 13} tone={l.fg} /> : null}
       <Text size={size === "sm" ? 10.5 : 12} weight={700} tone={l.fg} numberOfLines={1}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+/* ---------------------------------------------------------------- OutlineChip */
+
+const OUTLINE_SIZES = {
+  sm: { h: 22, pad: 7, font: 11, icon: 11, dot: 6 },
+  md: { h: 24, pad: 8, font: 11.5, icon: 12, dot: 6 },
+  lg: { h: 26, pad: 9, font: 12, icon: 12, dot: 8 },
+} as const;
+
+export interface OutlineChipProps {
+  label: string;
+  /** The words' (and icon's) colour token. */
+  tone?: keyof ThemeColors;
+  /** The border's colour token. */
+  border?: keyof ThemeColors;
+  icon?: IconName;
+  /** A dot before the words: in the words' colour (`true`) or in its own. */
+  dot?: boolean | keyof ThemeColors;
+  mono?: boolean;
+  /** Small mono capitals. */
+  caps?: boolean;
+  /** A dashed border (something not settled yet). */
+  dashed?: boolean;
+  /** Fully round ends instead of the small radius. */
+  round?: boolean;
+  /** sm 22 px, md 24 px (the default), lg 26 px. */
+  size?: keyof typeof OUTLINE_SIZES;
+  testID?: string;
+}
+
+/** The website's quiet outlined chip (`.chip`, `.hm-chip`): a status, a type, a fact in a word. */
+export function OutlineChip({
+  label,
+  tone = "muted",
+  border = "line",
+  icon,
+  dot,
+  mono = false,
+  caps = false,
+  dashed = false,
+  round = false,
+  size = "md",
+  testID,
+}: OutlineChipProps) {
+  const t = useTheme();
+  const s = OUTLINE_SIZES[size];
+  return (
+    <View
+      testID={testID}
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        alignSelf: "flex-start",
+        maxWidth: "100%",
+        gap: 5,
+        minHeight: s.h,
+        paddingHorizontal: s.pad,
+        borderRadius: round ? s.h / 2 : t.radii.xs,
+        borderWidth: 1,
+        borderStyle: dashed ? "dashed" : "solid",
+        borderColor: t.colors[border],
+      }}
+    >
+      {dot ? (
+        <View
+          style={{
+            width: s.dot,
+            height: s.dot,
+            borderRadius: s.dot / 2,
+            backgroundColor: t.colors[dot === true ? tone : dot],
+          }}
+        />
+      ) : null}
+      {icon ? <Icon name={icon} size={s.icon} tone={tone} strokeWidth={2.4} /> : null}
+      <Text
+        face={mono ? "mono" : "sans"}
+        caps={caps}
+        size={caps ? 10 : s.font}
+        weight={700}
+        tone={tone}
+        numberOfLines={1}
+        style={{ flexShrink: 1 }}
+      >
         {label}
       </Text>
     </View>

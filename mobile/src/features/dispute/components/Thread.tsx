@@ -9,7 +9,7 @@ import { router, type Href } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
-import { Button, Card, Icon, Text } from "@/components/ui";
+import { Button, Card, Icon, OutlineChip, Text } from "@/components/ui";
 import { useFormatter, useTranslations } from "@/lib/i18n";
 import { useTheme, type ThemeColors } from "@/theme";
 
@@ -18,7 +18,7 @@ import { waitTail, waitWords, withAlpha } from "../logic";
 import { useOutcomeWords } from "../words";
 import { CHECK_CODES } from "../web/data";
 import type { Entry, Proof, Proposal, SystemLine, ThreadView } from "../web/types";
-import { Facts, Fade, K, Node, Rail, Segments, SmallChip } from "./bits";
+import { Facts, Fade, K, Node, Rail, Segments } from "./bits";
 
 export interface ThreadProps {
   view: ThreadView;
@@ -45,7 +45,10 @@ export function Thread(props: ThreadProps) {
   const c = theme.colors;
   const hidden = view.state === "private" && view.viewer !== "reporter";
   const target = view.target;
-  const openDays = Math.max(0, Math.floor((props.now - new Date(view.createdAt).getTime()) / 86_400_000));
+  const openDays = Math.max(
+    0,
+    Math.floor((props.now - new Date(view.createdAt).getTime()) / 86_400_000),
+  );
   const tail = waitTail(view, !!props.composer);
 
   return (
@@ -84,7 +87,11 @@ export function Thread(props: ThreadProps) {
                   hitSlop={8}
                   testID="dispute-target-link"
                 >
-                  <Text size={15.5} weight={700} style={{ textDecorationLine: "underline", textDecorationColor: c.lineHi }}>
+                  <Text
+                    size={15.5}
+                    weight={700}
+                    style={{ textDecorationLine: "underline", textDecorationColor: c.lineHi }}
+                  >
                     {target.name}
                   </Text>
                 </Pressable>
@@ -103,7 +110,9 @@ export function Thread(props: ThreadProps) {
                   · {target.platform}
                 </Text>
               ) : null}
-              {view.viewer === "store" && !asPublic ? <SmallChip label={t("mine")} tone="redText" border="redText" /> : null}
+              {view.viewer === "store" && !asPublic ? (
+                <OutlineChip size="sm" label={t("mine")} tone="redText" border="redText" />
+              ) : null}
             </View>
             <Text face="mono" size={12} tone="faint" numberOfLines={1}>
               {target.link ? `${target.link} · ` : ""}
@@ -143,7 +152,10 @@ export function Thread(props: ThreadProps) {
           }}
         >
           <LegendKey tone="buyer" label={t("legend.buyer")} />
-          <LegendKey tone="seller" label={target?.kind === "company" ? t("legend.company") : t("legend.store")} />
+          <LegendKey
+            tone="seller"
+            label={target?.kind === "company" ? t("legend.company") : t("legend.store")}
+          />
           <LegendKey tone="lineHi" label={t("legend.system")} />
           <Text face="mono" size={11.5} tone="faint">
             {t("summary", { entries: view.counts.entries, proofs: view.counts.proofs })}
@@ -238,7 +250,14 @@ function LegendKey({ tone, label }: { tone: keyof ThemeColors; label: string }) 
   const theme = useTheme();
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
-      <View style={{ width: 14, height: 3, borderRadius: theme.radii.bar, backgroundColor: theme.colors[tone] }} />
+      <View
+        style={{
+          width: 14,
+          height: 3,
+          borderRadius: theme.radii.bar,
+          backgroundColor: theme.colors[tone],
+        }}
+      />
       <Text size={12} weight={600} tone="muted">
         {label}
       </Text>
@@ -250,15 +269,29 @@ function LegendKey({ tone, label }: { tone: keyof ThemeColors; label: string }) 
 function RuleLine({ label, turn }: { label: "check" | "turn" | "end"; turn?: number }) {
   const t = useTranslations("dispute.thread.rule");
   const theme = useTheme();
-  const note = label === "check" ? t("checkNote") : label === "turn" && turn === 1 ? t("turnNote") : null;
+  const note =
+    label === "check" ? t("checkNote") : label === "turn" && turn === 1 ? t("turnNote") : null;
   return (
     <View style={{ flexDirection: "row", gap: 12 }}>
       <View style={{ width: 36, alignItems: "center" }}>
-        <View style={{ width: 2, flex: 1, borderRadius: theme.radii.bar, backgroundColor: theme.colors.line }} />
+        <View
+          style={{
+            width: 2,
+            flex: 1,
+            borderRadius: theme.radii.bar,
+            backgroundColor: theme.colors.line,
+          }}
+        />
       </View>
       <View style={{ flex: 1, paddingTop: 2, paddingBottom: 14, gap: 3 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <K tone="muted">{label === "check" ? t("check") : label === "end" ? t("end") : t("turn", { n: turn ?? 1 })}</K>
+          <K tone="muted">
+            {label === "check"
+              ? t("check")
+              : label === "end"
+                ? t("end")
+                : t("turn", { n: turn ?? 1 })}
+          </K>
           <Fade />
         </View>
         {note ? (
@@ -290,14 +323,31 @@ function SystemRow({ line, last }: { line: SystemLine; last: boolean }) {
         <Node icon={isChecks ? "sparkles" : look.icon} tone={isChecks ? "muted" : look.tone} />
       </Rail>
       <View style={{ flex: 1, paddingBottom: last ? 2 : 12, gap: 4 }}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, minHeight: 28 }}>
+        <View
+          style={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: 8,
+            minHeight: 28,
+          }}
+        >
           <Text size={13} weight={700} tone="textSoft">
             {isChecks ? tc("who") : t(line.key as never, line.values as never)}
           </Text>
-          {isChecks ? <SmallChip label={tc("tag")} /> : tag ? <SmallChip label={tb(`state.${tag}`)} /> : null}
+          {isChecks ? (
+            <OutlineChip size="sm" label={tc("tag")} />
+          ) : tag ? (
+            <OutlineChip size="sm" label={tb(`state.${tag}`)} />
+          ) : null}
           {line.at ? (
             <Text face="mono" size={11.5} tone="faint">
-              {format.dateTime(new Date(line.at), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+              {format.dateTime(new Date(line.at), {
+                day: "2-digit",
+                month: "2-digit",
+                hour: "2-digit",
+                minute: "2-digit",
+              })}
             </Text>
           ) : null}
         </View>
@@ -305,7 +355,7 @@ function SystemRow({ line, last }: { line: SystemLine; last: boolean }) {
           <Pressable
             testID="dispute-checks"
             accessibilityRole="button"
-            accessibilityState={{ expanded: open }}
+            aria-expanded={open}
             accessibilityLabel={t("checksPassed", { n: checks.length })}
             onPress={() => setOpen((o) => !o)}
             style={({ pressed }) => ({
@@ -334,12 +384,17 @@ function SystemRow({ line, last }: { line: SystemLine; last: boolean }) {
         {isChecks && open ? (
           <View style={{ gap: 5, marginTop: 2 }}>
             {checks.map((check) => (
-              <View key={check.code} style={{ flexDirection: "row", alignItems: "flex-start", gap: 7 }}>
+              <View
+                key={check.code}
+                style={{ flexDirection: "row", alignItems: "flex-start", gap: 7 }}
+              >
                 <View style={{ marginTop: 3 }}>
                   <Icon name="check" size={13} tone="green" strokeWidth={3} />
                 </View>
                 <Text size={12.5} tone="textSoft" style={{ flex: 1 }}>
-                  {CHECK_CODES.includes(check.code) ? tc(`code.${check.code}` as never) : tc("code.other")}
+                  {CHECK_CODES.includes(check.code)
+                    ? tc(`code.${check.code}` as never)
+                    : tc("code.other")}
                   {check.proofs.length ? (
                     <Text face="mono" size={11.5} tone="faint">
                       {" · "}
@@ -374,7 +429,15 @@ function WaitRow({ view }: { view: ThreadView }) {
         <Node icon="clock" tone="muted" />
       </Rail>
       <View style={{ flex: 1, paddingBottom: 2, gap: 4 }}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, minHeight: 28 }}>
+        <View
+          style={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: 8,
+            minHeight: 28,
+          }}
+        >
           <Text size={13} weight={700} tone="textSoft">
             {t(words.who)}
           </Text>
@@ -418,7 +481,8 @@ function EntryRow(props: {
   const tone = c[toneKey];
   const mine =
     !asPublic &&
-    ((view.viewer === "reporter" && entry.side === "buyer") || (view.viewer === "store" && entry.side === "seller"));
+    ((view.viewer === "reporter" && entry.side === "buyer") ||
+      (view.viewer === "store" && entry.side === "seller"));
   const who =
     entry.side === "buyer"
       ? view.viewer === "reporter" && !asPublic
@@ -450,13 +514,28 @@ function EntryRow(props: {
         </View>
       </Rail>
       <View style={{ flex: 1, minWidth: 0, paddingBottom: props.last ? 2 : 20 }}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, minHeight: 36 }}>
+        <View
+          style={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: 8,
+            minHeight: 36,
+          }}
+        >
           <Text size={14.5} weight={700} tone={toneKey}>
             {who}
           </Text>
-          {entry.kind !== "claim" ? <SmallChip label={t(`thread.kind.${entry.kind}`)} /> : null}
+          {entry.kind !== "claim" ? (
+            <OutlineChip size="sm" label={t(`thread.kind.${entry.kind}`)} />
+          ) : null}
           <Text face="mono" size={11.5} tone="faint">
-            {format.dateTime(new Date(entry.at), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+            {format.dateTime(new Date(entry.at), {
+              day: "2-digit",
+              month: "2-digit",
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
           </Text>
           {entry.kind === "claim" && view.claimantSince ? (
             <Text size={12.5} tone="faint">
@@ -465,7 +544,14 @@ function EntryRow(props: {
           ) : null}
         </View>
         {entry.title ? (
-          <Text face="display" weight={700} size={21} lineHeight={26} style={{ marginTop: 4 }} accessibilityRole="header">
+          <Text
+            face="display"
+            weight={700}
+            size={21}
+            lineHeight={26}
+            style={{ marginTop: 4 }}
+            accessibilityRole="header"
+          >
             <Segments segments={entry.title} />
           </Text>
         ) : null}
@@ -483,7 +569,9 @@ function EntryRow(props: {
         >
           <Segments segments={entry.text} />
         </Text>
-        {entry.proofs.length > 0 ? <ProofRail proofs={entry.proofs} onOpen={props.onOpenProof} srcOf={props.srcOf} /> : null}
+        {entry.proofs.length > 0 ? (
+          <ProofRail proofs={entry.proofs} onOpen={props.onOpenProof} srcOf={props.srcOf} />
+        ) : null}
       </View>
     </View>
   );
@@ -493,8 +581,10 @@ function EntryRow(props: {
 function ClaimFacts({ view }: { view: ThreadView }) {
   const t = useTranslations("dispute.folded");
   const format = useFormatter();
-  const date = (iso: string) => format.dateTime(new Date(iso), { day: "2-digit", month: "2-digit", year: "numeric" });
-  const short = (iso: string) => format.dateTime(new Date(iso), { day: "2-digit", month: "2-digit" });
+  const date = (iso: string) =>
+    format.dateTime(new Date(iso), { day: "2-digit", month: "2-digit", year: "numeric" });
+  const short = (iso: string) =>
+    format.dateTime(new Date(iso), { day: "2-digit", month: "2-digit" });
   const amount = view.amount ? `${view.amount} ${view.currency}` : "—";
   const facts: [string, string][] = view.order
     ? [
@@ -549,7 +639,11 @@ function ProofRail({
           {tApp("tapToOpen")}
         </Text>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: 10 }}
+      >
         {proofs.map((proof) => {
           const src = srcOf(proof.src);
           return (
@@ -570,9 +664,22 @@ function ProofRail({
             >
               <View style={{ height: 92, backgroundColor: c.panel2 }}>
                 {src ? (
-                  <Image source={{ uri: src }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={theme.reducedMotion ? 0 : theme.durations.fast} />
+                  <Image
+                    source={{ uri: src }}
+                    style={{ width: "100%", height: "100%" }}
+                    contentFit="cover"
+                    transition={theme.reducedMotion ? 0 : theme.durations.fast}
+                  />
                 ) : (
-                  <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 4, padding: 6 }}>
+                  <View
+                    style={{
+                      flex: 1,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 4,
+                      padding: 6,
+                    }}
+                  >
                     <Icon name="eyeOff" size={20} tone="faint" strokeWidth={1.8} />
                     {proof.awaitingMask ? (
                       <Text size={11} tone="faint" align="center">
@@ -619,7 +726,13 @@ function ProofRail({
                   </View>
                 ) : null}
               </View>
-              <Text size={11.5} weight={600} tone="muted" numberOfLines={1} style={{ paddingHorizontal: 9, paddingTop: 7, paddingBottom: 8 }}>
+              <Text
+                size={11.5}
+                weight={600}
+                tone="muted"
+                numberOfLines={1}
+                style={{ paddingHorizontal: 9, paddingTop: 7, paddingBottom: 8 }}
+              >
                 {proof.kindLabel}
               </Text>
             </Pressable>
@@ -691,8 +804,17 @@ function ProposalRow(props: {
           {proposal.canAnswer && props.onAnswer && !props.asPublic ? (
             <View style={{ gap: 8, marginTop: 8 }}>
               <View style={{ flexDirection: "row", gap: 8 }}>
-                <Button label={t("accept")} onPress={() => props.onAnswer?.(true)} testID="proposal-accept" />
-                <Button label={t("decline")} variant="outline" onPress={() => props.onAnswer?.(false)} testID="proposal-decline" />
+                <Button
+                  label={t("accept")}
+                  onPress={() => props.onAnswer?.(true)}
+                  testID="proposal-accept"
+                />
+                <Button
+                  label={t("decline")}
+                  variant="outline"
+                  onPress={() => props.onAnswer?.(false)}
+                  testID="proposal-decline"
+                />
               </View>
               <Text size={12.5} tone="warnText">
                 {t("warn")}
@@ -700,7 +822,9 @@ function ProposalRow(props: {
             </View>
           ) : (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 7, marginTop: 6 }}>
-              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c[stateTone] }} />
+              <View
+                style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c[stateTone] }}
+              />
               <Text size={13} weight={700}>
                 {t(`state.${proposal.state}`)}
               </Text>

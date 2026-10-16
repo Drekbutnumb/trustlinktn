@@ -21,9 +21,11 @@ export function HelpSection({ onContact }: { onContact: () => void }) {
   const tAccount = useTranslations("shell.account");
   const theme = useTheme();
   const { data } = useLoad(helpTopics);
-  const topics = (((data as { topics?: unknown[]; items?: unknown[] } | null)?.topics ??
-    (data as { items?: unknown[] } | null)?.items ??
-    []) as Topic[]).slice(0, 8);
+  const topics = (
+    ((data as { topics?: unknown[]; items?: unknown[] } | null)?.topics ??
+      (data as { items?: unknown[] } | null)?.items ??
+      []) as Topic[]
+  ).slice(0, 8);
   return (
     <View style={{ gap: 12 }} testID="help-section">
       <Text size={14} tone="muted">
@@ -62,7 +64,14 @@ export function HelpSection({ onContact }: { onContact: () => void }) {
         haptic={false}
         onPress={() => void Linking.openURL(`${webOrigin()}${ROUTES.landing}#${ANCHORS.verify}`)}
       />
-      <Button variant="secondary" block icon="moderator" label={tAccount("moderator")} onPress={onContact} testID="help-contact" />
+      <Button
+        variant="secondary"
+        block
+        icon="moderator"
+        label={tAccount("moderator")}
+        onPress={onContact}
+        testID="help-contact"
+      />
     </View>
   );
 }

@@ -6,7 +6,12 @@
 import type { IconName } from "@/components/ui";
 
 /** "Essayer :" (the search box's examples, as on the website). */
-export const SAMPLES = ["robe lin moins de 100 taille M", "sabbat 42", "sac en paille", "kattan blanc"] as const;
+export const SAMPLES = [
+  "robe lin moins de 100 taille M",
+  "sabbat 42",
+  "sac en paille",
+  "kattan blanc",
+] as const;
 
 /** "Acheter ici, c'est": the three facts (`market.buy.<k>`). */
 export const BUY_FACTS = ["cod", "trace", "level"] as const;
@@ -47,21 +52,6 @@ export const COMMENT_KINDS = ["question", "comment"] as const;
 export type CommentKind = (typeof COMMENT_KINDS)[number];
 /** The thread's message length (the website cuts at 1000). */
 export const COMMENT_MAX = 1000;
-
-/** The six store tints (tokens `tint<Code>` / `tint<Code>Deep`): a product without a photo. */
-export const TINTS = ["sable", "terracotta", "olive", "ocean", "prune", "ardoise"] as const;
-export type TintCode = (typeof TINTS)[number];
-
-/** The line icon a placeholder shows for a category (others show a tag), as on the website. */
-export const CATEGORY_ICONS: Record<string, IconName> = {
-  fashion: "dress",
-  beauty: "sparkles",
-  home: "box",
-  electronics: "phone",
-  food_craft: "bag",
-  kids: "star",
-  books: "clipboard",
-};
 
 /** Where "Chercher avec une photo" takes its picture (app words `app.market.photoFrom.<k>`). */
 export const PHOTO_SOURCES = [

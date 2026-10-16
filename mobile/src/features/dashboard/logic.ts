@@ -17,7 +17,10 @@ import type { Task } from "./web/api";
 /* ---------------------------------------------------------------- colours and links */
 
 /** The website's colour of a list item (`"var(--red-text)"`) as a theme token (`redText`). */
-export function tokenOfVar(value: string, fallback: keyof ThemeColors = "muted"): keyof ThemeColors {
+export function tokenOfVar(
+  value: string,
+  fallback: keyof ThemeColors = "muted",
+): keyof ThemeColors {
   const m = /^var\(--([a-z0-9-]+)\)$/.exec(value.trim());
   if (!m) return fallback;
   return m[1].replace(/-(\w)/g, (_, c: string) => c.toUpperCase()) as keyof ThemeColors;
@@ -97,7 +100,10 @@ export function sameDay(a: Date, b: Date): boolean {
 }
 
 /** The orders-today tile's line: more / less / as many as yesterday at this hour. */
-export function deltaKey(today: number, yesterday: number): { key: "more" | "less" | "same"; n: number } {
+export function deltaKey(
+  today: number,
+  yesterday: number,
+): { key: "more" | "less" | "same"; n: number } {
   const d = today - yesterday;
   return d > 0 ? { key: "more", n: d } : d < 0 ? { key: "less", n: -d } : { key: "same", n: 0 };
 }
@@ -124,7 +130,8 @@ export function cardLine(o: BoardItem, column: BoardColumn): CardLine | null {
       : o.confirm_by
         ? { key: "confirmBy", at: o.confirm_by, tone: "warn" }
         : null;
-  if (column === "to_prepare") return o.parcel_photo ? { key: "photoKept", tone: "ok" } : { key: "toHand", tone: "" };
+  if (column === "to_prepare")
+    return o.parcel_photo ? { key: "photoKept", tone: "ok" } : { key: "toHand", tone: "" };
   if (column === "with_carrier")
     return o.expected_on
       ? { key: "expected", day: o.expected_on, tone: "" }
@@ -181,7 +188,9 @@ export function phoneOk(phone: string): boolean {
 export function labelText(orders: BoardItem[], cash: (total: string) => string): string {
   return orders
     .map((o) =>
-      [o.reference, o.lines_summary?.first_name ?? "", o.city ?? "", cash(o.total)].filter(Boolean).join("\n"),
+      [o.reference, o.lines_summary?.first_name ?? "", o.city ?? "", cash(o.total)]
+        .filter(Boolean)
+        .join("\n"),
     )
     .join("\n\n");
 }
@@ -210,13 +219,16 @@ export function digits(value: string): string {
 
 /* ---------------------------------------------------------------- Produits */
 
-export type ProductState = "draft" | "review" | "scheduled" | "published" | "paused" | "refused" | "soldOut";
+export type ProductState =
+  "draft" | "review" | "scheduled" | "published" | "paused" | "refused" | "soldOut";
 
 /** A catalogue card's state (an online product without stock reads "Épuisé"). */
 export function stateOf(row: Pick<ProductRow, "status" | "sold_out">): ProductState {
   if (row.status === "published" && row.sold_out) return "soldOut";
   const s = row.status as ProductState;
-  return ["draft", "review", "scheduled", "published", "paused", "refused"].includes(s) ? s : "draft";
+  return ["draft", "review", "scheduled", "published", "paused", "refused"].includes(s)
+    ? s
+    : "draft";
 }
 
 /** The editor's fields from a product (what the PATCH sends back). */

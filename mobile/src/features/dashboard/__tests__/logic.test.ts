@@ -133,10 +133,12 @@ describe("Aujourd'hui", () => {
 
   it("sends each task where it is done", () => {
     expect(taskHref(task)).toBe("/orders/o9");
-    expect(taskHref({ ...task, kind: "dispute_to_answer", claim: { id: "c1", case_number: "L-1" } })).toBe(
-      "/disputes/c1",
+    expect(
+      taskHref({ ...task, kind: "dispute_to_answer", claim: { id: "c1", case_number: "L-1" } }),
+    ).toBe("/disputes/c1");
+    expect(taskHref({ key: "q", kind: "review_to_answer", deadline: null })).toBe(
+      "/dashboard/reputation?sub=reviews",
     );
-    expect(taskHref({ key: "q", kind: "review_to_answer", deadline: null })).toBe("/dashboard/reputation?sub=reviews");
     expect(
       taskHref({
         key: "s",
@@ -160,10 +162,18 @@ describe("Aujourd'hui", () => {
 
 describe("Commandes", () => {
   it("says the card's line by column", () => {
-    expect(cardLine(item({ source: "book" }), "to_confirm")).toEqual({ key: "whatsappSent", tone: "warn" });
-    expect(cardLine(item({ confirm_by: "2026-10-16T18:00:00Z" }), "to_confirm")).toMatchObject({ key: "confirmBy" });
+    expect(cardLine(item({ source: "book" }), "to_confirm")).toEqual({
+      key: "whatsappSent",
+      tone: "warn",
+    });
+    expect(cardLine(item({ confirm_by: "2026-10-16T18:00:00Z" }), "to_confirm")).toMatchObject({
+      key: "confirmBy",
+    });
     expect(cardLine(item({}), "to_confirm")).toBeNull();
-    expect(cardLine(item({ parcel_photo: true }), "to_prepare")).toEqual({ key: "photoKept", tone: "ok" });
+    expect(cardLine(item({ parcel_photo: true }), "to_prepare")).toEqual({
+      key: "photoKept",
+      tone: "ok",
+    });
     expect(cardLine(item({ tracking_number: "CE123" }), "with_carrier")).toEqual({
       key: "tracking",
       text: "CE123",
@@ -192,7 +202,11 @@ describe("Commandes", () => {
   });
 
   it("keeps the server's moves it knows, in its order", () => {
-    expect(movesOf({ actions: ["ship", "delivered", "cancel", "nope"] })).toEqual(["ship", "delivered", "cancel"]);
+    expect(movesOf({ actions: ["ship", "delivered", "cancel", "nope"] })).toEqual([
+      "ship",
+      "delivered",
+      "cancel",
+    ]);
     expect(movesOf({ actions: null })).toEqual([]);
   });
 
@@ -211,8 +225,14 @@ describe("Stock", () => {
   it("names a cell and keeps only typed quantities", () => {
     expect(cellLabel({ colour: "Beige", size: "M" })).toBe("Beige / M");
     expect(cellLabel({})).toBe("—");
-    const cells = [{ options: { size: "S" } }, { options: { size: "M" } }, { options: { size: "L" } }];
-    expect(receptionCells(cells, { 0: "3", 1: "", 2: "0" })).toEqual([{ options: { size: "S" }, quantity: 3 }]);
+    const cells = [
+      { options: { size: "S" } },
+      { options: { size: "M" } },
+      { options: { size: "L" } },
+    ];
+    expect(receptionCells(cells, { 0: "3", 1: "", 2: "0" })).toEqual([
+      { options: { size: "S" }, quantity: 3 },
+    ]);
     expect(digits("1a2 3")).toBe("123");
   });
 });

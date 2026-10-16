@@ -1,9 +1,9 @@
 /**
  * Small pieces the home's parts share (the website's `home.module.css` classes, on the phone):
- * a section with its mono label and rule, masked text, a pill, a dot, the countdown ring, a flat
- * button, a small outlined chip, the shared "load once" hook and a card's entrance.
+ * a section with its mono label and rule, masked text, a dot, the countdown ring, a flat button,
+ * the shared "load once" hook and a card's entrance. The pills, the outlined chips and the taps
+ * come from the kit.
  */
-import * as Haptics from "expo-haptics";
 import { useEffect, useState, type ReactNode } from "react";
 import { Animated, Platform, Pressable, View, type ViewStyle } from "react-native";
 import Svg, { Circle } from "react-native-svg";
@@ -32,14 +32,6 @@ export function useLoad<T>(
     return () => controller.abort();
   }, [enabled, load, refreshKey]);
   return enabled ? value : null;
-}
-
-/** A light tap under the finger (never in the browser preview). */
-export function tap(kind: "light" | "select" = "light") {
-  if (Platform.OS === "web") return;
-  void (kind === "select"
-    ? Haptics.selectionAsync()
-    : Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light));
 }
 
 /* ---------------------------------------------------------------- section */
@@ -94,97 +86,9 @@ export function Masked({ segments, ...props }: { segments: Segment[] } & TextPro
   );
 }
 
-/* ---------------------------------------------------------------- pill, chip, dot */
+/* ---------------------------------------------------------------- dot */
 
-/** A filter pill (the website's `.pill`): filled with the text colour when pressed. */
-export function Pill({
-  label,
-  on,
-  onPress,
-  count,
-  testID,
-}: {
-  label: string;
-  on: boolean;
-  onPress: () => void;
-  count?: number;
-  testID?: string;
-}) {
-  const t = useTheme();
-  return (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityState={{ selected: on }}
-      onPress={() => {
-        tap("select");
-        onPress();
-      }}
-      hitSlop={{ top: 5, bottom: 5 }}
-      style={({ pressed }) => ({
-        height: 34,
-        paddingHorizontal: 13,
-        borderRadius: t.radii.lg,
-        borderWidth: 1,
-        borderColor: on ? t.colors.text : t.colors.line,
-        backgroundColor: on ? t.colors.text : pressed ? t.colors.panel2 : "transparent",
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-      })}
-    >
-      <Text size={13} weight={700} tone={on ? "bg" : "text"} numberOfLines={1}>
-        {label}
-      </Text>
-      {count !== undefined ? (
-        <Text face="mono" size={11.5} tone={on ? "bg" : "muted"}>
-          {count}
-        </Text>
-      ) : null}
-    </Pressable>
-  );
-}
-
-/** The website's small outlined chip (`.chip`): a type, an amount, a category. */
-export function OutlineChip({
-  label,
-  tone = "muted",
-  border = "line",
-  icon,
-  mono = false,
-  dashed = false,
-}: {
-  label: string;
-  tone?: keyof ThemeColors;
-  border?: keyof ThemeColors;
-  icon?: IconName;
-  mono?: boolean;
-  dashed?: boolean;
-}) {
-  const t = useTheme();
-  return (
-    <View
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        alignSelf: "flex-start",
-        gap: 5,
-        height: 24,
-        paddingHorizontal: 8,
-        borderRadius: t.radii.xs,
-        borderWidth: 1,
-        borderStyle: dashed ? "dashed" : "solid",
-        borderColor: t.colors[border],
-      }}
-    >
-      {icon ? <Icon name={icon} size={12} tone={tone} strokeWidth={2.4} /> : null}
-      <Text face={mono ? "mono" : "sans"} size={11.5} weight={700} tone={tone} numberOfLines={1}>
-        {label}
-      </Text>
-    </View>
-  );
-}
-
+/** A small round dot in a colour token (a status, the unread mark). */
 export function Dot({ tone, size = 7 }: { tone: keyof ThemeColors; size?: number }) {
   const t = useTheme();
   return (
@@ -259,7 +163,14 @@ export function Ring({ rest, label, size = 44 }: { rest: number; label: string; 
     <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
       <View style={{ position: "absolute", transform: [{ rotate: "-90deg" }] }}>
         <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-          <Circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={t.colors.line} strokeWidth={3} />
+          <Circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            fill="none"
+            stroke={t.colors.line}
+            strokeWidth={3}
+          />
           <Circle
             cx={size / 2}
             cy={size / 2}
@@ -287,7 +198,11 @@ export function Rise({ children, style }: { children: ReactNode; style?: ViewSty
   const [v] = useState(() => new Animated.Value(t.reducedMotion ? 1 : 0));
   useEffect(() => {
     if (t.reducedMotion) return;
-    Animated.timing(v, { toValue: 1, duration: t.durations.base, useNativeDriver: Platform.OS !== "web" }).start();
+    Animated.timing(v, {
+      toValue: 1,
+      duration: t.durations.base,
+      useNativeDriver: Platform.OS !== "web",
+    }).start();
   }, [v, t.reducedMotion, t.durations.base]);
   return (
     <Animated.View

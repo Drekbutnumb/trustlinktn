@@ -17,15 +17,14 @@ import {
   BackHandler,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   TextInput,
   View,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Icon, Text } from "@/components/ui";
-import { useAppLocale, useTranslations } from "@/lib/i18n";
+import { BackButton, Text } from "@/components/ui";
+import { useTranslations } from "@/lib/i18n";
 import { ROUTES } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
@@ -54,7 +53,6 @@ function SignupLayout() {
   const insets = useSafeAreaInsets();
   const t = useTranslations("signup.stack");
   const tApp = useTranslations("app.signup");
-  const { rtl } = useAppLocale();
   const { state, actions, pages } = useSignupFlow();
   const scrollRef = useRef<ScrollView>(null);
   const codeRef = useRef<TextInput>(null);
@@ -101,33 +99,21 @@ function SignupLayout() {
   const footer = footerOf(screen);
 
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: th.colors.bg }} testID="signup-screen">
+    <SafeAreaView
+      edges={["top"]}
+      style={{ flex: 1, backgroundColor: th.colors.bg }}
+      testID="signup-screen"
+    >
       <View
         style={{
           flexDirection: "row",
           alignItems: "center",
           gap: 10,
-          paddingHorizontal: 8,
-          paddingEnd: 16,
+          paddingHorizontal: 16,
           minHeight: 52,
         }}
       >
-        <Pressable
-          testID="signup-back"
-          accessibilityRole="button"
-          accessibilityLabel={tApp("back")}
-          onPress={back}
-          style={({ pressed }) => ({
-            width: 44,
-            height: 44,
-            borderRadius: 22,
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: pressed ? th.colors.panel2 : "transparent",
-          })}
-        >
-          <Icon name={rtl ? "arrowRight" : "arrowLeft"} size={20} strokeWidth={2.2} />
-        </Pressable>
+        <BackButton label={tApp("back")} onPress={back} testID="signup-back" />
         <View style={{ flex: 1 }}>
           <ProgressBar value={progressOf(screen)} label={meta} />
         </View>
@@ -136,7 +122,10 @@ function SignupLayout() {
         </Text>
       </View>
 
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={{ flex: 1 }}
+      >
         <ScrollView
           ref={scrollRef}
           keyboardShouldPersistTaps="handled"
@@ -212,7 +201,10 @@ function Headline() {
       headline =
         ending?.accountType === "store"
           ? t("headline.doneStore")
-          : t.rich("headline.doneBuyer", { nickname: ending?.nickname ?? state.fields.nickname, handle: isolate });
+          : t.rich("headline.doneBuyer", {
+              nickname: ending?.nickname ?? state.fields.nickname,
+              handle: isolate,
+            });
       break;
   }
   return (
@@ -223,7 +215,15 @@ function Headline() {
           {t("eyebrow")}
         </Text>
       </View>
-      <Text face="display" size={32} weight={700} lineHeight={36} accessibilityRole="header" testID="signup-headline" style={{ letterSpacing: -0.6 }}>
+      <Text
+        face="display"
+        size={32}
+        weight={700}
+        lineHeight={36}
+        accessibilityRole="header"
+        testID="signup-headline"
+        style={{ letterSpacing: -0.6 }}
+      >
         {headline}
       </Text>
     </View>
@@ -352,13 +352,19 @@ function StepTransition({ id, children }: { id: string; children: ReactNode }) {
       return;
     }
     progress.setValue(0);
-    Animated.timing(progress, { toValue: 1, duration: th.durations.page, useNativeDriver: true }).start();
+    Animated.timing(progress, {
+      toValue: 1,
+      duration: th.durations.page,
+      useNativeDriver: true,
+    }).start();
   }, [id, progress, th.reducedMotion, th.durations.page]);
   return (
     <Animated.View
       style={{
         opacity: progress,
-        transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }],
+        transform: [
+          { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) },
+        ],
       }}
     >
       {children}

@@ -12,7 +12,18 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Button, EmptyState, Icon, Label, Screen, Skeleton, Text, Title, useToast } from "@/components/ui";
+import {
+  Button,
+  EmptyState,
+  Icon,
+  Label,
+  Screen,
+  Skeleton,
+  StepBar,
+  Text,
+  Title,
+  useToast,
+} from "@/components/ui";
 import { useMe, type Me } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
 import { disputeHref, ROUTES } from "@/lib/routes";
@@ -20,7 +31,6 @@ import { useTheme } from "@/theme";
 
 import { STEPS, stepDone, type StepId } from "../data";
 import { useClaimForm, type ClaimForm } from "../hooks/useClaimForm";
-import { StepBar } from "./parts";
 import { ProofsStep } from "./ProofsStep";
 import { ReviewStep } from "./ReviewStep";
 import { StoryStep } from "./StoryStep";
@@ -142,7 +152,13 @@ function Flow({ me, inTab }: { me: Me; inTab: boolean }) {
   };
 
   const stepTitle = (s: StepId) =>
-    s === "who" ? t("who.title") : s === "story" ? t("story.title") : s === "proofs" ? t("proofs.title") : tApp("reviewTitle");
+    s === "who"
+      ? t("who.title")
+      : s === "story"
+        ? t("story.title")
+        : s === "proofs"
+          ? t("proofs.title")
+          : tApp("reviewTitle");
   const summary =
     step === "who"
       ? form.target?.label
@@ -158,7 +174,10 @@ function Flow({ me, inTab }: { me: Me; inTab: boolean }) {
       style={{ flex: 1, backgroundColor: theme.colors.bg }}
       testID="claim-flow"
     >
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={{ flex: 1 }}
+      >
         {/* the window's head: title, who it is about, the draft, close */}
         <View
           style={{
@@ -209,7 +228,10 @@ function Flow({ me, inTab }: { me: Me; inTab: boolean }) {
             current={index}
             done={(i) => stepDone(STEPS[i], form.checks)}
             onPick={setIndex}
-            labels={(i) => `${tApp("step", { n: i + 1, of: STEPS.length })} · ${stepTitle(STEPS[i])}`}
+            labels={(i) =>
+              `${tApp("step", { n: i + 1, of: STEPS.length })} · ${stepTitle(STEPS[i])}`
+            }
+            testIDPrefix="claim-step"
           />
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <Label style={{ flex: 1 }} numberOfLines={1}>
@@ -233,7 +255,9 @@ function Flow({ me, inTab }: { me: Me; inTab: boolean }) {
             style={{
               gap: 16,
               opacity: fade,
-              transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }],
+              transform: [
+                { translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) },
+              ],
             }}
           >
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -282,7 +306,15 @@ function Flow({ me, inTab }: { me: Me; inTab: boolean }) {
   );
 }
 
-function StepBody({ step, form, onGo }: { step: StepId; form: ClaimForm; onGo: (s: StepId) => void }) {
+function StepBody({
+  step,
+  form,
+  onGo,
+}: {
+  step: StepId;
+  form: ClaimForm;
+  onGo: (s: StepId) => void;
+}) {
   switch (step) {
     case "who":
       return <WhoStep form={form} />;
@@ -334,7 +366,11 @@ function Footer({
       {step === "review" ? (
         <>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-            <View style={{ flexDirection: "row", gap: 3 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <View
+              style={{ flexDirection: "row", gap: 3 }}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
               {form.checks.map((c) => (
                 <View
                   key={c.key}
@@ -358,7 +394,13 @@ function Footer({
           ) : (
             <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
               <View
-                style={{ width: 6, height: 6, borderRadius: 3, marginTop: 6, backgroundColor: theme.colors.warnText }}
+                style={{
+                  width: 6,
+                  height: 6,
+                  borderRadius: 3,
+                  marginTop: 6,
+                  backgroundColor: theme.colors.warnText,
+                }}
               />
               <Text size={12.5} tone="muted" style={{ flex: 1 }}>
                 {t("sendNote")}

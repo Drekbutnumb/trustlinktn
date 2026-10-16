@@ -6,7 +6,8 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { Icon, Text } from "@/components/ui";
+import { PriceTag, ProductPhoto } from "@/components/brand";
+import { Icon, IconButton, Text } from "@/components/ui";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars, totalOf } from "@/lib/money";
 import { useTheme } from "@/theme";
@@ -15,7 +16,7 @@ import { saveProduct, type Card } from "../api";
 import { initials } from "../logic";
 import { isDrop, montage } from "../web/rules";
 import type { Labels } from "../web/components/labels";
-import { ColourDot, Glass, IconButton, PriceTag, ProductPhoto, Shade, SizeBox } from "./parts";
+import { ColourDot, Glass, Shade, SizeBox, usePriceTag } from "./parts";
 
 export interface CardProps {
   card: Card;
@@ -34,8 +35,10 @@ function SaveOnPhoto({ id, saved }: { id: string; saved: boolean }) {
     <Glass round={false} style={{ position: "absolute", top: 10, end: 10, gap: 0 }}>
       <IconButton
         icon="bookmark"
+        iconSize={20}
         label={on ? t("saved") : t("save")}
         on={on}
+        fill={on}
         tone={on ? "red" : "onPhoto"}
         onPress={async () => {
           setOn(!on);
@@ -51,19 +54,25 @@ const FEED_HEIGHT = 320;
 /** A card of the feed. */
 export function FeedCard({ card, labels, signedIn, onOpen, ago }: CardProps) {
   const t = useTranslations("market");
+  const price = usePriceTag();
   const locale = useLocale();
   const format = useFormatter();
   const theme = useTheme();
   const m = montage(card.photos, card.photos.length);
   const photos = [m.big, ...m.small].filter((p): p is NonNullable<typeof p> => p !== null);
   const shown = photos.length ? photos : [null];
-  const total = card.delivery?.delivered ? totalOf(card.promo_price ?? card.price, card.delivery.fee) : null;
+  const total = card.delivery?.delivered
+    ? totalOf(card.promo_price ?? card.price, card.delivery.fee)
+    : null;
 
   const tile = (p: (typeof shown)[number], i: number, last: boolean) => (
     <Pressable
       key={p?.id ?? "none"}
+      testID={i === 0 ? "market-card-open" : undefined}
       accessibilityRole="button"
-      accessibilityLabel={i === 0 ? t("open", { name: card.name }) : t("photoN", { n: i + 1, name: card.name })}
+      accessibilityLabel={
+        i === 0 ? t("open", { name: card.name }) : t("photoN", { n: i + 1, name: card.name })
+      }
       onPress={() => onOpen(card.id)}
       style={{ flex: 1 }}
     >
@@ -109,15 +118,33 @@ export function FeedCard({ card, labels, signedIn, onOpen, ago }: CardProps) {
         backgroundColor: theme.colors.panel,
       }}
     >
-      <View style={{ height: FEED_HEIGHT, flexDirection: "row", gap: 2, backgroundColor: theme.colors.line2 }}>
-        <View style={{ flex: shown.length > 1 ? 2 : 1 }}>{tile(shown[0], 0, shown.length === 1)}</View>
+      <View
+        style={{
+          height: FEED_HEIGHT,
+          flexDirection: "row",
+          gap: 2,
+          backgroundColor: theme.colors.line2,
+        }}
+      >
+        <View style={{ flex: shown.length > 1 ? 2 : 1 }}>
+          {tile(shown[0], 0, shown.length === 1)}
+        </View>
         {shown.length > 1 ? (
           <View style={{ flex: 1, gap: 2 }}>
             {shown.slice(1).map((p, i) => tile(p, i + 1, i + 1 === shown.length - 1))}
           </View>
         ) : null}
         <Shade height={150} />
-        <Glass style={{ position: "absolute", top: 12, start: 12, maxWidth: "62%", padding: 4, paddingEnd: 10 }}>
+        <Glass
+          style={{
+            position: "absolute",
+            top: 12,
+            start: 12,
+            maxWidth: "62%",
+            padding: 4,
+            paddingEnd: 10,
+          }}
+        >
           <View
             style={{
               width: 24,
@@ -137,17 +164,27 @@ export function FeedCard({ card, labels, signedIn, onOpen, ago }: CardProps) {
           </Text>
         </Glass>
         {signedIn ? <SaveOnPhoto id={card.id} saved={card.viewer.saved} /> : null}
-        <View pointerEvents="none" style={{ position: "absolute", start: 14, end: 110, bottom: 14 }}>
+        <View
+          pointerEvents="none"
+          style={{ position: "absolute", start: 14, end: 110, bottom: 14 }}
+        >
           <Text face="mono" size={11.5} tone="onPhoto" style={{ opacity: 0.85 }} numberOfLines={1}>
-            {card.published_at ? ago(card.published_at) : ""} · {labels.category(card.category_code)}
+            {card.published_at ? ago(card.published_at) : ""} ·{" "}
+            {labels.category(card.category_code)}
           </Text>
-          <Text face="display" weight={700} size={20} tone="onPhoto" numberOfLines={2} style={{ marginTop: 3 }}>
+          <Text
+            face="display"
+            weight={700}
+            size={20}
+            tone="onPhoto"
+            numberOfLines={2}
+            style={{ marginTop: 3 }}
+          >
             {card.name}
           </Text>
         </View>
         <PriceTag
-          price={card.price}
-          promo={card.promo_price}
+          {...price(card.price, card.promo_price)}
           style={{ position: "absolute", end: 14, bottom: 14 }}
         />
       </View>
@@ -174,7 +211,10 @@ export function FeedCard({ card, labels, signedIn, onOpen, ago }: CardProps) {
               {t("drop", {
                 from: formatDinars(card.price_drop.from, locale),
                 to: formatDinars(card.price_drop.to, locale),
-                date: format.dateTime(new Date(card.price_drop.at), { day: "2-digit", month: "2-digit" }),
+                date: format.dateTime(new Date(card.price_drop.at), {
+                  day: "2-digit",
+                  month: "2-digit",
+                }),
               })}
             </Text>
           </View>
@@ -187,7 +227,11 @@ export function FeedCard({ card, labels, signedIn, onOpen, ago }: CardProps) {
               </View>
             ))}
             {card.sizes.map((s) => (
-              <SizeBox key={`${s.axis}-${s.code}`} label={labels.value(s.axis, s.code)} out={!s.in_stock} />
+              <SizeBox
+                key={`${s.axis}-${s.code}`}
+                label={labels.value(s.axis, s.code)}
+                out={!s.in_stock}
+              />
             ))}
           </View>
         ) : null}
@@ -247,6 +291,7 @@ export function FeedCard({ card, labels, signedIn, onOpen, ago }: CardProps) {
 /** A card of the grid: a square photo, the price on it, the name, the store and the category. */
 export function GridCard({ card, labels, onOpen }: CardProps) {
   const theme = useTheme();
+  const price = usePriceTag();
   return (
     <Pressable
       testID="market-card"
@@ -270,7 +315,11 @@ export function GridCard({ card, labels, onOpen }: CardProps) {
           dim={card.sold_out}
           style={{ flex: 1 }}
         />
-        <PriceTag price={card.price} promo={card.promo_price} size="sm" style={{ position: "absolute", end: 8, bottom: 8 }} />
+        <PriceTag
+          {...price(card.price, card.promo_price)}
+          size="sm"
+          style={{ position: "absolute", end: 8, bottom: 8 }}
+        />
       </View>
       <View style={{ paddingHorizontal: 10, paddingVertical: 9, gap: 3 }}>
         <Text weight={700} size={14} numberOfLines={2} lineHeight={18}>
@@ -287,6 +336,7 @@ export function GridCard({ card, labels, onOpen }: CardProps) {
 /** A tile of "Arrivés récemment": the photo with its price and age, the store, the name. */
 export function RecentTile({ card, onOpen, ago }: Pick<CardProps, "card" | "onOpen" | "ago">) {
   const theme = useTheme();
+  const price = usePriceTag();
   const locale = useLocale();
   const t = useTranslations("market");
   return (
@@ -310,9 +360,21 @@ export function RecentTile({ card, onOpen, ago }: Pick<CardProps, "card" | "onOp
           category={card.category_code}
           style={{ flex: 1 }}
         />
-        <PriceTag price={card.price} promo={card.promo_price} size="sm" style={{ position: "absolute", end: 6, bottom: 6 }} />
+        <PriceTag
+          {...price(card.price, card.promo_price)}
+          size="sm"
+          style={{ position: "absolute", end: 6, bottom: 6 }}
+        />
         {card.published_at ? (
-          <Glass style={{ position: "absolute", top: 6, start: 6, paddingHorizontal: 6, paddingVertical: 1 }}>
+          <Glass
+            style={{
+              position: "absolute",
+              top: 6,
+              start: 6,
+              paddingHorizontal: 6,
+              paddingVertical: 1,
+            }}
+          >
             <Text face="mono" size={10.5} tone="onPhoto">
               {ago(card.published_at)}
             </Text>

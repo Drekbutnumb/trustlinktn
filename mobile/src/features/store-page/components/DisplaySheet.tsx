@@ -6,7 +6,21 @@ import { toApiError } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
-import { blocksState, layoutOf, LAYOUTS, list, obj, shownBlocks, str, tintOfStore, tintTokens, toggleHidden, WIRES, type Any, type Layout } from "../logic";
+import {
+  blocksState,
+  layoutOf,
+  LAYOUTS,
+  list,
+  obj,
+  shownBlocks,
+  str,
+  tintOfStore,
+  tintTokens,
+  toggleHidden,
+  WIRES,
+  type Any,
+  type Layout,
+} from "../logic";
 import { saveDisplay, storeProducts } from "../store/api";
 import { BLOCKS, PINS_MAX, TINTS, type Block } from "../store/data";
 import { moveBlock, togglePin } from "../store/rules";
@@ -93,7 +107,7 @@ export function DisplaySheet({
                 key={k}
                 testID={`store-layout-${k}`}
                 accessibilityRole="radio"
-                accessibilityState={{ checked: on }}
+                aria-checked={on}
                 accessibilityLabel={tApp(`layouts.${k}`)}
                 onPress={() => {
                   if (on) return;
@@ -123,7 +137,10 @@ export function DisplaySheet({
       {/* the tint */}
       <View style={{ gap: 8 }}>
         <Label>{t("tint")}</Label>
-        <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }} accessibilityRole="radiogroup">
+        <View
+          style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}
+          accessibilityRole="radiogroup"
+        >
           {TINTS.map((k) => {
             const on = tint === k;
             const tok = tintTokens(k);
@@ -131,7 +148,7 @@ export function DisplaySheet({
               <Pressable
                 key={k}
                 accessibilityRole="radio"
-                accessibilityState={{ checked: on }}
+                aria-checked={on}
                 accessibilityLabel={k}
                 onPress={() => {
                   if (on) return;
@@ -199,7 +216,8 @@ export function DisplaySheet({
               </Pressable>
               <Pressable
                 accessibilityRole="switch"
-                accessibilityState={{ checked: !off, disabled: lastShown }}
+                aria-checked={!off}
+                aria-disabled={lastShown}
                 accessibilityLabel={t(off ? "show" : "hide")}
                 disabled={lastShown}
                 onPress={() => {
@@ -268,7 +286,12 @@ function Wire({ layout }: { layout: Layout }) {
             width: `${r[2]}%`,
             height: `${r[3]}%`,
             borderRadius: r[4] === 2 ? 99 : 2,
-            backgroundColor: r[4] === 1 ? theme.colors.lineHi : r[4] === 2 ? theme.colors.muted : theme.colors.line,
+            backgroundColor:
+              r[4] === 1
+                ? theme.colors.lineHi
+                : r[4] === 2
+                  ? theme.colors.muted
+                  : theme.colors.line,
             borderWidth: r[4] === 2 ? 1.5 : 0,
             borderColor: theme.colors.input,
           }}

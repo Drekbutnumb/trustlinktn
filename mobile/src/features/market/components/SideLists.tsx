@@ -7,6 +7,7 @@ import { router, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
+import { ProductPhoto } from "@/components/brand";
 import { Card, Divider, Label, ListRow, Text } from "@/components/ui";
 import { useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
@@ -15,7 +16,6 @@ import { useTheme } from "@/theme";
 
 import { getSide, type Side } from "../api";
 import { BUY_FACTS } from "../data";
-import { ProductPhoto } from "./parts";
 
 export function SideLists({ onOpen, round }: { onOpen: (id: string) => void; round: number }) {
   const t = useTranslations("market");
@@ -100,7 +100,11 @@ export function SideLists({ onOpen, round }: { onOpen: (id: string) => void; rou
         </View>
       ) : null}
       <Card padded={false}>
-        <ListRow icon="bookmark" title={t("side.saved")} onPress={() => router.push(ROUTES.saved as Href)} />
+        <ListRow
+          icon="bookmark"
+          title={t("side.saved")}
+          onPress={() => router.push(ROUTES.saved as Href)}
+        />
         <Divider inset={44} />
         <ListRow
           icon="search"

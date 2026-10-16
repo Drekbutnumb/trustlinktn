@@ -338,7 +338,9 @@ export function useClaimForm({ verifiedStore, startAbout, resumeId }: UseClaimFo
             mime,
             onProgress: (p) => {
               if (live.current) {
-                setPending((prev) => prev.map((x) => (x.key === key ? { ...x, ratio: p.ratio } : x)));
+                setPending((prev) =>
+                  prev.map((x) => (x.key === key ? { ...x, ratio: p.ratio } : x)),
+                );
               }
             },
           });
@@ -376,17 +378,31 @@ export function useClaimForm({ verifiedStore, startAbout, resumeId }: UseClaimFo
     setProofs((prev) => prev.filter((p) => p.id !== id));
   }, []);
 
-  const maskProof = useCallback(async (id: string) => {
-    const proof = proofs.find((p) => p.id === id);
-    if (!proof) return;
-    await setMasks(id, proof.boxes).catch(() => undefined);
-    if (live.current) setProofs((prev) => prev.map((x) => (x.id === id ? { ...x, masked: true } : x)));
-  }, [proofs]);
+  const maskProof = useCallback(
+    async (id: string) => {
+      const proof = proofs.find((p) => p.id === id);
+      if (!proof) return;
+      await setMasks(id, proof.boxes).catch(() => undefined);
+      if (live.current)
+        setProofs((prev) => prev.map((x) => (x.id === id ? { ...x, masked: true } : x)));
+    },
+    [proofs],
+  );
 
   /* ---- the checklist, and filing ---- */
 
   const checks = checklist(
-    { about, targetOk: target !== null, title, text, incidentDate, labels, required, proofs, minPhotos },
+    {
+      about,
+      targetOk: target !== null,
+      title,
+      text,
+      incidentDate,
+      labels,
+      required,
+      proofs,
+      minPhotos,
+    },
     today,
   );
   const ready = canSend(checks) && pending.length === 0;
@@ -419,7 +435,23 @@ export function useClaimForm({ verifiedStore, startAbout, resumeId }: UseClaimFo
       }
       return null;
     }
-  }, [target, ready, busy, title, type, direction, incidentDate, amount, text, proofs, about, verifiedStore, draftId, errorText, t]);
+  }, [
+    target,
+    ready,
+    busy,
+    title,
+    type,
+    direction,
+    incidentDate,
+    amount,
+    text,
+    proofs,
+    about,
+    verifiedStore,
+    draftId,
+    errorText,
+    t,
+  ]);
 
   /** A fresh window after a claim was sent (the tab stays mounted). */
   const reset = useCallback(() => {
