@@ -159,9 +159,9 @@ async def _queues_card_and_links(api, signup, session, seeded):
     # "Non vérifié" disputes of scene_more_disputes (and its ColisExpress delay) waiting too.
     waiting = r.json()
     assert sum(bool(c["label_words_found"]) for c in waiting) == 1
-    assert len(waiting) == 2 + sum(not d.verify for d in MORE_DISPUTES) + 1, [
-        c["title"] for c in waiting
-    ]
+    newer = {d.title for d in MORE_DISPUTES} | {"Colis bloqué 6 jours au dépôt de Sfax"}
+    titles = [c["claim"]["title"] for c in waiting]
+    assert len([t for t in titles if t not in newer]) == 2, titles
     for stage in ("evidence_requested", "disputed"):
         r = await api.get(f"/api/v1/moderation/claims?stage={stage}", headers=moderator)
         assert r.status_code == 200 and len(r.json()) == 1, (stage, r.text)
@@ -358,11 +358,17 @@ async def _fast_track_waits_for_final_review(api, moderator, seeded):
     # The final review also has the "Non vérifié" claims (scene_public_disputes; Mehdi's, against
     # Chic Store: the dispute Chic has to answer in its "Aujourd'hui", scene_store_today).
     states = {q["claim"]["id"]: q["claim"]["public_state"] for q in r.json()}
-    assert states == {
+    planned = {
         str(claim.id): "final_review",
         str(seeded.unverified.id): "unverified",
         str(seeded.chic_unverified.id): "unverified",
     }
+    assert {k: states.get(k) for k in planned} == planned
+    # and the recent disputes of scene_more_disputes the checks published (Non vérifié, or Revue
+    # finale when they were strong enough to be fast-tracked), waiting for a moderator
+    newer = {k: v for k, v in states.items() if k not in planned}
+    assert set(newer.values()) <= {"unverified", "final_review"}, newer
+    assert len(newer) >= sum(not d.verify for d in MORE_DISPUTES), newer
     r = await api.get(f"/api/v1/moderation/claims/{claim.id}", headers=moderator)
     assert r.json()["suggested_target_confirmed"] is True
 

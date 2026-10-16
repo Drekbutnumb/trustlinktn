@@ -31,11 +31,22 @@ def _jpeg(img: Image.Image, quality: int = 90) -> bytes:
     return buf.getvalue()
 
 
-def chat_screenshot(contact: str, messages: list[tuple[str, str]], time: str = "14:32") -> bytes:
-    """WhatsApp-like chat. messages: [("them"|"me", text), ...]."""
+def chat_screenshot(
+    contact: str, messages: list[tuple[str, str]], time: str = "14:32", variant: int | None = None
+) -> bytes:
+    """WhatsApp-like chat. messages: [("them"|"me", text), ...]. variant: a seed for the chat's own
+    wallpaper (big soft shapes), so two chats never look like the same picture to the reuse check;
+    None keeps the plain background of the older demo pictures."""
     w, h = 540, 960
     img = Image.new("RGB", (w, h), (236, 229, 221))
     d = ImageDraw.Draw(img)
+    if variant is not None:
+        rnd = random.Random(variant * 7919 + 13)
+        for _ in range(9):
+            r = rnd.randint(60, 220)
+            x, y0 = rnd.randint(-40, w), rnd.randint(110, h)
+            tone = tuple(rnd.randint(150, 250) for _ in range(3))
+            d.ellipse((x - r, y0 - r, x + r, y0 + r), fill=tone)
     d.rectangle((0, 0, w, 36), fill=(7, 94, 84))
     d.text((16, 9), time, fill="white", font=_font(18))
     d.text((w - 90, 9), "4G  87%", fill="white", font=_font(18))
@@ -165,6 +176,29 @@ def product_photo(seed: int, label: str, copy: bool = False) -> bytes:
     if copy:
         img = img.crop((12, 12, 628, 628)).resize((600, 600))
         return _jpeg(img, quality=70)
+    return _jpeg(img)
+
+
+def item_photo(seed: int, label: str) -> bytes:
+    """A varied 'photo of the item received' (random shapes and colours from the seed, a label
+    band): every seed gives a picture of its own for the reuse check, unlike product_photo's six
+    patterns (which the planned 'file seen before' demos rely on)."""
+    rnd = random.Random(seed * 104729 + 7)
+    img = Image.new("RGB", (640, 640), tuple(rnd.randint(30, 230) for _ in range(3)))
+    d = ImageDraw.Draw(img)
+    for _ in range(14):
+        kind = rnd.randint(0, 2)
+        x0, y0 = rnd.randint(-80, 600), rnd.randint(-80, 520)
+        x1, y1 = x0 + rnd.randint(60, 360), y0 + rnd.randint(60, 360)
+        fill = tuple(rnd.randint(0, 255) for _ in range(3))
+        if kind == 0:
+            d.rectangle((x0, y0, x1, y1), fill=fill)
+        elif kind == 1:
+            d.ellipse((x0, y0, x1, y1), fill=fill)
+        else:
+            d.polygon([(x0, y1), (x1, y1), ((x0 + x1) // 2, y0)], fill=fill)
+    d.rectangle((40, 540, 600, 610), fill=(255, 255, 255))
+    d.text((60, 552), label, fill=(0, 0, 0), font=_font(40))
     return _jpeg(img)
 
 

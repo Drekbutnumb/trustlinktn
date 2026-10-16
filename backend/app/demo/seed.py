@@ -374,7 +374,7 @@ MORE_DISPUTES = [
         verify=True,
     ),
     MoreDispute(
-        "karim",
+        "salma",
         "https://www.facebook.com/bled.shoes.demo",
         "bled.shoes.demo",
         "wrong_variant",
@@ -386,7 +386,7 @@ MORE_DISPUTES = [
             ("them", "ey dispo 44, 95 DT"),
             ("me", "jani 42 mouch 44"),
         ],
-        [("item_photo", lambda: art.product_photo(42, "POINTURE 42"))],
+        [("item_photo", lambda: art.item_photo(42, "POINTURE 42"))],
         "95.000",
         9,
     ),
@@ -422,8 +422,8 @@ MORE_DISPUTES = [
             ("me", "jewni fi sachet bla boîte"),
         ],
         [
-            ("listing_screenshot", lambda: art.product_photo(43, "ORIGINAUX 89 DT", copy=True)),
-            ("item_photo", lambda: art.product_photo(44, "SACHET SANS BOITE")),
+            ("listing_screenshot", lambda: art.item_photo(43, "ORIGINAUX 89 DT")),
+            ("item_photo", lambda: art.item_photo(44, "SACHET SANS BOITE")),
         ],
         "89.000",
         12,
@@ -441,7 +441,7 @@ MORE_DISPUTES = [
             ("them", "ok 48 DT livraison comprise"),
             ("me", "l'étiquette dit 2 ans"),
         ],
-        [("item_photo", lambda: art.product_photo(45, "TAILLE 2 ANS"))],
+        [("item_photo", lambda: art.item_photo(45, "TAILLE 2 ANS"))],
         "48.000",
         5,
     ),
@@ -459,8 +459,8 @@ MORE_DISPUTES = [
             ("me", "jatni plastique"),
         ],
         [
-            ("listing_screenshot", lambda: art.product_photo(46, "ROTIN 75 DT", copy=True)),
-            ("item_photo", lambda: art.product_photo(47, "PLASTIQUE")),
+            ("listing_screenshot", lambda: art.item_photo(46, "ROTIN 75 DT")),
+            ("item_photo", lambda: art.item_photo(47, "PLASTIQUE")),
         ],
         "75.000",
         18,
@@ -2579,7 +2579,8 @@ class Seeder:
         u = self.users
         made = []
         for row in MORE_DISPUTES:
-            kinds = [("chat_screenshot", art.chat_screenshot(row.handle, row.chat, row.time))]
+            chat = art.chat_screenshot(row.handle, row.chat, row.time, variant=len(made) + 100)
+            kinds = [("chat_screenshot", chat)]
             kinds += [(kind, data()) for kind, data in row.files]
             claim = await self.claim(
                 u[f"buyer_{row.who}"],
