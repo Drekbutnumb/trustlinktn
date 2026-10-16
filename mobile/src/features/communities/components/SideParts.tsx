@@ -7,6 +7,7 @@ import {
   Card,
   Icon,
   Input,
+  Kicker,
   Label,
   OutlineChip,
   Pill,
@@ -38,9 +39,10 @@ import { forYouRows, pulseOf, subjectLevel } from "../data";
 
 /**
  * The website's right column of the Communautés view (`CommunitySide` + `CommunityExtras`), in the
- * phone's one column: "POUR VOUS ICI" as rows, "VOS COMMUNAUTÉS" and "À découvrir" as rows of cards
- * that scroll sideways, "SUJETS DE LA SEMAINE" as chips, "Il manque une communauté ?" with its form
- * in a sheet. Each part loads again with `refreshKey` (pull to refresh).
+ * phone's one column: "POUR VOUS ICI" as rows, "VOS COMMUNAUTÉS" then "À découvrir" in one row of
+ * cards that scrolls sideways, "SUJETS DE LA SEMAINE" as chips (in the feed's "Filtrer" sheet), "Il
+ * manque une communauté ?" with its form in a sheet. Each part loads again with `refreshKey` (pull
+ * to refresh).
  */
 
 /** "POUR VOUS ICI": what moved for the reader, a number, what it is, one tap to see it (COM-5). */
@@ -121,236 +123,253 @@ export function ForYouCard({
   );
 }
 
-/** "VOS COMMUNAUTÉS": each as a pulse (the week's posts as bars) and what is new since the last visit. */
-export function PulseRow({
+/**
+ * "VOS COMMUNAUTÉS" then "À découvrir", in one row of cards that scrolls sideways: hers first (each
+ * as a pulse: the week's posts as bars, what is new since the last visit), then communities to
+ * join in one tap (the website's dashed cards, "Rejoindre"). With none of hers, the row is "À
+ * découvrir" alone.
+ */
+export function CommunitiesRow({
   refreshKey,
   active,
   onPick,
+  onJoined,
 }: {
   refreshKey: number;
   active: string | null;
   onPick: (slug: string) => void;
+  onJoined: (slug: string) => void;
 }) {
-  const t = useTranslations("home.side.pulse");
-  const theme = useTheme();
+  const tp = useTranslations("home.side.pulse");
+  const tc = useTranslations("home.side.communities");
   const { isSignedIn } = useAuth();
   const [loaded, setMine] = useState<MyCommunity[]>([]);
+  const [discover, setDiscover] = useState<Community[]>([]);
+  const [joined, setJoined] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => {
     if (!isSignedIn) return;
     const controller = new AbortController();
     getMyCommunities(controller.signal).then(setMine, () => undefined);
     return () => controller.abort();
   }, [isSignedIn, refreshKey]);
+  useEffect(() => {
+    const controller = new AbortController();
+    getSuggestedCommunities(controller.signal).then(setDiscover, () => undefined);
+    return () => controller.abort();
+  }, [refreshKey, isSignedIn]);
   const mine = isSignedIn ? loaded : [];
-  if (mine.length === 0) return null;
+  const toJoin = discover.slice(0, 4);
+  if (mine.length === 0 && toJoin.length === 0) return null;
+
+  const join = async (slug: string) => {
+    setJoined((prev) => new Set(prev).add(slug));
+    try {
+      await followCommunity(slug, true);
+      onJoined(slug);
+    } catch {
+      setJoined((prev) => {
+        const copy = new Set(prev);
+        copy.delete(slug);
+        return copy;
+      });
+    }
+  };
+
   return (
-    <View style={{ gap: 6 }} testID="pulse">
-      <View style={{ flexDirection: "row", alignItems: "center" }}>
-        <Label style={{ flex: 1 }}>{t("title")}</Label>
-        <Text face="mono" size={10.5} tone="faint">
-          {t("legend")}
-        </Text>
+    <View style={{ gap: 6 }} testID="communities-row">
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <Label accessibilityRole="header" style={{ flex: 1 }}>
+          {mine.length ? tp("title") : tc("discover")}
+        </Label>
+        {mine.length ? (
+          <Text face="mono" size={10.5} tone="faint">
+            {tp("legend")}
+          </Text>
+        ) : null}
       </View>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ gap: 8 }}
       >
-        {mine.map((c) => {
-          const { bars, week } = pulseOf(c.pulse);
-          const on = active === c.slug;
-          return (
-            <Pressable
-              key={c.slug}
-              accessibilityRole="button"
-              aria-selected={on}
-              onPress={() => {
-                tick();
-                onPick(c.slug);
-              }}
-              style={({ pressed }) => ({
-                width: 200,
-                padding: 10,
-                gap: 6,
-                borderRadius: theme.radii.tile,
-                borderWidth: 1,
-                borderColor: on ? theme.colors.text : theme.colors.line,
-                backgroundColor: pressed ? theme.colors.panel2 : theme.colors.panel,
-              })}
-            >
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                <Text weight={700} size={13.5} numberOfLines={1} style={{ flexShrink: 1 }}>
-                  #{c.name}
-                </Text>
-                {c.new_since_visit > 0 ? (
-                  <View
-                    style={{
-                      width: 6,
-                      height: 6,
-                      borderRadius: 3,
-                      backgroundColor: theme.colors.red,
-                    }}
-                  />
-                ) : null}
-              </View>
-              <Text size={11.5} tone="muted" numberOfLines={1}>
-                {t("facts", { unanswered: c.unanswered, week })}
-              </Text>
-              <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
-                <View
-                  style={{
-                    flex: 1,
-                    flexDirection: "row",
-                    alignItems: "flex-end",
-                    gap: 2,
-                    height: 24,
-                  }}
-                >
-                  {bars.map((h, i) => (
-                    <View
-                      key={c.pulse[i]?.date ?? i}
-                      style={{
-                        width: 4,
-                        height: h,
-                        borderRadius: 1.5,
-                        backgroundColor:
-                          i === bars.length - 1 ? theme.colors.red : theme.colors.lineHi,
-                      }}
-                    />
-                  ))}
-                </View>
-                <Text face="mono" weight={600} size={13.5} accessibilityLabel={t("newTitle")}>
-                  {c.new_since_visit}
-                </Text>
-              </View>
-            </Pressable>
-          );
-        })}
+        {mine.map((c) => (
+          <PulseCard key={c.slug} c={c} on={active === c.slug} onPick={onPick} />
+        ))}
+        {toJoin.map((c) => (
+          <JoinCard
+            key={c.slug}
+            c={c}
+            kicker={mine.length > 0}
+            done={joined.has(c.slug)}
+            signedIn={isSignedIn}
+            onPick={onPick}
+            onJoin={(slug) => void join(slug)}
+          />
+        ))}
       </ScrollView>
     </View>
   );
 }
 
-/** "À découvrir": communities to join in one tap (website `CommunitySide`, dashed cards). */
-export function DiscoverRow({
-  refreshKey,
+const CARD_WIDTH = 200;
+
+/** One of her communities: its pulse (the week's posts as bars) and what is new since her visit. */
+function PulseCard({
+  c,
+  on,
   onPick,
-  onJoined,
 }: {
-  refreshKey: number;
+  c: MyCommunity;
+  on: boolean;
   onPick: (slug: string) => void;
-  onJoined: (slug: string) => void;
+}) {
+  const t = useTranslations("home.side.pulse");
+  const theme = useTheme();
+  const { bars, week } = pulseOf(c.pulse);
+  return (
+    <Pressable
+      testID="pulse-card"
+      accessibilityRole="button"
+      aria-selected={on}
+      onPress={() => {
+        tick();
+        onPick(c.slug);
+      }}
+      style={({ pressed }) => ({
+        width: CARD_WIDTH,
+        padding: 10,
+        gap: 6,
+        borderRadius: theme.radii.tile,
+        borderWidth: 1,
+        borderColor: on ? theme.colors.text : theme.colors.line,
+        backgroundColor: pressed ? theme.colors.panel2 : theme.colors.panel,
+      })}
+    >
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+        <Text weight={700} size={13.5} numberOfLines={1} style={{ flexShrink: 1 }}>
+          #{c.name}
+        </Text>
+        {c.new_since_visit > 0 ? (
+          <View
+            style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: theme.colors.red }}
+          />
+        ) : null}
+      </View>
+      <Text size={11.5} tone="muted" numberOfLines={1}>
+        {t("facts", { unanswered: c.unanswered, week })}
+      </Text>
+      <View style={{ flex: 1 }} />
+      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
+        <View style={{ flex: 1, flexDirection: "row", alignItems: "flex-end", gap: 2, height: 24 }}>
+          {bars.map((h, i) => (
+            <View
+              key={c.pulse[i]?.date ?? i}
+              style={{
+                width: 4,
+                height: h,
+                borderRadius: 1.5,
+                backgroundColor: i === bars.length - 1 ? theme.colors.red : theme.colors.lineHi,
+              }}
+            />
+          ))}
+        </View>
+        <Text face="mono" weight={600} size={13.5} accessibilityLabel={t("newTitle")}>
+          {c.new_since_visit}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+/** A community to join (website `CommunitySide`, a dashed card): its name opens it, "Rejoindre". */
+function JoinCard({
+  c,
+  kicker,
+  done,
+  signedIn,
+  onPick,
+  onJoin,
+}: {
+  c: Community;
+  /** "À DÉCOUVRIR" on the card (after her own communities, the row's label is hers). */
+  kicker: boolean;
+  done: boolean;
+  signedIn: boolean;
+  onPick: (slug: string) => void;
+  onJoin: (slug: string) => void;
 }) {
   const t = useTranslations("home.side.communities");
   const theme = useTheme();
-  const { isSignedIn } = useAuth();
-  const [discover, setDiscover] = useState<Community[]>([]);
-  const [joined, setJoined] = useState<ReadonlySet<string>>(new Set());
-  useEffect(() => {
-    const controller = new AbortController();
-    getSuggestedCommunities(controller.signal).then(setDiscover, () => undefined);
-    return () => controller.abort();
-  }, [refreshKey, isSignedIn]);
-  if (discover.length === 0) return null;
   return (
-    <View style={{ gap: 6 }} testID="discover">
-      <Text size={11.5} tone="faint">
-        {t("discover")}
-      </Text>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 8 }}
+    <View
+      testID="discover-card"
+      style={{
+        width: CARD_WIDTH,
+        padding: 10,
+        gap: 6,
+        borderRadius: theme.radii.tile,
+        borderWidth: 1,
+        borderStyle: "dashed",
+        borderColor: theme.colors.lineHi,
+      }}
+    >
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => onPick(c.slug)}
+        style={{ gap: 2, minHeight: 40, justifyContent: "center" }}
       >
-        {discover.slice(0, 4).map((c) => {
-          const done = joined.has(c.slug);
-          return (
-            <View
-              key={c.slug}
-              style={{
-                width: 220,
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 8,
-                paddingStart: 12,
-                paddingEnd: 8,
-                paddingVertical: 8,
-                borderRadius: theme.radii.tile,
-                borderWidth: 1,
-                borderStyle: "dashed",
-                borderColor: theme.colors.lineHi,
-              }}
-            >
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => onPick(c.slug)}
-                style={{ flex: 1, minHeight: 40, justifyContent: "center" }}
-              >
-                <Text weight={700} size={13} numberOfLines={1}>
-                  #{c.name}
-                </Text>
-                <Text size={11.5} tone="muted" numberOfLines={1}>
-                  {t("members", { n: c.member_count })}
-                </Text>
-              </Pressable>
-              {isSignedIn ? (
-                <Button
-                  size="sm"
-                  variant={done ? "subtle" : "outline"}
-                  label={done ? t("joined") : t("join")}
-                  disabled={done}
-                  onPress={async () => {
-                    setJoined((prev) => new Set(prev).add(c.slug));
-                    try {
-                      await followCommunity(c.slug, true);
-                      onJoined(c.slug);
-                    } catch {
-                      setJoined((prev) => {
-                        const copy = new Set(prev);
-                        copy.delete(c.slug);
-                        return copy;
-                      });
-                    }
-                  }}
-                />
-              ) : null}
-            </View>
-          );
-        })}
-      </ScrollView>
+        {kicker ? <Kicker>{t("discover")}</Kicker> : null}
+        <Text weight={700} size={13.5} numberOfLines={1}>
+          #{c.name}
+        </Text>
+      </Pressable>
+      <View style={{ flex: 1 }} />
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <Text size={11.5} tone="muted" numberOfLines={1} style={{ flex: 1 }}>
+          {t("members", { n: c.member_count })}
+        </Text>
+        {signedIn ? (
+          <Button
+            size="sm"
+            variant={done ? "subtle" : "outline"}
+            label={done ? t("joined") : t("join")}
+            disabled={done}
+            onPress={() => onJoin(c.slug)}
+          />
+        ) : null}
+      </View>
     </View>
   );
 }
 
-/** "SUJETS DE LA SEMAINE": what people talk about (never a store, never a person); a tap filters. */
-export function SubjectsRow({
-  community,
-  picked,
-  refreshKey,
-  onPick,
-}: {
-  community: string | null;
-  picked: string | null;
-  refreshKey: number;
-  onPick: (key: string | null) => void;
-}) {
-  const t = useTranslations("home.side.subjects");
+/** "SUJETS DE LA SEMAINE" of the feed (or of the open community), read again on pull to refresh. */
+export function useSubjects(community: string | null, refreshKey: number): Subject[] {
   const [subjects, setSubjects] = useState<Subject[]>([]);
   useEffect(() => {
     const controller = new AbortController();
     getSubjects(community, controller.signal).then(setSubjects, () => undefined);
     return () => controller.abort();
   }, [community, refreshKey]);
+  return subjects;
+}
+
+/** "SUJETS DE LA SEMAINE": what people talk about (never a store, never a person); a tap filters. */
+export function SubjectsChips({
+  subjects,
+  picked,
+  onPick,
+}: {
+  subjects: Subject[];
+  picked: string | null;
+  onPick: (key: string | null) => void;
+}) {
+  const t = useTranslations("home.side.subjects");
   if (subjects.length === 0) return null;
   const top = Math.max(1, ...subjects.map((s) => s.posts));
   return (
-    <View style={{ gap: 6 }} testID="subjects">
-      <Label>{t("title")}</Label>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 6, alignItems: "center" }}
-      >
+    <View style={{ gap: 8 }} testID="subjects">
+      <Label accessibilityRole="header">{t("title")}</Label>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
         {subjects.map((s) => {
           const level = subjectLevel(s.posts, top);
           return (
@@ -366,7 +385,7 @@ export function SubjectsRow({
             />
           );
         })}
-      </ScrollView>
+      </View>
       <Text size={11.5} tone="faint">
         {t("note")}
       </Text>

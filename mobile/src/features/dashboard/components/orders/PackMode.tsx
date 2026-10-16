@@ -129,6 +129,7 @@ function Pack({
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                   <CheckBox
                     size={44}
+                    done
                     on={on}
                     label={t("pack.tick", { ref: o.reference })}
                     onChange={(next) => {

@@ -86,10 +86,21 @@ describe("footerInset", () => {
 
   it("adds nothing above the tab bar (it covers the bottom safe area)", () => {
     expect(footerInset({ ...base, tabBarHeight: 83 })).toBe(0);
+    expect(footerInset({ ...base, tabBarHeight: 83, raise: 0 })).toBe(0);
+  });
+
+  it("keeps room for the tab bar's raised button above the bar", () => {
+    expect(footerInset({ ...base, tabBarHeight: 60, raise: 28 })).toBe(28);
+    expect(footerInset({ ...base, edges: ["top", "bottom"], tabBarHeight: 60, raise: 28 })).toBe(
+      28,
+    );
+    // no tab bar under the screen (a pushed screen, the hidden bar of Réclamer): the raise is moot
+    expect(footerInset({ ...base, tabBarHeight: 0, raise: 28 })).toBe(34);
   });
 
   it("adds nothing while the keyboard is up (the footer rides on it)", () => {
     expect(footerInset({ ...base, keyboard: true })).toBe(0);
+    expect(footerInset({ ...base, keyboard: true, tabBarHeight: 60, raise: 28 })).toBe(0);
   });
 
   it("is 0 on a phone without a bottom safe area (and in the browser)", () => {

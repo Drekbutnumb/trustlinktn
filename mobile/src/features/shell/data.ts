@@ -52,6 +52,37 @@ export function tabsFor(audience: Audience): TabItem[] {
     : [...TABS];
 }
 
+/** The tab drawn as the raised red button in the middle of the bar: the main action, Réclamer. */
+export const RAISED_TAB: TabId = "claim";
+
+/**
+ * The tabs that hide the bar while they are open: a form, where a tap on another tab would lose
+ * the work (Réclamer: its own close button and the phone's back lead out of it).
+ */
+const BARLESS: ReadonlySet<string> = new Set<string>(["claim"]);
+
+export function hidesTabBar(route: string | undefined): boolean {
+  return route !== undefined && BARLESS.has(route);
+}
+
+/**
+ * Screens shown as tabs without a button of their own in the bar: the home's other view, the
+ * Marché (`/market`, a sibling of Litiges and Communautés in their view switch). The bar stays
+ * under it and its title row is a tab's (assistant, bell); no tab of the bar is lit.
+ */
+export const VIEW_TABS = ["market"] as const;
+
+/** Every screen of the tabs' layout, in its order: the bar's tabs, then the views. */
+export const TAB_SCREENS: readonly string[] = [...TABS.map((t) => t.id), ...VIEW_TABS];
+
+/**
+ * Whether the bar has a raised button for this audience (a guest has no Réclamer): the room a tab
+ * screen's footer keeps above the bar.
+ */
+export function hasRaisedTab(audience: Audience): boolean {
+  return tabsFor(audience).some((t) => t.id === RAISED_TAB);
+}
+
 /** The account menu (the website's left menu minus the bottom bar), in the website's order. */
 export type MenuId =
   | "notifications"

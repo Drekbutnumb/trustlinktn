@@ -24,8 +24,6 @@ import {
 } from "../logic";
 import { BarLine, Figures, go, LoadState, Pills, Quiet, useLoad, useWidth } from "./parts";
 
-const TINT = "stepBlue" as const;
-
 /**
  * "Ma boutique › Analyse" (drawing dashboard-desktop, tab analysis; website AnalysisScreen): the
  * store's own figures as four answers (where money is lost, what sells, as pictured, the
@@ -157,11 +155,7 @@ function PerDay({ a, compare }: { a: Analysis; compare: boolean }) {
                   height={h}
                   rx={Math.min(3, barW / 2)}
                   fill={
-                    picked === i
-                      ? theme.colors.text
-                      : last
-                        ? theme.colors[TINT]
-                        : theme.colors.lineHi
+                    picked === i ? theme.colors.text : last ? theme.colors.red : theme.colors.lineHi
                   }
                 />
               );
@@ -267,7 +261,7 @@ function HourStrip({ values, most, label }: { values: number[]; most: number; la
               <View
                 style={{
                   flex: 1,
-                  backgroundColor: withAlpha(theme.colors[TINT], Math.max(0.12, v / most)),
+                  backgroundColor: withAlpha(theme.colors.muted, Math.max(0.12, v / most)),
                 }}
               />
             ) : null}
@@ -335,7 +329,7 @@ function QuestionTiles({
               borderRadius: theme.radii.md,
               borderWidth: 1,
               borderColor: on
-                ? theme.colors[TINT]
+                ? theme.colors.text
                 : pressed
                   ? theme.colors.lineHi
                   : theme.colors.line,
@@ -344,7 +338,7 @@ function QuestionTiles({
               gap: 3,
             })}
           >
-            <Text face="mono" size={11} weight={700} tone={TINT}>
+            <Text face="mono" size={11} weight={700} tone="faint">
               {String(i + 1).padStart(2, "0")}
             </Text>
             <Text size={13.5} weight={700} lineHeight={17}>
@@ -481,7 +475,7 @@ function Answer({ a, open }: { a: Analysis; open: Question }) {
   return (
     <Card testID={`answer-${open}`} accessibilityRole="summary">
       <View style={{ gap: 8 }}>
-        <Text caps size={10.5} weight={600} tone={TINT}>
+        <Text caps size={10.5} weight={600} tone="muted">
           {t("answerK", { n: QUESTIONS.indexOf(open) + 1 })}
         </Text>
         <Text face="display" weight={700} size={22} lineHeight={27}>
@@ -532,7 +526,7 @@ function Answer({ a, open }: { a: Analysis; open: Question }) {
                   v={r.v}
                   bar={r.bar}
                   note={r.note}
-                  tint={TINT}
+                  tint="muted"
                 />
               ))
             ) : (
@@ -565,7 +559,7 @@ function Dots({ total, back, label }: { total: number; back: number; label: stri
               width: 9,
               height: 9,
               borderRadius: 5,
-              backgroundColor: i >= total - back ? theme.colors.warnText : theme.colors.lineHi,
+              backgroundColor: i >= total - back ? theme.colors.text : theme.colors.lineHi,
             }}
           />
         ))}
@@ -573,7 +567,7 @@ function Dots({ total, back, label }: { total: number; back: number; label: stri
       <Text size={12.5} tone="muted">
         {t.rich("dotsNote", {
           warn: (c) => (
-            <Text size={12.5} weight={700} tone="warnText">
+            <Text size={12.5} weight={700} tone="text">
               {c}
             </Text>
           ),
@@ -616,7 +610,7 @@ function ReachBody({ a }: { a: Audience }) {
           v: String(x.v),
           sub:
             x.d != null ? (
-              <Text size={12.5} weight={700} tone={x.d >= 0 ? "green" : "warnText"}>
+              <Text size={12.5} weight={700}>
                 {x.d >= 0 ? "+ " : "− "}
                 {Math.abs(x.d)}
                 {x.pct ? " %" : ""}
@@ -769,7 +763,7 @@ function HoursBars({ values, most, label }: { values: number[]; most: number; la
                   width={barW}
                   height={h}
                   rx={Math.min(2, barW / 2)}
-                  fill={theme.colors[TINT]}
+                  fill={theme.colors.muted}
                 />
               ) : null;
             })}

@@ -61,11 +61,27 @@ export interface FooterInsetInput {
   tabBarHeight?: number;
   /** The keyboard is up: the footer rides on it, the bottom safe area is under the keyboard. */
   keyboard: boolean;
+  /**
+   * How far the tab bar's raised button reaches above the bar (the screen is a tab): the footer
+   * keeps that much room under its buttons, so the button never covers them.
+   */
+  raise?: number;
 }
 
-/** The space under a screen's footer so its buttons never sit under the home indicator. */
-export function footerInset({ edges, bottomInset, tabBarHeight, keyboard }: FooterInsetInput) {
-  if (keyboard || edges.includes("bottom") || (tabBarHeight ?? 0) > 0) return 0;
+/**
+ * The space under a screen's footer so its buttons never sit under the home indicator, nor under
+ * the tab bar's raised button.
+ */
+export function footerInset({
+  edges,
+  bottomInset,
+  tabBarHeight,
+  keyboard,
+  raise = 0,
+}: FooterInsetInput) {
+  if (keyboard) return 0;
+  if ((tabBarHeight ?? 0) > 0) return Math.max(0, raise);
+  if (edges.includes("bottom")) return 0;
   return Math.max(0, bottomInset);
 }
 

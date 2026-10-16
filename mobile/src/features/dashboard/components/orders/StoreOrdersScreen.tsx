@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { Pressable, Share, View } from "react-native";
 
 import { PriceTag } from "@/components/brand";
-import { Button, Card, Divider, Pill, Segmented, Text } from "@/components/ui";
+import { Button, Card, Divider, Pill, Segmented, Sheet, Text } from "@/components/ui";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
 import { ROUTES, dashboardHref } from "@/lib/routes";
@@ -13,13 +13,14 @@ import { DashboardFrame } from "../../frame/DashboardFrame";
 import { refreshDashboardCounts } from "../../frame/head";
 import { useErrorText, useIsStore, useLoad } from "../../hooks";
 import {
+  activeFilters,
   bulkOf,
+  columnTone,
   doneState,
   labelText,
   nameOf,
   pagedRows,
   storeOrderHref,
-  tokenOfVar,
 } from "../../logic";
 import {
   confirmMany,
@@ -31,7 +32,7 @@ import {
   type StoreOrderRow,
   type StoreTab,
 } from "../../orders/api";
-import { BOARD_COLUMNS, BOARD_DOT, type BoardColumn } from "../../orders/data";
+import { BOARD_COLUMNS, type BoardColumn } from "../../orders/data";
 import { CheckBox, LoadBlock, PillRow } from "../parts";
 import { CardSheet } from "./CardSheet";
 import { MovesSheet } from "./MovesSheet";
@@ -55,15 +56,19 @@ export function StoreOrdersScreen() {
 
 /**
  * The board on the phone: the columns (à confirmer, à préparer, chez le livreur, attend l'acheteur,
- * terminées) become a switch with their numbers; the orders of the Marché and of the order book
- * together, filtered by where they came from and by governorate. A card opens its order; its next
- * move (the website's `boardMove`) is its button, or its long-press sheet (the website drags the
- * card to the next column); every other move behind "⋯". Picked cards: the bulk bar at the bottom
- * ("Créer les expéditions" only for what a carrier takes). "Mode préparation" packs today's parcels.
+ * terminées) become a switch with their numbers, the only strip under the job line; the orders of
+ * the Marché and of the order book together. Two chips under it: "Filtres · n" (where the orders
+ * came from, the governorate, in a sheet) and "Mode préparation" (packs today's parcels). A card
+ * opens its order; its next move (the website's `boardMove`) is its button, or its long-press sheet
+ * (the website drags the card to the next column); every other move behind "⋯". Picked cards: the
+ * bulk bar at the bottom ("Créer les expéditions" only for what a carrier takes). Under the column:
+ * "Vérifier un acheteur" (and "Tout le carnet" under Terminées).
  */
 function Board() {
   const t = useTranslations("orders.board");
   const tStore = useTranslations("orders.store");
+  const tMarket = useTranslations("market");
+  const tApp = useTranslations("app.dashboard");
   const lang = useLocale();
   const theme = useTheme();
   const isStore = useIsStore();
@@ -85,6 +90,8 @@ function Board() {
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [pack, setPack] = useState(false);
+  const [filtering, setFiltering] = useState(false);
+  const filters = activeFilters(source, gov);
   const [moves, setMoves] = useState<BoardItem | null>(null);
   const [card, setCard] = useState<{ o: BoardItem; column: BoardColumn } | null>(null);
   const reload = () => setRound((n) => n + 1);
@@ -163,58 +170,6 @@ function Board() {
       testID="store-orders"
     >
       <View style={{ gap: 14 }} testID="orders-board">
-        <PillRow>
-          {(["all", "market", "book"] as const).map((k) => (
-            <Pill
-              size="lg"
-              key={k}
-              label={t(`source.${k}`)}
-              count={data?.sources[k] ?? ""}
-              on={source === k}
-              onPress={() => setSource(k)}
-              testID={`board-source-${k}`}
-            />
-          ))}
-        </PillRow>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
-          <Button
-            label={t("pack.open", { n: toPrepare.length })}
-            variant="outline"
-            icon="box"
-            testID="pack-open"
-            style={{ borderColor: theme.colors.red }}
-            onPress={() => setPack(true)}
-          />
-          <Pressable
-            accessibilityRole="link"
-            hitSlop={8}
-            onPress={() => router.push(ROUTES.check as Href)}
-          >
-            <Text weight={700} size={13.5}>
-              {t("checkBuyer")} ›
-            </Text>
-          </Pressable>
-        </View>
-        {data && data.governorates.length > 0 ? (
-          <View style={{ gap: 6 }}>
-            <Text caps size={10.5} tone="muted">
-              {t("governorate")}
-            </Text>
-            <PillRow>
-              <Pill size="sm" label={t("allGov")} on={gov === null} onPress={() => setGov(null)} />
-              {data.governorates.map((g) => (
-                <Pill
-                  size="sm"
-                  key={g.code}
-                  label={nameOf(g.name, lang)}
-                  on={gov === g.code}
-                  onPress={() => setGov(gov === g.code ? null : g.code)}
-                />
-              ))}
-            </PillRow>
-          </View>
-        ) : null}
-
         <Segmented
           testID="board-columns"
           options={BOARD_COLUMNS.map((k) => ({
@@ -225,6 +180,21 @@ function Board() {
           value={shown}
           onChange={setColumn}
         />
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          <Pill
+            icon="sliders"
+            label={filters ? tMarket("filtersN", { n: filters }) : tMarket("filters")}
+            onPress={() => setFiltering(true)}
+            testID="board-filters"
+          />
+          <Pill
+            icon="box"
+            label={t("pack.k")}
+            count={toPrepare.length}
+            onPress={() => setPack(true)}
+            testID="pack-open"
+          />
+        </View>
 
         {!data ? (
           <LoadBlock
@@ -241,7 +211,7 @@ function Board() {
                   height: 8,
                   borderRadius: 4,
                   marginTop: 6,
-                  backgroundColor: theme.colors[tokenOfVar(BOARD_DOT[shown])],
+                  backgroundColor: theme.colors[columnTone(shown)],
                 }}
               />
               <View style={{ flex: 1, gap: 2 }}>
@@ -277,20 +247,95 @@ function Board() {
                 />
               ))
             )}
-            {shown === "done" ? (
-              <Pressable
-                accessibilityRole="link"
-                hitSlop={8}
-                onPress={() => router.push(`${dashboardHref("orders")}?view=list` as Href)}
-              >
-                <Text weight={700} size={13.5}>
-                  {t("allDone")} ›
-                </Text>
-              </Pressable>
-            ) : null}
+            <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 20 }}>
+              {shown === "done" ? (
+                <BoardLink
+                  label={t("allDone")}
+                  onPress={() => router.push(`${dashboardHref("orders")}?view=list` as Href)}
+                />
+              ) : null}
+              <BoardLink
+                label={t("checkBuyer")}
+                onPress={() => router.push(ROUTES.check as Href)}
+              />
+            </View>
           </View>
         )}
 
+        <Sheet
+          open={filtering}
+          onClose={() => setFiltering(false)}
+          title={tMarket("filters")}
+          testID="board-filter-sheet"
+          footer={
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              <Button
+                label={tMarket("filterPanel.clearAll")}
+                variant="outline"
+                haptic={false}
+                disabled={filters === 0}
+                style={{ flex: 1 }}
+                testID="board-filters-clear"
+                onPress={() => {
+                  setSource("all");
+                  setGov(null);
+                }}
+              />
+              <Button
+                label={tApp("filtersShow")}
+                style={{ flex: 1 }}
+                testID="board-filters-show"
+                onPress={() => setFiltering(false)}
+              />
+            </View>
+          }
+        >
+          <View style={{ gap: 8 }}>
+            <Text caps size={10.5} tone="muted">
+              {t("sourceAria")}
+            </Text>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+              {(["all", "market", "book"] as const).map((k) => (
+                <Pill
+                  key={k}
+                  role="radio"
+                  label={t(`source.${k}`)}
+                  count={data?.sources[k] ?? ""}
+                  on={source === k}
+                  onPress={() => setSource(k)}
+                  testID={`board-source-${k}`}
+                />
+              ))}
+            </View>
+          </View>
+          {data && data.governorates.length > 0 ? (
+            <View style={{ gap: 8 }}>
+              <Text caps size={10.5} tone="muted">
+                {t("governorate")}
+              </Text>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                <Pill
+                  role="radio"
+                  label={t("allGov")}
+                  on={gov === null}
+                  onPress={() => setGov(null)}
+                  testID="board-gov-all"
+                />
+                {data.governorates.map((g) => (
+                  <Pill
+                    key={g.code}
+                    role="radio"
+                    label={nameOf(g.name, lang)}
+                    count={g.n}
+                    on={gov === g.code}
+                    onPress={() => setGov(gov === g.code ? null : g.code)}
+                    testID={`board-gov-${g.code}`}
+                  />
+                ))}
+              </View>
+            </View>
+          ) : null}
+        </Sheet>
         <PackMode
           open={pack}
           items={toPrepare}
@@ -313,6 +358,25 @@ function Board() {
         />
       </View>
     </DashboardFrame>
+  );
+}
+
+/** A text link under the board's column ("Vérifier un acheteur ›"), a 44 px tap target. */
+function BoardLink({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      onPress={onPress}
+      style={({ pressed }) => ({
+        minHeight: 44,
+        justifyContent: "center",
+        opacity: pressed ? 0.6 : 1,
+      })}
+    >
+      <Text weight={700} size={13.5}>
+        {label} ›
+      </Text>
+    </Pressable>
   );
 }
 

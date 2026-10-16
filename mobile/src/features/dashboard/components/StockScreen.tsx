@@ -168,7 +168,7 @@ function Fact({ k, v, warn = false }: { k: string; v: string; warn?: boolean }) 
   return (
     <Text size={12} tone="muted">
       {k}{" "}
-      <Text face="mono" size={12} weight={warn ? 700 : 500} tone={warn ? "warnText" : "text"}>
+      <Text face="mono" size={12} weight={warn ? 700 : 500} tone={warn ? "redText" : "text"}>
         {v}
       </Text>
     </Text>

@@ -177,7 +177,7 @@ export function OriginalsBlock({ round }: { round: number }) {
                   <Text size={13} weight={700}>
                     {t("done")}
                   </Text>
-                  <Text size={12.5} tone={s.seen ? "warnText" : "muted"}>
+                  <Text size={12.5} weight={s.seen ? 700 : 400} tone={s.seen ? "text" : "muted"}>
                     {t("seen", { n: s.seen ?? 0 })}
                   </Text>
                 </>

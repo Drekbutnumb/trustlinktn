@@ -6,10 +6,10 @@
  */
 import { router, type Href } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, View } from "react-native";
 import type { DateTimeFormatOptions } from "use-intl";
 
-import { Card, Icon, Text, tick } from "@/components/ui";
+import { Card, Icon, ScalePressable, ScrollRow, Text, tick } from "@/components/ui";
 import { HOW_WE_VERIFY } from "@/features/journey";
 import { useCounters, useMe } from "@/lib/api";
 import { useAppLocale, useFormatter, useTranslations } from "@/lib/i18n";
@@ -208,8 +208,10 @@ export function MineTiles({ refreshKey }: { refreshKey: number }) {
         <Pressable
           accessibilityRole="link"
           onPress={open}
+          // drawn as high as the section's label, 44 px to the finger
+          hitSlop={{ top: 7, bottom: 7 }}
           style={{
-            minHeight: 44,
+            minHeight: 30,
             flexDirection: "row",
             alignItems: "center",
             gap: 3,
@@ -327,14 +329,9 @@ export function StoreNews({ refreshKey }: { refreshKey: number }) {
   return (
     <Section title={items.length ? t("title") : sug("title")} testID="side-news">
       {items.length ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 8 }}
-          testID="store-news"
-        >
+        <ScrollRow testID="store-news">
           {items.slice(0, 6).map((n, i) => (
-            <Pressable
+            <ScalePressable
               key={i}
               testID={`store-news-${n.kind}`}
               // a fact without a page (a store without a page here) is a plain row
@@ -358,7 +355,7 @@ export function StoreNews({ refreshKey }: { refreshKey: number }) {
                   width: 34,
                   height: 34,
                   borderRadius: theme.radii.md,
-                  backgroundColor: theme.colors.panel2,
+                  backgroundColor: theme.colors.screenPanel,
                   alignItems: "center",
                   justifyContent: "center",
                 }}
@@ -386,23 +383,21 @@ export function StoreNews({ refreshKey }: { refreshKey: number }) {
               <Text face="mono" size={10.5} tone="faint">
                 {format.dateTime(new Date(n.at), { day: "2-digit", month: "2-digit" })}
               </Text>
-            </Pressable>
+            </ScalePressable>
           ))}
-        </ScrollView>
+        </ScrollRow>
       ) : null}
+      {/* one row of chips; the directory's note ("nothing paid, nothing ranked") is the label's
+          hint, as the website keeps it in the label's title */}
       {directory.length ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 6, alignItems: "center" }}
-        >
+        <ScrollRow gap={6} padY={4}>
           <Text size={11.5} tone="faint" accessibilityHint={sug("note")}>
             {items.length ? sug("more") : sug("follow")}
           </Text>
           {directory.slice(0, 6).map((s) => {
             const on = followed.has(s.profile_id);
             return (
-              <Pressable
+              <ScalePressable
                 key={s.profile_id}
                 testID={`side-store-${s.profile_id}`}
                 accessibilityRole={follow ? "button" : "link"}
@@ -436,15 +431,10 @@ export function StoreNews({ refreshKey }: { refreshKey: number }) {
                     {on ? "✓" : "+"}
                   </Text>
                 ) : null}
-              </Pressable>
+              </ScalePressable>
             );
           })}
-        </ScrollView>
-      ) : null}
-      {directory.length ? (
-        <Text size={11.5} tone="faint">
-          {sug("note")}
-        </Text>
+        </ScrollRow>
       ) : null}
     </Section>
   );

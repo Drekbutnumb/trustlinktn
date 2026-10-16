@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, RefreshControl, ScrollView, View } from "react-native";
+import { ActivityIndicator, FlatList, RefreshControl, View } from "react-native";
 
 import { Button, Header, Pill, Screen, Segmented, Skeleton, Text, Title } from "@/components/ui";
 import { ViewSwitch } from "@/features/home";
@@ -22,7 +22,8 @@ import { effectiveTab, emptyKey, linkMode, mergePosts, prependPost, tabsFor } fr
 import { CommunityHeader } from "./CommunityHeader";
 import { ComposerSheet, type ComposerLink } from "./ComposerSheet";
 import { PostCard } from "./PostCard";
-import { DiscoverRow, ForYouCard, ProposeCard, PulseRow, SubjectsRow } from "./SideParts";
+import { ActiveFilters, FilterSheet } from "./FeedFilters";
+import { CommunitiesRow, ForYouCard, ProposeCard, useSubjects } from "./SideParts";
 
 /** The composer's mode from a link: `?compose=store`, `?share_dispute=<case>` (null: none). */
 function linkOf(p: { compose?: string; share_dispute?: string }): ComposerLink | null {
@@ -44,10 +45,11 @@ interface Page {
  * The Communautés tab (website home `?feed=community`: `CommunityView` + its right column, drawing
  * home-desktop "Communautés"), in one column: the title row (the assistant, the bell or a guest's
  * preferences), the website's Litiges / Communautés / Marché switch, the feed's tabs, what moved
- * for the reader, her communities and some to discover, the communities as chips, the open
- * community, the week's
- * subjects, then the posts (pull to refresh, more on reaching the end). "Poser une question" stays at
- * the bottom and opens the composer sheet. Sorting is the feed's own: never paid, never a ranking.
+ * for the reader, her communities then some to discover (one row), the open community, the feed's
+ * title with "Filtrer" (the communities as chips and the week's subjects, in a sheet; what is on
+ * shows as chips), then the posts (pull to refresh, more on reaching the end). "Poser une question"
+ * stays at the bottom and opens the composer sheet. Sorting is the feed's own: never paid, never a
+ * ranking.
  *
  * Links in: `/communities?community=<slug>` (a search result, a proposal, a notice), `?subject=<key>`,
  * `?share=<product id>` (the product to share in a post, as from "Ma boutique" or the Marché),
@@ -59,6 +61,7 @@ export function CommunitiesScreen() {
   const t = useTranslations("home.community");
   const tc = useTranslations("home.composer");
   const tTabs = useTranslations("shell.tabs");
+  const app = useTranslations("app.communities");
   const theme = useTheme();
   const auth = useAuth();
   const signedIn = auth.isSignedIn;
@@ -84,6 +87,7 @@ export function CommunitiesScreen() {
   const [composer, setComposer] = useState(Boolean(params.share) || link !== null);
   const [shareId, setShareId] = useState<string | null>(params.share ?? null);
   const [now, setNow] = useState(() => new Date());
+  const [filtering, setFiltering] = useState(false);
   const list = useRef<FlatList<Post>>(null);
 
   // links in (a shared product, a mode, a dispute, a community, a subject) while the tab is open
@@ -176,6 +180,15 @@ export function CommunitiesScreen() {
     list.current?.scrollToOffset({ offset: 0, animated: !theme.reducedMotion });
   };
 
+  // the week's subjects (in "Filtrer") and what is on, shown under the feed's title
+  const subjects = useSubjects(community, refreshKey);
+  const subjectLabel = subjects.find((s) => s.key === subject)?.label ?? subject;
+  const filtersOn = [
+    ...(community ? [{ key: "community", label: `#${open?.name ?? community}` }] : []),
+    ...(subject && subjectLabel ? [{ key: "subject", label: subjectLabel }] : []),
+  ];
+  const removeFilter = (which: string) => (which === "community" ? pick(null) : setSubject(null));
+
   const header = (
     <View style={{ gap: 16, paddingBottom: 14 }}>
       <Header title={tTabs("communities")} titleLines={0} end={<TitleActions id="communities" />} />
@@ -187,29 +200,12 @@ export function CommunitiesScreen() {
         onChange={setChosenTab}
       />
       <ForYouCard refreshKey={refreshKey} onPick={(slug) => pick(slug)} />
-      <PulseRow refreshKey={refreshKey} active={community} onPick={(slug) => pick(slug)} />
-      <DiscoverRow
+      <CommunitiesRow
         refreshKey={refreshKey}
+        active={community}
         onPick={(slug) => pick(slug)}
         onJoined={() => setRefreshKey((n) => n + 1)}
       />
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 8 }}
-        accessibilityLabel={t("chipsAria")}
-      >
-        <Pill label={t("all")} on={community === null} onPress={() => pick(null)} />
-        {communities.map((c) => (
-          <Pill
-            key={c.slug}
-            label={`#${c.name}`}
-            count={c.post_count}
-            on={community === c.slug}
-            onPress={() => pick(c.slug)}
-          />
-        ))}
-      </ScrollView>
       {open ? (
         <CommunityHeader
           key={open.slug}
@@ -220,32 +216,35 @@ export function CommunitiesScreen() {
           }
         />
       ) : null}
-      <SubjectsRow
-        community={community}
-        picked={subject}
-        refreshKey={refreshKey}
-        onPick={setSubject}
-      />
       <View
         style={{
-          flexDirection: "row",
-          alignItems: "baseline",
           gap: 10,
           paddingBottom: 8,
           borderBottomWidth: 1,
           borderBottomColor: theme.colors.line2,
         }}
       >
-        <Title size={19} style={{ flex: 1 }}>
-          {t("title", { tab: t(`tabs.${tab}`) })}
-        </Title>
-        <Text face="mono" size={12} tone="faint">
-          {loading ? t("loading") : t("count", { n: items.length })}
-        </Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Title size={19} numberOfLines={1}>
+              {t("title", { tab: t(`tabs.${tab}`) })}
+            </Title>
+            <Text face="mono" size={12} tone="faint">
+              {loading ? t("loading") : t("count", { n: items.length })}
+            </Text>
+          </View>
+          <Pill
+            testID="community-filter-open"
+            icon="sliders"
+            label={app("filter")}
+            badge={filtersOn.length || undefined}
+            onPress={() => setFiltering(true)}
+          />
+        </View>
+        <ActiveFilters items={filtersOn} onRemove={removeFilter} />
       </View>
     </View>
   );
-
   const empty = loading ? (
     <View style={{ gap: 14 }} accessibilityLabel={t("loading")}>
       <Skeleton height={200} radius={theme.radii.xl} />
@@ -348,6 +347,16 @@ export function CommunitiesScreen() {
             progressBackgroundColor={theme.colors.panel2}
           />
         }
+      />
+      <FilterSheet
+        open={filtering}
+        onClose={() => setFiltering(false)}
+        communities={communities}
+        community={community}
+        onCommunity={(slug) => pick(slug)}
+        subjects={subjects}
+        subject={subject}
+        onSubject={setSubject}
       />
       {signedIn ? (
         <ComposerSheet

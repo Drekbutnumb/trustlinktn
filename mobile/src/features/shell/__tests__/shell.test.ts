@@ -4,10 +4,16 @@ import { ROUTES } from "@/lib/routes";
 
 import {
   badgeIsHot,
+  hasRaisedTab,
+  hidesTabBar,
   hubMenuFor,
   menuFor,
   menuTarget,
   ownProfileHref,
+  RAISED_TAB,
+  TAB_SCREENS,
+  tabsFor,
+  VIEW_TABS,
   type MenuItem,
 } from "../data";
 import { useRefocus } from "../useRefocus";
@@ -72,6 +78,36 @@ describe("where a menu row opens", () => {
   it("opens every other row in the app", () => {
     for (const item of hubMenuFor("store", true).filter((m) => m.id !== "moderation")) {
       expect(menuTarget(item, "http://127.0.0.1:3000")).toEqual({ kind: "app", href: item.href });
+    }
+  });
+});
+
+describe("the bottom bar", () => {
+  it("has the website's five tabs, Réclamer raised in the middle; a guest has three", () => {
+    const buyer = tabsFor("buyer").map((t) => t.id);
+    expect(buyer).toEqual(["home", "check", "claim", "communities", "profile"]);
+    expect(buyer.indexOf(RAISED_TAB)).toBe(2);
+    expect(tabsFor("guest").map((t) => t.id)).toEqual(["home", "check", "communities"]);
+  });
+
+  it("keeps room for the raised button only when the bar has it", () => {
+    expect(hasRaisedTab("buyer")).toBe(true);
+    expect(hasRaisedTab("store")).toBe(true);
+    expect(hasRaisedTab("guest")).toBe(false);
+  });
+
+  it("hides itself on Réclamer only (a form: a tab tap would lose the work)", () => {
+    expect(hidesTabBar("claim")).toBe(true);
+    for (const name of ["home", "check", "communities", "profile", "market", undefined]) {
+      expect(hidesTabBar(name)).toBe(false);
+    }
+  });
+
+  it("keeps the Marché a tab without a button (the home's views all keep the bar)", () => {
+    expect(TAB_SCREENS).toEqual(["home", "check", "claim", "communities", "profile", "market"]);
+    expect(VIEW_TABS).toEqual(["market"]);
+    for (const audience of ["guest", "buyer", "store"] as const) {
+      expect(tabsFor(audience).map((t) => t.id as string)).not.toContain("market");
     }
   });
 });

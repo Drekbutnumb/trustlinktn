@@ -6,7 +6,9 @@
       "takePhoto": "Prendre une photo",
       "paste": "Coller une capture",
       "pasteEmpty": "Aucune image dans le presse-papiers : copiez une capture, puis réessayez.",
-      "posted": "C'est publié."
+      "posted": "C'est publié.",
+      "filter": "Filtrer",
+      "filterTitle": "Filtrer les publications"
     }
   },
   "ar": {
@@ -16,7 +18,9 @@
       "takePhoto": "التقاط صورة",
       "paste": "لصق لقطة شاشة",
       "pasteEmpty": "لا توجد صورة في الحافظة: انسخ لقطة شاشة ثم أعد المحاولة.",
-      "posted": "تم النشر."
+      "posted": "تم النشر.",
+      "filter": "تصفية",
+      "filterTitle": "تصفية المنشورات"
     }
   },
   "en": {
@@ -26,7 +30,9 @@
       "takePhoto": "Take a photo",
       "paste": "Paste a screenshot",
       "pasteEmpty": "No picture on the clipboard: copy a screenshot, then try again.",
-      "posted": "It's posted."
+      "posted": "It's posted.",
+      "filter": "Filter",
+      "filterTitle": "Filter the posts"
     }
   }
 }

@@ -4,9 +4,11 @@
  * filters with its answers while typing (a hashtag is a search key), the stores it found, the photo
  * search (and whose photo it is), the filters with their removable chips, "Enregistrer la
  * recherche" / "Me prévenir quand ça arrive", the categories, "Livré à" for the totals, "Arrivés
- * récemment" by date, feed or grid, "Comparer" (three products of the grid, facts side by side),
- * "Voir plus" (never endless), the basket; at the end, my order on its way and a store's "À vous".
- * A product opens as its own screen and walks this list.
+ * récemment" by date (left out while the list itself is the newest of everything), grid (first) or
+ * feed, "Comparer" (three products of the grid, facts side by side), "Voir plus" (never endless),
+ * the basket; at the end, my order on its way and a store's "À vous". On the phone the order, "Livré
+ * à" and "Filtres" share one row (the order opens a sheet) and "Essayer :" shows only while nothing
+ * is listed, so the products come first. A product opens as its own screen and walks this list.
  */
 import { router, useFocusEffect, useLocalSearchParams, type Href } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -81,16 +83,16 @@ import { CardMenuSheet } from "./CardMenu";
 import { FeedCard, GridCard, RecentTile } from "./cards";
 import { CompareSheet, CompareTray } from "./Compare";
 import { ActiveFilters, FiltersSheet } from "./Filters";
-import { Toggle } from "./parts";
+import { BasketButton, PickChip, Toggle } from "./parts";
 import { SearchPanel } from "./SearchPanel";
 import { OrderBox, StoreTodoBox } from "./SideBoxes";
-import { CategoriesSheet, GovernorateSheet, PhotoSourceSheet } from "./sheets";
+import { CategoriesSheet, GovernorateSheet, PhotoSourceSheet, SortSheet } from "./sheets";
 import { BuyFacts, SideLists } from "./SideLists";
 import { StoreMark } from "./StoreLine";
 
 type PhotoState =
   { state: "busy" } | { state: "failed" } | { state: "done"; n: number; best: Card | null };
-type SheetName = "filters" | "gov" | "cats" | "photo" | "basket" | "compare";
+type SheetName = "filters" | "gov" | "cats" | "photo" | "basket" | "compare" | "sort";
 
 export function MarketScreen() {
   const t = useTranslations("market");
@@ -115,7 +117,8 @@ export function MarketScreen() {
   const [sort, setSort] = useState<Sort>("newest");
   const [category, setCategory] = useState("");
   const [filters, setFilters] = useState<FilterState>(NO_FILTERS);
-  const [layout, setLayout] = useState<Layout>("feed");
+  // the grid first: four products in sight on a phone (the feed is one tap away)
+  const [layout, setLayout] = useState<Layout>("grid");
   // A hashtag tapped on a product arrives as ?q=<hashtag>.
   const [q, setQ] = useState(() => (typeof params.q === "string" ? params.q : ""));
   const [asked, setAsked] = useState(() => (typeof params.q === "string" ? params.q : ""));
@@ -359,6 +362,10 @@ export function MarketScreen() {
   const shopTags = chips.filter((c) => c.kind === "hashtag").map((c) => `#${c.value}`);
   const foundStores = stores.filter((s) => s.slug);
   const comparing = layout === "grid" && compare.length > 0;
+  // "Essayer :" helps while nothing is listed; once products are there, they come first
+  const tryExamples = ready && data.length === 0 && !focused;
+  // "Arrivés récemment" repeats the list itself when it is the newest of everything, unfiltered
+  const recentInList = sort === "newest" && !asked && !category && nFilters === 0;
 
   const header = (
     <View style={{ gap: 14, paddingBottom: 4 }}>
@@ -370,12 +377,9 @@ export function MarketScreen() {
         titleSize={22}
         end={
           signedIn ? (
-            <IconButton
-              icon="bag"
-              iconSize={20}
+            <BasketButton
               label={t("basketButton")}
               count={basket.count}
-              testID="basket-button"
               onPress={() => setSheet("basket")}
             />
           ) : null
@@ -522,66 +526,95 @@ export function MarketScreen() {
         </View>
       ) : null}
 
-      {/* what the search understood (removable as a whole), or examples to try */}
+      {/* what the search understood (removable as a whole), or examples to try while nothing is
+          listed (once products are there, they come first) */}
+      {chips.length > 0 || tryExamples ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ alignItems: "center", gap: 6 }}
+        >
+          {chips.length > 0 ? (
+            <>
+              <Text size={12.5} tone="muted">
+                {t("understood")}
+              </Text>
+              {chips.map((c) => (
+                <View
+                  key={`${c.kind}-${c.value}`}
+                  testID="understood-chip"
+                  style={{
+                    height: 32,
+                    justifyContent: "center",
+                    paddingHorizontal: 11,
+                    borderWidth: 1,
+                    borderColor: theme.colors.line,
+                    borderRadius: theme.radii.pill,
+                  }}
+                >
+                  <Text size={12.5} weight={700}>
+                    {c.kind === "hashtag"
+                      ? `#${c.value}`
+                      : t(`chips.${c.kind}`, {
+                          value: c.kind === "category" ? labels.category(c.value) : c.value,
+                        })}
+                  </Text>
+                </View>
+              ))}
+              <Pill label={t("clear")} icon="close" onPress={clearSearch} />
+            </>
+          ) : (
+            <>
+              <Text size={12.5} tone="muted">
+                {t("try")}
+              </Text>
+              {SAMPLES.map((s) => (
+                <Pill key={s} label={s} mono onPress={() => run(s)} />
+              ))}
+            </>
+          )}
+        </ScrollView>
+      ) : null}
+
+      {/* one row: the order (neutral sorts only: newest, price, the stores I follow; never
+          "recommended"), "Livré à", "Filtres", "Enregistrer la recherche" */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ alignItems: "center", gap: 6 }}
+        contentContainerStyle={{ alignItems: "center", gap: 8 }}
       >
-        {chips.length > 0 ? (
-          <>
-            <Text size={12.5} tone="muted">
-              {t("understood")}
-            </Text>
-            {chips.map((c) => (
-              <View
-                key={`${c.kind}-${c.value}`}
-                testID="understood-chip"
-                style={{
-                  height: 32,
-                  justifyContent: "center",
-                  paddingHorizontal: 11,
-                  borderWidth: 1,
-                  borderColor: theme.colors.line,
-                  borderRadius: theme.radii.pill,
-                }}
-              >
-                <Text size={12.5} weight={700}>
-                  {c.kind === "hashtag"
-                    ? `#${c.value}`
-                    : t(`chips.${c.kind}`, {
-                        value: c.kind === "category" ? labels.category(c.value) : c.value,
-                      })}
-                </Text>
-              </View>
-            ))}
-            <Pill label={t("clear")} icon="close" onPress={clearSearch} />
-          </>
-        ) : (
-          <>
-            <Text size={12.5} tone="muted">
-              {t("try")}
-            </Text>
-            {SAMPLES.map((s) => (
-              <Pill key={s} label={s} mono onPress={() => run(s)} />
-            ))}
-          </>
-        )}
-      </ScrollView>
-
-      {/* neutral sorts only: newest, price, the stores I follow; never "recommended" */}
-      <View accessibilityLabel={t("sortAria")}>
-        <Segmented
+        <PickChip
           testID="market-sorts"
-          options={SORTS.filter((s) => signedIn || !SIGNED_IN_SORTS.includes(s)).map((s) => ({
-            id: s,
-            label: t(`sorts.${s}`),
-          }))}
-          value={sort}
-          onChange={(s: Sort) => setSort(s)}
+          label={t(`sorts.${sort}`)}
+          a11y={`${t("sortAria")} : ${t(`sorts.${sort}`)}`}
+          onPress={() => setSheet("sort")}
         />
-      </View>
+        <Pill
+          testID="market-governorate"
+          icon="mapPin"
+          label={gov ? market.govName(gov) : t("deliveredTo")}
+          accessibilityLabel={`${t("deliveredTo")} : ${gov ? market.govName(gov) : t("pickGov")}`}
+          onPress={() => setSheet("gov")}
+        />
+        <Pill
+          testID="filters-button"
+          icon="sliders"
+          label={nFilters ? t("filtersN", { n: nFilters }) : t("filters")}
+          on={nFilters > 0}
+          onPress={() => setSheet("filters")}
+        />
+        {canSave && (asked || nFilters > 0) ? (
+          <Pill
+            testID="save-search"
+            icon="bookmark"
+            label={savedKey === key ? t("searchSaved") : t("saveSearch")}
+            on={savedKey === key}
+            disabled={savedKey === key}
+            onPress={() => void saveThis()}
+          />
+        ) : null}
+      </ScrollView>
 
       <ScrollView
         horizontal
@@ -606,31 +639,6 @@ export function MarketScreen() {
         ) : null}
       </ScrollView>
 
-      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-        <Pill
-          testID="market-governorate"
-          icon="mapPin"
-          label={`${t("deliveredTo")} : ${gov ? market.govName(gov) : t("pickGov")}`}
-          onPress={() => setSheet("gov")}
-        />
-        <Pill
-          testID="filters-button"
-          icon="sliders"
-          label={nFilters ? t("filtersN", { n: nFilters }) : t("filters")}
-          on={nFilters > 0}
-          onPress={() => setSheet("filters")}
-        />
-        {canSave && (asked || nFilters > 0) ? (
-          <Pill
-            testID="save-search"
-            icon="bookmark"
-            label={savedKey === key ? t("searchSaved") : t("saveSearch")}
-            on={savedKey === key}
-            disabled={savedKey === key}
-            onPress={() => void saveThis()}
-          />
-        ) : null}
-      </View>
       <ActiveFilters value={filters} onChange={setFilters} market={market} />
 
       {foundStores.length > 0 ? (
@@ -682,7 +690,7 @@ export function MarketScreen() {
         </View>
       ) : null}
 
-      {recent.length > 0 && photo === null ? (
+      {recent.length > 0 && photo === null && !recentInList ? (
         <View style={{ gap: 8 }}>
           <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
             <Label accessibilityRole="header">{t("recent")}</Label>
@@ -810,11 +818,11 @@ export function MarketScreen() {
         data={data}
         numColumns={layout === "grid" ? 2 : 1}
         keyExtractor={(c) => c.id}
-        columnWrapperStyle={layout === "grid" ? { gap: 10 } : undefined}
+        columnWrapperStyle={layout === "grid" ? { gap: 16 } : undefined}
         contentContainerStyle={{
           paddingHorizontal: 16,
           paddingBottom: 36,
-          gap: layout === "feed" ? 16 : 10,
+          gap: 16,
         }}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={header}
@@ -874,6 +882,13 @@ export function MarketScreen() {
         value={gov}
         govName={market.govName}
         onPick={(code) => void pick(code)}
+      />
+      <SortSheet
+        open={sheet === "sort"}
+        onClose={() => setSheet(null)}
+        sorts={SORTS.filter((s) => signedIn || !SIGNED_IN_SORTS.includes(s))}
+        value={sort}
+        onPick={(s: Sort) => setSort(s)}
       />
       <CategoriesSheet
         open={sheet === "cats"}

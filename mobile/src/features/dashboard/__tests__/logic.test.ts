@@ -1,17 +1,21 @@
 import { describe, expect, it } from "@jest/globals";
 
 import {
+  activeFilters,
   barHeight,
   bulkOf,
   cardLine,
   carrierTakes,
   cellLabel,
   claimStateOf,
+  columnTone,
   deltaKey,
   digits,
   doneState,
+  groupTone,
   initials,
   labelText,
+  lineTone,
   moveButton,
   movesOf,
   nameOf,
@@ -29,6 +33,7 @@ import {
   tabHref,
   tagFrom,
   taskHref,
+  taskTone,
   taskValues,
   textOf,
   tokenOfVar,
@@ -326,5 +331,42 @@ describe("Produits", () => {
     expect(priceText("89,5")).toBe("89.5");
     expect(priceText("")).toBeNull();
     expect(photoSlots(["a", "b"])).toEqual(["a", "b", null, null, null]);
+  });
+});
+
+describe("one accent on the phone", () => {
+  it("keeps red for what waits on the store and green for what is finished", () => {
+    expect(taskTone("order_to_confirm")).toBe("redText");
+    expect(taskTone("dispute_to_answer")).toBe("redText");
+    expect(taskTone("order_finished")).toBe("green");
+    for (const kind of [
+      "order_to_ship",
+      "question",
+      "review_to_answer",
+      "low_stock",
+      "call_before",
+    ])
+      expect(taskTone(kind)).toBe("muted");
+    expect(groupTone("tonight")).toBe("redText");
+    expect(groupTone("tomorrow")).toBe("muted");
+    expect(groupTone("anytime")).toBe("faint");
+  });
+
+  it("dots the board: red while the store acts, green once finished, never amber or blue", () => {
+    expect(columnTone("to_confirm")).toBe("redText");
+    expect(columnTone("to_prepare")).toBe("redText");
+    expect(columnTone("with_carrier")).toBe("faint");
+    expect(columnTone("awaiting_buyer")).toBe("faint");
+    expect(columnTone("done")).toBe("green");
+    expect(lineTone("warn")).toBe("text");
+    expect(lineTone("ok")).toBe("muted");
+    expect(lineTone("")).toBe("muted");
+  });
+
+  it("counts the board's filters that are on", () => {
+    expect(activeFilters("all", null)).toBe(0);
+    expect(activeFilters("market", null)).toBe(1);
+    expect(activeFilters("all", "sfax")).toBe(1);
+    expect(activeFilters("book", "sfax")).toBe(2);
   });
 });

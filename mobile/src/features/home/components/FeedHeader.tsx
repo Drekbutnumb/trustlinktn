@@ -1,8 +1,19 @@
 import { router, type Href } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, View } from "react-native";
 
-import { Icon, ListRow, OutlineChip, Pill, Segmented, Sheet, Text, tick } from "@/components/ui";
+import {
+  Icon,
+  ListRow,
+  OutlineChip,
+  Pill,
+  ScrollRow,
+  Segmented,
+  Sheet,
+  Skeleton,
+  Text,
+  tick,
+} from "@/components/ui";
 import { useMe } from "@/lib/api";
 import { ROUTES } from "@/lib/routes";
 import { useFormatter, useTranslations } from "@/lib/i18n";
@@ -64,7 +75,7 @@ export function FeedHeader({
   const active = (filter.state ? 1 : 0) + (filter.status ? 1 : 0);
 
   return (
-    <View style={{ gap: 12, paddingTop: 6 }} testID="feed-head">
+    <View style={{ gap: 10, paddingTop: 4 }} testID="feed-head">
       <View
         style={{
           flexDirection: "row",
@@ -84,9 +95,16 @@ export function FeedHeader({
         >
           {t(`feed.titles.${tab}`)}
         </Text>
-        <Text face="mono" size={12} tone="faint">
-          {loading ? t("feed.loading") : t("feed.count", { n: count })}
-        </Text>
+        {/* while the feed loads, a quiet bar in place of the count (the cards' skeletons follow) */}
+        {loading ? (
+          <View accessibilityLabel={t("feed.loading")} style={{ alignSelf: "center" }}>
+            <Skeleton width={64} height={10} />
+          </View>
+        ) : (
+          <Text face="mono" size={12} tone="faint">
+            {t("feed.count", { n: count })}
+          </Text>
+        )}
       </View>
 
       <View accessibilityLabel={t("tabsAria")}>
@@ -104,12 +122,7 @@ export function FeedHeader({
         />
       </View>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        accessibilityLabel={t("feed.platformsAria")}
-        contentContainerStyle={{ gap: 8 }}
-      >
+      <ScrollRow accessibilityLabel={t("feed.platformsAria")} padY={5}>
         {PLATFORMS.map((p) => (
           <Pill
             size="sm"
@@ -120,9 +133,10 @@ export function FeedHeader({
             onPress={() => onPlatform(p)}
           />
         ))}
-      </ScrollView>
+      </ScrollRow>
 
-      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+      {/* one line: the reading guide, "Réclamation", the masked note (it scrolls when narrow) */}
+      <ScrollRow>
         <Pressable
           testID="guide-open"
           accessibilityRole="button"
@@ -186,7 +200,7 @@ export function FeedHeader({
         <View accessibilityHint={t("feed.maskedTitle")}>
           <OutlineChip icon="eyeOff" label={t("feed.masked")} />
         </View>
-      </View>
+      </ScrollRow>
 
       {active ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>

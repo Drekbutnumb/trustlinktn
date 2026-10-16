@@ -268,6 +268,37 @@ export function TextAction({
   );
 }
 
+/**
+ * "Propriétaire vérifié" in the store page's tag style (its "Vérifiée"): a neutral chip with the red
+ * shield, so the same proof looks the same on both screens.
+ */
+export function VerifiedTag({ label, testID }: { label: string; testID?: string }) {
+  const t = useTheme();
+  return (
+    <View
+      testID={testID}
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        alignSelf: "flex-start",
+        gap: 6,
+        height: 28,
+        paddingStart: 8,
+        paddingEnd: 10,
+        borderRadius: t.radii.strip,
+        borderWidth: 1,
+        borderColor: t.colors.lineHi,
+        backgroundColor: t.colors.panel2,
+      }}
+    >
+      <Icon name="shieldCheck" size={14} strokeWidth={2.4} tone="redText" />
+      <Text size={12.5} weight={700} numberOfLines={1}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
 /** One fact of the identity sheet: what, then its value. */
 export function Fact({ k, v, mono }: { k: string; v: string; mono?: boolean }) {
   const s = useStyles();

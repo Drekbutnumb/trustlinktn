@@ -35,7 +35,18 @@
       "orderHint": "Les flèches changent l'ordre des photos. La première est la couverture.",
       "moveTo": "La carte passe dans « {col} ».",
       "unpick": "Retirer de la sélection",
-      "cardHint": "Appui long : les actions de la carte"
+      "cardHint": "Appui long : les actions de la carte",
+      "add": "Ajouter",
+      "filtersShow": "Voir les commandes",
+      "tiles": {
+        "ordersToday": "Commandes du jour",
+        "more": "{n} de plus qu'hier",
+        "less": "{n} de moins qu'hier",
+        "same": "autant qu'hier",
+        "cash": "{n, plural, one {# colis à reverser} other {# colis à reverser}}",
+        "replyMedian": "médiane du Marché : {h} h",
+        "replyNone": "trop peu d'échanges"
+      }
     }
   },
   "ar": {
@@ -74,7 +85,18 @@
       "orderHint": "الأسهم تغيّر ترتيب الصور. الصورة الأولى هي الغلاف.",
       "moveTo": "تنتقل البطاقة إلى «{col}».",
       "unpick": "إزالة من التحديد",
-      "cardHint": "ضغطة مطوّلة: إجراءات البطاقة"
+      "cardHint": "ضغطة مطوّلة: إجراءات البطاقة",
+      "add": "إضافة",
+      "filtersShow": "عرض الطلبات",
+      "tiles": {
+        "ordersToday": "طلبات اليوم",
+        "more": "{n} أكثر من أمس",
+        "less": "{n} أقل من أمس",
+        "same": "مثل أمس",
+        "cash": "{n, plural, one {طرد واحد يُعاد لك ثمنه} other {# طرود يُعاد لك ثمنها}}",
+        "replyMedian": "وسيط السوق: {h} س",
+        "replyNone": "محادثات قليلة بعد"
+      }
     }
   },
   "en": {
@@ -113,7 +135,18 @@
       "orderHint": "The arrows change the order of the photos. The first one is the cover.",
       "moveTo": "The card moves to “{col}”.",
       "unpick": "Remove from the selection",
-      "cardHint": "Long press: the card's actions"
+      "cardHint": "Long press: the card's actions",
+      "add": "Add",
+      "filtersShow": "Show the orders",
+      "tiles": {
+        "ordersToday": "Orders today",
+        "more": "{n} more than yesterday",
+        "less": "{n} fewer than yesterday",
+        "same": "same as yesterday",
+        "cash": "{n, plural, one {# parcel to pay back} other {# parcels to pay back}}",
+        "replyMedian": "Marché median: {h} h",
+        "replyNone": "too few chats yet"
+      }
     }
   }
 }

@@ -8,7 +8,7 @@ import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { PriceTag, ProductPhoto } from "@/components/brand";
+import { PriceTag } from "@/components/brand";
 import { Button, Icon, IconButton, Text } from "@/components/ui";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars, totalOf } from "@/lib/money";
@@ -19,7 +19,7 @@ import { editHref, initials, mainActionOf } from "../logic";
 import { isDrop, montage } from "../web/rules";
 import type { Labels } from "../web/components/labels";
 import { AsPicturedMeter } from "./AsPictured";
-import { ColourDot, Glass, Shade, SizeBox, usePriceTag } from "./parts";
+import { CardPhoto, ColourDot, Glass, PhotoButton, Shade, SizeBox, usePriceTag } from "./parts";
 import { LevelDot, StoreMark, StoreName, VerifiedTick } from "./StoreLine";
 
 export interface CardProps {
@@ -38,24 +38,23 @@ export interface CardProps {
 }
 
 /** "Enregistrer" on a card's photo: kept at once, undone when the call fails. */
-function SaveOnPhoto({ id, saved }: { id: string; saved: boolean }) {
+function SaveOnPhoto({ id, saved, size }: { id: string; saved: boolean; size?: number }) {
   const t = useTranslations("market");
   const [on, setOn] = useState(saved);
   return (
-    <Glass round={false} style={{ position: "absolute", top: 10, end: 10, gap: 0 }}>
-      <IconButton
-        icon="bookmark"
-        iconSize={20}
-        label={on ? t("saved") : t("save")}
-        on={on}
-        fill={on}
-        tone={on ? "red" : "onPhoto"}
-        onPress={async () => {
-          setOn(!on);
-          await saveProduct(id, !on).catch(() => setOn(on));
-        }}
-      />
-    </Glass>
+    <PhotoButton
+      side="end"
+      size={size}
+      icon="bookmark"
+      iconSize={18}
+      label={on ? t("saved") : t("save")}
+      on={on}
+      fill={on}
+      onPress={async () => {
+        setOn(!on);
+        await saveProduct(id, !on).catch(() => setOn(on));
+      }}
+    />
   );
 }
 
@@ -199,12 +198,11 @@ export function FeedCard({ card, labels, signedIn, onOpen, ago, onMenu, reported
       onPress={() => onOpen(card.id)}
       style={{ flex: 1 }}
     >
-      <ProductPhoto
+      <CardPhoto
         url={p?.url ?? null}
         seed={card.id + i}
         dim={card.sold_out}
         category={card.category_code}
-        style={{ flex: 1 }}
       />
       {last && m.more > 0 ? (
         <View
@@ -452,7 +450,7 @@ export function FeedCard({ card, labels, signedIn, onOpen, ago, onMenu, reported
   );
 }
 
-/** A card of the grid: the same size for every product, the photo square, the compare toggle on
+/** A card of the grid: the same size for every product, the photo in 4:5, the compare toggle on
  * it; "Commander" and the question under it (always shown: a phone has no hover). */
 export function GridCard({ card, labels, signedIn, onOpen, onMenu, reported, compare }: CardProps) {
   const t = useTranslations("market");
@@ -477,19 +475,18 @@ export function GridCard({ card, labels, signedIn, onOpen, onMenu, reported, com
         backgroundColor: theme.colors.panel,
       }}
     >
-      <View style={{ aspectRatio: 1 }}>
+      <View style={{ aspectRatio: 4 / 5 }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t("open", { name: card.name })}
           onPress={() => onOpen(card.id)}
           style={{ flex: 1 }}
         >
-          <ProductPhoto
+          <CardPhoto
             url={card.photos[0]?.thumb_url ?? card.photos[0]?.url}
             seed={card.id + 0}
             category={card.category_code}
             dim={card.sold_out}
-            style={{ flex: 1 }}
           />
         </Pressable>
         <PriceTag
@@ -497,19 +494,18 @@ export function GridCard({ card, labels, signedIn, onOpen, onMenu, reported, com
           size="sm"
           style={{ position: "absolute", end: 8, bottom: 8 }}
         />
-        {signedIn ? <SaveOnPhoto id={card.id} saved={card.viewer.saved} /> : null}
+        {signedIn ? <SaveOnPhoto id={card.id} saved={card.viewer.saved} size={36} /> : null}
         {compare ? (
-          <Glass round={false} style={{ position: "absolute", top: 10, start: 10, gap: 0 }}>
-            <IconButton
-              testID="compare-toggle"
-              icon="cycle"
-              iconSize={18}
-              label={compare.on ? t("compare.untoggle") : t("compare.toggle")}
-              on={compare.on}
-              tone={compare.on ? "red" : "onPhoto"}
-              onPress={compare.toggle}
-            />
-          </Glass>
+          <PhotoButton
+            side="start"
+            size={36}
+            testID="compare-toggle"
+            icon="cycle"
+            iconSize={16}
+            label={compare.on ? t("compare.untoggle") : t("compare.toggle")}
+            on={compare.on}
+            onPress={compare.toggle}
+          />
         ) : null}
       </View>
       <View style={{ flex: 1, paddingHorizontal: 10, paddingTop: 9, paddingBottom: 10, gap: 5 }}>
@@ -594,11 +590,10 @@ export function RecentTile({ card, onOpen, ago }: Pick<CardProps, "card" | "onOp
       })}
     >
       <View style={{ height: 104 }}>
-        <ProductPhoto
+        <CardPhoto
           url={card.photos[0]?.thumb_url ?? card.photos[0]?.url}
           seed={card.id + 0}
           category={card.category_code}
-          style={{ flex: 1 }}
         />
         <PriceTag
           {...price(card.price, card.promo_price)}

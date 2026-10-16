@@ -1,6 +1,7 @@
 /**
  * The Marché's small sheets: the phone's form of the website's selects ("Livré à", "Toutes les
- * catégories") and of the photo search's file button. "Filtres" has its own file (Filters.tsx).
+ * catégories", the sort buttons) and of the photo search's file button. "Filtres" has its own file
+ * (Filters.tsx).
  */
 import { Pressable, View } from "react-native";
 
@@ -159,6 +160,44 @@ export function PhotoSourceSheet({
               }}
             />
           </View>
+        ))}
+      </View>
+    </Sheet>
+  );
+}
+
+/**
+ * "Nouveautés ▾": the order of the products (the website's sort buttons): newest, price, the
+ * stores I follow (signed in). Neutral sorts only: never "recommended", nothing paid.
+ */
+export function SortSheet<S extends string>({
+  open,
+  onClose,
+  sorts,
+  value,
+  onPick,
+}: {
+  open: boolean;
+  onClose: () => void;
+  sorts: readonly S[];
+  value: S;
+  onPick: (sort: S) => void;
+}) {
+  const t = useTranslations("market");
+  return (
+    <Sheet open={open} onClose={onClose} title={t("sortAria")} testID="market-sort-sheet">
+      <View style={{ gap: 2 }}>
+        {sorts.map((s) => (
+          <PickRow
+            key={s}
+            testID={`sort-${s}`}
+            label={t(`sorts.${s}` as never)}
+            on={value === s}
+            onPress={() => {
+              onPick(s);
+              onClose();
+            }}
+          />
         ))}
       </View>
     </Sheet>

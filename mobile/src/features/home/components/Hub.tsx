@@ -38,7 +38,8 @@ const KIND_ICON: Record<HubKind, IconName> = {
  * The hub (drawing "the hub"): one box for a store, a number, a product or a question. A known
  * store answers in place in one line, and opens Vérifier with its report; a number never answers
  * here and never travels in a link (its report is private: Vérifier asks for it); words search the
- * communities and the verified stores, never a recommendation.
+ * communities and the verified stores, never a recommendation. What the box understands is one
+ * line under it (the website's whole sentence on a tap), so the public disputes come into sight.
  */
 export function Hub() {
   const t = useTranslations("home.hub");
@@ -48,6 +49,7 @@ export function Hub() {
   const [query, setQuery] = useState("");
   const [answer, setAnswer] = useState<Answer>(null);
   const [busy, setBusy] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const kind = query.trim() ? hubKindOf(query) : null;
 
   const brief = async (link: string): Promise<StoreBrief | null> => {
@@ -295,9 +297,29 @@ export function Hub() {
         <Results q={answer.q} results={answer.results} onClose={() => setAnswer(null)} />
       ) : null}
 
-      <Text size={12} tone="faint" lineHeight={18} style={{ paddingHorizontal: 4 }}>
-        {t("help")}
-      </Text>
+      {/* what the box understands: one line, the whole sentence on a tap */}
+      <Pressable
+        testID="hub-help"
+        accessibilityRole="button"
+        aria-expanded={helpOpen}
+        accessibilityLabel={t("help")}
+        onPress={() => setHelpOpen((o) => !o)}
+        hitSlop={{ top: 10, bottom: 10 }}
+        style={{ flexDirection: "row", alignItems: "flex-start", gap: 6, paddingHorizontal: 4 }}
+      >
+        <View style={{ height: 18, justifyContent: "center" }}>
+          <Icon name="info" size={13} tone="faint" strokeWidth={2.2} />
+        </View>
+        <Text
+          size={12}
+          tone="faint"
+          lineHeight={18}
+          numberOfLines={helpOpen ? undefined : 1}
+          style={{ flex: 1 }}
+        >
+          {t("help")}
+        </Text>
+      </Pressable>
       <View
         style={{
           flexDirection: "row",

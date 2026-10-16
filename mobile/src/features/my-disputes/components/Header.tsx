@@ -5,12 +5,12 @@ import { Segmented, Text } from "@/components/ui";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
-import { TABS, TILES, tileCount, type Filter, type Tab } from "../data";
+import { TABS, TILES, tileCount, tileSub, type Filter, type Tab } from "../data";
 import type { ClaimCounts, ClaimDraft } from "../web/api";
 
 /**
  * The four numbers (the website's tiles); each is a button that shows only that part of the list
- * (as drawn), a second tap shows everything again.
+ * (as drawn), a second tap shows everything again. A 0 says there is nothing ("rien à répondre").
  */
 export function Tiles({
   counts,
@@ -24,6 +24,7 @@ export function Tiles({
   onPick: (filter: Exclude<Filter, "all">) => void;
 }) {
   const t = useTranslations("myDisputes");
+  const tApp = useTranslations("app.myDisputes");
   const theme = useTheme();
   return (
     <View
@@ -69,7 +70,7 @@ export function Tiles({
               </Text>
             </View>
             <Text size={12} tone="muted" numberOfLines={2}>
-              {t(`tiles.${tile.key}.sub`)}
+              {tileSub(n) === "zero" ? tApp(`zero.${tile.key}`) : t(`tiles.${tile.key}.sub`)}
             </Text>
           </Pressable>
         );
@@ -78,9 +79,13 @@ export function Tiles({
   );
 }
 
-/** "Depuis votre dernière visite": how many moved, and "Tout marquer comme vu". */
+/**
+ * What moved since the last visit, on one line ("1 litige a bougé depuis votre visite"), and "Vu"
+ * (44 px; read as the website's "Tout marquer comme vu").
+ */
 export function MovedBanner({ n, onSeeAll }: { n: number; onSeeAll: () => void }) {
   const t = useTranslations("myDisputes.moved");
+  const tApp = useTranslations("app.myDisputes");
   const theme = useTheme();
   return (
     <View
@@ -88,8 +93,9 @@ export function MovedBanner({ n, onSeeAll }: { n: number; onSeeAll: () => void }
         flexDirection: "row",
         alignItems: "center",
         gap: 10,
-        paddingVertical: 10,
-        paddingHorizontal: 14,
+        minHeight: 48,
+        paddingStart: 14,
+        paddingEnd: 4,
         borderRadius: theme.radii.lg,
         borderWidth: 1,
         borderColor: theme.colors.line,
@@ -98,23 +104,32 @@ export function MovedBanner({ n, onSeeAll }: { n: number; onSeeAll: () => void }
       testID="my-moved"
     >
       <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.red }} />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text weight={700} size={13.5}>
-          {t("k")}
-        </Text>
-        <Text size={13} tone="muted">
-          {t("text", { n })}
-        </Text>
-      </View>
+      <Text
+        weight={600}
+        size={13.5}
+        numberOfLines={2}
+        style={{ flex: 1, minWidth: 0 }}
+        accessibilityLabel={`${t("k")} · ${t("text", { n })}`}
+      >
+        {tApp("movedLine", { n })}
+      </Text>
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={t("markAll")}
         onPress={onSeeAll}
-        hitSlop={8}
-        style={{ minHeight: 44, maxWidth: 128, justifyContent: "center" }}
+        style={({ pressed }) => ({
+          minHeight: 44,
+          minWidth: 44,
+          paddingHorizontal: 12,
+          alignItems: "center",
+          justifyContent: "center",
+          borderRadius: theme.radii.md,
+          backgroundColor: pressed ? theme.colors.panel2 : "transparent",
+        })}
         testID="my-moved-seen"
       >
-        <Text weight={700} size={13} numberOfLines={2}>
-          {t("markAll")}
+        <Text weight={700} size={13.5} tone="redText" numberOfLines={1}>
+          {tApp("seen")}
         </Text>
       </Pressable>
     </View>

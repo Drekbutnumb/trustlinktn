@@ -19,11 +19,11 @@ import { DemoPersonas } from "@/features/demo";
 import { TicketSheet } from "@/features/settings";
 import {
   badgeIsHot,
-  Bell,
   hubMenuFor,
   menuTarget,
   ownProfileHref,
   PreferencesCard,
+  TitleActions,
   useAudience,
   useRefocus,
   type MenuItem,
@@ -95,7 +95,9 @@ export default function ProfileTab() {
     <Screen
       title={tMenu("profile")}
       testID="profile-tab"
-      titleEnd={isSignedIn ? <Bell testID="profile-bell" /> : null}
+      // the same title row as every tab: the assistant, then the bell (a guest: the preferences
+      // are on this screen, no globe)
+      titleEnd={<TitleActions id="profile" prefs={false} />}
       onRefresh={isSignedIn ? () => void onRefresh() : undefined}
       refreshing={refreshing}
     >

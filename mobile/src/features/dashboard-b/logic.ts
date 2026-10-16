@@ -110,7 +110,7 @@ export function servedZones<Z extends { served?: boolean | null }>(
   return (zones ?? []).filter((z) => z.served !== false);
 }
 
-/** A parcel on the way this long is shown in amber (as on the website). */
+/** A parcel on the way this long is shown in red (the website: amber; one accent on the phone). */
 export const TRANSIT_SLOW_DAYS = 5;
 
 /* ---------------------------------------------------------------- Réputation */
@@ -124,9 +124,10 @@ export function monthState(m: Reputation["months"][number]): MonthState {
 }
 
 export const MONTH_TONE: Record<MonthState, keyof ThemeColors> = {
-  open: "warnText",
-  clear: "green",
-  quiet: "lineHi",
+  // one accent on the phone: red while a dispute waits, the calm months neutral
+  open: "redText",
+  clear: "muted",
+  quiet: "line",
 };
 
 /** The public tier's code (the API gives it as a code or as `{code}`). */
@@ -206,7 +207,7 @@ export function analysisFigures(a: Analysis, compare: boolean) {
   };
 }
 
-/** One row of an answer's bars: the label, the bar (0-100) and its value; `note` in amber. */
+/** One row of an answer's bars: the label, the bar (0-100) and its value; `note` in bold. */
 export interface BarRow {
   k: string;
   bar: number;
@@ -365,10 +366,10 @@ export function benchGap(r: BenchRow): number {
     : 0;
 }
 
-/** A hashtag's trend colour: up green, down amber, flat muted. */
+/** A hashtag's trend colour: up in the text colour, down or flat muted (the sign says which). */
 export function trendTone(percent: number | null | undefined): keyof ThemeColors {
   const p = percent ?? 0;
-  return p > 0 ? "green" : p < 0 ? "warnText" : "muted";
+  return p > 0 ? "text" : "muted";
 }
 
 /** "+12 %", "−4 %" or nothing (no week before). */
@@ -379,7 +380,8 @@ export function trendText(percent: number | null | undefined): string {
 
 /** A dot's colour in the products row of "Les prix". */
 export function positionTone(position: PriceItem["position"]): keyof ThemeColors {
-  return position === "above" ? "warnText" : position === "below" ? "green" : "lineHi";
+  // one accent on the phone: red for a price above the market (worth a look), the rest neutral
+  return position === "above" ? "redText" : position === "below" ? "muted" : "lineHi";
 }
 
 /* ---------------------------------------------------------------- holes 2026-10-16 */

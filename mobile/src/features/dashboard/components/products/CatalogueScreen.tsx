@@ -511,7 +511,7 @@ function ProductCard({
           {row.type_code ? ` · ${catName.type(row.type_code)}` : ""}
         </Text>
         {row.hashtags.length > 0 ? (
-          <Text face="mono" size={11.5} tone="warnText" numberOfLines={1}>
+          <Text face="mono" size={11.5} tone="muted" numberOfLines={1}>
             {row.hashtags.map((h) => `#${h}`).join(" ")}
           </Text>
         ) : null}

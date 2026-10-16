@@ -14,6 +14,8 @@ import { useTheme } from "@/theme";
 import { Header } from "./Header";
 import { KEYBOARD_BEHAVIOR, useFieldInView, useKeyboardShown } from "./keyboard";
 import { footerInset } from "./rules";
+import { SurfaceProvider } from "./surface";
+import { useTabScreen } from "./tab-screen";
 
 export interface ScreenProps {
   /** The page title (the website's AppPage title), shown large at the top. */
@@ -119,7 +121,8 @@ export function Screen({
 /**
  * The bar fixed under a screen (Screen's `footer`, the "Ma boutique" frame's): a line on top, the
  * paper surface, and the phone's bottom safe area under it, unless the screen already keeps clear
- * of the bottom (`edges` with `bottom`), sits above the tab bar, or the keyboard is up.
+ * of the bottom (`edges` with `bottom`), sits above the tab bar, or the keyboard is up; above the
+ * tab bar, room for its raised button instead.
  */
 export function ScreenFooter({
   edges = ["top"],
@@ -144,7 +147,7 @@ export function ScreenFooter({
         backgroundColor: t.colors.paper,
       }}
     >
-      {children}
+      <SurfaceProvider value="paper">{children}</SurfaceProvider>
     </View>
   );
 }
@@ -154,5 +157,12 @@ export function useFooterInset(edges: readonly Edge[] = ["top"]): number {
   const insets = useSafeAreaInsets();
   const tabBarHeight = useContext(BottomTabBarHeightContext);
   const keyboard = useKeyboardShown();
-  return footerInset({ edges, bottomInset: insets.bottom, tabBarHeight, keyboard });
+  const tab = useTabScreen();
+  return footerInset({
+    edges,
+    bottomInset: insets.bottom,
+    tabBarHeight,
+    keyboard,
+    raise: tab?.raise ?? 0,
+  });
 }

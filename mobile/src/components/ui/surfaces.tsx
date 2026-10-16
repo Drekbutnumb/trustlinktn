@@ -1,20 +1,17 @@
 /**
  * Surfaces of the website's kit, on the phone: Card (panel, line border, top highlight), Chip,
- * OutlineChip, Badge, Divider, Avatar, Skeleton, EmptyState, ListRow.
+ * OutlineChip, Badge, Divider, Avatar, Skeleton, EmptyState, ListRow. A pressable Card, Chip or
+ * ListRow shrinks a little under the finger with a light tick (see `press.tsx`).
  */
 import { useEffect, useState, type ReactNode } from "react";
-import {
-  Animated,
-  Pressable,
-  View,
-  type PressableProps,
-  type ViewProps,
-  type ViewStyle,
-} from "react-native";
+import { Animated, View, type PressableProps, type ViewProps, type ViewStyle } from "react-native";
 
 import { useTheme, type ThemeColors } from "@/theme";
 
+import { tick } from "./haptics";
 import { Icon, type IconName } from "./Icon";
+import { ScalePressable } from "./press";
+import { SurfaceProvider } from "./surface";
 import { Text } from "./Text";
 
 /* ---------------------------------------------------------------- Card */
@@ -39,7 +36,7 @@ export function Card({ padded = true, accent, onPress, style, children, ...rest 
     ...(accent ? { borderStartWidth: 3, borderStartColor: t.colors[accent] } : null),
   };
   const body = (
-    <>
+    <SurfaceProvider value="panel">
       <View
         pointerEvents="none"
         style={{
@@ -53,13 +50,16 @@ export function Card({ padded = true, accent, onPress, style, children, ...rest 
         }}
       />
       {children}
-    </>
+    </SurfaceProvider>
   );
   if (onPress) {
     return (
-      <Pressable
+      <ScalePressable
         accessibilityRole="button"
-        onPress={onPress}
+        onPress={(e) => {
+          tick();
+          onPress(e);
+        }}
         style={({ pressed }) => [
           base,
           pressed ? { borderColor: t.colors.lineHi } : null,
@@ -68,7 +68,7 @@ export function Card({ padded = true, accent, onPress, style, children, ...rest 
         {...(rest as PressableProps)}
       >
         {body}
-      </Pressable>
+      </ScalePressable>
     );
   }
   return (
@@ -88,11 +88,18 @@ export function Chip({
   variant = "neutral",
   icon,
   size = "md",
+  onPress,
+  accessibilityLabel,
+  testID,
 }: {
   label: string;
   variant?: ChipVariant;
   icon?: IconName;
   size?: "sm" | "md";
+  /** A chip that does something when tapped: it shrinks under the finger with a light tick. */
+  onPress?: () => void;
+  accessibilityLabel?: string;
+  testID?: string;
 }) {
   const t = useTheme();
   const c = t.colors;
@@ -106,25 +113,48 @@ export function Chip({
     faint: { bg: c.tierNone, border: c.tierNone, fg: "bg" },
   };
   const l = looks[variant];
-  return (
-    <View
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        alignSelf: "flex-start",
-        gap: 4,
-        borderWidth: 1,
-        borderColor: l.border,
-        backgroundColor: l.bg,
-        borderRadius: size === "sm" ? t.radii.xs : t.radii.sm,
-        paddingHorizontal: size === "sm" ? 7 : 9,
-        paddingVertical: size === "sm" ? 2 : 4,
-      }}
-    >
+  const box: ViewStyle = {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 4,
+    borderWidth: 1,
+    borderColor: l.border,
+    backgroundColor: l.bg,
+    borderRadius: size === "sm" ? t.radii.xs : t.radii.sm,
+    paddingHorizontal: size === "sm" ? 7 : 9,
+    paddingVertical: size === "sm" ? 2 : 4,
+  };
+  const inner = (
+    <>
       {icon ? <Icon name={icon} size={size === "sm" ? 11 : 13} tone={l.fg} /> : null}
       <Text size={size === "sm" ? 10.5 : 12} weight={700} tone={l.fg} numberOfLines={1}>
         {label}
       </Text>
+    </>
+  );
+  if (onPress) {
+    // drawn 22-26 px high: the finger gets 44
+    const slop = Math.max(0, Math.ceil((44 - (size === "sm" ? 18 : 24)) / 2));
+    return (
+      <ScalePressable
+        testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        hitSlop={{ top: slop, bottom: slop }}
+        onPress={() => {
+          tick();
+          onPress();
+        }}
+        style={({ pressed }) => [box, pressed ? { borderColor: c.text } : null]}
+      >
+        {inner}
+      </ScalePressable>
+    );
+  }
+  return (
+    <View testID={testID} accessibilityLabel={accessibilityLabel} style={box}>
+      {inner}
     </View>
   );
 }
@@ -251,7 +281,10 @@ export function Divider({ inset = 0 }: { inset?: number }) {
 
 /* ---------------------------------------------------------------- Avatar */
 
-/** A person's or a store's initial on the avatar gradient's base colour. */
+/**
+ * A person's or a store's initial on the avatar's dark ground: dark in both themes, as the
+ * website's `--avatar-bg` (its light initial would vanish on a light panel).
+ */
 export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
   const t = useTheme();
   const letter = (name.replace(/^@/, "").trim()[0] ?? "?").toUpperCase();
@@ -261,7 +294,7 @@ export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
         width: size,
         height: size,
         borderRadius: t.radii.tile,
-        backgroundColor: t.colors.panel2,
+        backgroundColor: t.colors.screenPanel,
         borderWidth: 1,
         borderColor: t.colors.lineHi,
         alignItems: "center",
@@ -372,7 +405,10 @@ export interface ListRowProps {
   testID?: string;
 }
 
-/** A tappable row of a list (an account menu item, a dispute, an order). */
+/**
+ * A tappable row of a list (an account menu item, a dispute, an order): it shrinks a little under
+ * the finger with a light tick.
+ */
 export function ListRow({
   title,
   subtitle,
@@ -384,10 +420,17 @@ export function ListRow({
 }: ListRowProps) {
   const t = useTheme();
   return (
-    <Pressable
+    <ScalePressable
       testID={testID}
       accessibilityRole={onPress ? "button" : undefined}
-      onPress={onPress}
+      onPress={
+        onPress
+          ? () => {
+              tick();
+              onPress();
+            }
+          : undefined
+      }
       disabled={!onPress}
       style={({ pressed }) => ({
         flexDirection: "row",
@@ -412,6 +455,6 @@ export function ListRow({
       </View>
       {end}
       {chevron ? <Icon name="chevronRight" size={16} tone="faint" /> : null}
-    </Pressable>
+    </ScalePressable>
   );
 }

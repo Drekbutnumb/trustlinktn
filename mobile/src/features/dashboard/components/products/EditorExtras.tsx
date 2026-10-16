@@ -317,14 +317,14 @@ export function UsedNote() {
         gap: 10,
         borderRadius: theme.radii.md,
         borderWidth: 1,
-        borderColor: theme.colors.warnText,
+        borderColor: theme.colors.lineHi,
         backgroundColor: theme.colors.bg,
         paddingHorizontal: 12,
         paddingVertical: 10,
       }}
     >
       <View style={{ paddingTop: 2 }}>
-        <Icon name="picture" size={15} tone="warnText" />
+        <Icon name="picture" size={15} tone="muted" />
       </View>
       <Text size={13} style={{ flex: 1 }}>
         <Text size={13} weight={700}>
@@ -563,7 +563,7 @@ export function SizeGuideEditor({
             />
           </View>
           {!guideReady(guide) ? (
-            <Text size={12} tone="warnText">
+            <Text size={12} tone="redText">
               {tx("notReady")}
             </Text>
           ) : null}

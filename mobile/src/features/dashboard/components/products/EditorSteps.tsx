@@ -183,7 +183,7 @@ export function BaseStep({ ctx }: { ctx: StepCtx }) {
           })}
         </Text>
         {category?.sensitive ? (
-          <Text size={12.5} tone="warnText">
+          <Text size={12.5} weight={600}>
             {t("sensitive")}
           </Text>
         ) : null}
@@ -790,7 +790,7 @@ export function TagsStep({ ctx }: { ctx: StepCtx }) {
               borderColor: theme.colors.line,
             }}
           >
-            <Text face="mono" weight={700} size={13} tone="warnText">
+            <Text face="mono" weight={700} size={13}>
               #{h}
             </Text>
             <Icon name="close" size={12} tone="muted" />
@@ -978,7 +978,7 @@ export function PublishStep({
             style={{
               borderRadius: theme.radii.lg,
               borderWidth: 1,
-              borderColor: on ? theme.colors.warnText : theme.colors.line,
+              borderColor: on ? theme.colors.text : theme.colors.line,
               backgroundColor: on ? theme.colors.panel2 : "transparent",
               padding: 14,
               gap: 4,
@@ -1024,7 +1024,7 @@ export function PublishStep({
         );
       })}
       {ctx.category?.sensitive ? (
-        <Text size={13} tone="warnText">
+        <Text size={13} weight={600}>
           {t("sensitive")}
         </Text>
       ) : null}
@@ -1080,7 +1080,7 @@ export function BuyerPreview({ ctx, product }: { ctx: StepCtx; product: Product 
   const cover = mediaUrl(product?.photos[0]?.url);
   return (
     <View style={{ gap: 10 }} testID="editor-preview">
-      <Text caps size={10.5} tone="warnText">
+      <Text caps size={10.5} tone="muted">
         {t("previewK")}
       </Text>
       <View

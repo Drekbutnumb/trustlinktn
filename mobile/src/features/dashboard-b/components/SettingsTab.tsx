@@ -375,7 +375,7 @@ function MondayBox() {
           </Text>
           {lines.map((line, i) => (
             <View key={i} style={{ flexDirection: "row", gap: 10 }}>
-              <Text face="mono" size={11.5} weight={700} tone={TINT}>
+              <Text face="mono" size={11.5} weight={700} tone="faint">
                 {i + 1}
               </Text>
               <Text size={13.5} style={{ flex: 1 }}>
@@ -596,7 +596,7 @@ function Pages() {
           </View>
           <StateTag
             label={p.status === "verified" ? t("proved") : t("toProve")}
-            tone={p.status === "verified" ? "green" : "warnText"}
+            tone={p.status === "verified" ? "green" : "redText"}
           />
         </View>
       ))}
@@ -717,11 +717,11 @@ function RulesBox() {
                   paddingHorizontal: 12,
                   borderRadius: 18,
                   borderWidth: 1,
-                  borderColor: on ? theme.colors.warnText : theme.colors.line,
-                  backgroundColor: on ? theme.colors.warnBg : "transparent",
+                  borderColor: on ? theme.colors.text : theme.colors.line,
+                  backgroundColor: on ? theme.colors.panel2 : "transparent",
                 }}
               >
-                <Text size={13} weight={700} tone={on ? "warnText" : "muted"}>
+                <Text size={13} weight={700} tone={on ? "text" : "muted"}>
                   {g.name}
                 </Text>
               </Pressable>

@@ -11,6 +11,7 @@ import { useTheme, type ThemeColors } from "@/theme";
 
 import { tick } from "./haptics";
 import { Icon, type IconName } from "./Icon";
+import { useTabScreen } from "./tab-screen";
 import { Text, Title } from "./Text";
 
 /** Back where the reader came from, or to `fallback` when the screen was opened from a link. */
@@ -193,7 +194,11 @@ export interface HeaderProps {
   testID?: string;
 }
 
-/** The header row of a pushed screen: back, lead, the title and its crumb, actions, then `below`. */
+/**
+ * The header row of a pushed screen: back, lead, the title and its crumb, actions, then `below`.
+ * Shown as a tab of the bottom bar (the Marché), a plain `back` has nowhere to go: the row is a
+ * tab's instead, no back arrow and the tab's title actions (assistant, bell) after its own.
+ */
 export function Header({
   title,
   sub,
@@ -211,10 +216,23 @@ export function Header({
   style,
   testID,
 }: HeaderProps) {
+  const tab = useTabScreen();
+  // a pushed screen's plain "back" shown as a tab: the tab's row (a function stays: a flow's step)
+  const asTab = tab !== null && back === true;
+  const showBack = !!back && !asTab;
+  const actions =
+    asTab && tab.actions ? (
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        {end}
+        {tab.actions}
+      </View>
+    ) : (
+      end
+    );
   return (
     <View style={[{ gap: 6 }, style]} testID={testID}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        {back ? (
+        {showBack ? (
           <BackButton
             label={backLabel}
             onPress={typeof back === "function" ? back : undefined}
@@ -243,7 +261,7 @@ export function Header({
             sub
           )}
         </View>
-        {end}
+        {actions}
       </View>
       {below}
     </View>

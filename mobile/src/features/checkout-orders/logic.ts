@@ -4,9 +4,11 @@
  * `./orders/rules.ts`); this only adds what the phone screens compute around them, the same way the
  * website's components do.
  */
+import { dinars } from "@/lib/money";
+
 import type { Basket, BasketGroup } from "./checkout/api";
 import { STEPS as CHECKOUT_STEPS, type Step as CheckoutStep } from "./checkout/rules";
-import { ORDER_GROUPS, RECEIPT_STATES, type OrderTab } from "./data";
+import { ORDER_CHIPS, ORDER_GROUPS, RECEIPT_STATES, type OrderChip, type OrderTab } from "./data";
 import { dayParts, groupOf, type Group, type OrderLike, type Sentence } from "./orders/rules";
 
 const DAY = 86_400_000;
@@ -97,6 +99,33 @@ export function sectionsOf<T extends OrderFacts>(
       ? ORDER_GROUPS.map((g) => ({ key: g, data: rows.filter((o) => groupOf(likeOf(o)) === g) }))
       : [{ key: tab, data: [...rows] }];
   return out.filter((s) => s.data.length > 0);
+}
+
+/**
+ * "Mes commandes"' facts as chips, zero-aware: a 0 is never shown next to words that say there is
+ * something ("À vous · 0 · une réponse de votre part"); it reads "Rien à répondre" instead.
+ * `value` is null while the summary is not known yet; `hot` = something waits for the reader.
+ */
+export function factChips(
+  summary: { to_do: number; on_the_way: number; to_pay_on_delivery: string | number } | null,
+): { key: OrderChip; value: number | null; zero: boolean; hot: boolean }[] {
+  const values: Record<OrderChip, number | null> = summary
+    ? {
+        toYou: summary.to_do,
+        onTheWay: summary.on_the_way,
+        cash: dinars(summary.to_pay_on_delivery) ?? 0,
+      }
+    : { toYou: null, onTheWay: null, cash: null };
+  return ORDER_CHIPS.map((key) => {
+    const value = values[key];
+    return { key, value, zero: value === 0, hot: key === "toYou" && (value ?? 0) > 0 };
+  });
+}
+
+/** The card that leads the list (the next parcel, drawn bigger): the first row of the first
+ * section, unless it is already finished. */
+export function isHero(sectionIndex: number, index: number, group: Group): boolean {
+  return sectionIndex === 0 && index === 0 && group !== "done";
 }
 
 /** "Voir plus": the older page under the rows shown, without an order twice. */

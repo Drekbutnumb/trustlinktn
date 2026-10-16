@@ -3,7 +3,8 @@
  * phone): a feed card's "…" sheet for a reader ("Pas intéressé" and its "Annuler") and for its author
  * ("Supprimer", asked first), a shared dispute with the poster's role, the "modifié" mark, a store
  * mention; the composer's store mode ("Publier en tant que …", what is left today) and a "Litige"
- * link that is not hers.
+ * link that is not hers; her communities then "À découvrir" in one row, the feed's "Filtrer" sheet
+ * and the chips of what is on.
  */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
@@ -19,7 +20,9 @@ import { ThemeProvider } from "@/theme";
 import * as communitiesApi from "../api";
 import type { Community, PostCard as Post } from "../api";
 import { ComposerSheet } from "../components/ComposerSheet";
+import { ActiveFilters, FilterSheet } from "../components/FeedFilters";
 import { PostCard } from "../components/PostCard";
+import { CommunitiesRow } from "../components/SideParts";
 
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn(), setParams: jest.fn(), back: jest.fn() },
@@ -56,6 +59,9 @@ jest.mock("../api", () => ({
   uploadPicture: jest.fn(),
   claimDraftFrom: jest.fn(),
   storeSlugOf: jest.fn(),
+  getMyCommunities: jest.fn(),
+  getSuggestedCommunities: jest.fn(),
+  followCommunity: jest.fn(),
 }));
 
 type Fn = jest.Mock<(...args: unknown[]) => Promise<unknown>>;
@@ -279,5 +285,78 @@ describe("the composer", () => {
     await fireEvent.press(screen.getByText("Poser une question à la place"));
     expect(screen.queryByTestId("compose-dispute-not-hers")).toBeNull();
     expect(screen.getByTestId("composer-title")).toBeTruthy();
+  });
+});
+
+describe("the communities row and the feed's filters", () => {
+  const community = (slug: string, name: string, extra: object = {}) =>
+    ({ id: slug, slug, name, member_count: 6, post_count: 14, ...extra }) as unknown as Community;
+
+  it("shows her communities first, then the ones to join with « Rejoindre »", async () => {
+    api.getMyCommunities.mockResolvedValue([
+      community("mode", "Mode", {
+        unanswered: 1,
+        new_since_visit: 2,
+        pulse: [
+          { date: "2026-10-15", posts: 1 },
+          { date: "2026-10-16", posts: 3 },
+        ],
+      }),
+    ]);
+    api.getSuggestedCommunities.mockResolvedValue([community("livraison", "Livraison")]);
+    api.followCommunity.mockResolvedValue(undefined);
+    const onJoined = jest.fn();
+    await render(
+      app(
+        createElement(CommunitiesRow, {
+          refreshKey: 0,
+          active: null,
+          onPick: () => undefined,
+          onJoined,
+        }),
+      ),
+    );
+    await waitFor(() => expect(screen.getByText("#Livraison")).toBeTruthy());
+    expect(screen.getByText("VOS COMMUNAUTÉS")).toBeTruthy();
+    expect(screen.getByText("#Mode")).toBeTruthy();
+    // after hers, a community to join says so on its card, in the same small label
+    expect(screen.getByText("À découvrir")).toBeTruthy();
+    expect(screen.getAllByTestId("pulse-card")).toHaveLength(1);
+    await fireEvent.press(screen.getByText("Rejoindre"));
+    await waitFor(() => expect(onJoined).toHaveBeenCalledWith("livraison"));
+    expect(api.followCommunity).toHaveBeenCalledWith("livraison", true);
+  });
+
+  it("picks a community and a subject in « Filtrer », and takes a filter off again", async () => {
+    const onCommunity = jest.fn();
+    const onSubject = jest.fn();
+    await render(
+      app(
+        createElement(FilterSheet, {
+          open: true,
+          onClose: () => undefined,
+          communities: [community("mode", "Mode")],
+          community: null,
+          onCommunity,
+          subjects: [{ key: "cod", label: "paiement à la livraison", posts: 8 }],
+          subject: null,
+          onSubject,
+        }),
+      ),
+    );
+    await fireEvent.press(screen.getByText("#Mode"));
+    expect(onCommunity).toHaveBeenCalledWith("mode");
+    await fireEvent.press(screen.getByText("paiement à la livraison"));
+    expect(onSubject).toHaveBeenCalledWith("cod");
+    expect(screen.getByText("SUJETS DE LA SEMAINE")).toBeTruthy();
+
+    const onRemove = jest.fn();
+    await render(
+      app(
+        createElement(ActiveFilters, { items: [{ key: "community", label: "#Mode" }], onRemove }),
+      ),
+    );
+    await fireEvent.press(screen.getByLabelText("#Mode · Retirer ce filtre"));
+    expect(onRemove).toHaveBeenCalledWith("community");
   });
 });

@@ -8,6 +8,7 @@ import {
   Icon,
   ListRow,
   OutlineChip,
+  ScalePressable,
   Sheet,
   Skeleton,
   tap,
@@ -195,7 +196,7 @@ export function FeedCard({
 
   return (
     <Rise>
-      <Pressable
+      <ScalePressable
         testID="feed-card"
         accessibilityLabel={t("aria", { case: card.caseNumber })}
         onPress={openPage}
@@ -662,7 +663,7 @@ export function FeedCard({
             onPress={openPage}
           />
         </View>
-      </Pressable>
+      </ScalePressable>
 
       <Sheet
         open={menuOpen}

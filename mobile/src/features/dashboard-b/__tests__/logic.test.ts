@@ -376,14 +376,14 @@ describe("Marché", () => {
   });
 
   it("colours trends and positions", () => {
-    expect(trendTone(12)).toBe("green");
-    expect(trendTone(-3)).toBe("warnText");
+    expect(trendTone(12)).toBe("text");
+    expect(trendTone(-3)).toBe("muted");
     expect(trendTone(null)).toBe("muted");
     expect(trendText(12)).toBe(" (+12 %)");
     expect(trendText(-4)).toBe(" (-4 %)");
     expect(trendText(null)).toBe("");
-    expect(positionTone("above")).toBe("warnText");
-    expect(positionTone("below")).toBe("green");
+    expect(positionTone("above")).toBe("redText");
+    expect(positionTone("below")).toBe("muted");
     expect(positionTone(null)).toBe("lineHi");
   });
 });

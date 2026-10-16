@@ -8,8 +8,8 @@ import { HOME_VIEWS, viewHref, type HomeView } from "../views";
 
 /**
  * Litiges / Communautés / Marché (the website's home `ViewSwitch`, above both the Litiges and the
- * Communautés views): on the phone the other views are their own screens, so picking one goes
- * there (a tab, or the Marché pushed above the tabs).
+ * Communautés views): on the phone the other views are their own screens, all tabs (the Marché
+ * without a button in the bar), so picking one jumps there and the bar stays.
  */
 export function ViewSwitch({
   value,

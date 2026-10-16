@@ -7,26 +7,29 @@ import {
   Badge,
   Button,
   Card,
+  Divider,
   Header,
   hitSlopFor,
   Icon,
   IconButton,
   KEYBOARD_BEHAVIOR,
+  ListRow,
   Screen,
   ScreenFooter,
+  Sheet,
   Skeleton,
   Text,
   tick,
   useFieldInView,
   useFooterInset,
+  type IconName,
 } from "@/components/ui";
 import { useMe } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
 import { ROUTES, storeHref } from "@/lib/routes";
-import { tierLook } from "@/lib/tiers";
 import { useTheme, type ThemeColors } from "@/theme";
 
-import { initials, productEditorHref, tabHref, tokenOfVar } from "../logic";
+import { productEditorHref, tabHref, tokenOfVar } from "../logic";
 import {
   DASH_SUB_HREF,
   DASH_SUBS,
@@ -69,10 +72,11 @@ const SUB_SLOP = hitSlopFor(SUB_HEIGHT);
 
 /**
  * The frame of every "Ma boutique" tab on the phone (drawing dashboard-desktop, the website's
- * DashboardFrame): the title with the back button and the search, the store chip ("Voir comme un
- * acheteur", "Visite guidée"), "+ Produit" and "+ Commande hors Marché", the nine tabs in their
- * four colour groups with their numbers (a strip that scrolls sideways and stays on top), the tab's
- * job line and its sections, the tour. "Ma boutique" is for a verified store only
+ * DashboardFrame), short on a phone: the title with the store and what the public sees under it,
+ * three icons (the search; "⋯" = "Voir comme un acheteur", "Visite guidée"; "+" = a new product, an
+ * order taken off the Marché, both in a sheet), the nine tabs in their four colour groups with
+ * their numbers (a strip that scrolls sideways and stays on top), the tab's job line and its
+ * sections, the tour. "Ma boutique" is for a verified store only
  * (`has_verified_store`): anyone else sees why, and the way to "Mise en route".
  *
  *   <DashboardFrame tab="delivery" sub={sub} onSub={setSub} onRefresh={reload}>…</DashboardFrame>
@@ -144,6 +148,7 @@ function Frame({
   const tint = tokenOfVar(TINT_VAR[current?.tint ?? "red"], "redText");
   const [refreshing, setRefreshing] = useState(false);
   const [searching, setSearching] = useState(false);
+  const [menu, setMenu] = useState<"more" | "add" | null>(null);
   const scrollRef = useRef<ScrollView>(null);
   const field = useFieldInView(scrollRef, !theme.reducedMotion);
   const bottomInset = useFooterInset(EDGES);
@@ -157,44 +162,45 @@ function Frame({
     }
   }, [onRefresh]);
 
+  // the phone's header: the title, its store line under it, and three icons (search, "⋯", "+");
+  // the website's links and "+" buttons wait in two short sheets
   const top = (
-    <View style={{ gap: 12 }}>
-      <Header
-        back
-        backLabel={tApp("back")}
-        backTestID="dashboard-back"
-        fallback="/(tabs)/profile"
-        title={tDash("title")}
-        titleSize={24}
-        end={
+    <Header
+      back
+      backLabel={tApp("back")}
+      backTestID="dashboard-back"
+      fallback="/(tabs)/profile"
+      title={tDash("title")}
+      titleSize={22}
+      end={
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
           <IconButton
             icon="search"
-            variant="outline"
             strokeWidth={2.2}
             label={t("searchAria")}
             onPress={() => setSearching(true)}
             testID="dashboard-search-open"
           />
-        }
-      />
-      {head ? <StoreChip head={head} /> : <Skeleton height={32} width={220} radius={16} />}
-      <View style={{ flexDirection: "row", gap: 8 }}>
-        <Button
-          label={t("newProduct")}
-          variant="outline"
-          size="sm"
-          testID="dashboard-new-product"
-          onPress={() => router.push(productEditorHref("new") as Href)}
-        />
-        <Button
-          label={t("newOrder")}
-          variant="outline"
-          size="sm"
-          testID="dashboard-new-order"
-          onPress={() => router.push(`${tabHref("orders")}?new=1` as Href)}
-        />
-      </View>
-    </View>
+          <IconButton
+            icon="more"
+            iconSize={20}
+            strokeWidth={2.6}
+            label={tApp("more")}
+            onPress={() => setMenu("more")}
+            testID="dashboard-menu-open"
+          />
+          <IconButton
+            icon="plus"
+            variant="outline"
+            strokeWidth={2.2}
+            label={tApp("add")}
+            onPress={() => setMenu("add")}
+            testID="dashboard-add-open"
+          />
+        </View>
+      }
+      below={<StoreLine head={head} />}
+    />
   );
 
   const strip = <TabStrip tab={tab} head={head} tourTab={step !== null ? TOUR[step] : undefined} />;
@@ -263,110 +269,147 @@ function Frame({
         />
       ) : null}
       <StoreSearch open={searching} onClose={() => setSearching(false)} />
+      <FrameMenus tab={tab} open={menu} head={head} onClose={() => setMenu(null)} />
     </SafeAreaView>
   );
 }
 
 /* ---------------------------------------------------------------- pieces */
 
-/** "Chic Store ✓ · Résolu à l'amiable", "Voir comme un acheteur", "Visite guidée" (as drawn). */
-function StoreChip({ head }: { head: DashHead }) {
-  const theme = useTheme();
+/** The title's start, past the back arrow (44 px and the row's gap): the store line lines up. */
+const TITLE_START = 54;
+
+/** Under the title: "Chic Store ✓ · Résolu à l'amiable" (the store and what the public sees). */
+function StoreLine({ head }: { head: DashHead | null }) {
   const t = useTranslations("shell.dashboard");
   const tiers = useTranslations("tiers");
+  if (!head)
+    return (
+      <View style={{ paddingStart: TITLE_START, marginTop: -2 }}>
+        <Skeleton height={14} width={170} radius={7} />
+      </View>
+    );
   const code = head.store.tier;
-  const look = tierLook(code as Parameters<typeof tierLook>[0]);
-  const dot = look.color
-    .replace(/^--/, "")
-    .replace(/-(\w)/g, (_, c: string) => c.toUpperCase()) as keyof ThemeColors;
   return (
-    <View style={{ gap: 8 }} testID="dashboard-store">
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          alignSelf: "flex-start",
-          maxWidth: "100%",
-          gap: 8,
-          height: 34,
-          paddingStart: 4,
-          paddingEnd: 12,
-          borderRadius: 17,
-          borderWidth: 1,
-          borderColor: theme.colors.line,
-          backgroundColor: theme.colors.panel,
-        }}
-      >
-        <View
-          style={{
-            width: 26,
-            height: 26,
-            borderRadius: 13,
-            backgroundColor: theme.colors.panel2,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <Text face="mono" weight={700} size={10}>
-            {initials(head.store.name)}
-          </Text>
-        </View>
-        <Text weight={700} size={13.5} numberOfLines={1} style={{ flexShrink: 1 }}>
-          {head.store.name}
-        </Text>
-        <View accessible accessibilityLabel={t("verified")}>
-          <Icon name="verify" size={14} tone="redText" />
-        </View>
-        <View
-          style={{
-            width: 7,
-            height: 7,
-            borderRadius: 4,
-            backgroundColor: theme.colors[dot] ?? theme.colors.faint,
-          }}
-        />
-        <Text size={12.5} tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
-          {tiers(`${code}.label` as "resolved.label")}
-        </Text>
+    <View
+      testID="dashboard-store"
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 5,
+        paddingStart: TITLE_START,
+        marginTop: -2,
+      }}
+    >
+      <Text size={13} weight={600} numberOfLines={1} style={{ flexShrink: 1 }}>
+        {head.store.name}
+      </Text>
+      <View accessible accessibilityLabel={t("verified")}>
+        <Icon name="verify" size={12} tone="redText" />
       </View>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 16 }}>
-        {head.store.slug ? (
-          <TextLink
-            label={`${t("seeAsBuyer")} ›`}
-            onPress={() => router.push(storeHref(head.store.slug!) as Href)}
-          />
-        ) : null}
-        <TextLink
-          label={t("tour.open")}
-          testID="dashboard-tour-open"
-          onPress={() => router.replace(`${tabHref("today")}?tour=0` as Href)}
-        />
-      </View>
+      {code ? (
+        <Text size={13} tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
+          · {tiers(`${code}.label` as "resolved.label")}
+        </Text>
+      ) : null}
     </View>
   );
 }
 
-function TextLink({
-  label,
-  onPress,
-  testID,
-}: {
+/** One row of a header sheet: an icon, the words, the chevron (52 px high). */
+interface MenuItem {
+  key: string;
+  icon: IconName;
   label: string;
-  onPress: () => void;
-  testID?: string;
+  testID: string;
+  go: () => void;
+}
+
+/**
+ * The header's two sheets: "⋯" ("Voir comme un acheteur", "Visite guidée") and "+" ("Nouveau
+ * produit", "Commande hors Marché"), the website's links and buttons of the header, one tap away.
+ */
+function FrameMenus({
+  tab,
+  open,
+  head,
+  onClose,
+}: {
+  tab: DashTabId;
+  open: "more" | "add" | null;
+  head: DashHead | null;
+  onClose: () => void;
 }) {
+  const t = useTranslations("shell.dashboard");
+  const tApp = useTranslations("app.dashboard");
+  const tEditor = useTranslations("catalogue.editor");
+  const tBoard = useTranslations("orders.board");
+  const slug = head?.store.slug ?? null;
+  const more: MenuItem[] = [
+    ...(slug
+      ? [
+          {
+            key: "buyer",
+            icon: "eye" as const,
+            label: t("seeAsBuyer"),
+            testID: "dashboard-see-as-buyer",
+            go: () => router.push(storeHref(slug) as Href),
+          },
+        ]
+      : []),
+    {
+      key: "tour",
+      icon: "info",
+      label: t("tour.open"),
+      testID: "dashboard-tour-open",
+      go: () => router.replace(`${tabHref("today")}?tour=0` as Href),
+    },
+  ];
+  const add: MenuItem[] = [
+    {
+      key: "product",
+      icon: "tag",
+      label: tEditor("newTitle"),
+      testID: "dashboard-new-product",
+      go: () => router.push(productEditorHref("new") as Href),
+    },
+    {
+      key: "order",
+      icon: "orders",
+      label: tBoard("new.title"),
+      testID: "dashboard-new-order",
+      // on Commandes already: the same page opens its sheet
+      go: () =>
+        tab === "orders"
+          ? router.setParams({ new: "1" })
+          : router.push(`${tabHref("orders")}?new=1` as Href),
+    },
+  ];
+  const items = open === "add" ? add : more;
   return (
-    <Pressable
-      accessibilityRole="link"
-      onPress={onPress}
-      hitSlop={10}
-      testID={testID}
-      style={{ minHeight: 30, justifyContent: "center" }}
+    <Sheet
+      open={open !== null}
+      onClose={onClose}
+      title={open === "add" ? tApp("add") : tApp("more")}
+      testID={open === "add" ? "dashboard-add" : "dashboard-menu"}
     >
-      <Text weight={700} size={13.5}>
-        {label}
-      </Text>
-    </Pressable>
+      <Card padded={false}>
+        {items.map((x, i) => (
+          <View key={x.key}>
+            {i > 0 ? <Divider /> : null}
+            <ListRow
+              title={x.label}
+              icon={x.icon}
+              testID={x.testID}
+              onPress={() => {
+                onClose();
+                x.go();
+              }}
+            />
+          </View>
+        ))}
+      </Card>
+    </Sheet>
   );
 }
 

@@ -247,7 +247,8 @@ function Loaded({ store }: { store: boolean }) {
     <Screen
       scroll={false}
       edges={["top", "bottom"]}
-      contentStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, gap: 0 }}
+      // the kit's top padding stays (under the safe area), as on every pushed screen
+      contentStyle={{ paddingHorizontal: 0, paddingBottom: 0, gap: 0 }}
       testID="my-disputes-screen"
       footer={
         <Button

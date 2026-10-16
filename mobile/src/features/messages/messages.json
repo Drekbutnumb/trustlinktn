@@ -6,7 +6,11 @@
       "actions": "Que faire de ce message ?",
       "copy": "Copier le texte",
       "copied": "Texte copié.",
-      "call": "Appeler ce numéro"
+      "call": "Appeler ce numéro",
+      "searchShort": {
+        "buyer": "Boutique, produit, n° de commande",
+        "store": "Acheteur, produit, n° de commande"
+      }
     }
   },
   "ar": {
@@ -16,7 +20,11 @@
       "actions": "ماذا تفعل بهذه الرسالة؟",
       "copy": "نسخ النص",
       "copied": "تم نسخ النص.",
-      "call": "الاتصال بهذا الرقم"
+      "call": "الاتصال بهذا الرقم",
+      "searchShort": {
+        "buyer": "متجر، منتج، رقم الطلب",
+        "store": "مشترٍ، منتج، رقم الطلب"
+      }
     }
   },
   "en": {
@@ -26,7 +34,11 @@
       "actions": "What to do with this message?",
       "copy": "Copy the text",
       "copied": "Text copied.",
-      "call": "Call this number"
+      "call": "Call this number",
+      "searchShort": {
+        "buyer": "Store, product, order no.",
+        "store": "Buyer, product, order no."
+      }
     }
   }
 }

@@ -17,18 +17,23 @@ export function PillRow({ children }: { children: ReactNode }) {
 
 /* ---------------------------------------------------------------- CheckBox */
 
-/** A square checkbox with a 44 px tap area (pick an order, tick a packed parcel). */
+/**
+ * A square checkbox with a 44 px tap area (pick an order, tick a packed parcel). Ticked: the text
+ * colour (a pick); `done` in green (a packed parcel: green only for what is finished).
+ */
 export function CheckBox({
   on,
   onChange,
   label,
   size = 22,
+  done = false,
   testID,
 }: {
   on: boolean;
   onChange: (on: boolean) => void;
   label: string;
   size?: number;
+  done?: boolean;
   testID?: string;
 }) {
   const t = useTheme();
@@ -46,8 +51,8 @@ export function CheckBox({
         height: size,
         borderRadius: size > 30 ? t.radii.tile : t.radii.xs,
         borderWidth: 2,
-        borderColor: on ? t.colors.green : t.colors.lineHi,
-        backgroundColor: on ? t.colors.green : "transparent",
+        borderColor: on ? t.colors[done ? "green" : "text"] : t.colors.lineHi,
+        backgroundColor: on ? t.colors[done ? "green" : "text"] : "transparent",
         alignItems: "center",
         justifyContent: "center",
       }}

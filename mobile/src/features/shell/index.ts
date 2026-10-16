@@ -6,6 +6,14 @@ export * from "./data";
 export { Bell } from "./components/Bell";
 export { NotificationsScreen } from "./components/NotificationsScreen";
 export { PreferencesButton, PreferencesCard, PreferencesSheet } from "./components/Preferences";
+export {
+  RAISED_SIZE,
+  TAB_BAR_HEIGHT,
+  TAB_RAISE,
+  TabBar,
+  type TabBarProps,
+} from "./components/TabBar";
+export { TabScreen } from "./components/TabScreen";
 export { TitleActions } from "./components/TitleActions";
 export { useRefocus } from "./useRefocus";
 /**

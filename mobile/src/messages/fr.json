@@ -13,7 +13,15 @@
     "contactUntil": "Accès ouvert jusqu'au {date}.",
     "camera": "Prendre une photo",
     "library": "Choisir une photo",
-    "removePhoto": "Retirer cette photo"
+    "removePhoto": "Retirer cette photo",
+    "list": {
+      "cash": "À préparer",
+      "zero": {
+        "toYou": "Rien à répondre",
+        "onTheWay": "Rien en route",
+        "cash": "Rien à préparer"
+      }
+    }
   },
   "claim": {
     "step": "Étape {n} sur {of}",
@@ -38,7 +46,9 @@
     "takePhoto": "Prendre une photo",
     "paste": "Coller une capture",
     "pasteEmpty": "Aucune image dans le presse-papiers : copiez une capture, puis réessayez.",
-    "posted": "C'est publié."
+    "posted": "C'est publié.",
+    "filter": "Filtrer",
+    "filterTitle": "Filtrer les publications"
   },
   "dashboard": {
     "back": "Retour",
@@ -75,7 +85,18 @@
     "orderHint": "Les flèches changent l'ordre des photos. La première est la couverture.",
     "moveTo": "La carte passe dans « {col} ».",
     "unpick": "Retirer de la sélection",
-    "cardHint": "Appui long : les actions de la carte"
+    "cardHint": "Appui long : les actions de la carte",
+    "add": "Ajouter",
+    "filtersShow": "Voir les commandes",
+    "tiles": {
+      "ordersToday": "Commandes du jour",
+      "more": "{n} de plus qu'hier",
+      "less": "{n} de moins qu'hier",
+      "same": "autant qu'hier",
+      "cash": "{n, plural, one {# colis à reverser} other {# colis à reverser}}",
+      "replyMedian": "médiane du Marché : {h} h",
+      "replyNone": "trop peu d'échanges"
+    }
   },
   "dashboardB": {
     "failed": "Cette partie n'a pas pu s'afficher. Réessayez.",
@@ -152,10 +173,22 @@
     "actions": "Que faire de ce message ?",
     "copy": "Copier le texte",
     "copied": "Texte copié.",
-    "call": "Appeler ce numéro"
+    "call": "Appeler ce numéro",
+    "searchShort": {
+      "buyer": "Boutique, produit, n° de commande",
+      "store": "Acheteur, produit, n° de commande"
+    }
   },
   "myDisputes": {
-    "unfollowFailed": "Impossible d'arrêter le suivi pour l'instant. Réessayez."
+    "unfollowFailed": "Impossible d'arrêter le suivi pour l'instant. Réessayez.",
+    "zero": {
+      "toAnswer": "rien à répondre",
+      "open": "aucun litige en cours",
+      "finished": "aucun pour l'instant",
+      "drafts": "aucun brouillon"
+    },
+    "movedLine": "{n, plural, one {# litige a bougé depuis votre visite} other {# litiges ont bougé depuis votre visite}}",
+    "seen": "Vu"
   },
   "publicLinks": {
     "back": "Retour",

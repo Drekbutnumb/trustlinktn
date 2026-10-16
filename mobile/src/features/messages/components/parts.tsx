@@ -95,8 +95,9 @@ export function TintTile({
 }
 
 /**
- * The conversation's thumb (the website's ProductPhoto with its icon): the product photo, or the
- * tinted placeholder with a box (an order) or a tag (a question).
+ * The conversation's thumb (the website's ProductPhoto with its icon): the product photo, or a
+ * quiet placeholder (the second surface) with a box (an order) or a tag (a question), so a row has
+ * one colour code only (red, for unread).
  */
 export function Thumb({
   url,
@@ -110,43 +111,45 @@ export function Thumb({
   size?: number;
 }) {
   const t = useTheme();
+  if (url) return <ProductPhoto url={url} seed={seed} size={size} radius={t.radii.tile} />;
   return (
-    <View style={{ width: size, height: size }}>
-      <ProductPhoto url={url} seed={seed} size={size} radius={t.radii.tile} />
-      {url ? null : (
-        <View
-          pointerEvents="none"
-          style={{
-            position: "absolute",
-            top: 0,
-            bottom: 0,
-            start: 0,
-            end: 0,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <Icon name={order ? "box" : "tag"} size={size * 0.46} strokeWidth={1.5} tone="onPhoto" />
-        </View>
-      )}
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{
+        width: size,
+        height: size,
+        borderRadius: t.radii.tile,
+        borderWidth: 1,
+        borderColor: t.colors.line,
+        backgroundColor: t.colors.panel2,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <Icon
+        name={order ? "box" : "tag"}
+        size={Math.min(24, size * 0.46)}
+        strokeWidth={1.6}
+        tone="muted"
+      />
     </View>
   );
 }
 
-/** The other side's round badge on the thumb: a store in its tint, a buyer on the avatar colour. */
+/** The other side's round badge on the thumb: its initials on the second surface (store or buyer). */
 export function PartyBadge({
   name,
-  store,
-  seed,
   size = 22,
 }: {
   name: string;
-  store: boolean;
-  seed: string;
+  /** A store or a buyer (both drawn the same way: one colour code per row). */
+  store?: boolean;
+  /** Kept for the callers: the badge no longer takes a tint. */
+  seed?: string;
   size?: number;
 }) {
   const t = useTheme();
-  const tint = tintTokens(seed);
   return (
     <View
       style={{
@@ -155,12 +158,12 @@ export function PartyBadge({
         borderRadius: size / 2,
         borderWidth: 2,
         borderColor: t.colors.bg,
-        backgroundColor: store ? t.colors[tint.base] : t.colors.panel2,
+        backgroundColor: t.colors.panel2,
         alignItems: "center",
         justifyContent: "center",
       }}
     >
-      <Text face="display" weight={700} size={size * 0.4} tone="avatarText" lineHeight={size * 0.5}>
+      <Text face="display" weight={700} size={size * 0.4} tone="text" lineHeight={size * 0.5}>
         {initials(name)}
       </Text>
     </View>
@@ -285,7 +288,7 @@ export function MiniRail({ step }: { step: number }) {
             width: 15,
             height: 3,
             borderRadius: t.radii.bar,
-            backgroundColor: i <= step ? t.colors.stepBlue : t.colors.lineHi,
+            backgroundColor: i <= step ? t.colors.muted : t.colors.lineHi,
           }}
         />
       ))}

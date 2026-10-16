@@ -1,8 +1,8 @@
 /**
  * "Carte du compte" (website: SettingsScreen's IdentityCard; drawing settings-desktop): the account
- * in one glance, the four facts that protect it (each opens the section where it is set), the
- * lock that closes one quarter per fact ("3 sur 4": her own account's facts, never a score), and
- * the passport strip at the foot.
+ * in one glance, the four facts that protect it (each opens the section where it is set; neutral,
+ * a missing one dashed with a red ✕), the lock that closes one quarter per fact ("3 sur 4": her own
+ * account's facts, never a score), and the passport strip at the foot (one line, clipped).
  */
 import { router, type Href } from "expo-router";
 import { Pressable, View } from "react-native";
@@ -33,8 +33,9 @@ export function IdentityCard({ s, isStore }: { s: Settings | null; isStore: bool
     createdAt: created,
     emailOk: p?.email === true,
   });
-  // the lock closes step by step: one quarter of the ring per fact
-  const quarter = (i: number) => (count > i ? theme.colors.green : theme.colors.lineHi);
+  // the lock closes step by step: one quarter of the ring per fact (her own facts, never a
+  // status colour: neutral, as the facts above)
+  const quarter = (i: number) => (count > i ? theme.colors.textSoft : theme.colors.lineHi);
 
   return (
     <Card padded={false} testID="identity-card">
@@ -92,7 +93,9 @@ export function IdentityCard({ s, isStore }: { s: Settings | null; isStore: bool
                   paddingHorizontal: 9,
                   borderRadius: theme.radii.xs,
                   borderWidth: 1,
-                  borderColor: pressed ? theme.colors.lineHi : theme.colors.line,
+                  // a fact still missing: a dashed edge and a red ✕ (what to do next)
+                  borderStyle: ok ? "solid" : "dashed",
+                  borderColor: pressed || !ok ? theme.colors.lineHi : theme.colors.line,
                   backgroundColor: pressed ? theme.colors.panel2 : "transparent",
                 })}
               >
@@ -100,9 +103,9 @@ export function IdentityCard({ s, isStore }: { s: Settings | null; isStore: bool
                   name={ok ? "check" : "close"}
                   size={11}
                   strokeWidth={3}
-                  tone={ok ? "green" : "warnText"}
+                  tone={ok ? "muted" : "redText"}
                 />
-                <Text size={12} weight={700} tone={ok ? "green" : "warnText"}>
+                <Text size={12} weight={700} tone={ok ? "textSoft" : "text"}>
                   {t(`checks.${c.key}.on`)}
                 </Text>
               </Pressable>
@@ -171,7 +174,14 @@ export function IdentityCard({ s, isStore }: { s: Settings | null; isStore: bool
           paddingVertical: 8,
         }}
       >
-        <Text face="mono" size={10} tone="faint" numberOfLines={2} style={{ letterSpacing: 1.1 }}>
+        <Text
+          face="mono"
+          size={10}
+          tone="faint"
+          numberOfLines={1}
+          ellipsizeMode="clip"
+          style={{ letterSpacing: 1.1 }}
+        >
           {code}
         </Text>
       </View>

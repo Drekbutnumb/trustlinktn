@@ -1,7 +1,8 @@
 /**
  * Things to pick, once for the whole app: the pill (the website's `.pill` toggle chip: filled with
  * the text colour when on), the option row (the website's ChoiceCards: a radio as a big row) and
- * the step bar of a flow (one segment per screen).
+ * the step bar of a flow (one segment per screen). A pill and an option row shrink a little under
+ * the finger (see `press.tsx`).
  */
 import { type ReactNode } from "react";
 import { Pressable, View } from "react-native";
@@ -10,6 +11,7 @@ import { useTheme, type ThemeColors } from "@/theme";
 
 import { tick } from "./haptics";
 import { Icon, type IconName } from "./Icon";
+import { ScalePressable } from "./press";
 import { Text } from "./Text";
 
 /* ---------------------------------------------------------------- Pill */
@@ -63,7 +65,7 @@ export function Pill({
   const t = useTheme();
   const height = PILL_HEIGHT[size];
   return (
-    <Pressable
+    <ScalePressable
       testID={testID}
       accessibilityRole={role}
       aria-selected={role === "button" ? on : undefined}
@@ -125,7 +127,7 @@ export function Pill({
           </Text>
         </View>
       ) : null}
-    </Pressable>
+    </ScalePressable>
   );
 }
 
@@ -163,7 +165,7 @@ export function OptionRow({
 }: OptionRowProps) {
   const t = useTheme();
   return (
-    <Pressable
+    <ScalePressable
       testID={testID}
       accessibilityRole="radio"
       aria-checked={selected}
@@ -228,7 +230,7 @@ export function OptionRow({
           />
         ) : null}
       </View>
-    </Pressable>
+    </ScalePressable>
   );
 }
 

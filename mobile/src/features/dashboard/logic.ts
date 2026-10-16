@@ -28,6 +28,43 @@ export function tokenOfVar(
   return m[1].replace(/-(\w)/g, (_, c: string) => c.toUpperCase()) as keyof ThemeColors;
 }
 
+/*
+ * The phone keeps one accent. The four colour groups of the tabs stay on the tab strip (its icon,
+ * its underline, the job line's dot, the section switch); everywhere else: red for what waits on
+ * the store now, green only for what is finished, the rest neutral (the website's amber and blue
+ * lists stay on the website).
+ */
+
+/** The colour of a task of "Aujourd'hui" (its icon and its kicker). */
+export function taskTone(kind: string): keyof ThemeColors {
+  if (kind === "order_to_confirm" || kind === "dispute_to_answer") return "redText";
+  if (kind === "order_finished") return "green";
+  return "muted";
+}
+
+/** The colour of a group of the queue: before tonight in red, the others neutral. */
+export function groupTone(group: string): keyof ThemeColors {
+  return group === "tonight" ? "redText" : group === "tomorrow" ? "muted" : "faint";
+}
+
+/** The dot of a column of the board: red while the store has to act, green once finished. */
+export function columnTone(column: BoardColumn): keyof ThemeColors {
+  if (column === "to_confirm" || column === "to_prepare") return "redText";
+  if (column === "done") return "green";
+  return "faint";
+}
+
+/** How many of the board's filters are on ("Filtres · n"): where the orders came from, the
+ * governorate. */
+export function activeFilters(source: string, governorate: string | null): number {
+  return (source !== "all" ? 1 : 0) + (governorate ? 1 : 0);
+}
+
+/** The small line under a card: a deadline in the text colour (bold), the rest muted. */
+export function lineTone(tone: CardLine["tone"]): keyof ThemeColors {
+  return tone === "warn" ? "text" : "muted";
+}
+
 /** Where a tab of "Ma boutique" lives on the phone: Aujourd'hui is the dashboard's first page. */
 export function tabHref(tab: DashTabId): string {
   return tab === "today" ? "/dashboard" : dashboardHref(tab);

@@ -158,6 +158,54 @@ export function stripOf(
   return { title, target };
 }
 
+/**
+ * The search folds into one bar (what was checked, "Nouveau scan") while a check runs and once its
+ * answer shows, so the report starts near the top; an error keeps the whole box, to try again.
+ */
+export function searchFolded(step: StripStep["step"]): boolean {
+  return (
+    step === "scanning" ||
+    step === "store" ||
+    step === "phone" ||
+    step === "signIn" ||
+    step === "unresolved"
+  );
+}
+
+/** The bar's text when nothing measured it yet (a 375 px phone). */
+export const BAR_MAX = 22;
+/** JetBrains Mono's advance: 0.6 of the font size, so a width says how many letters fit. */
+export const MONO_ADVANCE = 0.6;
+
+/** How many mono letters of `size` px fit in `width` px (at least 8). */
+export function monoFit(width: number, size: number): number {
+  if (!(width > 0) || !(size > 0)) return BAR_MAX;
+  return Math.max(8, Math.floor(width / (size * MONO_ADVANCE)));
+}
+
+/**
+ * What was checked, on the folded bar: without `https://`, `www.` and the last `/`, cut in the
+ * middle when longer than `max` ("instagram.c…store.demo": both the site and the page stay).
+ */
+export function barText(value: string, max: number = BAR_MAX): string {
+  const text = value
+    .trim()
+    .replace(/^https?:\/\//i, "")
+    .replace(/^www\./i, "")
+    .replace(/\/+$/, "");
+  if (text.length <= max) return text;
+  const keep = Math.max(2, max - 1);
+  const head = Math.ceil(keep / 2);
+  return `${text.slice(0, head)}…${text.slice(text.length - (keep - head))}`;
+}
+
+/** The bar's icon (the icon table has no brand marks): a number, a store's page, another link. */
+export function barIcon(platform: DetectedPlatform | null): "phone" | "storefront" | "link" {
+  if (platform === "phone") return "phone";
+  if (!platform || platform === "link") return "link";
+  return "storefront";
+}
+
 /* ---------------------------------------------------------------- the report */
 
 /** The counts every part of a store's report reads (never one score). */

@@ -238,7 +238,7 @@ function InboxRow({ it, onPress }: { it: InboxItem; onPress: () => void }) {
         <Text size={13.5} tone="muted" numberOfLines={2}>
           {it.excerpt}
         </Text>
-        <Text size={11.5} weight={600} tone={it.waiting ? "warnText" : "faint"}>
+        <Text size={11.5} weight={600} tone={it.waiting ? "redText" : "faint"}>
           {it.waiting ? t("waiting") : t("answered")}
         </Text>
       </View>

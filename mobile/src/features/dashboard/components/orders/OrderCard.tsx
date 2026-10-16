@@ -7,7 +7,7 @@ import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
 import { useTheme } from "@/theme";
 
-import { cardLine, moveButton, nameOf, storeOrderHref } from "../../logic";
+import { cardLine, lineTone, moveButton, nameOf, storeOrderHref } from "../../logic";
 import { storeAction, whatsappAgain, type BoardItem } from "../../orders/api";
 import type { BoardColumn } from "../../orders/data";
 import { boardMove } from "../../orders/rules";
@@ -73,13 +73,8 @@ export function OrderCard({
       style={{
         borderRadius: theme.radii.md,
         borderWidth: 1,
-        borderColor: picked
-          ? theme.colors.text
-          : column === "to_confirm"
-            ? theme.colors.warnText
-            : column === "to_prepare"
-              ? theme.colors.redLine
-              : theme.colors.line,
+        // picked: the text colour; otherwise a plain line (the column says the state)
+        borderColor: picked ? theme.colors.text : theme.colors.line,
         backgroundColor: theme.colors.input,
         padding: 12,
         gap: 8,
@@ -172,7 +167,7 @@ export function OrderCard({
             <Text
               size={12}
               weight={700}
-              tone={line?.tone === "warn" ? "warnText" : line?.tone === "ok" ? "green" : "muted"}
+              tone={lineTone(line?.tone ?? "")}
               face={line?.key === "tracking" ? "mono" : "sans"}
             >
               {lineText}

@@ -1,13 +1,13 @@
 /**
  * Small pieces of the claim flow: a field's label in the website's form ("Titre · le fait, en une
- * ligne"), a dashed notice, the camera icon (the drawing's icon table has none yet). The option
- * rows, the step bar and the date sheet come from the kit.
+ * ligne"), a choice row (the picked one in red), a dashed notice, the camera icon (the drawing's icon
+ * table has none yet). The step bar and the date sheet come from the kit.
  */
 import { type ReactNode } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
-import { Text } from "@/components/ui";
+import { Icon, Text, tick, type IconName } from "@/components/ui";
 import { useTheme, type ThemeColors } from "@/theme";
 
 /* ---------------------------------------------------------------- FieldLabel */
@@ -25,6 +25,73 @@ export function FieldLabel({ label, hint }: { label: string; hint?: string }) {
         </Text>
       ) : null}
     </Text>
+  );
+}
+
+/* ---------------------------------------------------------------- ChoiceRow */
+
+/**
+ * One choice of the flow's radio groups ("Une boutique", a delivery company) as a full-width row:
+ * the picked one with a 2 px red border and a red-filled radio (a white ring read as the focus),
+ * the others with a 1 px line; a light tick when picked.
+ */
+export function ChoiceRow({
+  label,
+  icon,
+  selected,
+  onPress,
+  testID,
+}: {
+  label: string;
+  icon?: IconName;
+  selected: boolean;
+  onPress: () => void;
+  testID?: string;
+}) {
+  const t = useTheme();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="radio"
+      aria-checked={selected}
+      accessibilityLabel={label}
+      onPress={() => {
+        if (!selected) tick();
+        onPress();
+      }}
+      style={({ pressed }) => ({
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+        minHeight: 56,
+        padding: selected ? 13 : 14,
+        borderRadius: t.radii.strip,
+        borderWidth: selected ? 2 : 1,
+        borderColor: selected ? t.colors.red : pressed ? t.colors.lineHi : t.colors.line,
+        backgroundColor: selected || pressed ? t.colors.panel2 : "transparent",
+      })}
+    >
+      {icon ? <Icon name={icon} size={19} tone={selected ? "text" : "muted"} /> : null}
+      <Text size={15.5} weight={700} style={{ flex: 1 }}>
+        {label}
+      </Text>
+      <View
+        style={{
+          width: 20,
+          height: 20,
+          borderRadius: 10,
+          borderWidth: 2,
+          borderColor: selected ? t.colors.red : t.colors.lineHi,
+          backgroundColor: selected ? t.colors.red : "transparent",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        {selected ? (
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.colors.onRed }} />
+        ) : null}
+      </View>
+    </Pressable>
   );
 }
 

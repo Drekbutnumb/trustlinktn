@@ -1,6 +1,6 @@
 import { router, useFocusEffect, type Href } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, RefreshControl, SectionList, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, SectionList, View } from "react-native";
 
 import { PriceTag, ProductPhoto } from "@/components/brand";
 import {
@@ -24,8 +24,8 @@ import { formatDinars } from "@/lib/money";
 import { orderHref, ROUTES } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
-import { ORDER_FACTS, ORDER_TABS, ORDERS_SEARCH_DEBOUNCE_MS, type OrderTab } from "../data";
-import { appendOlder, likeOf, sectionsOf } from "../logic";
+import { ORDER_TABS, ORDERS_SEARCH_DEBOUNCE_MS, type OrderTab } from "../data";
+import { appendOlder, factChips, isHero, likeOf, sectionsOf } from "../logic";
 import {
   confirmMine,
   listMine,
@@ -35,16 +35,19 @@ import {
   type MySummary,
 } from "../orders/api";
 import { LIST_TABS, ORDERS_PAGE } from "../orders/data";
-import { owes, sentenceOf, type Group } from "../orders/rules";
+import { dayParts, owes, sentenceOf, type Group } from "../orders/rules";
 import { DayStub, RouteDots, SignedIn } from "./parts";
 
 /**
  * "Mes commandes" (docs/design/orders-desktop.dc.html, view list; build map ORD-7), on the phone: the
- * four facts, the tabs, a search, the orders grouped (à vous, en route, terminées) as parcel labels in
- * one column (one plain sentence, the route line, the day, the amount for the delivery person), a
- * "reçu" answer or "Confirmer ma commande" right on the label, pull to refresh. The facts and the
- * counts are the API's (`/me/orders/summary`), the tab and the search are asked of the API, the older
- * orders come at the end of the list (`before=`).
+ * facts as one row of chips (zero-aware: "Rien à répondre", never "0 · une réponse de votre part"),
+ * the tabs, a search, the orders grouped (à vous, en route, terminées) as parcel labels in one
+ * column. Each label is one tap target that opens its order (a chevron says so): one plain sentence,
+ * the route as five dots with where it stands, the day, the amount for the delivery person; the
+ * first one leads the list bigger (the next parcel: its store, its day, its amount). A "reçu" answer
+ * or "Confirmer ma commande" sits under the label. Pull to refresh. The facts and the counts are the
+ * API's (`/me/orders/summary`), the tab and the search are asked of the API, the older orders come at
+ * the end of the list (`before=`).
  */
 export function OrdersScreen() {
   return (
@@ -60,7 +63,6 @@ function Orders() {
   const t = useTranslations("orders");
   const tActions = useTranslations("common.actions");
   const tMarket = useTranslations("market");
-  const locale = useLocale();
   const theme = useTheme();
   const [tab, setTab] = useState<OrderTab>("all");
   const [typed, setTyped] = useState("");
@@ -154,55 +156,26 @@ function Orders() {
   const rows = list?.rows ?? null;
   const sections = sectionsOf(rows ?? [], tab);
   const count = (k: OrderTab): number | undefined => (summary ? summary[LIST_TABS[k]] : undefined);
-  const facts: Record<(typeof ORDER_FACTS)[number], string> = {
-    toYou: summary ? String(summary.to_do) : "—",
-    onTheWay: summary ? String(summary.on_the_way) : "—",
-    cash: summary ? `${formatDinars(summary.to_pay_on_delivery, locale)} ${t("dt")}` : "—",
-    done: summary ? String(summary.done) : "—",
-  };
 
   const header = (
-    <View style={{ gap: 14, paddingBottom: 6 }}>
+    <View style={{ gap: 12, paddingBottom: 6 }}>
       <Header
         titleSize={24}
         title={t("title")}
         backLabel={t("one.back")}
         back={() => goBack("/profile")}
       />
-      <Card padded={false} testID="orders-facts">
-        <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
-          {ORDER_FACTS.map((k, i) => (
-            <View
-              key={k}
-              style={{
-                width: "50%",
-                paddingHorizontal: 14,
-                paddingVertical: 12,
-                borderColor: theme.colors.line,
-                borderTopWidth: i > 1 ? 1 : 0,
-                borderStartWidth: i % 2 === 1 ? 1 : 0,
-                gap: 2,
-              }}
-            >
-              <Text caps size={10.5} tone="muted">
-                {t(`facts.${k}.k`)}
-              </Text>
-              <Text
-                testID={`fact-${k}`}
-                face="display"
-                weight={700}
-                size={22}
-                tone={k === "toYou" && summary && summary.to_do > 0 ? "redText" : "text"}
-              >
-                {facts[k]}
-              </Text>
-              <Text size={11.5} tone="muted">
-                {t(`facts.${k}.text`)}
-              </Text>
-            </View>
-          ))}
-        </View>
-      </Card>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ flexGrow: 0 }}
+        contentContainerStyle={{ gap: 8 }}
+        testID="orders-facts"
+      >
+        {factChips(summary).map((c) => (
+          <FactChip key={c.key} chip={c} />
+        ))}
+      </ScrollView>
       <Segmented
         testID="orders-tabs"
         options={ORDER_TABS.map((k) => ({ id: k, label: t(`tabs.${k}`), count: count(k) }))}
@@ -265,8 +238,13 @@ function Orders() {
             </Text>
           </View>
         )}
-        renderItem={({ item, section }) => (
-          <OrderLabel o={item} group={section.key} onChanged={reload} />
+        renderItem={({ item, index, section }) => (
+          <OrderLabel
+            o={item}
+            group={section.key}
+            hero={isHero(sections.indexOf(section), index, section.key)}
+            onChanged={reload}
+          />
         )}
         ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
         onEndReached={() => void loadMore()}
@@ -303,8 +281,8 @@ function Orders() {
               />
             ) : (
               <View style={{ gap: 12, paddingTop: 12 }}>
-                <Skeleton height={190} />
-                <Skeleton height={190} />
+                <Skeleton height={220} />
+                <Skeleton height={200} />
               </View>
             )
           ) : (
@@ -340,14 +318,72 @@ function Orders() {
   );
 }
 
-/** One order as a parcel label (biggest for "à vous", one calm line when finished). */
+/**
+ * One fact as a 36 px chip: its name then its number ("À vous 2", in red when something waits),
+ * the cash as "À préparer 432 DT"; a zero reads as nothing to do ("Rien à répondre").
+ */
+function FactChip({ chip }: { chip: ReturnType<typeof factChips>[number] }) {
+  const t = useTranslations("orders");
+  const tApp = useTranslations("app.checkoutOrders.list");
+  const locale = useLocale();
+  const theme = useTheme();
+  const label = chip.key === "cash" ? tApp("cash") : t(`facts.${chip.key}.k`);
+  const value =
+    chip.value === null
+      ? "—"
+      : chip.key === "cash"
+        ? `${formatDinars(chip.value, locale)} ${t("dt")}`
+        : String(chip.value);
+  const words = chip.zero ? tApp(`zero.${chip.key}`) : `${label} ${value}`;
+  return (
+    <View
+      testID={`fact-${chip.key}`}
+      accessible
+      accessibilityLabel={words}
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 5,
+        height: 36,
+        paddingHorizontal: 10,
+        borderRadius: theme.radii.xl,
+        borderWidth: 1,
+        borderColor: chip.hot ? theme.colors.accLine : theme.colors.line,
+        backgroundColor: chip.hot ? theme.colors.accBg : theme.colors.panel,
+      }}
+    >
+      {chip.zero ? (
+        <Text size={12} weight={600} tone="muted" numberOfLines={1}>
+          {words}
+        </Text>
+      ) : (
+        <>
+          <Text size={12} weight={600} tone="muted" numberOfLines={1}>
+            {label}
+          </Text>
+          <Text face="mono" size={12.5} weight={700} tone={chip.hot ? "redText" : "text"}>
+            {value}
+          </Text>
+        </>
+      )}
+    </View>
+  );
+}
+
+/**
+ * One order as a parcel label (one calm line when finished). The label is one tap target that
+ * opens the order; its answers ("reçu", "Confirmer ma commande") sit under it. `hero`: the first
+ * one, bigger (its store, its day, its amount).
+ */
 function OrderLabel({
   o,
   group,
+  hero,
   onChanged,
 }: {
   o: MyOrderRow;
   group: Group;
+  hero: boolean;
   onChanged: () => void;
 }) {
   const t = useTranslations("orders");
@@ -431,16 +467,23 @@ function OrderLabel({
     }
   };
   const count = o.lines_summary?.count ?? 1;
+  const stubLabel = t(`stub.${sentence === "delivered" ? "delivered" : "expected"}`);
+  const day = dayParts(o.expected_on);
+  const answers =
+    o.next_action === "confirm" || o.next_action === "answer_received" || owes(like) || !!failed;
 
   return (
     <Card padded={false} accent={group === "toYou" ? "red" : undefined} testID="order-row">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${o.store?.name ?? ""}, ${t(`sentence.${sentence}`)}`}
+        accessibilityHint={t("open")}
         onPress={open}
         style={({ pressed }) => ({
-          padding: 14,
-          gap: 12,
+          paddingHorizontal: 14,
+          paddingTop: 14,
+          paddingBottom: answers ? 10 : 14,
+          gap: 10,
           backgroundColor: pressed ? theme.colors.panel2 : "transparent",
         })}
       >
@@ -449,14 +492,19 @@ function OrderLabel({
             url={o.lines_summary?.photo?.thumb_url}
             seed={o.id}
             category={null}
-            size={64}
+            size={hero ? 64 : 48}
           />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text face="mono" size={11} tone="muted" numberOfLines={2}>
-              <Text size={12.5} weight={700}>
-                {o.store?.name}
-              </Text>
-              {` · ${o.reference} · `}
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <Text
+              face={hero ? "display" : "sans"}
+              weight={700}
+              size={hero ? 16 : 13.5}
+              numberOfLines={1}
+            >
+              {o.store?.name}
+            </Text>
+            <Text face="mono" size={11} tone="muted" numberOfLines={1}>
+              {`${o.reference} · `}
               {t("placedOn", {
                 date: format.dateTime(new Date(o.created_at), {
                   weekday: "short",
@@ -465,7 +513,7 @@ function OrderLabel({
                 }),
               })}
             </Text>
-            <Text face="display" weight={700} size={17}>
+            <Text face="display" weight={700} size={hero ? 17 : 15} numberOfLines={2}>
               {t(`sentence.${sentence}`)}
             </Text>
             <Text size={12.5} tone="muted" numberOfLines={1}>
@@ -473,27 +521,24 @@ function OrderLabel({
               {count > 1 ? ` + ${count - 1}` : ""}
             </Text>
           </View>
+          <Icon name="chevronRight" size={20} tone="muted" />
         </View>
-        <RouteDots order={like} />
-      </Pressable>
 
-      <View style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 10 }}>
+        <RouteDots order={like} />
+
         {o.last_message ? (
-          <Pressable
+          <View
             testID="order-last-message"
-            accessibilityRole="button"
-            onPress={open}
-            style={({ pressed }) => ({
+            style={{
               flexDirection: "row",
               alignItems: "center",
               gap: 8,
-              minHeight: 44,
-              paddingHorizontal: 12,
+              minHeight: 36,
+              paddingHorizontal: 10,
               borderRadius: theme.radii.md,
               borderWidth: 1,
               borderColor: theme.colors.line,
-              backgroundColor: pressed ? theme.colors.panel2 : "transparent",
-            })}
+            }}
           >
             <Icon name="chat" size={14} tone="muted" />
             <Text size={12.5} numberOfLines={1} style={{ flex: 1 }}>
@@ -503,40 +548,31 @@ function OrderLabel({
               {o.last_message.preview}
             </Text>
             <Badge count={o.unread} hot />
-          </Pressable>
+          </View>
         ) : null}
 
         {o.last_event && status && ["shipped", "delivered"].includes(o.status) ? (
           <View
             testID="order-track"
-            style={{
-              flexDirection: "row",
-              gap: 8,
-              padding: 10,
-              borderRadius: theme.radii.md,
-              borderWidth: 1,
-              borderColor: theme.colors.line,
-            }}
+            accessible
+            accessibilityLabel={`${t("track")}: ${status}`}
+            style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
           >
             <Icon name="truck" size={14} tone="muted" />
-            <View style={{ flex: 1 }}>
-              <Text caps size={10} tone="muted">
-                {t("track")}
-              </Text>
-              <Text weight={700} size={13}>
+            <Text size={12.5} numberOfLines={1} style={{ flexShrink: 1 }}>
+              <Text size={12.5} weight={700}>
                 {status}
               </Text>
               <Text face="mono" size={11} tone="muted">
-                {format.dateTime(new Date(o.last_event.at), {
+                {` · ${format.dateTime(new Date(o.last_event.at), {
                   weekday: "short",
                   day: "2-digit",
                   month: "2-digit",
                   hour: "2-digit",
                   minute: "2-digit",
-                })}
-                {o.delivery_company ? ` · ${o.delivery_company}` : ""}
+                })}${o.delivery_company ? ` · ${o.delivery_company}` : ""}`}
               </Text>
-            </View>
+            </Text>
           </View>
         ) : null}
 
@@ -552,19 +588,36 @@ function OrderLabel({
           }}
         >
           <View style={{ flex: 1 }}>
-            <DayStub
-              iso={o.expected_on}
-              label={t(`stub.${sentence === "delivered" ? "delivered" : "expected"}`)}
-            />
+            {hero ? (
+              <DayStub iso={o.expected_on} label={stubLabel} />
+            ) : (
+              <View style={{ gap: 1 }}>
+                <Text caps size={10} weight={600} tone="warnText">
+                  {stubLabel}
+                </Text>
+                <Text weight={700} size={13.5} numberOfLines={1}>
+                  {day
+                    ? format.dateTime(day.date, {
+                        weekday: "short",
+                        day: "numeric",
+                        month: "short",
+                      })
+                    : "—"}
+                </Text>
+              </View>
+            )}
           </View>
           <View style={{ alignItems: "flex-end", gap: 4 }}>
-            <Text caps size={10} tone="muted">
-              {t("toCourier")}
-            </Text>
+            {hero ? (
+              <Text caps size={10} tone="muted">
+                {t("toCourier")}
+              </Text>
+            ) : null}
             <PriceTag
               amount={formatDinars(o.total, locale)}
               unit={t("dt")}
-              size="sm"
+              label={`${t("toCourier")}: ${formatDinars(o.total, locale)} ${t("dt")}`}
+              size={hero ? "md" : "sm"}
               style={{ alignSelf: "flex-end" }}
             />
             {o.tracking_number ? (
@@ -574,59 +627,54 @@ function OrderLabel({
             ) : null}
           </View>
         </View>
+      </Pressable>
 
-        {o.next_action === "confirm" ? (
-          <>
-            <Text size={12.5} tone="muted">
-              {t("quick.confirmNote")}
+      {answers ? (
+        <View style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 10 }}>
+          {o.next_action === "confirm" ? (
+            <>
+              <Text size={12.5} tone="muted">
+                {t("quick.confirmNote")}
+              </Text>
+              <Button
+                testID="quick-confirm"
+                label={t("quick.confirm")}
+                loading={busy}
+                disabled={busy}
+                onPress={() => void confirm()}
+                block
+              />
+            </>
+          ) : o.next_action === "answer_received" ? (
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              <Button
+                testID="quick-received"
+                label={t("quick.yes")}
+                loading={busy}
+                disabled={busy}
+                onPress={() => void answerReceived()}
+                style={{ flex: 1 }}
+                block
+              />
+              <Button
+                variant="outline"
+                icon="alert"
+                label={t("quick.no")}
+                onPress={open}
+                style={{ flex: 1 }}
+                block
+              />
+            </View>
+          ) : owes(like) ? (
+            <Button label={t(`next.${o.next_action as "answer_received"}`)} onPress={open} block />
+          ) : null}
+          {failed ? (
+            <Text size={12.5} tone="redText" accessibilityRole="alert">
+              {failed}
             </Text>
-            <Button
-              testID="quick-confirm"
-              label={t("quick.confirm")}
-              loading={busy}
-              disabled={busy}
-              onPress={() => void confirm()}
-              block
-            />
-          </>
-        ) : o.next_action === "answer_received" ? (
-          <View style={{ flexDirection: "row", gap: 8 }}>
-            <Button
-              testID="quick-received"
-              label={t("quick.yes")}
-              loading={busy}
-              disabled={busy}
-              onPress={() => void answerReceived()}
-              style={{ flex: 1 }}
-              block
-            />
-            <Button
-              variant="outline"
-              icon="alert"
-              label={t("quick.no")}
-              onPress={open}
-              style={{ flex: 1 }}
-              block
-            />
-          </View>
-        ) : owes(like) ? (
-          <Button label={t(`next.${o.next_action as "answer_received"}`)} onPress={open} block />
-        ) : (
-          <Button
-            variant="ghost"
-            size="sm"
-            label={t("open")}
-            iconEnd="chevronRight"
-            onPress={open}
-            haptic={false}
-          />
-        )}
-        {failed ? (
-          <Text size={12.5} tone="redText" accessibilityRole="alert">
-            {failed}
-          </Text>
-        ) : null}
-      </View>
+          ) : null}
+        </View>
+      ) : null}
     </Card>
   );
 }

@@ -37,9 +37,19 @@ export { Icon, type IconName, type IconProps } from "./Icon";
 export { ICON_NAMES } from "./icons";
 export { KEYBOARD_BEHAVIOR, useFieldInView, useKeyboardShown, type FieldInView } from "./keyboard";
 export { Kicker, SectionLabel, type KickerProps, type SectionLabelProps } from "./labels";
+export {
+  PRESS_SCALE,
+  ScalePressable,
+  usePressScale,
+  type PressScale,
+  type ScalePressableProps,
+} from "./press";
 export { FLIPS, hitSlopFor, mirrorsInRtl, TAP_TARGET, type HitInsets } from "./rules";
 export { Screen, ScreenFooter, useFooterInset, type ScreenProps } from "./Screen";
+export { EdgeFade, ROW_BLEED, ROW_FADE, ScrollRow, type ScrollRowProps } from "./ScrollRow";
 export { SearchField, type SearchFieldProps } from "./SearchField";
+export { SurfaceProvider, useSurface, type SurfaceToken } from "./surface";
+export { TabScreenProvider, useTabScreen, type TabScreenInfo } from "./tab-screen";
 export {
   Avatar,
   Badge,

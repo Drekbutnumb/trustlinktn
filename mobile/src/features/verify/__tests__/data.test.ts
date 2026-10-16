@@ -4,11 +4,14 @@ import path from "node:path";
 import type { PhoneLookup, StoreLookup } from "@/lib/api";
 
 import {
+  BAR_MAX,
   NO_MARKS,
   PRIVATE_ROWS,
   RECEIPT_KINDS_FALLBACK,
   absoluteUrl,
   agentItems,
+  barIcon,
+  barText,
   briefLines,
   buyerItems,
   chosenKind,
@@ -21,6 +24,7 @@ import {
   isClaimStatus,
   linkMeta,
   matchCarriers,
+  monoFit,
   monthDate,
   ownSides,
   pastedText,
@@ -34,6 +38,7 @@ import {
   recentStores,
   reportCounts,
   rowOpens,
+  searchFolded,
   shareFacts,
   shareLinkOf,
   shownRows,
@@ -239,6 +244,28 @@ describe("the scan strip", () => {
       target: "+216 22 123 456",
     });
     expect(stripOf({ step: "signIn" }, false)?.title).toBe("private");
+  });
+
+  it("folds the search while a check runs and once it answers, never on an error", () => {
+    for (const step of ["scanning", "store", "phone", "signIn", "unresolved"] as const)
+      expect(searchFolded(step)).toBe(true);
+    for (const step of ["idle", "words", "error"] as const) expect(searchFolded(step)).toBe(false);
+  });
+
+  it("shows what was checked on one line, cut in the middle", () => {
+    expect(barText("https://www.instagram.com/chic.store.demo/")).toBe("instagram.c…store.demo");
+    expect(barText("instagram.com/chic.store.demo", 40)).toBe("instagram.com/chic.store.demo");
+    expect(barText("+216 22 123 456")).toBe("+216 22 123 456");
+    expect(barText("abcdefghij", 8)).toBe("abcd…hij");
+    expect(barText("abcdefghij", 8)).toHaveLength(8);
+    expect(monoFit(172, 13)).toBe(22);
+    expect(monoFit(0, 13)).toBe(BAR_MAX);
+    expect(monoFit(20, 13)).toBe(8);
+    expect(barIcon("phone")).toBe("phone");
+    expect(barIcon("instagram")).toBe("storefront");
+    expect(barIcon("tayara")).toBe("storefront");
+    expect(barIcon("link")).toBe("link");
+    expect(barIcon(null)).toBe("link");
   });
 });
 

@@ -168,7 +168,11 @@ function Prices({ board }: { board: MarketBoard }) {
                 <Text face="mono" weight={700} size={13.5}>
                   {formatDinars(c.price, locale)} {dt}
                 </Text>
-                <Text size={12} tone={c.diff < 0 ? "warnText" : "muted"}>
+                <Text
+                  size={12}
+                  weight={c.diff < 0 ? 700 : 400}
+                  tone={c.diff < 0 ? "text" : "muted"}
+                >
                   {c.diff < 0
                     ? t("cheaper", { v: formatDinars(-c.diff, locale) })
                     : c.diff > 0
@@ -348,7 +352,7 @@ function BenchBox() {
               </View>
             ) : null}
             {r.better != null && !r.under_five ? (
-              <Text size={12.5} tone={r.better ? "green" : "warnText"}>
+              <Text size={12.5} weight={r.better ? 400 : 700} tone={r.better ? "muted" : "text"}>
                 {r.better
                   ? t(`say.${r.key}.better` as "say.reply_time.better")
                   : t(`say.${r.key}.worse` as "say.as_pictured.worse", { n: benchGap(r) })}
@@ -623,13 +627,13 @@ function WatchBox() {
                   style={{
                     alignSelf: "flex-start",
                     borderWidth: 1,
-                    borderColor: theme.colors.warnText,
+                    borderColor: theme.colors.lineHi,
                     borderRadius: 12,
                     paddingHorizontal: 8,
                     paddingVertical: 2,
                   }}
                 >
-                  <Text size={11} weight={700} tone="warnText">
+                  <Text size={11} weight={700}>
                     {t("closeToMine")}
                   </Text>
                 </View>

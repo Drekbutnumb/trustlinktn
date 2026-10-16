@@ -14,15 +14,25 @@ import { PreferencesButton } from "./Preferences";
  * Profil tab). `children` come last (Accueil's "Se connecter").
  *
  * `id` prefixes the test ids, so each tab's buttons stay apart while the tabs stay mounted.
+ * `prefs={false}` leaves the guest's globe out (Profil has the preferences on the screen itself).
+ * The same on every tab (Accueil, Vérifier, Communautés, Profil, the Marché): one bell, one count.
  */
-export function TitleActions({ id, children }: { id: string; children?: ReactNode }) {
+export function TitleActions({
+  id,
+  prefs = true,
+  children,
+}: {
+  id: string;
+  prefs?: boolean;
+  children?: ReactNode;
+}) {
   const { isSignedIn, loading } = useMe();
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
       <AssistantButton testID={`${id}-assistant`} />
       {isSignedIn ? (
         <Bell testID={`${id}-bell`} />
-      ) : loading ? null : (
+      ) : loading || !prefs ? null : (
         <PreferencesButton testID={`${id}-prefs`} />
       )}
       {children}

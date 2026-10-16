@@ -27,8 +27,6 @@ import {
 } from "../logic";
 import { useLoad, useWidth } from "./parts";
 
-const TINT = "green" as const;
-
 /**
  * Réputation › Carte (drawing dashboard-desktop, sub card; the website's TrustCardBlock): the
  * trust card's live preview in its three formats (the bio card, the square post, the vertical
@@ -226,7 +224,7 @@ export function TrustCardBlock({ rep, onChange }: { rep: Reputation; onChange: (
       </View>
 
       <View style={{ gap: 8 }}>
-        <Text caps size={10.5} weight={600} tone={TINT}>
+        <Text caps size={10.5} weight={600} tone="muted">
           {tc("k")}
         </Text>
         <Text face="display" weight={700} size={22} lineHeight={26}>

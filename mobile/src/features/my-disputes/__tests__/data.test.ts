@@ -21,6 +21,7 @@ import {
   statusKey,
   tabCounts,
   tileCount,
+  tileSub,
   timeLeft,
   turnSpan,
   turnsUsed,
@@ -333,6 +334,12 @@ describe("drafts, followed, numbers", () => {
     expect(tileCount("drafts", counts(), [draft("x")])).toBe(4);
     expect(tileCount("drafts", null, [draft("x")])).toBe(1);
     expect(tileCount("open", null, null)).toBeNull();
+  });
+
+  it("never puts a 0 next to words that say there is something", () => {
+    expect(tileSub(0)).toBe("zero");
+    expect(tileSub(2)).toBe("sub");
+    expect(tileSub(null)).toBe("sub");
   });
 
   it("counts the tabs, unknown while loading", () => {

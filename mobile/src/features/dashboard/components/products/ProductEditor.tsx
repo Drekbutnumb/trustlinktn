@@ -409,7 +409,7 @@ export function ProductEditor({
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
               <HeadButton icon="close" label={t("close")} onPress={close} />
               <View style={{ flex: 1, gap: 1 }}>
-                <Text caps size={10.5} tone="warnText">
+                <Text caps size={10.5} tone="muted">
                   {id === "new" && !product ? t("newK") : t(`status.${status}`)}
                 </Text>
                 <Text face="display" weight={700} size={18} numberOfLines={1}>
@@ -446,7 +446,7 @@ export function ProductEditor({
                 {t("complete")}
               </Text>
             </View>
-            <Bar ratio={completeness / 100} tone="warnText" />
+            <Bar ratio={completeness / 100} tone="text" />
             {missing.length > 0 ? (
               <Text size={12} tone="muted">
                 {t("missing", {
@@ -492,7 +492,7 @@ export function ProductEditor({
                       paddingHorizontal: 10,
                       borderRadius: theme.radii.md,
                       borderWidth: 1,
-                      borderColor: on ? theme.colors.warnText : "transparent",
+                      borderColor: on ? theme.colors.text : "transparent",
                       backgroundColor: on ? theme.colors.panel2 : "transparent",
                     }}
                   >
@@ -542,7 +542,7 @@ export function ProductEditor({
               <>
                 <View style={{ gap: 3 }}>
                   <Text face="display" weight={700} size={19} accessibilityRole="header">
-                    <Text face="mono" size={12.5} tone="warnText">
+                    <Text face="mono" size={12.5} tone="faint">
                       0{si + 1}
                     </Text>{" "}
                     {t(`steps.${step}.title`)}
@@ -715,7 +715,7 @@ function HeadButton({
         height: 44,
         borderRadius: theme.radii.tile,
         borderWidth: 1,
-        borderColor: on ? theme.colors.warnText : theme.colors.line,
+        borderColor: on ? theme.colors.text : theme.colors.line,
         alignItems: "center",
         justifyContent: "center",
         backgroundColor: pressed || on ? theme.colors.panel2 : "transparent",

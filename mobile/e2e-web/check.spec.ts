@@ -20,6 +20,9 @@ async function tierOf(request: APIRequestContext, url: string): Promise<string> 
 }
 
 async function check(page: Page, value: string) {
+  // after an answer the search is folded into its bar: "Nouveau scan" brings the box back
+  const again = page.getByTestId("verify-new-scan");
+  if (await again.isVisible()) await again.click();
   const box = page.getByTestId("verify-input");
   await box.fill("");
   await box.pressSequentially(value);

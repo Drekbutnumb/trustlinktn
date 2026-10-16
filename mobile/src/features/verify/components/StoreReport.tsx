@@ -3,7 +3,7 @@ import { router, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { Button, Icon, OutlineChip, Sheet, Text, TierChip } from "@/components/ui";
+import { Button, Icon, Sheet, Text, TierChip } from "@/components/ui";
 import { TIERS, asTier, useMe, type StoreLookup } from "@/lib/api";
 import { apiOrigin } from "@/lib/config";
 import { useFormatter, useTranslations } from "@/lib/i18n";
@@ -31,7 +31,18 @@ import {
   storeName,
   type BriefLine,
 } from "../data";
-import { BarRow, Block, Bullet, Counts, Fact, Mark, TextAction, TileGrid, tokenKey } from "./parts";
+import {
+  BarRow,
+  Block,
+  Bullet,
+  Counts,
+  Fact,
+  Mark,
+  TextAction,
+  TileGrid,
+  tokenKey,
+  VerifiedTag,
+} from "./parts";
 import { ReportErrorSheet } from "./ReportErrorSheet";
 import { ShareSheet } from "./ShareSheet";
 
@@ -111,13 +122,7 @@ export function StoreReport({ result, input }: { result: StoreLookup; input: str
               {name}
             </Text>
             {store?.owner_verified ? (
-              <OutlineChip
-                size="lg"
-                label={t("ownerVerified")}
-                icon="verify"
-                tone="green"
-                border="okLine"
-              />
+              <VerifiedTag label={t("ownerVerified")} testID="report-owner-verified" />
             ) : null}
             <Text face="mono" size={12.5} tone="muted">
               {result.display}

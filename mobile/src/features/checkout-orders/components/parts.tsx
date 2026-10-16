@@ -20,76 +20,66 @@ import { dayParts, progressOf, STEPS, type OrderLike } from "../orders/rules";
 
 const NODE_TIME = { weekday: "short", day: "2-digit", month: "2-digit" } as const;
 
-/** The five steps of the list's parcel label: solid = done, the current one in red, dots = left. */
-export function RouteDots({
-  order,
-  times,
-}: {
-  order: OrderLike;
-  times?: Record<string, string | null | undefined>;
-}) {
+/**
+ * The five steps on the list's parcel label, small (the page of one order has the full timeline):
+ * five 10 px dots on a line (solid = done, red = the current one, a ring = left) and one 11 px
+ * label for where it stands ("Confirmée · en cours"); every step is read to screen readers.
+ */
+export function RouteDots({ order }: { order: OrderLike }) {
   const t = useTheme();
   const tr = useTranslations("orders.steps");
-  const format = useFormatter();
   const p = progressOf(order);
+  const current = p.current >= 0 ? STEPS[p.current] : null;
+  const allDone = !p.ended && p.done >= STEPS.length;
+  const where = current ? `${tr(current)} · ${tr("now")}` : allDone ? tr("home") : "";
   return (
     <View
       accessible
-      accessibilityLabel={tr("aria")}
-      style={{ flexDirection: "row" }}
+      accessibilityLabel={where ? `${tr("aria")}: ${where}` : tr("aria")}
+      style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 16 }}
       testID="route-line"
     >
-      {STEPS.map((s, i) => {
-        const done = i < p.done;
-        const current = i === p.current;
-        const at = times?.[STEP_STATUS[i]];
-        return (
-          <View key={s} style={{ flex: 1, alignItems: "center", gap: 3 }}>
-            {i > 0 ? (
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
+        {STEPS.map((s, i) => {
+          const isCurrent = i === p.current;
+          const done = i < p.done && !isCurrent;
+          return (
+            <View key={s} style={{ flexDirection: "row", alignItems: "center" }}>
+              {i > 0 ? (
+                <View
+                  style={{
+                    width: 10,
+                    height: 2,
+                    backgroundColor: i <= p.done - 1 ? t.colors.text : t.colors.line,
+                  }}
+                />
+              ) : null}
               <View
                 style={{
-                  position: "absolute",
-                  top: 10,
-                  start: "-50%",
-                  end: "50%",
-                  height: 2,
-                  backgroundColor: i <= p.done - 1 ? t.colors.text : t.colors.line,
+                  width: 10,
+                  height: 10,
+                  borderRadius: 5,
+                  borderWidth: done || isCurrent ? 0 : 1.5,
+                  borderColor: t.colors.lineHi,
+                  backgroundColor: isCurrent ? t.colors.red : done ? t.colors.text : "transparent",
                 }}
               />
-            ) : null}
-            <View
-              style={{
-                zIndex: 1,
-                width: 22,
-                height: 22,
-                borderRadius: 11,
-                borderWidth: 2,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: done && !current ? t.colors.text : t.colors.bg,
-                borderColor:
-                  done && !current ? t.colors.text : current ? t.colors.red : t.colors.lineHi,
-              }}
-            >
-              {done && !current ? <Icon name="check" size={11} strokeWidth={3} tone="bg" /> : null}
             </View>
-            <Text
-              size={10.5}
-              weight={700}
-              tone={done || current ? "text" : "muted"}
-              align="center"
-              lineHeight={13}
-            >
-              {tr(s)}
-            </Text>
-            {at ? (
-              <Text face="mono" size={9.5} tone="muted" align="center">
-                {format.dateTime(new Date(at), NODE_TIME)}
-              </Text>
-            ) : null}
-          </View>
-        );
-      })}
+          );
+        })}
+      </View>
+      {current ? (
+        <Text size={11} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>
+          {tr(current)}
+          <Text size={11} tone="muted">
+            {` · ${tr("now")}`}
+          </Text>
+        </Text>
+      ) : allDone ? (
+        <Text size={11} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>
+          {tr("home")}
+        </Text>
+      ) : null}
     </View>
   );
 }

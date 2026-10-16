@@ -84,7 +84,7 @@ function Carriers({ board }: { board: Board | null }) {
           <Card
             key={c.code}
             testID="carrier-card"
-            style={used ? { borderColor: theme.colors.green, borderTopWidth: 3 } : undefined}
+            style={used ? { borderColor: theme.colors.lineHi } : undefined}
           >
             <View style={{ flexDirection: "row", alignItems: "center", gap: 11 }}>
               <View
@@ -130,7 +130,7 @@ function Carriers({ board }: { board: Board | null }) {
                         {l.key === "delay" ? t("days", { n: l.n }) : `${l.n} %`}
                       </Text>
                     </View>
-                    <Bar value={l.bar} tint="green" height={4} min={false} />
+                    <Bar value={l.bar} tint="muted" height={4} min={false} />
                   </View>
                 ))}
               </View>
@@ -254,7 +254,7 @@ function Transit({ board }: { board: Board }) {
               face="mono"
               size={12.5}
               weight={r.days >= TRANSIT_SLOW_DAYS ? 700 : 400}
-              tone={r.days >= TRANSIT_SLOW_DAYS ? "warnText" : "muted"}
+              tone={r.days >= TRANSIT_SLOW_DAYS ? "redText" : "muted"}
             >
               {t("days", { n: r.days })}
             </Text>
@@ -393,7 +393,7 @@ function Cash({ board, onDone }: { board: Board; onDone: () => Promise<void> }) 
         items={(["waiting", "waiting_over", "paid_back_30_days"] as const).map((k) => ({
           k: t(k),
           v: money(cash[k] ?? 0),
-          tone: k === "waiting_over" && Number(cash[k] ?? 0) > 0 ? "warnText" : "text",
+          tone: k === "waiting_over" && Number(cash[k] ?? 0) > 0 ? "redText" : "text",
         }))}
       />
       {board.carriers.length ? (
@@ -448,7 +448,7 @@ function Cash({ board, onDone }: { board: Board; onDone: () => Promise<void> }) 
                 <Text
                   size={12.5}
                   weight={o.days > CASH_LATE_DAYS ? 700 : 400}
-                  tone={o.days > CASH_LATE_DAYS ? "warnText" : "muted"}
+                  tone={o.days > CASH_LATE_DAYS ? "redText" : "muted"}
                   style={{ flex: 1 }}
                 >
                   {t("since", { n: o.days })}

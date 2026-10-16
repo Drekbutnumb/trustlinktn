@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { LayoutAnimation, View, Pressable } from "react-native";
 
 import { Button, Card, Icon, Label, Skeleton, Text, tick } from "@/components/ui";
-import { useFormatter, useTranslations } from "@/lib/i18n";
+import { useAppLocale, useFormatter, useTranslations } from "@/lib/i18n";
 import { useLookupWords } from "@/lib/lookups";
 import { disputeHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
@@ -50,8 +50,8 @@ export function useFoldMotion() {
 }
 
 /**
- * One of my disputes (the website's `DisputeRow`): who it is about, its type, its case number,
- * the time left when it waits for me, its title and where it stands. A tap unfolds it (as drawn):
+ * One of my disputes (the website's `DisputeRow`): who it is about first (bold), who filed it, its
+ * case number, its title, then the time left when it waits for me, its type and where it stands. A tap unfolds it (as drawn):
  * its state and turn, the facts, both sides, the last events, the proofs and what comes next with
  * its buttons (Répliquer / Répondre / Ajouter la preuve, Accepter / Refuser).
  */
@@ -79,6 +79,7 @@ export function ClaimCard({
   const format = useFormatter();
   const lookups = useLookupWords();
   const theme = useTheme();
+  const { rtl } = useAppLocale();
   const { claim, todo } = row;
   const due = todo?.deadline ?? null;
   const left = timeLeft(due, now);
@@ -144,18 +145,16 @@ export function ClaimCard({
                 style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: theme.colors.red }}
               />
             ) : null}
-            <Text size={12.5} tone="muted">
-              {claim.type ? (lookups.type(claim.type) ?? claim.type) : t("untyped")}
-            </Text>
-            <Text size={12.5} tone="muted">
-              · {row.mine ? t("byMe") : t("aboutMe")}
-            </Text>
-            {row.mine && claim.target?.name ? (
-              // who it is about: a store or a company (a person is never named in a list)
-              <Text size={12.5} weight={700} numberOfLines={1}>
-                · {claim.target.name}
+            {who ? (
+              // who it is about first: a store or a company (a person is never named in a list)
+              <Text size={13.5} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>
+                {who}
               </Text>
             ) : null}
+            <Text size={12.5} tone="muted">
+              {who ? "· " : ""}
+              {row.mine ? t("byMe") : t("aboutMe")}
+            </Text>
             {claim.case_number ? (
               <Text face="mono" size={12} tone="muted">
                 · {claim.case_number}
@@ -185,13 +184,22 @@ export function ClaimCard({
               </View>
             ) : null}
             <Text size={13} tone="textSoft" style={{ flexShrink: 1 }}>
+              <Text size={13} tone="muted">
+                {`${claim.type ? (lookups.type(claim.type) ?? claim.type) : t("untyped")} · `}
+              </Text>
               {where}
               {before}
             </Text>
           </View>
         </View>
-        <View style={{ paddingTop: 8, transform: [{ rotate: open ? "180deg" : "0deg" }] }}>
-          <Icon name="chevronDown" size={18} tone="muted" />
+        {/* the chevron points to the end, and down once the row is unfolded */}
+        <View
+          style={{
+            paddingTop: 8,
+            transform: [{ rotate: open ? (rtl ? "-90deg" : "90deg") : "0deg" }],
+          }}
+        >
+          <Icon name="chevronRight" size={18} tone="muted" />
         </View>
       </Pressable>
       {open ? (

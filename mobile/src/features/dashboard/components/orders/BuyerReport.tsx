@@ -24,7 +24,7 @@ export function BuyerCheck({ report }: { report: BuyerReport | null }) {
         <ReportRows report={report} />
       ) : (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <Icon name="check" size={14} tone="green" />
+          <Icon name="check" size={14} tone="muted" />
           <Text weight={700} size={13.5} style={{ flex: 1 }}>
             {t("checkClean")}
           </Text>

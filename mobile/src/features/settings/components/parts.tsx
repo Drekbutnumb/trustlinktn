@@ -290,9 +290,11 @@ export function Loading({ rows = 3 }: { rows?: number }) {
 }
 
 /** The title row of a settings screen: back, then the title. */
-export function TopBar({ title, end }: { title: string; end?: ReactNode }) {
+export function TopBar({ title, sub, end }: { title: string; sub?: string; end?: ReactNode }) {
   const ta = useTranslations("app.settings");
-  return <Header back backLabel={ta("back")} fallback="/profile" title={title} end={end} />;
+  return (
+    <Header back backLabel={ta("back")} fallback="/profile" title={title} sub={sub} end={end} />
+  );
 }
 
 /** Signed out: settings need an account. */

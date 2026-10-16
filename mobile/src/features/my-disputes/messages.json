@@ -1,17 +1,41 @@
 {
   "fr": {
     "myDisputes": {
-      "unfollowFailed": "Impossible d'arrêter le suivi pour l'instant. Réessayez."
+      "unfollowFailed": "Impossible d'arrêter le suivi pour l'instant. Réessayez.",
+      "zero": {
+        "toAnswer": "rien à répondre",
+        "open": "aucun litige en cours",
+        "finished": "aucun pour l'instant",
+        "drafts": "aucun brouillon"
+      },
+      "movedLine": "{n, plural, one {# litige a bougé depuis votre visite} other {# litiges ont bougé depuis votre visite}}",
+      "seen": "Vu"
     }
   },
   "ar": {
     "myDisputes": {
-      "unfollowFailed": "تعذّر إيقاف المتابعة الآن. أعد المحاولة."
+      "unfollowFailed": "تعذّر إيقاف المتابعة الآن. أعد المحاولة.",
+      "zero": {
+        "toAnswer": "لا شيء للردّ عليه",
+        "open": "لا نزاع جارٍ",
+        "finished": "لا شيء حتى الآن",
+        "drafts": "لا مسودّات"
+      },
+      "movedLine": "{n, plural, one {تحرّك نزاع واحد منذ زيارتك} two {تحرّك نزاعان منذ زيارتك} few {تحرّكت # نزاعات منذ زيارتك} many {تحرّك # نزاعًا منذ زيارتك} other {تحرّك # نزاع منذ زيارتك}}",
+      "seen": "مقروء"
     }
   },
   "en": {
     "myDisputes": {
-      "unfollowFailed": "Could not stop following right now. Try again."
+      "unfollowFailed": "Could not stop following right now. Try again.",
+      "zero": {
+        "toAnswer": "nothing to answer",
+        "open": "no dispute going on",
+        "finished": "none yet",
+        "drafts": "no drafts"
+      },
+      "movedLine": "{n, plural, one {# dispute moved since your visit} other {# disputes moved since your visit}}",
+      "seen": "Seen"
     }
   }
 }

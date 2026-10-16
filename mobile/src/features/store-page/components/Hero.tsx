@@ -338,23 +338,39 @@ export function Hero({
 
         {hashtags.length ? (
           <View
+            testID="store-hashtags"
             style={{
               flexDirection: "row",
               flexWrap: "wrap",
-              gap: 4,
+              gap: 6,
               justifyContent: centred ? "center" : "flex-start",
             }}
           >
+            {/* neutral chips (a hashtag is a search key on the Marché); only the "#" keeps the
+                store's own tint, as the website colours its hashtags */}
             {hashtags.map((h) => (
               <Pressable
                 key={h}
                 accessibilityRole="link"
+                accessibilityLabel={hashtag(h)}
                 onPress={() => router.push(hashtagSearch(h) as Href)}
-                hitSlop={6}
-                style={{ minHeight: 32, justifyContent: "center", paddingHorizontal: 4 }}
+                hitSlop={{ top: 6, bottom: 6 }}
+                style={({ pressed }) => ({
+                  flexDirection: "row",
+                  alignItems: "center",
+                  height: 32,
+                  paddingHorizontal: 11,
+                  borderRadius: theme.radii.pill,
+                  borderWidth: 1,
+                  borderColor: theme.colors.line,
+                  backgroundColor: pressed ? theme.colors.panel2 : "transparent",
+                })}
               >
-                <Text face="mono" size={13.5} weight={700} tone={tint.text}>
-                  {hashtag(h)}
+                <Text face="mono" size={12.5} weight={700} tone={tint.text}>
+                  #
+                </Text>
+                <Text face="mono" size={12.5} weight={700}>
+                  {hashtag(h).slice(1)}
                 </Text>
               </Pressable>
             ))}

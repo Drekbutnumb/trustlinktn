@@ -2,7 +2,7 @@ import * as Clipboard from "expo-clipboard";
 import { router, type Href } from "expo-router";
 import { View } from "react-native";
 
-import { Button, Card, Icon, Input, Label, OptionRow, Pill, Text } from "@/components/ui";
+import { Button, Card, Icon, Input, Label, Pill, Text } from "@/components/ui";
 import { useTranslations } from "@/lib/i18n";
 import { disputeHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
@@ -10,6 +10,8 @@ import { useTheme } from "@/theme";
 import { aboutIcon } from "../data";
 import type { ClaimForm, OpenNotice } from "../hooks/useClaimForm";
 import { COMPANY_TARGETS, NUMBER_PROVIDERS, OPEN_STATUSES } from "../web/data";
+
+import { ChoiceRow } from "./parts";
 
 /**
  * Step 1 · Qui (the website's part 1): a store, a number or a wallet (Numéro / D17 / Flouci), a
@@ -42,7 +44,7 @@ export function WhoStep({ form }: { form: ClaimForm }) {
       >
         <Label>{t("who.aboutAria")}</Label>
         {form.abouts.map((a) => (
-          <OptionRow
+          <ChoiceRow
             key={a}
             testID={`claim-about-${a}`}
             icon={aboutIcon(a)}
@@ -131,7 +133,7 @@ export function WhoStep({ form }: { form: ClaimForm }) {
                 </Text>
               ) : null}
               {form.carriers.map((c) => (
-                <OptionRow
+                <ChoiceRow
                   key={c.code}
                   testID={`claim-carrier-${c.code}`}
                   icon="van"

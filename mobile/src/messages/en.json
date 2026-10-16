@@ -13,7 +13,15 @@
     "contactUntil": "Access open until {date}.",
     "camera": "Take a photo",
     "library": "Choose a photo",
-    "removePhoto": "Remove this photo"
+    "removePhoto": "Remove this photo",
+    "list": {
+      "cash": "To prepare",
+      "zero": {
+        "toYou": "Nothing to answer",
+        "onTheWay": "Nothing on the way",
+        "cash": "Nothing to prepare"
+      }
+    }
   },
   "claim": {
     "step": "Step {n} of {of}",
@@ -38,7 +46,9 @@
     "takePhoto": "Take a photo",
     "paste": "Paste a screenshot",
     "pasteEmpty": "No picture on the clipboard: copy a screenshot, then try again.",
-    "posted": "It's posted."
+    "posted": "It's posted.",
+    "filter": "Filter",
+    "filterTitle": "Filter the posts"
   },
   "dashboard": {
     "back": "Back",
@@ -75,7 +85,18 @@
     "orderHint": "The arrows change the order of the photos. The first one is the cover.",
     "moveTo": "The card moves to “{col}”.",
     "unpick": "Remove from the selection",
-    "cardHint": "Long press: the card's actions"
+    "cardHint": "Long press: the card's actions",
+    "add": "Add",
+    "filtersShow": "Show the orders",
+    "tiles": {
+      "ordersToday": "Orders today",
+      "more": "{n} more than yesterday",
+      "less": "{n} fewer than yesterday",
+      "same": "same as yesterday",
+      "cash": "{n, plural, one {# parcel to pay back} other {# parcels to pay back}}",
+      "replyMedian": "Marché median: {h} h",
+      "replyNone": "too few chats yet"
+    }
   },
   "dashboardB": {
     "failed": "This part could not be shown. Try again.",
@@ -152,10 +173,22 @@
     "actions": "What to do with this message?",
     "copy": "Copy the text",
     "copied": "Text copied.",
-    "call": "Call this number"
+    "call": "Call this number",
+    "searchShort": {
+      "buyer": "Store, product, order no.",
+      "store": "Buyer, product, order no."
+    }
   },
   "myDisputes": {
-    "unfollowFailed": "Could not stop following right now. Try again."
+    "unfollowFailed": "Could not stop following right now. Try again.",
+    "zero": {
+      "toAnswer": "nothing to answer",
+      "open": "no dispute going on",
+      "finished": "none yet",
+      "drafts": "no drafts"
+    },
+    "movedLine": "{n, plural, one {# dispute moved since your visit} other {# disputes moved since your visit}}",
+    "seen": "Seen"
   },
   "publicLinks": {
     "back": "Back",

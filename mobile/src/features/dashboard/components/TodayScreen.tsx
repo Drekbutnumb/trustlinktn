@@ -2,7 +2,7 @@ import { router, type Href } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { Button, Card, Divider, Icon, SectionLabel, Text } from "@/components/ui";
+import { Button, Card, Divider, Icon, SectionLabel, Skeleton, Text } from "@/components/ui";
 import type { Tier } from "@/lib/api";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
@@ -17,9 +17,11 @@ import { useErrorText, useLoad } from "../hooks";
 import {
   barHeight,
   deltaKey,
+  groupTone,
   publicSide,
   sameDay,
   taskHref,
+  taskTone,
   taskValues,
   tokenOfVar,
   visibleGroups,
@@ -38,7 +40,7 @@ import {
   type Glance,
   type Task,
 } from "../web/api";
-import { GROUP_COLOR, GROUPS, TASK_LOOK, TILES, UNDO_MS, WATCH_MINI } from "../web/data";
+import { GROUPS, TASK_LOOK, TILES, UNDO_MS, WATCH_MINI } from "../web/data";
 import { doneKey, readDone, type DoneRow } from "../web/tools";
 import { LoadBlock } from "./parts";
 
@@ -53,12 +55,12 @@ interface Pending {
 
 /**
  * "Ma boutique › Aujourd'hui" (drawing dashboard-desktop, tab today; the website's TodayScreen): what
- * waits and the most urgent, what moved since yesterday, the four tiles, then the queue of the day by
- * deadline (before tonight, before tomorrow night, when you can), each task done on the spot. A task
+ * waits and the most urgent, the four tiles two by two, then the queue of the day by deadline
+ * (before tonight, before tomorrow night, when you can), each task done on the spot. A task
  * without a hard deadline can wait until tomorrow ("Rappeler demain"; "Les remettre" brings them
  * back). A task done here goes to "Fait aujourd'hui" with "Annuler" for a few seconds before it is
- * sent (the list is kept on this phone for the day). Under the queue: the last seven days, the
- * stores followed, what the public sees. Pull to refresh. The website's J / K keys have no phone
+ * sent (the list is kept on this phone for the day). Under the queue: what moved since yesterday,
+ * the last seven days, the stores followed, what the public sees. Pull to refresh. The website's J / K keys have no phone
  * form (a tap does the same).
  */
 export function TodayScreen() {
@@ -72,6 +74,8 @@ export function TodayScreen() {
 
 function Today({ round }: { round: number }) {
   const t = useTranslations("dashboard.today");
+  const tShell = useTranslations("shell.dashboard");
+  const tTile = useTranslations("app.dashboard.tiles");
   const td = useTranslations("dashboard.today.later");
   const locale = useLocale();
   const format = useFormatter();
@@ -169,27 +173,47 @@ function Today({ round }: { round: number }) {
   const first = g?.most_urgent as Task | null | undefined;
   const dt = t("dt");
   const delta = g ? deltaKey(g.orders_today, g.orders_yesterday) : null;
-  const tiles: { k: (typeof TILES)[number]; v: string; sub: string }[] = g
+  // a tile shows the phone's short line; its accessible name says the website's whole line
+  const medianH = median != null ? Math.max(1, Math.round(median / 60)) : null;
+  const tiles: TileData[] = g
     ? [
         {
           k: "orders_today",
+          label: tTile("ordersToday"),
           v: String(g.orders_today),
-          sub: t(`tileSub.${delta!.key}`, { n: delta!.n }),
+          sub: tTile(delta!.key, { n: delta!.n }),
+          full: t(`tileSub.${delta!.key}`, { n: delta!.n }),
         },
-        { k: "to_ship", v: String(g.to_ship), sub: t("tileSub.toShip") },
+        {
+          k: "to_ship",
+          label: t("tiles.to_ship"),
+          v: String(g.to_ship),
+          sub: t("tileSub.toShip"),
+          full: t("tileSub.toShip"),
+        },
         {
           k: "cash",
-          v: `${formatDinars(g.cash_waiting, locale)} ${dt}`,
-          sub: t("tileSub.cash", { n: g.cash_parcels }),
+          label: t("tiles.cash"),
+          v: formatDinars(g.cash_waiting, locale),
+          unit: dt,
+          sub: tTile("cash", { n: g.cash_parcels }),
+          full: t("tileSub.cash", { n: g.cash_parcels }),
         },
         {
           k: "reply",
+          label: t("tiles.reply"),
           v: g.reply_hours != null ? t("hours", { h: Math.round(g.reply_hours) }) : "—",
           sub:
             g.reply_hours == null
+              ? tTile("replyNone")
+              : medianH != null
+                ? tTile("replyMedian", { h: medianH })
+                : t("tileSub.reply"),
+          full:
+            g.reply_hours == null
               ? t("tileSub.replyNone")
-              : median != null
-                ? t("tileSub.replyMedian", { h: Math.max(1, Math.round(median / 60)) })
+              : medianH != null
+                ? t("tileSub.replyMedian", { h: medianH })
                 : t("tileSub.reply"),
         },
       ]
@@ -199,32 +223,33 @@ function Today({ round }: { round: number }) {
   return (
     <View style={{ gap: 18 }} testID="today">
       {g ? (
-        <View style={{ gap: 10 }}>
-          <View style={{ gap: 4 }}>
-            <Text face="display" weight={700} size={27} lineHeight={32} testID="today-hero">
-              {count ? t("hero", { n: count }) : t("empty.title")}
+        <View style={{ gap: 4 }}>
+          <Text face="display" weight={700} size={24} lineHeight={29} testID="today-hero">
+            {count ? t("hero", { n: count }) : t("empty.title")}
+          </Text>
+          {first ? (
+            <Text tone="muted" size={13.5} lineHeight={19}>
+              {t("first", { what: t(`kinds.${first.kind}.title`, taskValues(first, locale)) })}
             </Text>
-            {first ? (
-              <Text tone="muted" size={14}>
-                {t("first", { what: t(`kinds.${first.kind}.title`, taskValues(first, locale)) })}
-              </Text>
-            ) : null}
-          </View>
-          <Since glance={g} />
+          ) : null}
         </View>
-      ) : (
+      ) : glance.error ? (
         <LoadBlock
-          loading={glance.loading}
-          error={glance.error ? errorText(glance.error) : null}
+          loading={false}
+          error={errorText(glance.error)}
           onRetry={() => void glance.reload()}
-          lines={1}
         />
+      ) : (
+        <HeadSkeleton />
       )}
 
-      {tiles.length ? <Tiles tiles={tiles} /> : null}
+      {tiles.length ? <Tiles tiles={tiles} /> : glance.error ? null : <TilesSkeleton />}
 
       <View style={{ gap: 12 }}>
-        <SectionLabel dot="redText">{t("queue", { n: count })}</SectionLabel>
+        {/* the count only once the queue is read (never "· 0" beside skeletons) */}
+        <SectionLabel dot="redText">
+          {today.data ? t("queue", { n: count }) : tShell("tour.steps.today.title")}
+        </SectionLabel>
         {!today.data ? (
           <LoadBlock
             loading={today.loading}
@@ -246,7 +271,7 @@ function Today({ round }: { round: number }) {
           GROUPS.map((gk) => {
             const group = groups.find((x) => x.key === gk);
             if (!group) return null;
-            const tone = tokenOfVar(GROUP_COLOR[gk], "faint");
+            const tone = groupTone(gk);
             return (
               <View key={gk} style={{ gap: 8 }} testID={`today-group-${gk}`}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -309,6 +334,7 @@ function Today({ round }: { round: number }) {
         {done.length ? <DoneList rows={done} waiting={waiting} onUndo={undo} /> : null}
       </View>
 
+      {g ? <Since glance={g} /> : null}
       {g ? <Week glance={g} /> : null}
       <WatchMini round={String(round)} />
       <PublicState round={String(round)} />
@@ -422,9 +448,21 @@ function Since({ glance }: { glance: Glance }) {
   );
 }
 
-/** The four tiles, two by two on the phone (as the website under 760 px). */
-function Tiles({ tiles }: { tiles: { k: (typeof TILES)[number]; v: string; sub: string }[] }) {
-  const t = useTranslations("dashboard.today");
+/** A tile's figure: its key and name, the number (and its unit), its short line and the whole one. */
+interface TileData {
+  k: (typeof TILES)[number];
+  label: string;
+  v: string;
+  unit?: string;
+  sub: string;
+  full: string;
+}
+
+/**
+ * The four tiles, two by two on the phone (as the website under 760 px): mono figures, short (one
+ * line under the figure; the whole line is the tile's accessible name).
+ */
+function Tiles({ tiles }: { tiles: TileData[] }) {
   const theme = useTheme();
   return (
     <View
@@ -441,36 +479,63 @@ function Tiles({ tiles }: { tiles: { k: (typeof TILES)[number]; v: string; sub: 
       {tiles.map((x, i) => (
         <View
           key={x.k}
+          accessible
+          accessibilityLabel={`${x.label} : ${x.v}${x.unit ? ` ${x.unit}` : ""}. ${x.full}`}
           style={{
             width: "50%",
-            paddingHorizontal: 14,
-            paddingVertical: 12,
-            gap: 2,
+            minHeight: 72,
+            paddingHorizontal: 12,
+            paddingVertical: 9,
             borderColor: theme.colors.line2,
             borderEndWidth: i % 2 === 0 ? 1 : 0,
             borderTopWidth: i >= 2 ? 1 : 0,
           }}
         >
-          <Text caps size={10.5} tone="muted" numberOfLines={1}>
-            {t(`tiles.${x.k}`)}
+          <Text caps size={10} tone="muted" numberOfLines={1}>
+            {x.label}
           </Text>
-          <Text
-            face="display"
-            weight={700}
-            size={23}
-            testID={`tile-${x.k}`}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-          >
-            {x.v}
-          </Text>
-          <Text size={12} tone="muted" lineHeight={16}>
+          <View style={{ flexDirection: "row", alignItems: "baseline", gap: 4 }}>
+            <Text
+              face="mono"
+              weight={700}
+              size={28}
+              lineHeight={32}
+              testID={`tile-${x.k}`}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={{ flexShrink: 1 }}
+            >
+              {x.v}
+            </Text>
+            {x.unit ? (
+              <Text face="mono" weight={700} size={13} tone="muted">
+                {x.unit}
+              </Text>
+            ) : null}
+          </View>
+          <Text size={11.5} tone="muted" lineHeight={15} numberOfLines={1}>
             {x.sub}
           </Text>
         </View>
       ))}
     </View>
   );
+}
+
+/** While the glance loads: the headline's two lines. */
+function HeadSkeleton() {
+  return (
+    <View style={{ gap: 8 }}>
+      <Skeleton height={26} width="78%" radius={8} />
+      <Skeleton height={14} width="62%" radius={7} />
+    </View>
+  );
+}
+
+/** While the glance loads: the four tiles' place, so nothing jumps when they come. */
+function TilesSkeleton() {
+  const theme = useTheme();
+  return <Skeleton height={162} radius={theme.radii.tile} />;
 }
 
 /** A side box's link ("Analyse ›", "Veille ›", "Réputation ›"), a 44 px tap target. */
@@ -672,7 +737,7 @@ function TaskRow({
   const format = useFormatter();
   const theme = useTheme();
   const look = TASK_LOOK[task.kind] ?? { icon: "clock" as const, color: "var(--muted)" };
-  const tone = tokenOfVar(look.color);
+  const tone = taskTone(task.kind);
   const o = task.order;
   const values = taskValues(task, locale);
   const href = taskHref(task);

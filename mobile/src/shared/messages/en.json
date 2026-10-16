@@ -1843,6 +1843,40 @@
         "placeholder": "An account's phone number",
         "open": "Open",
         "none": "No account"
+      },
+      "tabs": {
+        "overview": "Overview",
+        "claims": "Claims",
+        "evidence": "Evidence",
+        "appeals": "Appeals",
+        "tickets": "Tickets",
+        "users": "Accounts",
+        "community": "Communities",
+        "market": "Marché",
+        "reviews": "Reviews",
+        "stores": "Stores",
+        "ai": "AI",
+        "system": "System"
+      },
+      "toolbar": {
+        "aria": "Page tools",
+        "refresh": "Refresh",
+        "help": "Help and keyboard shortcuts",
+        "helpTitle": "Shortcuts",
+        "close": "Close",
+        "everywhere": "On every page",
+        "keys": {
+          "refresh": "Refresh the page",
+          "help": "Open or close this help"
+        }
+      },
+      "lookup": {
+        "labelId": "Open an account by its id",
+        "placeholderId": "An account's id",
+        "hintAdmin": "A phone number or an account's id",
+        "invalid": "Neither a number nor an account id",
+        "adminOnly": "By number: administrators only",
+        "failed": "Search failed, try again"
       }
     },
     "notificationsPage": {
@@ -10029,7 +10063,6 @@
       "mine": "My work",
       "numbers": "Numbers"
     },
-    "refresh": "Refresh",
     "since": "updated {when}",
     "copied": "Id copied",
     "copyFailed": "Could not copy",
@@ -10053,14 +10086,16 @@
       "waitingSub": "{n, plural, =0 {no queue waiting} one {in # queue} other {in # queues}}",
       "oldestNone": "nothing waits",
       "mineSub": "claims and tickets in my name",
-      "alertsSub": "{n, plural, =0 {none needs attention} one {# needs attention} other {# need attention}}"
+      "alertsSub": "{n, plural, =0 {none needs attention} one {# needs attention} other {# need attention}}",
+      "late": "late"
     },
     "last24": {
       "k": "Last 24 h",
       "claims_filed_24h": "{n, plural, one {claim filed} other {claims filed}}",
       "fast_tracked_24h": "fast-tracked",
       "posts_24h": "{n, plural, one {post} other {posts}}",
-      "comments_24h": "{n, plural, one {comment} other {comments}}"
+      "comments_24h": "{n, plural, one {comment} other {comments}}",
+      "quiet": "nothing new"
     },
     "groups": {
       "red": "Decide",
@@ -10196,7 +10231,8 @@
       "nextText": "The queue of claims to review, oldest first.",
       "nextNone": "No claim waits for a review.",
       "keys": "to move,",
-      "keysOpen": "to open"
+      "keysOpen": "to open",
+      "openOldest": "Open the oldest"
     },
     "stages": {
       "submitted": "To review",
@@ -10322,6 +10358,12 @@
     "lookupKinds": {
       "store": "Stores",
       "phone": "Phone numbers"
+    },
+    "last7": {
+      "k": "Last 7 days",
+      "claims_filed": "{n, plural, one {claim filed} other {claims filed}}",
+      "claims_approved": "{n, plural, one {approved} other {approved}}",
+      "lookups": "{n, plural, one {lookup} other {lookups}}"
     }
   },
   "modTickets": {
@@ -10330,8 +10372,6 @@
       "mine": "Taken by me",
       "nobody": "Nobody on it"
     },
-    "overdueChip": "{n, plural, one {# answer overdue} other {# answers overdue}}",
-    "refresh": "Refresh",
     "keysAria": "Keyboard shortcuts",
     "keys": {
       "next": "next",
@@ -10364,12 +10404,13 @@
       "loading": "Loading…",
       "end": "End of the queue",
       "loadError": "The next page could not be loaded.",
-      "keysAria": "Queue shortcuts"
+      "overdue": "{n, plural, one {answer overdue} other {answers overdue}}",
+      "loaded": "{n, plural, one {# ticket loaded} other {# tickets loaded}}"
     },
     "pick": {
       "title": "Pick a ticket",
-      "text": "J and K to move through the queue, Enter to open. Every opening goes to the audit log: nothing opens by itself.",
-      "oldest": "Open the oldest waiting: {number}",
+      "text": "Every opening goes to the audit log: nothing opens by itself.",
+      "oldest": "Open the oldest · {number}",
       "none": "Nothing waits in this view."
     },
     "row": {
@@ -10659,6 +10700,10 @@
     },
     "systemNotes": {
       "firstAnswer": "first answer sent to the author"
+    },
+    "help": {
+      "list": "In the queue",
+      "case": "In an open ticket"
     }
   },
   "modUsers": {
@@ -11020,7 +11065,10 @@
       "open": "open",
       "forget": "Clear the list",
       "recentNote": "Kept in this browser only.",
-      "appealsNote": "Oldest first; the colour changes after {warn} h, then {red} h."
+      "appealsNote": "Oldest first; in red after {red} h.",
+      "emptyRecent": "No recent account",
+      "emptyAppeals": "No appeal",
+      "openOldestAppeal": "Open the oldest appeal"
     },
     "search": {
       "title": "Find an account",
@@ -11044,15 +11092,8 @@
           "text": "The author of a reported post or comment."
         }
       },
-      "phoneLabel": "The account's phone number",
-      "phonePlaceholder": "+216 20 123 456",
-      "find": "Search",
       "phoneNote": "The number goes in the request body, never in the page address.",
-      "none": "No account with this number.",
-      "idLabel": "Account id",
-      "idPlaceholder": "01a1146f-31c2-…",
-      "open": "Open",
-      "badId": "This is not an account id."
+      "moderatorNote": "By number, the search is for administrators: a moderator opens an account by its id (copied from a claim, a ticket…)."
     },
     "shortcuts": {
       "title": "Shortcuts",
@@ -11066,8 +11107,7 @@
       "copy": "copy the id",
       "role": "change the role",
       "reveal": "show the number",
-      "signOut": "sign out everywhere",
-      "help": "show the shortcuts"
+      "signOut": "sign out everywhere"
     }
   },
   "modEvidence": {
@@ -11077,7 +11117,8 @@
       "copyId": "Copy the id {id}",
       "close": "Close",
       "cancel": "Cancel",
-      "ref": "ref."
+      "ref": "ref.",
+      "late": "late"
     },
     "parts": {
       "mask": "Masking",
@@ -11877,9 +11918,10 @@
       "emptyText": "Nothing is waiting here for now.",
       "count": "{n} of {total}",
       "oldest": "Oldest:",
-      "ageRule": "Age colour: amber after {warn} h, red after {late} h.",
       "unclassified": "Not classified",
-      "evidence": "{n, plural, one {# file} other {# files}}"
+      "evidence": "{n, plural, one {# file} other {# files}}",
+      "late": "late",
+      "lateRule": "“Late” after {late} h of waiting."
     },
     "filters": {
       "all": "All",
@@ -11961,22 +12003,17 @@
     "case": {
       "backToList": "Back to the queue",
       "classifiedBy": "classified by",
-      "noOutcome": "No outcome",
       "noCaseNumber": "No public number yet",
       "finalReviewPending": "Final review pending",
       "fastTracked": "Fast-track",
       "contentHidden": "Content hidden",
       "outcomeReason": "Reason for the outcome",
-      "publicPage": "Public dispute page",
-      "reporterAccount": "Claimant's account",
       "partsAria": "Parts of the case",
+      "meta": {
+        "filed": "filed",
+        "incident": "facts on"
+      },
       "facts": {
-        "amount": "Amount",
-        "incident": "Date of the facts",
-        "filed": "Filed",
-        "deadline": "Response deadline",
-        "platform": "Platform",
-        "direction": "Who reports whom",
         "type": "Type",
         "outcome": "Outcome"
       }
@@ -12007,7 +12044,8 @@
       "noEvidence": "No evidence attached",
       "entryId": "Entry",
       "hide": "Hide",
-      "labelWord": "Label word found by the API"
+      "labelWord": "Label word found by the API",
+      "deadline": "answer due"
     },
     "evidence": {
       "openAria": "Open evidence P{n} to mask it",
@@ -12714,6 +12752,32 @@
         "note": "This side's own words with unified spellings (Derja, Arabizi): not a translation.",
         "terms": "From the glossary:"
       }
+    },
+    "bar": {
+      "target": "{target, select, phone {Number seen in the evidence} store {Store seen in the evidence} carrier {Company seen in the evidence} wallet {Wallet seen in the evidence} agent {Agent seen in the evidence} other {Target seen in the evidence}}",
+      "confirmFirst": "Tick the box first: the reported target appears in the evidence."
+    },
+    "strip": {
+      "title": "{n, plural, one {# file} other {# files}}",
+      "summary": "{target, select, phone {reported number} store {reported store} carrier {reported company} wallet {reported wallet} agent {reported agent} other {reported target}} found in {found} of {files}",
+      "notRun": "automatic check not run yet",
+      "open": "P{n} in the entries: {says}",
+      "says": {
+        "found": "{target, select, phone {The reported number is read in this file} store {The reported store is read in this file} carrier {The reported company is read in this file} wallet {The reported wallet is read in this file} agent {The reported agent is read in this file} other {The reported target is read in this file}}",
+        "not_found": "{target, select, phone {The reported number is not read in this file} store {The reported store is not read in this file} carrier {The reported company is not read in this file} wallet {The reported wallet is not read in this file} agent {The reported agent is not read in this file} other {The reported target is not read in this file}}",
+        "no_text": "No text read in this file: look at it yourself",
+        "pending": "File still being read",
+        "unchecked": "The automatic check has not run yet",
+        "reply": "The other side's file: the check reads the claimant's files"
+      },
+      "tags": {
+        "found": "{target, select, other {found}}",
+        "not_found": "{target, select, other {not found}}",
+        "no_text": "no text",
+        "pending": "reading",
+        "unchecked": "not checked",
+        "reply": "reply"
+      }
     }
   },
   "modSystem": {
@@ -12729,11 +12793,11 @@
       "copied": "Id copied",
       "copyFailed": "Copying did not work.",
       "copyId": "Copy the id",
-      "denied": "Administrators only: this part is read and changed with an administrator account.",
       "back": "Back to the list",
       "close": "Close",
       "cancel": "Cancel",
-      "readOnlyChip": "Read only"
+      "readOnlyChip": "Read only",
+      "pickTitle": "Open a row"
     },
     "errors": {
       "generic": "The request did not go through.",
@@ -12766,8 +12830,7 @@
       "reset": "default",
       "add": "new",
       "toggle": "active / inactive",
-      "retry": "retry",
-      "refresh": "refresh"
+      "retry": "retry"
     },
     "settings": {
       "allAreas": "All",
@@ -13106,7 +13169,6 @@
         "all": "All"
       },
       "evidenceFailed": "{n, plural, one {# piece of evidence could not be processed} other {# pieces of evidence could not be processed}}",
-      "refresh": "Refresh",
       "search": "Search a type or an id",
       "empty": {
         "failing": "No failing job.",
@@ -13142,7 +13204,6 @@
         "clear": "Clear filters",
         "actorInvalid": "An account id looks like 8-4-4-4-12."
       },
-      "refresh": "Refresh",
       "emptyFiltered": "No line with these filters.",
       "empty": "The log is empty.",
       "more": "Older lines",
@@ -14036,7 +14097,6 @@
     }
   },
   "modAppeals": {
-    "refresh": "Refresh",
     "denied": "Admins only.",
     "back": "Back to the list",
     "cancel": "Cancel",
@@ -14251,7 +14311,8 @@
       "refresh": "New link",
       "expired": "The link expired: ask for a new one.",
       "alt": "Screenshot sent for the verification"
-    }
+    },
+    "openOldest": "Open the oldest"
   },
   "publicLinks": {
     "meta": {

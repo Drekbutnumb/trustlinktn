@@ -17,9 +17,11 @@ import {
   articleCount,
   daysUntil,
   expectedDay,
+  factChips,
   firstStep,
   groupBlocked,
   initials,
+  isHero,
   leftWordsOf,
   likeOf,
   modeKey,
@@ -296,5 +298,27 @@ describe("small helpers", () => {
     expect(STEP_STATUS).toHaveLength(STEPS.length);
     expect(ORDER_TABS).toEqual(["all", ...ORDER_GROUPS]);
     expect(CONTACT_FIELDS).toEqual(["phone", "address"]);
+  });
+});
+
+describe("Mes commandes' head", () => {
+  it("reads the facts as three chips, a zero as nothing to do", () => {
+    const chips = factChips({ to_do: 0, on_the_way: 4, to_pay_on_delivery: "432.000" });
+    expect(chips.map((c) => c.key)).toEqual(["toYou", "onTheWay", "cash"]);
+    expect(chips[0]).toEqual({ key: "toYou", value: 0, zero: true, hot: false });
+    expect(chips[1]).toEqual({ key: "onTheWay", value: 4, zero: false, hot: false });
+    expect(chips[2]).toEqual({ key: "cash", value: 432, zero: false, hot: false });
+    expect(factChips({ to_do: 2, on_the_way: 0, to_pay_on_delivery: 0 })[0].hot).toBe(true);
+    expect(factChips({ to_do: 2, on_the_way: 0, to_pay_on_delivery: 0 })[2].zero).toBe(true);
+    // not known yet: no zero words, no red
+    expect(factChips(null).every((c) => c.value === null && !c.zero && !c.hot)).toBe(true);
+  });
+
+  it("leads the list with its first open order", () => {
+    expect(isHero(0, 0, "toYou")).toBe(true);
+    expect(isHero(0, 0, "onTheWay")).toBe(true);
+    expect(isHero(0, 1, "onTheWay")).toBe(false);
+    expect(isHero(1, 0, "onTheWay")).toBe(false);
+    expect(isHero(0, 0, "done")).toBe(false);
   });
 });

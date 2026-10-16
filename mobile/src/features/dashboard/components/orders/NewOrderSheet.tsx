@@ -107,7 +107,7 @@ function NewOrder({ onClose, onCreated }: { onClose: () => void; onCreated: () =
   return (
     <Sheet open onClose={onClose} title={t("new.title")} testID="new-order" footer={footer}>
       <View style={{ gap: 14 }}>
-        <Text caps size={10.5} tone="warnText">
+        <Text caps size={10.5} tone="muted">
           {t("new.k")}
         </Text>
         <Text size={13.5} tone="muted">

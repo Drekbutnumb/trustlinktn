@@ -1,13 +1,16 @@
 /**
  * The Marché's own small pieces on the phone: its price words for the brand PriceTag, the colour
- * dot and size box, the glass and shade on photos, the feed / grid switch. The product photo, the
- * price tag, the pills, the header and the icon buttons come from the kit and the brand pieces.
+ * dot and size box, the glass and shade on photos, the feed / grid switch, a card's photo (quiet
+ * when there is none) and the buttons on it, the chip that opens a picking sheet, "Panier". The
+ * product photo, the price tag, the pills, the header and the icon buttons come from the kit and
+ * the brand pieces.
  */
 import { useId, type ReactNode } from "react";
 import { Pressable, View, type ViewStyle } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
-import { Text } from "@/components/ui";
+import { categoryIcon, mediaUrl, ProductPhoto } from "@/components/brand";
+import { Icon, IconButton, Text, type IconButtonProps, type IconName } from "@/components/ui";
 import { useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
 import { useTheme } from "@/theme";
@@ -200,5 +203,178 @@ export function Toggle<T extends string>({
         );
       })}
     </View>
+  );
+}
+
+/* ---------------------------------------------------------------- photos of the cards */
+
+/**
+ * A card's photo: the product's own, or (none yet) a quiet placeholder: the second surface with
+ * the category's line icon, so the products' real photos are what catches the eye.
+ */
+export function CardPhoto({
+  url,
+  seed,
+  category,
+  dim = false,
+  iconSize = 24,
+}: {
+  url?: string | null;
+  seed: string;
+  category?: string | null;
+  dim?: boolean;
+  iconSize?: number;
+}) {
+  const t = useTheme();
+  if (mediaUrl(url))
+    return <ProductPhoto url={url} seed={seed} dim={dim} category={category} style={{ flex: 1 }} />;
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: t.colors.panel2,
+        opacity: dim ? 0.6 : 1,
+      }}
+    >
+      <Icon name={categoryIcon(category)} size={iconSize} strokeWidth={1.6} tone="muted" />
+    </View>
+  );
+}
+
+/**
+ * An icon button on a photo (save, compare): the app's standard outlined icon button, on the
+ * panel's surface so it reads on any photo.
+ */
+export function PhotoButton({
+  side,
+  size = 40,
+  ...button
+}: IconButtonProps & { side: "start" | "end" }) {
+  const t = useTheme();
+  return (
+    <View
+      style={{
+        position: "absolute",
+        top: 8,
+        ...(side === "start" ? { start: 8 } : { end: 8 }),
+        borderRadius: t.radii.md,
+        overflow: "hidden",
+        backgroundColor: t.colors.panel,
+      }}
+    >
+      <IconButton variant="outline" size={size} {...button} />
+    </View>
+  );
+}
+
+/* ---------------------------------------------------------------- chips */
+
+/** A chip that opens a picking sheet ("Nouveautés ▾"): the pill's look with a caret at its end. */
+export function PickChip({
+  label,
+  a11y,
+  icon,
+  onPress,
+  testID,
+}: {
+  label: string;
+  /** Read aloud in place of the label ("Ordre des produits : Nouveautés"). */
+  a11y?: string;
+  icon?: IconName;
+  onPress: () => void;
+  testID?: string;
+}) {
+  const t = useTheme();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={a11y ?? label}
+      onPress={onPress}
+      hitSlop={{ top: 4, bottom: 4 }}
+      style={({ pressed }) => ({
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        height: 36,
+        paddingStart: 13,
+        paddingEnd: 10,
+        borderRadius: 18,
+        borderWidth: 1,
+        borderColor: t.colors.line,
+        backgroundColor: pressed ? t.colors.panel2 : "transparent",
+      })}
+    >
+      {icon ? <Icon name={icon} size={13} tone="muted" /> : null}
+      <Text size={13} weight={700} numberOfLines={1}>
+        {label}
+      </Text>
+      <Icon name="chevronDown" size={13} tone="muted" strokeWidth={2.4} />
+    </Pressable>
+  );
+}
+
+/**
+ * "Panier" in a header: the bag with its word (a bag alone reads as a bin at this size, as the
+ * website's chip says it too) and the red count of its lines.
+ */
+export function BasketButton({
+  label,
+  count,
+  onPress,
+  testID = "basket-button",
+}: {
+  label: string;
+  count: number;
+  onPress: () => void;
+  testID?: string;
+}) {
+  const t = useTheme();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={count ? `${label} · ${count}` : label}
+      onPress={onPress}
+      hitSlop={{ top: 2, bottom: 2 }}
+      style={({ pressed }) => ({
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 7,
+        height: 40,
+        paddingStart: 11,
+        paddingEnd: count ? 7 : 12,
+        borderRadius: t.radii.md,
+        borderWidth: 1,
+        borderColor: t.colors.line,
+        backgroundColor: pressed ? t.colors.panel2 : "transparent",
+      })}
+    >
+      <Icon name="bag" size={17} />
+      <Text size={13.5} weight={700} numberOfLines={1}>
+        {label}
+      </Text>
+      {count ? (
+        <View
+          style={{
+            minWidth: 20,
+            height: 20,
+            borderRadius: 10,
+            paddingHorizontal: 5,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: t.colors.red,
+          }}
+        >
+          <Text face="mono" size={11} weight={700} tone="onRed" lineHeight={14}>
+            {count > 99 ? "99+" : String(count)}
+          </Text>
+        </View>
+      ) : null}
+    </Pressable>
   );
 }

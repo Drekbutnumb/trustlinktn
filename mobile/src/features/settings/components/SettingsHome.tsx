@@ -8,12 +8,12 @@ import { router, type Href } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { Card, Chip, Divider, Icon, Input, Screen, Text } from "@/components/ui";
+import { Card, Divider, Icon, Input, Screen, Text } from "@/components/ui";
 import { useMe } from "@/lib/api";
 import { useAppLocale, useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
-import { protectionOf, todoCount, tokenOfVar } from "../logic";
+import { protectionOf, todoCount } from "../logic";
 import { getSettings, mySanctions, myTickets } from "../web/api";
 import { SEARCH_LINES, sectionsFor, type SectionKey } from "../web/data";
 import { protectionCount, search } from "../web/rules";
@@ -45,6 +45,11 @@ function Home() {
       <HomeBody refreshing={refreshing} onRefresh={refresh} />
     </RefreshVersion.Provider>
   );
+}
+
+/** "réglages d'un acheteur" as the screen's subtitle: its first letter in capitals. */
+function capitalized(words: string): string {
+  return words ? words.charAt(0).toLocaleUpperCase() + words.slice(1) : words;
 }
 
 function HomeBody({ refreshing, onRefresh }: { refreshing: boolean; onRefresh: () => void }) {
@@ -89,14 +94,7 @@ function HomeBody({ refreshing, onRefresh }: { refreshing: boolean; onRefresh: (
 
   return (
     <Screen onRefresh={onRefresh} refreshing={refreshing} testID="settings">
-      <TopBar
-        title={t("title")}
-        end={
-          <View>
-            <Chip label={t(isStore ? "kindStore" : "kindBuyer")} size="sm" />
-          </View>
-        }
-      />
+      <TopBar title={t("title")} sub={capitalized(t(isStore ? "kindStore" : "kindBuyer"))} />
       <IdentityCard s={settings.data} isStore={isStore} />
 
       <Input
@@ -150,7 +148,6 @@ function HomeBody({ refreshing, onRefresh }: { refreshing: boolean; onRefresh: (
         <Card padded={false}>
           {sections.map((s, i) => {
             const hint = hints[s.key];
-            const tone = tokenOfVar(s.color);
             return (
               <View key={s.key}>
                 {i > 0 ? <Divider inset={58} /> : null}
@@ -169,10 +166,10 @@ function HomeBody({ refreshing, onRefresh }: { refreshing: boolean; onRefresh: (
                     backgroundColor: pressed ? theme.colors.panel2 : "transparent",
                   })}
                 >
-                  <Text face="mono" size={11} weight={700} tone={tone} style={{ width: 20 }}>
+                  <Text face="mono" size={11} weight={600} tone="faint" style={{ width: 20 }}>
                     {String(i + 1).padStart(2, "0")}
                   </Text>
-                  <Icon name={s.icon} size={18} tone={tone} />
+                  <Icon name={s.icon} size={18} tone="muted" />
                   <View style={{ flex: 1, gap: 1 }}>
                     <Text weight={700} size={15}>
                       {t(`sections.${s.key}.title`)}
@@ -182,7 +179,7 @@ function HomeBody({ refreshing, onRefresh }: { refreshing: boolean; onRefresh: (
                     </Text>
                   </View>
                   {hint ? (
-                    <Text size={12} weight={700} tone={hint.warn ? "warnText" : "faint"}>
+                    <Text size={12} weight={700} tone={hint.warn ? "redText" : "faint"}>
                       {hint.text}
                     </Text>
                   ) : null}

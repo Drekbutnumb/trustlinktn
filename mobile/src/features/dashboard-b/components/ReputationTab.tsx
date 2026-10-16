@@ -128,7 +128,7 @@ function PublicView({ rep }: { rep: Reputation }) {
           <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
             <Stamp label={code ? tierLabel : ""} color={tierColor} />
             <View style={{ flex: 1, gap: 4 }}>
-              <Text caps size={10.5} weight={600} tone={TINT}>
+              <Text caps size={10.5} weight={600} tone="muted">
                 {t("tierLead")}
               </Text>
               <Text face="display" weight={700} size={24} lineHeight={28}>
@@ -262,7 +262,7 @@ function PublicView({ rep }: { rep: Reputation }) {
                 name={k === "never" ? "close" : "check"}
                 size={15}
                 strokeWidth={2.6}
-                tone={k === "never" ? "muted" : "green"}
+                tone={k === "never" ? "muted" : "text"}
               />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
@@ -363,7 +363,7 @@ function Disputes({ rep }: { rep: Reputation }) {
             <Text
               size={12.5}
               weight={d.answered ? 400 : 700}
-              tone={d.answered ? "green" : "warnText"}
+              tone={d.answered ? "muted" : "redText"}
             >
               {d.answered ? t("answered") : t("toAnswer")}
             </Text>
@@ -487,7 +487,7 @@ function ReviewRow({
           </Text>
         ) : null}
         <View style={{ flex: 1 }} />
-        <Text size={12.5} weight={r.replied ? 400 : 700} tone={r.replied ? "green" : "warnText"}>
+        <Text size={12.5} weight={r.replied ? 400 : 700} tone={r.replied ? "muted" : "redText"}>
           {r.replied ? t("replied") : t("toReply")}
         </Text>
       </View>
@@ -498,12 +498,12 @@ function ReviewRow({
         >
           {[1, 2, 3, 4, 5].map((i) => (
             <View key={i} style={{ opacity: i <= r.stars ? 1 : 0.25 }}>
-              <Icon name="star" size={13} tone="warnText" fill={i <= r.stars} />
+              <Icon name="star" size={13} tone="text" fill={i <= r.stars} />
             </View>
           ))}
         </View>
         {r.shape === "review" && typeof r.as_described === "boolean" ? (
-          <Text size={12.5} weight={700} tone={r.as_described ? "green" : "warnText"}>
+          <Text size={12.5} weight={700} tone={r.as_described ? "muted" : "text"}>
             {r.as_described ? t("asDescribed.yes") : t("asDescribed.no")}
           </Text>
         ) : null}

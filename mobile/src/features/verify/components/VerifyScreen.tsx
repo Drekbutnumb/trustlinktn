@@ -25,6 +25,7 @@ import {
   pastedText,
   phoneAction,
   recentStores,
+  searchFolded,
   storeName,
   stripOf,
   targetOf,
@@ -34,6 +35,7 @@ import { Idle } from "./Idle";
 import { useMyChecks } from "./MyChecks";
 import { PhoneReport } from "./PhoneReport";
 import { ReceiptSheet } from "./ReceiptSheet";
+import { ScanBar } from "./ScanBar";
 import { ScanSteps } from "./ScanSteps";
 import { SearchBox } from "./SearchBox";
 import { StoreReport } from "./StoreReport";
@@ -63,7 +65,9 @@ function stripStep(state: VerifyState): StripStep {
  * public (its link may come in `q`, from home's box or a shared link, and may be shared; `receipt=1`
  * opens "Ajouter une preuve d'achat" over it once signed in); a number's report is private, signed
  * in, and never travels in a link: a number that arrives in `q` is taken out of the route at once.
- * The report's actions sit in the footer; "Nouveau scan" empties the box and starts again.
+ * While a check runs and once it answers, the search folds into one bar (what was checked,
+ * "Nouveau scan") so the report starts near the top; "Nouveau scan" brings the box back, empty and
+ * focused. The report's actions sit in the footer, on one row.
  */
 export function VerifyScreen() {
   const t = useTranslations("verify");
@@ -82,6 +86,8 @@ export function VerifyScreen() {
   const [receiptFor, setReceiptFor] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<"auto" | "open" | "closed">("auto");
   const box = useRef<TextInput>(null);
+  // the box takes the focus once it is back on screen ("Nouveau scan", "Coller l'adresse de la page")
+  const focusBox = useRef(false);
   const lastRun = useRef("");
   const seq = useRef(0);
   const { checks, reload: reloadChecks, forget } = useMyChecks(isSignedIn);
@@ -170,8 +176,17 @@ export function VerifyScreen() {
     setInput("");
     setReceiptFor(null);
     setReceipt("auto");
-    setTimeout(() => box.current?.focus(), 0);
+    focusBox.current = true;
   };
+
+  const folded = searchFolded(state.step);
+  // the whole search is back: the box takes the focus it was promised
+  useEffect(() => {
+    if (folded || !focusBox.current) return;
+    focusBox.current = false;
+    const timer = setTimeout(() => box.current?.focus(), 0);
+    return () => clearTimeout(timer);
+  }, [folded, state.step]);
 
   const refresh = async () => {
     setRefreshing(true);
@@ -201,7 +216,7 @@ export function VerifyScreen() {
     setState({ step: "idle" });
     setInput(text ? text.trim() : "");
     if (!text.trim()) toast.show(tApp("clipboardEmpty"));
-    setTimeout(() => box.current?.focus(), 0);
+    focusBox.current = true;
   };
 
   const companies =
@@ -214,25 +229,25 @@ export function VerifyScreen() {
     (receipt === "open" ||
       (receipt === "auto" && receiptFor !== null && receiptFor === state.input.trim()));
 
+  // one row (the website's caption over these would take three lines here): the claim, and the
+  // proof of purchase as a square icon button named with the website's words
   const footer =
     state.step === "store" ? (
-      <View style={{ gap: 8 }}>
-        <Text size={12.5} tone="muted" numberOfLines={3}>
-          {t("report.actionsLine")}
-        </Text>
+      <View style={{ flexDirection: "row", gap: 10 }}>
         <Button
           testID="verify-file"
           label={t("report.file")}
-          block
           size="lg"
+          style={{ flex: 1, height: 52 }}
           onPress={() => fileClaim("store")}
         />
         <Button
           testID="add-receipt"
-          label={t("report.addReceipt")}
+          accessibilityLabel={t("report.addReceipt")}
           icon="picture"
-          variant="outline"
-          block
+          variant="secondary"
+          size="icon"
+          style={{ width: 52, height: 52 }}
           onPress={() =>
             isSignedIn
               ? setReceipt("open")
@@ -268,61 +283,31 @@ export function VerifyScreen() {
       refreshing={refreshing}
       footer={footer}
     >
-      <Text size={14} tone="muted" style={{ marginTop: -8 }}>
-        {t("lead")}
-      </Text>
-      <SearchBox
-        value={input}
-        onChange={onChange}
-        onRun={(text) => {
-          setInput(text);
-          void run(text);
-        }}
-        onPickStore={(url) => {
-          setInput(url);
-          void run(url);
-        }}
-        onCompany={openCompany}
-        recent={recent}
-        busy={state.step === "scanning"}
-        inputRef={box}
-      />
-      {strip ? (
-        <View
-          testID="scan-strip"
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 10,
-            paddingVertical: 6,
-            paddingStart: 14,
-            paddingEnd: 6,
-            borderWidth: 1,
-            borderColor: theme.colors.line,
-            borderRadius: theme.radii.lg,
-            backgroundColor: theme.colors.panel,
-          }}
-        >
-          <View style={{ flex: 1, gap: 1 }}>
-            <Text caps tone="faint" weight={600}>
-              {t(`strip.${strip.title}`)}
-            </Text>
-            {strip.target ? (
-              <Text face="mono" size={13.5} weight={600} numberOfLines={1}>
-                {strip.target}
-              </Text>
-            ) : null}
-          </View>
-          <Button
-            testID="verify-new-scan"
-            label={t("strip.new")}
-            icon="refresh"
-            variant="outline"
-            size="md"
-            onPress={newScan}
+      {folded ? (
+        <ScanBar value={strip?.target || input} title={strip?.title ?? "scan"} onNew={newScan} />
+      ) : (
+        <>
+          <Text size={14} tone="muted" style={{ marginTop: -8 }}>
+            {t("lead")}
+          </Text>
+          <SearchBox
+            value={input}
+            onChange={onChange}
+            onRun={(text) => {
+              setInput(text);
+              void run(text);
+            }}
+            onPickStore={(url) => {
+              setInput(url);
+              void run(url);
+            }}
+            onCompany={openCompany}
+            recent={recent}
+            busy={state.step === "scanning"}
+            inputRef={box}
           />
-        </View>
-      ) : null}
+        </>
+      )}
       {state.step === "scanning" ? <ScanSteps kind={state.kind} /> : null}
       {state.step === "words" ? (
         companies.length > 0 ? (

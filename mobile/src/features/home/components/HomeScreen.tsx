@@ -2,7 +2,7 @@ import { router, useIsFocused, useLocalSearchParams, type Href } from "expo-rout
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from "react-native";
 
-import { Button, Icon, Screen, Skeleton, tap, Text } from "@/components/ui";
+import { Button, Header, Icon, Screen, Skeleton, tap, Text } from "@/components/ui";
 import { TicketSheet, type TicketPreset } from "@/features/settings";
 import { TitleActions, useRefocus } from "@/features/shell";
 import { useCounters, useMe } from "@/lib/api";
@@ -277,8 +277,29 @@ function Home() {
 
   const partProps = { onSize: onPartSize, register: registerPart };
   const header = (
-    <View ref={headerRef} style={{ gap: 16, paddingBottom: 14 }}>
-      <ViewSwitch value="disputes" />
+    <View ref={headerRef} style={{ gap: 12, paddingBottom: 10 }}>
+      {/* the title row scrolls with the list (as on every tab), so the rows under it can reach
+          the screen's edges */}
+      <View style={{ gap: 10 }}>
+        <Header
+          title={t("title")}
+          titleLines={0}
+          end={
+            <TitleActions id="home">
+              {isSignedIn || meLoading ? null : (
+                <Button
+                  testID="home-sign-in"
+                  label={tGuest("signIn")}
+                  size="sm"
+                  variant="outline"
+                  onPress={() => router.push(ROUTES.signIn as Href)}
+                />
+              )}
+            </TitleActions>
+          }
+        />
+        <ViewSwitch value="disputes" />
+      </View>
       {showWelcome ? <Welcome onClose={endTour} onTour={startTour} onPart={scrollToPart} /> : null}
       <TourPart part="hub" on={tourPart === "hub"} {...partProps}>
         <Hub />
@@ -310,9 +331,9 @@ function Home() {
 
   const empty =
     feed.status === "loading" ? (
-      <View accessibilityLabel={t("feed.loading")} style={{ gap: 14 }}>
-        {[0, 1, 2].map((i) => (
-          <Skeleton key={i} height={260} radius={theme.radii.xl} />
+      <View accessibilityLabel={t("feed.loading")} style={{ gap: 14 }} testID="feed-loading">
+        {[0, 1].map((i) => (
+          <CardSkeleton key={i} />
         ))}
       </View>
     ) : feed.status === "error" ? (
@@ -338,29 +359,16 @@ function Home() {
 
   return (
     <Screen
-      title={t("title")}
       scroll={false}
-      contentStyle={{ paddingBottom: 0, gap: 6 }}
+      contentStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, gap: 0 }}
       testID="home-screen"
-      titleEnd={
-        <TitleActions id="home">
-          {isSignedIn || meLoading ? null : (
-            <Button
-              testID="home-sign-in"
-              label={tGuest("signIn")}
-              size="sm"
-              variant="outline"
-              onPress={() => router.push(ROUTES.signIn as Href)}
-            />
-          )}
-        </TitleActions>
-      }
     >
       <FlatList<FeedRow>
         ref={listRef}
         testID="disputes-feed"
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingBottom: 32 }}
+        // the gutter inside the list: rows that scroll sideways reach the screen's edges
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 32 }}
         showsVerticalScrollIndicator={false}
         data={feed.status === "ready" ? rows : []}
         keyExtractor={(row) => row.key}
@@ -442,6 +450,55 @@ function NewPill({ n, onPress }: { n: number; onPress: () => void }) {
   );
 }
 
+/**
+ * A public dispute's card while the feed loads: its shape (the case strip, the store with its
+ * avatar, the story's lines, the evidence), pulsing unless the reader asked for less motion.
+ */
+function CardSkeleton() {
+  const theme = useTheme();
+  return (
+    <View
+      style={{
+        borderRadius: theme.radii.xl,
+        borderWidth: 1,
+        borderColor: theme.colors.line,
+        borderStartWidth: 3,
+        backgroundColor: theme.colors.panel,
+        overflow: "hidden",
+      }}
+    >
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 8,
+          paddingHorizontal: 14,
+          paddingVertical: 11,
+          borderBottomWidth: 1,
+          borderBottomColor: theme.colors.line2,
+          backgroundColor: theme.colors.strip,
+        }}
+      >
+        <Skeleton width={110} height={11} />
+        <View style={{ flex: 1 }} />
+        <Skeleton width={54} height={18} radius={theme.radii.xs} />
+      </View>
+      <View style={{ padding: 14, gap: 12 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <Skeleton width={44} height={44} radius={theme.radii.tile} />
+          <View style={{ flex: 1, gap: 7 }}>
+            <Skeleton width="55%" height={14} />
+            <Skeleton width="35%" height={11} />
+          </View>
+        </View>
+        <Skeleton width="90%" height={13} />
+        <Skeleton width="70%" height={13} />
+        <Skeleton height={96} radius={theme.radii.md} />
+      </View>
+    </View>
+  );
+}
+
 /** A day of the feed: AUJOURD'HUI, HIER, CETTE SEMAINE or a date, its count and a rule. */
 function DayRow({ day, count }: { day: string; count: number }) {
   const t = useTranslations("home.feed");
@@ -462,8 +519,8 @@ function DayRow({ day, count }: { day: string; count: number }) {
         flexDirection: "row",
         alignItems: "center",
         gap: 9,
-        paddingTop: 6,
-        paddingBottom: 12,
+        paddingTop: 4,
+        paddingBottom: 10,
       }}
     >
       <View

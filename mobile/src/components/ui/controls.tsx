@@ -32,6 +32,8 @@ import { fontFamily } from "@/theme/fonts";
 import { Icon } from "./Icon";
 import { KEYBOARD_BEHAVIOR, useKeyboardShown } from "./keyboard";
 import { hitSlopFor } from "./rules";
+import { ScrollRow } from "./ScrollRow";
+import { SurfaceProvider } from "./surface";
 import { Text } from "./Text";
 
 /** A Segmented option is drawn 32 px high; its touch area is 44. */
@@ -109,6 +111,15 @@ export function Input({ ref, label, hint, error, mono, style, multiline, ...rest
 
 /* ---------------------------------------------------------------- Segmented */
 
+/** The bordered pill around the options: its padding and border on each side. */
+const SEGMENT_CHROME = (3 + 1) * 2;
+
+/**
+ * The website's SegmentedSwitch. All options fit: the bordered pill, as on the website. They do
+ * not fit (long words, Arabic, a narrow phone): a plain row that scrolls sideways (`ScrollRow`:
+ * to the screen's edges, the trailing edge fading), never a bordered box cut in the middle of a
+ * word.
+ */
 export function Segmented<T extends string>({
   options,
   value,
@@ -121,62 +132,81 @@ export function Segmented<T extends string>({
   testID?: string;
 }) {
   const t = useTheme();
-  return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      testID={testID}
-      // 2 px of room above and below (taken back by the margin, so the layout is unchanged): the
-      // options' 44 px touch area reaches past the drawn box, and a scroll view clips touches.
-      style={{ flexGrow: 0, marginVertical: -2 }}
-      contentContainerStyle={{ paddingVertical: 2 }}
+  // the room it has, and the options' own width (both independent of how it is drawn)
+  const [box, setBox] = useState(0);
+  const [natural, setNatural] = useState(0);
+  const scrolls = box > 0 && natural > 0 && natural + SEGMENT_CHROME > box;
+  const row = (
+    <View
+      onLayout={(e) => setNatural(Math.ceil(e.nativeEvent.layout.width))}
+      style={{ flexDirection: "row", gap: 2 }}
     >
-      <View
-        style={{
-          flexDirection: "row",
-          gap: 2,
-          padding: 3,
-          borderRadius: t.radii.lg,
-          borderWidth: 1,
-          borderColor: t.colors.line,
-          backgroundColor: t.colors.input,
-        }}
-      >
-        {options.map((o) => {
-          const on = o.id === value;
-          return (
-            <Pressable
-              key={o.id}
-              testID={testID ? `${testID}-${o.id}` : undefined}
-              accessibilityRole="button"
-              aria-selected={on}
-              onPress={() => onChange(o.id)}
-              hitSlop={SEGMENT_SLOP}
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 6,
-                height: SEGMENT_HEIGHT,
-                paddingHorizontal: 12,
-                borderRadius: t.radii.md,
-                backgroundColor: on ? t.colors.panel : "transparent",
-                borderBottomWidth: on ? 2 : 0,
-                borderBottomColor: t.colors.red,
-              }}
-            >
-              <Text size={13} weight={700} tone={on ? "text" : "muted"}>
-                {o.label}
+      {options.map((o) => {
+        const on = o.id === value;
+        return (
+          <Pressable
+            key={o.id}
+            testID={testID ? `${testID}-${o.id}` : undefined}
+            accessibilityRole="button"
+            aria-selected={on}
+            onPress={() => onChange(o.id)}
+            hitSlop={SEGMENT_SLOP}
+            style={({ pressed }) => ({
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 6,
+              height: SEGMENT_HEIGHT,
+              paddingHorizontal: 12,
+              borderRadius: t.radii.md,
+              backgroundColor: on ? t.colors.panel : pressed ? t.colors.panel2 : "transparent",
+              borderBottomWidth: on ? 2 : 0,
+              borderBottomColor: t.colors.red,
+            })}
+          >
+            <Text size={13} weight={700} tone={on ? "text" : "muted"} numberOfLines={1}>
+              {o.label}
+            </Text>
+            {o.count !== undefined && o.count !== null ? (
+              <Text face="mono" size={11} tone="muted">
+                {o.count}
               </Text>
-              {o.count !== undefined && o.count !== null ? (
-                <Text face="mono" size={11} tone="muted">
-                  {o.count}
-                </Text>
-              ) : null}
-            </Pressable>
-          );
-        })}
-      </View>
-    </ScrollView>
+            ) : null}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+  return (
+    <View testID={testID} onLayout={(e) => setBox(Math.floor(e.nativeEvent.layout.width))}>
+      {scrolls ? (
+        // 2 px of room above and below: the options' 44 px touch area reaches past the drawn box
+        <ScrollRow gap={0} padY={2}>
+          {row}
+        </ScrollRow>
+      ) : (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          scrollEnabled={false}
+          // 2 px of room above and below (taken back by the margin, so the layout is unchanged): the
+          // options' 44 px touch area reaches past the drawn box, and a scroll view clips touches.
+          style={{ flexGrow: 0, marginVertical: -2 }}
+          contentContainerStyle={{ paddingVertical: 2 }}
+        >
+          <View
+            style={{
+              padding: 3,
+              borderRadius: t.radii.lg,
+              borderWidth: 1,
+              borderColor: t.colors.line,
+              backgroundColor: t.colors.input,
+            }}
+          >
+            {row}
+          </View>
+        </ScrollView>
+      )}
+    </View>
   );
 }
 
@@ -294,14 +324,16 @@ export function Sheet({ open, onClose, title, children, footer, testID }: SheetP
               </Pressable>
             </View>
           ) : null}
-          <ScrollView
-            contentContainerStyle={{ padding: 16, gap: 14 }}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
-          >
-            {children}
-          </ScrollView>
-          {footer ? <View style={{ paddingHorizontal: 16, paddingTop: 4 }}>{footer}</View> : null}
+          <SurfaceProvider value="paper">
+            <ScrollView
+              contentContainerStyle={{ padding: 16, gap: 14 }}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+            >
+              {children}
+            </ScrollView>
+            {footer ? <View style={{ paddingHorizontal: 16, paddingTop: 4 }}>{footer}</View> : null}
+          </SurfaceProvider>
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -355,7 +387,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             position: "absolute",
             start: 16,
             end: 16,
-            bottom: insets.bottom + 80,
+            // clear of the tab bar (60) and its raised button (28)
+            bottom: insets.bottom + 96,
             opacity,
             flexDirection: "row",
             alignItems: "center",

@@ -3,16 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, FlatList, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import {
-  Button,
-  EmptyState,
-  Header,
-  Icon,
-  OutlineChip,
-  SearchField,
-  Skeleton,
-  Text,
-} from "@/components/ui";
+import { Button, EmptyState, Header, Icon, SearchField, Skeleton, Text } from "@/components/ui";
 import { useCounters, useMe } from "@/lib/api";
 import { useFormatter, useTranslations } from "@/lib/i18n";
 import { dashboardHref, ROUTES } from "@/lib/routes";
@@ -20,7 +11,7 @@ import { useTheme } from "@/theme";
 
 import { listConversations, type ConversationPage, type ConversationRow } from "../api";
 import { LIST_POLL_MS, SEARCH_DEBOUNCE_MS } from "../data";
-import { kindTone, partySeed, whenOf } from "../logic";
+import { partySeed, whenOf } from "../logic";
 import { FILTERS, type Filter } from "../web/data";
 import { otherName, railOf, withMore } from "../web/rules";
 import { MiniRail, PartyBadge, SignedOut, Thumb } from "./parts";
@@ -28,8 +19,9 @@ import { MiniRail, PartyBadge, SignedOut, Thumb } from "./parts";
 /**
  * "Messages" on the phone (drawing messages-desktop, the list column; website `MessagesScreen` +
  * `ConversationList`): conversations exist only around a product (a question) or an order. The
- * head counts the unread ones (and, for a store, those to answer), a search, the filters with their
- * counts, one row per conversation with its kind as a coloured edge. Pull to refresh, older rows at
+ * head says what conversations are for and how they stand (unread, for a store those to answer, or
+ * "tout est lu"), a search, the filters with their counts, one row per conversation (its kind in
+ * plain words; the red edge and count only when unread). Pull to refresh, older rows at
  * the end ("Voir plus", kept under the first page), a new look at the first page every 30 s while on
  * screen. A row opens the conversation (`/messages/<id>`).
  */
@@ -81,6 +73,7 @@ const emptyCounts = (): ConversationPage["counts"] => ({
 function Messages({ isStore }: { isStore: boolean }) {
   const t = useTranslations("messages");
   const tCommon = useTranslations("common.actions");
+  const app = useTranslations("app.messages");
   const theme = useTheme();
   const { reload: reloadCounters } = useCounters();
   const [filter, setFilter] = useState<Filter>("all");
@@ -181,24 +174,36 @@ function Messages({ isStore }: { isStore: boolean }) {
         lead={<Icon name="chat" size={22} tone="muted" />}
         title={t("title")}
       />
-      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-        <OutlineChip
-          size="lg"
-          label={unread ? t("heads.unread", { n: unread }) : t("heads.allRead")}
-          tone={unread ? "redText" : "green"}
-        />
-        {isStore && todo ? (
-          <OutlineChip size="lg" label={t("heads.todo", { n: todo })} tone="warnText" />
-        ) : null}
-      </View>
-      <Text size={13} tone="muted">
+      {/* what conversations are for, then how they stand: unread ones (red, as their badges), the
+          ones a store has to answer, or "tout est lu" */}
+      <Text size={13} tone="muted" testID="messages-heads">
         {t("sub")}
+        {page ? (
+          <>
+            {" · "}
+            {unread ? (
+              <Text size={13} weight={700} tone="redText">
+                {t("heads.unread", { n: unread })}
+              </Text>
+            ) : (
+              t("heads.allRead")
+            )}
+            {isStore && todo ? (
+              <>
+                {" · "}
+                <Text size={13} weight={700}>
+                  {t("heads.todo", { n: todo })}
+                </Text>
+              </>
+            ) : null}
+          </>
+        ) : null}
       </Text>
       <SearchField
         testID="messages-search"
         value={q}
         onChangeText={setQ}
-        placeholder={t(isStore ? "search.store" : "search.buyer")}
+        placeholder={app(isStore ? "searchShort.store" : "searchShort.buyer")}
         accessibilityLabel={t("searchAria")}
         clearLabel={tCommon("close")}
       />
@@ -320,7 +325,6 @@ function Row({ c, onOpen }: { c: ConversationRow; onOpen: () => void }) {
   const last = c.last;
   const mine = !!last && last.side === c.side;
   const lastText = last ? `${mine ? t("you") : ""}${last.text || t("photo")}` : "";
-  const kc = kindTone(c.kind);
   const seed = store ? partySeed(c.other, c.id) : c.id;
   const when = last ? whenOf(last.at, now) : null;
   const whenText = !when
@@ -350,20 +354,21 @@ function Row({ c, onOpen }: { c: ConversationRow; onOpen: () => void }) {
         backgroundColor: pressed ? theme.colors.panel2 : "transparent",
       })}
     >
-      <View
-        pointerEvents="none"
-        style={{
-          position: "absolute",
-          start: 0,
-          top: 12,
-          bottom: 12,
-          width: 3,
-          borderTopEndRadius: 3,
-          borderBottomEndRadius: 3,
-          backgroundColor: theme.colors[kc],
-          opacity: c.unread ? 1 : 0.5,
-        }}
-      />
+      {c.unread ? (
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            start: 0,
+            top: 12,
+            bottom: 12,
+            width: 3,
+            borderTopEndRadius: 3,
+            borderBottomEndRadius: 3,
+            backgroundColor: theme.colors.red,
+          }}
+        />
+      ) : null}
       <View style={{ width: 46, height: 46 }}>
         <Thumb url={photo} seed={seed} order={!!order} />
         <View style={{ position: "absolute", end: -2, bottom: -2 }}>
@@ -374,14 +379,7 @@ function Row({ c, onOpen }: { c: ConversationRow; onOpen: () => void }) {
         <Text size={14.5} weight={700} numberOfLines={1}>
           {name}
         </Text>
-        <Text
-          face="mono"
-          size={10.5}
-          weight={600}
-          tone={kc}
-          numberOfLines={1}
-          style={{ letterSpacing: 0.8, textTransform: "uppercase" }}
-        >
+        <Text size={12} tone="muted" numberOfLines={1} testID="conversation-kind">
           {order
             ? t("kind.order", { ref: order.reference, name: what })
             : t("kind.question", { name: what })}
@@ -403,14 +401,14 @@ function Row({ c, onOpen }: { c: ConversationRow; onOpen: () => void }) {
                   paddingHorizontal: 6,
                   borderRadius: theme.radii.xs,
                   borderWidth: 1,
-                  borderColor: theme.colors.warnText,
+                  borderColor: theme.colors.lineHi,
                 }}
               >
                 <Text
                   face="mono"
                   size={9.5}
                   weight={700}
-                  tone="warnText"
+                  tone="textSoft"
                   style={{ letterSpacing: 0.8, textTransform: "uppercase" }}
                 >
                   {t("todoChip")}

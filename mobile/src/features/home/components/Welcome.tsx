@@ -10,7 +10,7 @@ import { router, type Href } from "expo-router";
 import type { ReactNode } from "react";
 import { Pressable, View, type LayoutChangeEvent } from "react-native";
 
-import { Button, Icon, IconButton, Text, tick } from "@/components/ui";
+import { Button, Icon, IconButton, Text, tick, useTabScreen } from "@/components/ui";
 import { useMe } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
@@ -156,10 +156,13 @@ export function HomeTour({
   const t = useTranslations("home.tour");
   const own = useTranslations("app.home");
   const theme = useTheme();
+  const tab = useTabScreen();
   const step = steps[at];
   if (!step) return null;
   const last = at === steps.length - 1;
   const phone = PHONE_WORDS[step];
+  // above the bar's raised button
+  const raise = tab?.raise ?? 0;
   return (
     <View
       testID="home-tour"
@@ -167,9 +170,9 @@ export function HomeTour({
       accessibilityLiveRegion="polite"
       style={{
         position: "absolute",
-        start: 12,
-        end: 12,
-        bottom: 12,
+        start: 16,
+        end: 16,
+        bottom: 12 + raise,
         padding: 16,
         gap: 6,
         borderRadius: theme.radii.xl,

@@ -8,7 +8,15 @@
       "contactUntil": "Accès ouvert jusqu'au {date}.",
       "camera": "Prendre une photo",
       "library": "Choisir une photo",
-      "removePhoto": "Retirer cette photo"
+      "removePhoto": "Retirer cette photo",
+      "list": {
+        "cash": "À préparer",
+        "zero": {
+          "toYou": "Rien à répondre",
+          "onTheWay": "Rien en route",
+          "cash": "Rien à préparer"
+        }
+      }
     }
   },
   "ar": {
@@ -20,7 +28,15 @@
       "contactUntil": "الوصول مفتوح حتى {date}.",
       "camera": "التقاط صورة",
       "library": "اختيار صورة",
-      "removePhoto": "إزالة هذه الصورة"
+      "removePhoto": "إزالة هذه الصورة",
+      "list": {
+        "cash": "للتحضير",
+        "zero": {
+          "toYou": "لا شيء للردّ عليه",
+          "onTheWay": "لا شيء في الطريق",
+          "cash": "لا شيء للتحضير"
+        }
+      }
     }
   },
   "en": {
@@ -32,7 +48,15 @@
       "contactUntil": "Access open until {date}.",
       "camera": "Take a photo",
       "library": "Choose a photo",
-      "removePhoto": "Remove this photo"
+      "removePhoto": "Remove this photo",
+      "list": {
+        "cash": "To prepare",
+        "zero": {
+          "toYou": "Nothing to answer",
+          "onTheWay": "Nothing on the way",
+          "cash": "Nothing to prepare"
+        }
+      }
     }
   }
 }

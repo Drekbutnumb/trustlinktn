@@ -324,6 +324,14 @@ export function tileCount(
   return counts ? counts[count] : null;
 }
 
+/**
+ * Which line goes under a tile's number: a 0 never sits next to words that say there is something
+ * ("0 · des litiges attendent votre réponse" reads "rien à répondre"); unknown keeps the usual line.
+ */
+export function tileSub(n: number | null): "zero" | "sub" {
+  return n === 0 ? "zero" : "sub";
+}
+
 /** The counts on the tabs (null while not known yet). */
 export function tabCounts(
   rows: readonly Row[] | null,

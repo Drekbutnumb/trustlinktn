@@ -19,6 +19,9 @@ export const ORDER_GROUPS: readonly Group[] = ["toYou", "onTheWay", "done"];
 
 /** The four facts above the list (words `orders.facts.<id>`), from `GET /me/orders/summary`. */
 export const ORDER_FACTS = ["toYou", "onTheWay", "cash", "done"] as const;
+/** The phone shows three of them as one row of chips ("Terminées" has its count on its tab). */
+export const ORDER_CHIPS = ["toYou", "onTheWay", "cash"] as const;
+export type OrderChip = (typeof ORDER_CHIPS)[number];
 
 /** The search of "Mes commandes" waits this long after the last letter (website: 250 ms). */
 export const ORDERS_SEARCH_DEBOUNCE_MS = 250;

@@ -247,7 +247,7 @@ export function Bar({
   );
 }
 
-/** A row "label · bar · value" of an answer, with its amber note. */
+/** A row "label · bar · value" of an answer, with its note (bold, in the text colour). */
 export function BarLine({
   k,
   v,
@@ -273,7 +273,7 @@ export function BarLine({
       </View>
       <Bar value={bar} tint={tint} height={8} />
       {note ? (
-        <Text size={12.5} tone="warnText">
+        <Text size={12.5} weight={600}>
           {note}
         </Text>
       ) : null}
