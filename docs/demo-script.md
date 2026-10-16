@@ -265,6 +265,26 @@ seed, or `POST /api/v1/admin/users/{id}/role` as admin. A new story = one `scene
     photos: first add a photo to a product in Ma boutique › Produits, then search with that same picture) and "Suivies"; the right column (my questions, seen
     lately); an order's "La boutique" card with three facts; Mes litiges › "Suivis".
 
+## Phone app scenes
+The same accounts and data on the phone (`mobile/`, README "Run it": Expo Go or the APK, the PC's Mobile
+Hotspot). Sign in once before the jury arrives: Profil › the demo personas (demo tools, `EXPO_PUBLIC_DEMO_TOOLS=1`).
+Moderator pages stay on the website.
+
+- **P1 The five tabs**: Accueil (both feeds), Vérifier, the red "+" (a claim), Communautés, Profil; the counters
+  on the tabs are the website's (`/me/counters`). Switch the phone to Arabic: the whole app turns right-to-left.
+- **P2 Check before paying** (Vérifier, signed out then as `buyer_amira`): paste a store link → the store's facts;
+  type `52 610 202` → the corroborated history (signed in only); share the result with the phone's own sheet.
+- **P3 A claim from the camera** (the "+", as `buyer_amira`): "Une boutique", take a photo of the screen with the
+  camera (a claim needs a photo), the story, send → its case number; it shows in Mes litiges at once.
+- **P4 A shared link opens the same page**: share a public dispute from the website, open the link on the phone
+  (`/disputes/<case number>`): the same thread, masked copies only.
+- **P5 Order and follow it** (Marché › a product › "Commander", as `buyer_amira`): the basket per store, the order
+  slip, then Mes commandes › the order's steps; the conversation of the order in Messages.
+- **P6 The store on the phone** (`chic_owner`, Profil › Ma boutique): Aujourd'hui, the Commandes board, answer a
+  buyer in Messages with a ready reply; the facts record of `/stores/chic-store` stays the one TrustLinkTN keeps.
+- **P7 Same rules everywhere**: write a phone number or a label word in a community post on the phone → the same
+  refusal and the same "file a claim" path as the website.
+
 ## Moderator scenes
 The moderators' morning (`backend/app/demo/moderation.py`): every queue of `/moderation/<section>` holds a few
 items. Sign in as `moderator` (20 400 100) unless a line says `admin` (20 400 300) or `moderator2`. The seed's
