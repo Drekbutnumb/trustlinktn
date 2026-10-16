@@ -145,3 +145,10 @@ Needs `INTERNAL_API_KEY` in `.env`, sent as header `X-Internal-Key`. Try it at h
 cd backend
 uv run alembic revision --autogenerate --rev-id 0002 -m "short description"
 ```
+
+## Demo day
+
+- `demo-start.cmd`: services, the API (on 0.0.0.0:8000, reachable from a phone on the same Wi-Fi), the worker, the website (production build, :3000) and the phone app's Expo server, each in its own window.
+- `demo-snapshot.cmd`: save the demo database as it is (do it once after `uv run python -m app.demo.seed --yes-wipe --admin-phone +21620000999`).
+- `demo-restore.cmd`: put that saved state back in seconds between rehearsals (Redis cleared too: rate limits, SMS codes). The snapshot stays local (`data/demo-snapshot.dump`, not in git).
+- The phone: see `mobile/README.md`.

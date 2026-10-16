@@ -35,3 +35,5 @@ desktop.ini
 # Local data (evidence samples may contain real personal data)
 data/private/
 *.log
+# the demo database saved by demo-snapshot.cmd (local, restored by demo-restore.cmd)
+data/demo-snapshot.dump
