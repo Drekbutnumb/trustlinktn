@@ -114,7 +114,7 @@ const LABEL_WORDS = [
   /\bna[9q]ab\b/i,
   // "Carte de confiance" is the product's name for the facts card (the user's choice, 2026-10-16):
   // allowed as that name only, never as a label for a store or a person.
-  /(?<!\bcartes?\s)\bde confiance\b/i,
+  /(?<!cartes?\s)\bde confiance\b/i,
   /\btrusted\b/i,
   /موثوق/,
 ];
