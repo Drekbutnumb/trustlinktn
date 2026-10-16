@@ -2122,6 +2122,12 @@ class Seeder:
         to be paid first (flagged), a waiting list for a sold-out basket, products shared in the
         category communities. Written by app/demo/market.py."""
         await build_market(self, {"chic_owner": CHIC, "mode_owner": MODE, "promo_owner": PROMO})
+        # The directory (opt-in: a published trust card) holds both kinds of store side by side:
+        # pages elsewhere ("Vérifiée") and the store born here ("Vérifiée sur TrustLinkTN").
+        cards = TrustCardService(self.s, self.redis, self.crypto)
+        for key in ("mode_owner", "darrayhana_owner", "safa_owner"):
+            card = await cards.create(self.users[key], None)
+            self.report.append(f"{key} trust card: {card_url(card.slug)}")
 
     async def scene_tickets(self) -> None:
         """23. Tickets to the moderators (build map section 7b): the six tickets of the settings

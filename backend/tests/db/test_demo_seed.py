@@ -45,6 +45,7 @@ async def test_demo_world_matches_the_script(api, signup, session, redis, test_b
     await session.commit()
     await _accounts_come_from_personas(session, seeder)
     await _store_lookups(api)
+    await _directory_holds_both_kinds(api)
     await _buyer_report_two_independent_stores(api, signup)
     await _identity_graph_and_carrier(api, signup)
     await _queues_card_and_links(api, signup, session, seeder)
@@ -473,7 +474,7 @@ async def _market_world(api, signup, session, seeded):
     waiting = [p for p in DEMO_PRODUCTS if p.status != "published"]
     online = len(DEMO_PRODUCTS) - len(waiting) + len(CLOSE_PRODUCTS) + BENCH_PRODUCTS  # step 36
     assert len(cards) == online and r.json()["next_cursor"] is None
-    assert 14 <= len(DEMO_PRODUCTS) <= 18
+    assert 14 <= len(DEMO_PRODUCTS) <= 20  # + the two of Safa Créations, a store born here
     assert not {p.name for p in waiting} & set(cards)  # a sensitive product waits for a moderator
     in_review = await session.scalar(
         select(Product).where(Product.name == waiting[0].name, Product.status == "review")
@@ -1538,3 +1539,16 @@ async def _drawn_gaps(api, signup, session, seeder):
     assert any(n["kind"] == "order.another_day" for n in bell)
     assert sum(k.startswith("Step 38") for k, _ in seeder.cheat) >= 7
     assert not [m for m in seeder.mismatches if m.startswith(("FAQ", "Pour vous"))]
+
+
+async def _directory_holds_both_kinds(api):
+    """One rule for both kinds of store (decided 2026-10-16): the opt-in directory lists stores
+    verified by their page elsewhere and the store born on TrustLinkTN side by side, and the
+    store born here sells on the Marché like the others."""
+    r = await api.get("/api/v1/directory/stores?limit=50")
+    assert r.status_code == 200, r.text
+    kinds = {s["handle"]: s["verification_kind"] for s in r.json()["items"]}
+    assert {"social", "native"} <= set(kinds.values())
+    assert len(kinds) >= 4
+    market = (await api.get("/api/v1/market/products?limit=50")).json()["items"]
+    assert any(p["name"].startswith("Pochette brodée") for p in market)

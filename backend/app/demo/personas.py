@@ -35,6 +35,8 @@ PERSONAS: list[Persona] = [
         "boissousse_owner", "92 620 120", "user", "store", "Atelier Bois Sousse (furniture, Marché)"
     ),
     Persona("techmonastir_owner", "55 630 130", "user", "store", "Tech Monastir (phones, Marché)"),
+    # a store born on TrustLinkTN (no page elsewhere): "Vérifiée sur TrustLinkTN", the same tools
+    Persona("safa_owner", "21 640 140", "user", "store", "Safa Créations (born on TrustLinkTN)"),
     Persona("buyer_amira", "22 510 101", "user", "buyer", "Amira (buyer)"),
     Persona("buyer_youssef", "23 510 102", "user", "buyer", "Youssef (buyer)"),
     Persona("buyer_salma", "24 510 103", "user", "buyer", "Salma (buyer)"),

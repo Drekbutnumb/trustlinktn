@@ -31,7 +31,7 @@ from app.services.catalogue.comments import ProductCommentService
 from app.services.community.media import MediaService
 from app.services.community.posts import PostInput, PostService
 from app.services.community.ranking import load_weights, rescore_post
-from app.services.native_store import slug_for
+from app.services.native_store import NativeStoreService, slug_for
 
 RAYHANA = "https://www.facebook.com/dar.rayhana.demo"
 BOIS = "https://www.instagram.com/atelier.bois.sousse.demo/"
@@ -467,6 +467,45 @@ DEMO_PRODUCTS = [
         hashtags=["lin", "robe", "ete", "sfax"],
         facts=[("material", "Matière", "100 % lin")],
     ),
+    # Safa Créations, a store born on TrustLinkTN: the same Marché as the others
+    DemoProduct(
+        "pochette",
+        "safa_owner",
+        "Pochette brodée main, motif jasmin",
+        "45.000",
+        "fashion",
+        "bag",
+        "Pochette en coton épais brodée à la main, fermeture éclair, doublure intérieure. "
+        "Chaque pièce est unique : la couleur du fil peut varier un peu.",
+        30,
+        {("rouge",): 4, ("bleu nuit",): 2},
+        hashtags=["broderie", "faitmain", "sfax"],
+        facts=[
+            ("material", "Matière", "coton, fil de soie"),
+            ("care", "Entretien", "lavage à la main"),
+        ],
+        free_option=("Couleur", ["rouge", "bleu nuit"]),
+        prep="h48",
+    ),
+    DemoProduct(
+        "cabas",
+        "safa_owner",
+        "Cabas brodé, anses en cuir",
+        "95.000",
+        "fashion",
+        "bag",
+        "Grand cabas en toile brodée à la main, anses en cuir cousues. Assez grand pour un "
+        "ordinateur de 14 pouces.",
+        60,
+        {("naturel",): 3},
+        hashtags=["broderie", "cabas", "faitmain"],
+        facts=[
+            ("material", "Matière", "toile de coton, cuir"),
+            ("care", "Entretien", "lavage à la main"),
+        ],
+        free_option=("Couleur", ["naturel"]),
+        prep="h48",
+    ),
 ]
 
 # (product key, who, kind, text, hours ago, store answer (text, hours ago) or None, "useful" from)
@@ -655,6 +694,41 @@ async def _product(seeder, spec: DemoProduct, profiles: dict[str, uuid.UUID]) ->
     return product
 
 
+SAFA_NAME = "Safa Créations"
+
+
+async def _open_native_store(seeder) -> str:
+    """A store born on TrustLinkTN (verified by its owner's confirmed e-mail: "Vérifiée sur
+    TrustLinkTN"), open like the others: the same Marché, the same tools (decided 2026-10-16:
+    one rule for both kinds of store). Returns its page url."""
+    owner = seeder.users["safa_owner"]
+    born = await NativeStoreService(seeder.s, seeder.crypto).create(owner, SAFA_NAME)
+    opened = datetime.now(UTC) - timedelta(days=40)
+    details = born.details
+    details.tagline = "Pochettes et sacs brodés à la main à Sfax, pièces uniques."
+    details.store_type_code = "make"
+    details.category_codes = ["fashion"]
+    details.hashtags = ["broderie", "faitmain", "sfax"]
+    details.tint_code = "prune"
+    details.return_policy_code = "exchange_7d"
+    details.status = "open"
+    details.first_product_skipped_at = opened
+    details.opened_at = opened
+    seeder.s.add(
+        StoreDelivery(
+            profile_id=born.profile.id,
+            ships_from_code="sfax",
+            mode_codes=["carrier"],
+            parcel_supplements={},
+            fee_plan_code="flat",
+            flat_fee=Decimal("7.000"),
+            default_delay_days=2,
+        )
+    )
+    await seeder.s.flush()
+    return born.profile.url
+
+
 async def build_market(seeder, existing_stores: dict[str, str]) -> None:
     """Writes the demo Marché (see the module docstring). Runs after the communities and the
     stores' set-up (scene_community, scene_store_setup): it needs their open stores and category
@@ -666,6 +740,7 @@ async def build_market(seeder, existing_stores: dict[str, str]) -> None:
     store_url = {
         **existing_stores,
         **{row[1]: row[0] for row in MARKET_STORES},
+        "safa_owner": await _open_native_store(seeder),
     }
     profiles = {key: (await seeder.profile(url)).id for key, url in store_url.items()}
 
