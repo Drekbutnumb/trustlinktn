@@ -32,6 +32,7 @@ import {
   Label,
   Pill,
   Screen,
+  ScrollRow,
   Segmented,
   Skeleton,
   Text,
@@ -579,11 +580,7 @@ export function MarketScreen() {
 
       {/* one row: the order (neutral sorts only: newest, price, the stores I follow; never
           "recommended"), "Livré à", "Filtres", "Enregistrer la recherche" */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ alignItems: "center", gap: 8 }}
-      >
+      <ScrollRow gap={8}>
         <PickChip
           testID="market-sorts"
           label={t(`sorts.${sort}`)}
@@ -614,13 +611,9 @@ export function MarketScreen() {
             onPress={() => void saveThis()}
           />
         ) : null}
-      </ScrollView>
+      </ScrollRow>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 6 }}
-      >
+      <ScrollRow gap={6}>
         <Pill label={t("all")} on={category === ""} onPress={() => pickCategory("")} />
         {categories.map((c) => (
           <Pill
@@ -637,7 +630,7 @@ export function MarketScreen() {
             onPress={() => setSheet("cats")}
           />
         ) : null}
-      </ScrollView>
+      </ScrollRow>
 
       <ActiveFilters value={filters} onChange={setFilters} market={market} />
 

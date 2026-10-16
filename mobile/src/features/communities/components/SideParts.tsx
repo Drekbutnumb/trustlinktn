@@ -1,6 +1,6 @@
 import { router, type Href } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import {
   Button,
@@ -14,6 +14,7 @@ import {
   Sheet,
   Text,
   tick,
+  ScrollRow,
 } from "@/components/ui";
 import { isApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -187,11 +188,7 @@ export function CommunitiesRow({
           </Text>
         ) : null}
       </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 8 }}
-      >
+      <ScrollRow gap={8}>
         {mine.map((c) => (
           <PulseCard key={c.slug} c={c} on={active === c.slug} onPick={onPick} />
         ))}
@@ -206,7 +203,7 @@ export function CommunitiesRow({
             onJoin={(slug) => void join(slug)}
           />
         ))}
-      </ScrollView>
+      </ScrollRow>
     </View>
   );
 }
