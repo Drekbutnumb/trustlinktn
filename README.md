@@ -155,4 +155,7 @@ uv run alembic revision --autogenerate --rev-id 0002 -m "short description"
   Google Fonts; at the venue without the internet the build fails and the window starts that last build
   instead (`scripts/website-start.cmd`). Running the e2e tests afterwards rebuilds the website for the e2e API
   (:8001): run `demo-start.cmd` with the internet again after them (the window warns you).
+- Demo photos: `backend/app/demo/photos` (products and store covers; Wikimedia Commons and Flickr pictures
+  under open licences: public domain, CC0, CC BY, CC BY-SA). Authors, licences and sources:
+  `credits.json` and `credits-covers.json` there.
 - The phone: see `mobile/README.md`.

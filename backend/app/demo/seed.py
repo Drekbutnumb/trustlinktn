@@ -325,7 +325,8 @@ class DemoPost:
     hours_ago: float
     comments: list[Talk] = field(default_factory=list)
     price: str | None = None
-    photos: list[tuple[int, str]] = field(default_factory=list)  # art.product_photo args
+    # art.product_photo args, or the key of one of the store's own real photos (app/demo/photos)
+    photos: list[tuple[int, str] | str] = field(default_factory=list)
     reposted: bool = False  # photos re-uploaded from another page (resized, recompressed)
     up: str = ""
     saves: str = ""
@@ -658,7 +659,7 @@ DEMO_POSTS = [
             ),
         ],
         price="65.000",
-        photos=[(2, "ROBE ETE")],
+        photos=["robe_rayee"],  # its own product's photo (the Marché shows the same)
         up="salma ines",
         saves="amira",
     ),
@@ -886,7 +887,7 @@ DEMO_POSTS = [
             ),
         ],
         price="89.000",
-        photos=[(0, "SAC CUIR")],
+        photos=["sac"],
         up="amira youssef salma karim ines mehdi",
         saves="amira salma ines",
         shares="karim ines",
@@ -2770,7 +2771,12 @@ class Seeder:
 
     async def demo_post(self, posts: PostService, media: MediaService, spec: DemoPost) -> Post:
         author = self.who(spec.who)
-        photos = [art.product_photo(seed, label) for seed, label in spec.photos]
+        photos = [
+            (art.real_photo(p) or art.product_photo(0, p.upper()))
+            if isinstance(p, str)
+            else art.product_photo(*p)
+            for p in spec.photos
+        ]
         if spec.reposted:
             photos = [art.reposted(data) for data in photos]
         store = self.stores[spec.who] if spec.kind == "store_post" else None

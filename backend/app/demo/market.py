@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-from sqlalchemy import update
+from sqlalchemy import select, update
 
 from app.demo import art
 from app.demo.conversations import build_conversations
@@ -697,6 +697,33 @@ async def _product(seeder, spec: DemoProduct, profiles: dict[str, uuid.UUID]) ->
     return product
 
 
+# persona -> its store's cover (app/demo/photos/cover_*.jpg): a store born here gets one too
+COVERS = {
+    "chic_owner": "cover_chic",
+    "mode_owner": "cover_mode",
+    "promo_owner": "cover_promo",
+    "darrayhana_owner": "cover_rayhana",
+    "boissousse_owner": "cover_bois",
+    "techmonastir_owner": "cover_tech",
+    "safa_owner": "cover_safa",
+}
+
+
+async def _covers(seeder, profiles: dict[str, uuid.UUID]) -> None:
+    """Each open store's cover picture, uploaded by its owner (as the store settings do)."""
+    s = seeder.s
+    media = MediaService(s, None, seeder.s3, seeder.s3_public, seeder.bucket)
+    for key, cover in COVERS.items():
+        data = art.real_photo(cover)
+        details = await s.scalar(
+            select(StoreDetails).where(StoreDetails.profile_id == profiles.get(key))
+        )
+        if data is None or details is None:
+            continue
+        details.cover_media_id = await seeder.community_photo(media, seeder.users[key], data)
+    await s.flush()
+
+
 async def _photo(seeder, product: Product, spec: DemoProduct) -> None:
     """The product's real photo (app/demo/photos/<key>.jpg, open licences: credits.json),
     uploaded and attached the way a store does it, and indexed as that store's photo (each
@@ -763,6 +790,7 @@ async def build_market(seeder, existing_stores: dict[str, str]) -> None:
         "safa_owner": await _open_native_store(seeder),
     }
     profiles = {key: (await seeder.profile(url)).id for key, url in store_url.items()}
+    await _covers(seeder, profiles)
 
     products: dict[str, Product] = {}
     for spec in DEMO_PRODUCTS:

@@ -261,9 +261,15 @@ seed, or `POST /api/v1/admin/users/{id}/role` as admin. A new story = one `scene
 49. **A product in a community** (`/dashboard/products` › "Dans une communauté"): the composer opens with the product's
     big card (or the mini line); post it: the feed shows the card with today's price, "Commander" and "Poser une
     question".
-50. **The buyer's side** (as `buyer`): the Marché's "Photo" search (the demo's products have placeholders, no
-    photos: first add a photo to a product in Ma boutique › Produits, then search with that same picture) and "Suivies"; the right column (my questions, seen
-    lately); an order's "La boutique" card with three facts; Mes litiges › "Suivis".
+50. **The buyer's side** (as `buyer`): the Marché's "Photo" search (the demo's products have real photos,
+    `backend/app/demo/photos`: search with one of them, e.g. the embroidered clutch of Safa Créations) and
+    "Suivies"; the right column (my questions, seen lately); an order's "La boutique" card with three facts;
+    Mes litiges › "Suivis".
+51. **Both kinds of store side by side**: the directory and the Marché show stores verified by their page
+    elsewhere ("Vérifiée") and Safa Créations, born on TrustLinkTN ("Vérifiée sur TrustLinkTN", `safa_owner`,
+    21 640 140): the same products, orders, facts card and evidence weight. The public disputes feed holds
+    recent "Non vérifié" disputes in Derja and French (Instagram, Facebook and TikTok stores) next to the
+    verified ones.
 
 ## Phone app scenes
 The same accounts and data on the phone (`mobile/`, README "Run it": Expo Go or the APK, the PC's Mobile
