@@ -194,7 +194,8 @@ export function CommunityComposer({
   const notHers =
     mode === "dispute" && Boolean(caseNumber) && choices !== null && !choice?.shareable;
   const blocked =
-    Boolean(missing) || busy || uploading > 0 || refused || notHers || isBlocked(limit);
+    // no community known yet (the list still loading): the button waits instead of doing nothing
+    !chosen || Boolean(missing) || busy || uploading > 0 || refused || notHers || isBlocked(limit);
   const nickname = me?.nickname ? `@${me.nickname.replace(/^@/, "")}` : "";
   const toMask = photos.filter(
     (p) =>
