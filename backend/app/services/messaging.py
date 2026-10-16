@@ -43,18 +43,36 @@ class WhatsAppSender:
         self.transport = transport
 
     async def send_template(
-        self, to_e164: str, template: str, lang: str, params: list[str] | None = None
+        self,
+        to_e164: str,
+        template: str,
+        lang: str,
+        params: list[str] | None = None,
+        button_param: str | None = None,
     ) -> Delivery:
+        """button_param: the value of an authentication template's copy-code (URL) button."""
         body: dict = {
             "messaging_product": "whatsapp",
             "to": to_e164.lstrip("+"),
             "type": "template",
             "template": {"name": template, "language": {"code": lang}},
         }
+        components: list[dict] = []
         if params:
-            body["template"]["components"] = [
+            components.append(
                 {"type": "body", "parameters": [{"type": "text", "text": p} for p in params]}
-            ]
+            )
+        if button_param is not None:
+            components.append(
+                {
+                    "type": "button",
+                    "sub_type": "url",
+                    "index": "0",
+                    "parameters": [{"type": "text", "text": button_param}],
+                }
+            )
+        if components:
+            body["template"]["components"] = components
         try:
             async with httpx.AsyncClient(timeout=20, transport=self.transport) as client:
                 r = await client.post(self.url, json=body, headers=self.headers)

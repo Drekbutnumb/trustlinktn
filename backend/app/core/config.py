@@ -76,6 +76,12 @@ class Settings(BaseSettings):
     whatsapp_template_claim: str = "claim_published"
     # Neutral notifications (ACC-4): one text variable, approved in fr / ar / en.
     whatsapp_template_notice: str = "notification"
+    # SMS_PROVIDER=whatsapp: the approved authentication template of the sign-in / sign-up codes
+    whatsapp_template_code: str = "code"
+    # SMS_PROVIDER=android_gateway: an Android phone's SMS gateway app on the same network
+    sms_gateway_url: str = ""
+    sms_gateway_user: str = ""
+    sms_gateway_password: SecretStr = SecretStr("")
     whatsapp_template_lang: str = "fr"
     # Push notifications of the phone app (Expo Push API). Optional: only needed when the Expo
     # project turns on "enhanced push security"; empty = requests go without a token.
