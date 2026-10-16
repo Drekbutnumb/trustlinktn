@@ -165,6 +165,20 @@ dashboard tabs, moderator screens, phone versions.
 
 ## 9. Progress (update at every stop)
 
+**2026-10-16 — the phone app and every hole, done and pushed (fbfd5ca).** The phone app `mobile/` (Expo SDK 57,
+rules in `mobile/CLAUDE.md`, choices in `docs/phone-app-choices.md`) has every website feature. The holes found that
+day were decided (`docs/decisions.md` "The holes' product decisions": stores born here and stores with pages
+elsewhere get the same tools and the same weight of facts) and built on the backend, the website and the app:
+evidence strength levels, a store's linked pages, the store Safa Créations born here, real demo photos, more posts and
+public disputes, Mes preuves + the in-app recorder (`/proofs`), staff "Identités" and "Rapports acheteurs" (watermark
+tracing), the directory `/stores`, the footer pages `/rules` `/privacy` `/help`, the message box in an order, the
+Tayara listing's seller, ffprobe video metadata, real sign-in codes (WhatsApp / Android gateway, credentials empty),
+the app's push / files / screenshot blocking / shares. Migrations 0047-0054; the demo database and the e2e copy at 0054,
+re-seeded, snapshot retaken. Checks: backend 3379 passed; website `pnpm check` 2266, e2e 411; app jest 846, flows 27.
+**Left for the user:** the Android SDK licence (`mobile\scripts\android-setup.cmd`), WhatsApp / gateway credentials in
+`.env` for real codes, the EAS project id + Firebase for push (`mobile/README.md`). Open: iPhone `.mov` recordings
+(`docs/open-questions.md` "Phone app").
+
 **2026-10-07 — slice 10 (the moderator pages) done.** No drawing: built in the look of "Ma boutique" at the user's
 request. `/moderation` with twelve sections in `src/features/mod-*` (overview, claims, evidence, appeals, tickets,
 accounts, communities, Marché, reviews, stores, AI, system), every staff route of the API reachable; the frame
