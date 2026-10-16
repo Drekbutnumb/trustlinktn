@@ -177,7 +177,8 @@ function Messages({ isStore }: { isStore: boolean }) {
       {/* what conversations are for, then how they stand: unread ones (red, as their badges), the
           ones a store has to answer, or "tout est lu" */}
       <Text size={13} tone="muted" testID="messages-heads">
-        {t("sub")}
+        {/* the sentence loses its full stop when the state follows it ("… commande · tout est lu") */}
+        {page ? t("sub").replace(/[.。]s*$/, "") : t("sub")}
         {page ? (
           <>
             {" · "}
