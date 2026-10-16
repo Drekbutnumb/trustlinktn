@@ -1,8 +1,11 @@
 """Video evidence: metadata, still frames and face suggestions (section 9c, part H).
 
 The evidence pipeline (services/evidence_processing.py) calls `scan_evidence` before it locks the
-evidence row and `record` after. No ffprobe on the machine: OpenCV reads the file (streamed to a
-temporary file first), on imaging's one OpenCV thread (see the note there).
+evidence row and `record` after. OpenCV reads the file (streamed to a temporary file first), on
+imaging's one OpenCV thread (see the note there); ffprobe, when the machine has it (setting
+`FFPROBE_PATH`, else PATH), adds the file's own metadata in `evidence.exif`, the same place and the
+same staff-only access as a photo's EXIF: the creation date, the device (make, model), the encoder,
+the rotation and whether it carries a GPS position (`has_gps`; the coordinates are never stored).
 
 What is kept, all private (same access as the original file: the reporter, the reported party once
 the claim is approved, staff; never public):
@@ -22,9 +25,12 @@ found by services/faces.py (YuNet, settings image_face_*).
 """
 
 import asyncio
+import json
 import logging
 import math
 import os
+import shutil
+import subprocess
 import tempfile
 import uuid
 from dataclasses import dataclass
@@ -70,6 +76,7 @@ class VideoScan:
     codec: str | None
     truncated: bool  # the file reports no frame count: only the first seconds were counted
     keyframes: list[Keyframe]
+    probe: dict[str, Any] | None = None  # ffprobe's metadata (probe_file), None without ffprobe
 
 
 def frame_key(evidence_id: uuid.UUID, index: int) -> str:
@@ -224,6 +231,85 @@ def scan_file(
     )
 
 
+# ---------- ffprobe (the file's own metadata) ----------
+
+_PROBE_TIMEOUT_S = 20
+# where cameras and phones write the make, the model and the place (QuickTime / Android / MP4)
+_MAKE_TAGS = ("com.apple.quicktime.make", "com.android.manufacturer", "make", "manufacturer")
+_MODEL_TAGS = ("com.apple.quicktime.model", "com.android.model", "model")
+_GPS_TAGS = ("location", "com.apple.quicktime.location.iso6709", "location-eng")
+
+
+def ffprobe_bin() -> str | None:
+    """The ffprobe to run: the setting's path when it exists, else the one on PATH, else None."""
+    configured = get_settings().ffprobe_path.strip()
+    if configured and os.path.isfile(configured):
+        return configured
+    return shutil.which("ffprobe")
+
+
+def _tag(tags: dict[str, Any], names: tuple[str, ...]) -> str | None:
+    lowered = {str(k).lower(): v for k, v in tags.items()}
+    for name in names:
+        value = lowered.get(name)
+        if isinstance(value, str) and value.strip():
+            return value.strip()[:80]
+    return None
+
+
+def probe_facts(data: dict[str, Any]) -> dict[str, Any]:
+    """What is kept from ffprobe's JSON (-show_format -show_streams): never the coordinates."""
+    fmt = data.get("format") or {}
+    tags: dict[str, Any] = dict(fmt.get("tags") or {})
+    rotation = None
+    for stream in data.get("streams") or []:
+        if stream.get("codec_type") != "video":
+            continue
+        tags = {**(stream.get("tags") or {}), **tags}  # the container's tags win
+        for side in stream.get("side_data_list") or []:
+            if isinstance(side.get("rotation"), int | float):
+                rotation = int(side["rotation"])
+        if (
+            rotation is None
+            and str((stream.get("tags") or {}).get("rotate", "")).lstrip("-").isdigit()
+        ):
+            rotation = int(stream["tags"]["rotate"])
+        break
+    make, model = _tag(tags, _MAKE_TAGS), _tag(tags, _MODEL_TAGS)
+    device = " ".join(p for p in (make, model) if p) or None
+    return {
+        "source": "ffprobe",
+        "created": _tag(tags, ("creation_time", "com.apple.quicktime.creationdate", "date")),
+        "device": device,
+        "software": _tag(tags, ("encoder", "com.apple.quicktime.software", "software")),
+        "rotation": rotation,
+        "has_gps": _tag(tags, _GPS_TAGS) is not None,
+    }
+
+
+def probe_file(path: str) -> dict[str, Any] | None:
+    """The file's metadata through ffprobe, or None (no ffprobe, an unreadable file, a timeout)."""
+    binary = ffprobe_bin()
+    if binary is None:
+        return None
+    try:
+        done = subprocess.run(
+            [binary, "-v", "error", "-print_format", "json", "-show_format", "-show_streams", path],
+            capture_output=True,
+            timeout=_PROBE_TIMEOUT_S,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        logger.warning("ffprobe could not read %s", path)
+        return None
+    if done.returncode != 0:
+        return None
+    try:
+        return probe_facts(json.loads(done.stdout or b"{}"))
+    except (ValueError, TypeError):
+        return None
+
+
 # ---------- the pipeline's two calls ----------
 
 
@@ -260,13 +346,15 @@ async def scan_evidence(session, s3, bucket: str, ev: Evidence) -> VideoScan | N
         seconds = max(1.0, float(await get_setting(session, "video_max_seconds_scanned")))
         if get_settings().face_detection:
             await faces.load_params(session)  # the face thresholds (settings rows)
-        suffix = ".mov" if ev.mime == "video/quicktime" else ".mp4"
+        suffix = {"video/quicktime": ".mov", "video/webm": ".webm"}.get(ev.mime, ".mp4")
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             path = os.path.join(tmp, f"video{suffix}")
             await asyncio.to_thread(_download_to, s3, bucket, ev.storage_key, path)
             scan = await imaging.run_cv(
                 scan_file, path, wanted, max_side, seconds, get_settings().face_detection
             )
+            if scan is not None:
+                scan.probe = await asyncio.to_thread(probe_file, path)
         await asyncio.to_thread(_store_frames, s3, bucket, ev.id, scan, old)
     except Exception:
         logger.exception("reading video evidence %s failed", ev.id)
@@ -308,6 +396,8 @@ def record(ev: Evidence, scan: VideoScan | None) -> str:
         ],
     }
     ev.extracted_fields = fields
+    if scan.probe is not None:  # the file's own metadata, as a photo's EXIF (staff only)
+        ev.exif = scan.probe
     return "done"
 
 

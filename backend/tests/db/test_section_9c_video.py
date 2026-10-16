@@ -220,7 +220,9 @@ async def test_the_pipeline_keeps_the_facts_and_the_frames(
         assert abs(blue_of(stored) - kf["frame"] * 8) < 20
         assert s3.head_object(Bucket=test_bucket, Key=kf["key"])["ContentType"] == "image/jpeg"
     # the video has no image pixels: the blur editor's size and metadata stay empty
-    assert (ev.width, ev.height, ev.exif, ev.phash) == (None, None, None, None)
+    assert (ev.width, ev.height, ev.phash) == (None, None, None)
+    # the file's own metadata: ffprobe's facts when the machine has it (never coordinates)
+    assert ev.exif is None or (ev.exif["source"] == "ffprobe" and "has_gps" in ev.exif)
     assert await session.scalar(select(func.count()).where(Redaction.evidence_id == clip)) == 0
 
     # the owner sees the duration and the size, no frame and no face
@@ -248,7 +250,8 @@ async def test_a_moderator_sees_the_frames_with_their_time(
 
     review = (await api.get(f"/api/v1/moderation/evidence/{clip}", headers=mod)).json()
     assert review["processing_status"] == "done"
-    assert (review["width"], review["height"], review["metadata"]) == (None, None, None)
+    assert (review["width"], review["height"]) == (None, None)
+    assert review["metadata"] is None or review["metadata"]["source"] == "ffprobe"
     assert review["evidence"]["video"]["duration_label"] == "0:03"
     frames = review["keyframes"]
     assert [k["index"] for k in frames] == list(range(6))

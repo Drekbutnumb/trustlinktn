@@ -109,6 +109,9 @@ class Settings(BaseSettings):
     # Optional automatic web search for public store photos (SerpApi free quota).
     serpapi_key: SecretStr = SecretStr("")
     face_detection: bool = True
+    # ffprobe (FFmpeg) for a video's own metadata: date, device, rotation, GPS presence. Empty: the
+    # one on PATH, if any (without it the videos keep OpenCV's facts only).
+    ffprobe_path: str = ""
 
     # Modules
     community_enabled: bool = True
