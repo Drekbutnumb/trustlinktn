@@ -68,7 +68,8 @@ test("'Aide' is public: the help topics, and how to reach a moderator", async ({
   await page.goto("/help");
   await expect(page.getByRole("heading", { level: 1, name: "Aide" })).toBeVisible();
   await expect(page.getByTestId("help-section")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Se connecter" })).toBeVisible();
+  // the page's own way to a moderator (the header has its own "Se connecter" too)
+  await expect(page.getByRole("main").getByRole("link", { name: "Se connecter" })).toBeVisible();
 });
 
 test("the footer lines lead to the pages; signed in, 'Aide' opens Paramètres › Aide", async ({
