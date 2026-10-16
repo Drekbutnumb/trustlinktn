@@ -1,4 +1,6 @@
-"""Generated demo images: chat screenshots, receipts, product photos (no real data)."""
+"""Generated demo images: chat screenshots, receipts, product photos (no real data), and pictures
+made from the demo's real photos (app/demo/photos): a copier's re-upload, a buyer's own shot of the
+same item, an order packed for the courier."""
 
 import io
 import math
@@ -6,7 +8,7 @@ import random
 from functools import lru_cache
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
 
 # System fonts with accents (é, è...); Pillow's built-in font draws them as boxes.
 _FONTS = ("segoeui.ttf", "arial.ttf", "DejaVuSans.ttf", "LiberationSans-Regular.ttf")
@@ -210,6 +212,45 @@ def reposted(data: bytes, width: int = 540, quality: int = 72) -> bytes:
     return _jpeg(img, quality=quality)
 
 
+def edited(data: bytes, software: str) -> bytes:
+    """The same picture saved again by a photo editor (EXIF Software): a sign, not a proof."""
+    img = Image.open(io.BytesIO(data))
+    exif = Image.Exif()
+    exif[0x0131] = software  # Software
+    buf = io.BytesIO()
+    img.convert("RGB").save(buf, format="JPEG", quality=90, exif=exif)
+    return buf.getvalue()
+
+
+def payment_screenshot(
+    app: str, amount: str, ref: str, payee: str, when: str, colour=(0, 112, 192)
+) -> bytes:
+    """A phone screenshot of a payment app's confirmation (its own size and look: never close to
+    receipt_photo's paper receipts for the reuse check): the app's band, a tick, the amount in
+    large, the payee, the reference and when."""
+    w, h = 576, 1024
+    img = Image.new("RGB", (w, h), (244, 246, 249))
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, w, 44), fill=tuple(max(0, c - 40) for c in colour))
+    d.text((18, 11), when.split()[-1] if " " in when else "", fill="white", font=_font(18))
+    d.text((w - 96, 11), "4G  64%", fill="white", font=_font(18))
+    d.rectangle((0, 44, w, 250), fill=colour)
+    d.text((28, 70), app, fill="white", font=_font(34))
+    d.ellipse((w // 2 - 54, 170, w // 2 + 54, 278), fill="white", outline=colour, width=6)
+    d.line((w // 2 - 26, 226, w // 2 - 6, 248, w // 2 + 30, 204), fill=colour, width=10)
+    d.text((w // 2 - 120, 300), "Paiement envoyé", fill=(30, 30, 30), font=_font(32))
+    d.text((w // 2 - 110, 360), f"{amount} DT", fill=(15, 15, 15), font=_font(46))
+    d.rounded_rectangle((28, 460, w - 28, 760), 18, fill="white", outline=(222, 226, 232))
+    rows = [("Bénéficiaire", payee), ("Référence", ref), ("Date", when), ("Statut", "Effectué")]
+    for i, (key, value) in enumerate(rows):
+        y = 486 + 68 * i
+        d.text((52, y), key, fill=(110, 116, 126), font=_font(20))
+        d.text((52, y + 26), value, fill=(25, 25, 25), font=_font(24))
+    d.rounded_rectangle((28, 800, w - 28, 870), 35, fill=colour)
+    d.text((w // 2 - 70, 820), "Partager", fill="white", font=_font(26))
+    return _jpeg(img)
+
+
 PHOTOS_DIR = Path(__file__).parent / "photos"
 
 
@@ -218,3 +259,236 @@ def real_photo(key: str) -> bytes | None:
     under open licences, authors and sources in photos/credits.json), None when there is none."""
     path = PHOTOS_DIR / f"{key}.jpg"
     return path.read_bytes() if path.exists() else None
+
+
+# ---------- pictures made from the real photos ----------
+
+
+def copied(data: bytes, width: int = 600, quality: int = 70) -> bytes:
+    """What a copier posts of a store's photo: a sliver cut off the edges (half a percent: more
+    moves the perceptual hash past the match distance), resized and recompressed. Another file,
+    visually the same photo (the reverse-image check finds it)."""
+    img = Image.open(io.BytesIO(data)).convert("RGB")
+    dx, dy = round(img.width * 0.005), round(img.height * 0.005)
+    img = img.crop((dx, dy, img.width - dx, img.height - dy))
+    img = img.resize((width, round(width * img.height / img.width)))
+    return _jpeg(img, quality=quality)
+
+
+def own_shot(
+    data: bytes,
+    *,
+    crop: float = 0.08,
+    mirror: bool = False,
+    turn: float = 0.0,
+    light: float = 1.0,
+    warmth: int = 0,
+    quality: int = 84,
+) -> bytes:
+    """Another photo of the same item (a buyer's, or the store's next shot): framed tighter
+    (`crop` of each side), maybe mirrored, turned a little (`turn` degrees), lighter or darker
+    (`light`), warmer (`warmth`: red up, blue down). Never the same file."""
+    img = Image.open(io.BytesIO(data)).convert("RGB")
+    if mirror:
+        img = ImageOps.mirror(img)
+    if turn:
+        img = img.rotate(turn, resample=Image.Resampling.BICUBIC, fillcolor=(236, 234, 230))
+    dx, dy = round(img.width * crop), round(img.height * crop)
+    img = img.crop((dx, dy, img.width - dx, img.height - dy))
+    if light != 1.0:
+        img = ImageEnhance.Brightness(img).enhance(light)
+    if warmth:
+        r, g, b = img.split()
+        r = r.point(lambda v: min(255, v + warmth))
+        b = b.point(lambda v: max(0, v - warmth))
+        img = Image.merge("RGB", (r, g, b))
+    return _jpeg(img, quality=quality)
+
+
+def _cut_out(item: Image.Image, lightest: int = 185, grey: int = 22) -> Image.Image:
+    """The item of a photo shot on a white background, the background (and its soft grey shadow)
+    made transparent with a soft edge: a pixel is background when it is light (every channel at
+    least `lightest`) and colourless (its channels within `grey` of each other)."""
+    rgb = item.convert("RGB")
+    low = ImageOps.grayscale(rgb).point(lambda v: 0)  # all black, the size of the photo
+    r, g, b = rgb.split()
+    darkest = ImageChops.darker(ImageChops.darker(r, g), b)
+    brightest = ImageChops.lighter(ImageChops.lighter(r, g), b)
+    light = darkest.point(lambda v: 255 if v >= lightest else 0)
+    colourless = ImageChops.subtract(brightest, darkest).point(lambda v: 255 if v <= grey else 0)
+    background = Image.composite(light, low, colourless)
+    mask = ImageOps.invert(background).filter(ImageFilter.MinFilter(3))
+    out = rgb.convert("RGBA")
+    out.putalpha(mask.filter(ImageFilter.GaussianBlur(1.2)))
+    return out
+
+
+def _kraft(size: tuple[int, int], tone: tuple[int, int, int], seed: int) -> Image.Image:
+    """Kraft paper, cardboard or a table top: a tone with grain and short fibres."""
+    w, h = size
+    grain = Image.effect_noise(size, 22).convert("RGB")
+    base = Image.blend(Image.new("RGB", size, tone), grain, 0.08)
+    d = ImageDraw.Draw(base)
+    rnd = random.Random(seed)
+    for _ in range(w * h // 900):
+        x, y = rnd.randrange(w), rnd.randrange(h)
+        shade = rnd.randint(-28, 18)
+        colour = tuple(max(0, min(255, c + shade)) for c in tone)
+        d.line((x, y, x + rnd.randint(-9, 9), y + rnd.randint(-3, 3)), fill=colour, width=1)
+    return base.filter(ImageFilter.GaussianBlur(0.4))
+
+
+def packed_parcel(item: bytes, label: list[str], seed: int = 7) -> bytes:
+    """An order packed for the courier, photographed from above: the item (a real photo shot on a
+    white background, cut out) in an open kraft box on tissue paper, clear tape on the top flap,
+    the shipping label (`label`: its lines, the first one larger) on the front flap."""
+    w, h = 900, 900
+    rnd = random.Random(seed)
+    photo = _kraft((w, h), (205, 193, 175), seed)  # the table
+    flap = _kraft((w, h), (192, 150, 104), seed + 1)
+    inside = _kraft((w, h), (150, 110, 70), seed + 2)
+    box = (175, 195, 725, 705)  # the inside of the box
+    flaps = [
+        [(box[0], box[1]), (box[2], box[1]), (box[2] - 40, 55), (box[0] + 40, 55)],
+        [(box[0], box[3]), (box[2], box[3]), (box[2] - 25, 860), (box[0] + 25, 860)],
+        [(box[0], box[1]), (box[0], box[3]), (40, box[3] - 30), (60, box[1] + 30)],
+        [(box[2], box[1]), (box[2], box[3]), (860, box[3] - 30), (840, box[1] + 30)],
+    ]
+    for i, poly in enumerate(flaps):
+        mask = Image.new("L", (w, h), 0)
+        ImageDraw.Draw(mask).polygon(poly, fill=255)
+        photo.paste(ImageEnhance.Brightness(flap).enhance((1.04, 0.92, 0.97, 0.88)[i]), None, mask)
+        ImageDraw.Draw(photo).line([*poly, poly[0]], fill=(150, 112, 74), width=2)
+    hole = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(hole).rectangle(box, fill=255)
+    photo.paste(inside, None, hole)
+    d = ImageDraw.Draw(photo, "RGBA")
+    for k in range(18):  # the walls' shadow
+        d.rectangle(
+            (box[0] + k, box[1] + k, box[2] - k // 3, box[3] - k // 3), outline=(60, 40, 20, 14)
+        )
+    # tissue paper lining the box: one pale sheet, its edge uneven, soft folds across it
+    tissue = Image.new("RGB", (w, h), (243, 237, 226))
+    td = ImageDraw.Draw(tissue)
+    for _ in range(16):
+        x0, y0 = rnd.randint(box[0], box[2]), box[1]
+        x1, y1 = rnd.randint(box[0] - 120, box[2] + 120), box[3]
+        td.line((x0, y0, x1, y1), fill=(222, 214, 200), width=rnd.randint(3, 7))
+        td.line((x0 + 6, y0, x1 + 6, y1), fill=(252, 250, 244), width=rnd.randint(2, 4))
+    tissue = tissue.filter(ImageFilter.GaussianBlur(4))
+    edge = []
+    for t in range(24):  # the sheet's outline, a little uneven, inside the walls
+        a = 2 * math.pi * t / 24
+        rx, ry = (box[2] - box[0]) / 2 - 22, (box[3] - box[1]) / 2 - 22
+        cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+        k = 1.25 + rnd.uniform(-0.06, 0.04)  # a rounded square, clipped by the walls
+        px = cx + max(-rx, min(rx, rx * k * math.cos(a)))
+        py = cy + max(-ry, min(ry, ry * k * math.sin(a)))
+        edge.append((px, py))
+    sheet = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(sheet).polygon(edge, fill=235)
+    photo.paste(tissue, None, sheet.filter(ImageFilter.GaussianBlur(1.5)))
+    # the item and its shadow
+    thing = _cut_out(Image.open(io.BytesIO(item)))
+    side = min(box[2] - box[0], box[3] - box[1]) - 60
+    thing.thumbnail((side, side))
+    thing = thing.rotate(-6, resample=Image.Resampling.BICUBIC, expand=True)
+    x, y = (box[0] + box[2] - thing.width) // 2, (box[1] + box[3] - thing.height) // 2
+    shadow = Image.new("RGBA", thing.size, (40, 26, 12, 0))
+    shadow.putalpha(thing.getchannel("A").point(lambda v: v * 110 // 255))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(12))
+    photo.paste(shadow, (x + 16, y + 20), shadow)
+    photo.paste(thing, (x, y), thing)
+    d = ImageDraw.Draw(photo, "RGBA")
+    d.polygon([(330, 40), (570, 40), (575, 205), (325, 205)], fill=(235, 220, 190, 70))  # tape
+    # the shipping label, turned a little
+    lw, lh = 340, 150
+    tag = Image.new("RGBA", (lw, lh), (252, 252, 248, 255))
+    ld = ImageDraw.Draw(tag)
+    ld.rectangle((0, 0, lw - 1, lh - 1), outline=(190, 190, 185), width=2)
+    for i, line in enumerate(label[:4]):
+        ld.text((14, 12 + 32 * i), line, fill=(25, 25, 25), font=_font(22 if i == 0 else 18))
+    for k in range(40):  # the barcode
+        ld.rectangle(
+            (lw - 104 + k * 2, 16, lw - 104 + k * 2 + rnd.choice((0, 1)), 66), fill=(20, 20, 20)
+        )
+    tag = tag.rotate(3, resample=Image.Resampling.BICUBIC, expand=True)
+    photo.paste(tag, (box[0] + 100, 726), tag)
+    # a phone photo: soft, the light from the top left
+    glow = Image.radial_gradient("L").resize((w * 2, h * 2)).crop((300, 300, 300 + w, 300 + h))
+    darker = ImageEnhance.Brightness(photo).enhance(0.8)
+    photo = Image.composite(photo, darker, ImageOps.invert(glow))
+    return _jpeg(photo.filter(ImageFilter.GaussianBlur(0.5)), quality=86)
+
+
+def labelled_parcel(photo: bytes, label: list[str]) -> bytes:
+    """A real photo of a parcel being taped (photos/colis.jpg) with the order's shipping label
+    stuck on the box's front (`label`: its lines, the first one larger): white paper, a thin
+    shadow, dark print, slightly turned like a sticker put on by hand."""
+    img = Image.open(io.BytesIO(photo)).convert("RGB")
+    w, h = img.size
+    # the front face of the box spans about x 17-57 % and y 40-85 % of this photo
+    lw, lh = int(w * 0.25), int(h * 0.245)
+    sticker = Image.new("RGBA", (lw, lh), (0, 0, 0, 0))
+    d = ImageDraw.Draw(sticker)
+    d.rounded_rectangle(
+        (0, 0, lw - 1, lh - 1), 6, fill=(247, 246, 242, 255), outline=(214, 212, 205)
+    )
+    y = 12
+    for i, line in enumerate(label[:4]):
+        f = _font(22 if i == 0 else 16)
+        d.text((14, y), line, fill=(28, 28, 30), font=f)
+        y += 30 if i == 0 else 23
+    d.rectangle((14, lh - 26, lw - 14, lh - 14), fill=(28, 28, 30))  # the barcode strip
+    for x in range(16, lw - 16, 7):
+        d.line((x, lh - 26, x, lh - 14), fill=(247, 246, 242), width=2)
+    sticker = sticker.rotate(-2.5, resample=Image.BICUBIC, expand=True)
+    shadow = Image.new("RGBA", sticker.size, (0, 0, 0, 0))
+    shadow.paste((0, 0, 0, 70), (0, 0, *sticker.size), sticker.split()[3])
+    at = (int(w * 0.24), int(h * 0.5))
+    img.paste(shadow.filter(ImageFilter.GaussianBlur(3)), (at[0] + 3, at[1] + 4), shadow)
+    img.paste(sticker, at, sticker)
+    return _jpeg(img, quality=88)
+
+
+def studio_bottle(
+    label: list[str], liquid: tuple[int, int, int] = (176, 158, 52), seed: int = 3
+) -> bytes:
+    """A product shot of a glass bottle (for a product the demo has no real photo of): a studio
+    background, the bottle with its liquid, lit from the left, a cork, a kraft label (`label`:
+    its lines, the first one larger)."""
+    w, h = 900, 900
+    rnd = random.Random(seed)
+    back = Image.linear_gradient("L").resize((w, h)).point(lambda v: 236 - v // 9)
+    photo = Image.merge("RGB", (back, back.point(lambda v: v - 3), back.point(lambda v: v - 9)))
+    shadow = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(shadow).ellipse((250, 770, 650, 830), fill=90)
+    photo.paste((70, 60, 50), None, shadow.filter(ImageFilter.GaussianBlur(14)))
+    # the bottle's shape, its liquid lit from the left (one colour per column)
+    shape = Image.new("L", (w, h), 0)
+    sd = ImageDraw.Draw(shape)
+    sd.rounded_rectangle((310, 300, 590, 800), 70, fill=255)
+    sd.polygon([(410, 250), (490, 250), (590, 380), (310, 380)], fill=255)  # the shoulder
+    sd.rounded_rectangle((410, 120, 490, 320), 18, fill=255)  # the neck
+    lit = Image.new("RGB", (w, h))
+    ld = ImageDraw.Draw(lit)
+    for x in range(300, 600):
+        k = (x - 310) / 280
+        f = 1.22 - 0.62 * k
+        ld.line((x, 0, x, h), fill=tuple(min(255, int(c * f)) for c in liquid))
+    photo.paste(lit, None, shape.filter(ImageFilter.GaussianBlur(1)))
+    gloss = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(gloss).rounded_rectangle((340, 340, 362, 770), 11, fill=150)
+    photo.paste((255, 255, 245), None, gloss.filter(ImageFilter.GaussianBlur(5)))
+    ImageDraw.Draw(photo).rounded_rectangle((402, 70, 498, 132), 8, fill=(170, 128, 82))  # cork
+    tag = Image.new("RGB", (240, 200), (214, 186, 140))
+    t = ImageDraw.Draw(tag)
+    for _ in range(300):
+        t.point((rnd.randrange(240), rnd.randrange(200)), fill=(196, 166, 120))
+    t.rectangle((6, 6, 233, 193), outline=(120, 90, 50), width=2)
+    for i, line in enumerate(label[:4]):
+        size = 26 if i == 0 else 18
+        width = t.textlength(line, font=_font(size))
+        t.text(((240 - width) / 2, 22 + 40 * i), line, fill=(60, 40, 20), font=_font(size))
+    photo.paste(tag, (330, 470))
+    return _jpeg(photo.filter(ImageFilter.GaussianBlur(0.6)), quality=88)

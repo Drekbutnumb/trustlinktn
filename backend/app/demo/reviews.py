@@ -26,8 +26,9 @@ from app.services.community.media import MediaService
 from app.services.ratings import RatingService
 from app.services.reviews.useful import ReviewVotes
 
-# (the order's answer to "comme sur la photo ?", stars, "comme annoncé", the text, the photo's seed
-# and label, whether a moderator already checked the photo, the store's answer, who found it useful)
+# (the order's answer to "comme sur la photo ?", stars, "comme annoncé", the text, the buyer's
+# photo (her own shot of the item: Chic's real product photo framed and lit otherwise), whether a
+# moderator already checked the photo, the store's answer, who found it useful)
 REVIEWS = [
     (
         True,
@@ -35,7 +36,7 @@ REVIEWS = [
         True,
         "La jupe est exactement comme sur les photos : le lin est souple et la taille est juste. "
         "Reçue en deux jours, emballée avec soin.",
-        (11, "Jupe lin reçue"),
+        lambda: art.own_shot(art.real_photo("jupe") or b"", crop=0.1, turn=-3, warmth=8),
         True,
         None,
         ["buyer_amira", "buyer_youssef", "buyer_ines"],
@@ -46,7 +47,8 @@ REVIEWS = [
         False,
         "La couleur est plus claire que sur les photos. La coupe est correcte et le colis est "
         "arrivé à la date annoncée.",
-        (12, "Chemise reçue"),
+        # lighter than the store's photo, as her text says
+        lambda: art.own_shot(art.real_photo("chemise") or b"", crop=0.12, light=1.22),
         False,
         "Merci pour votre retour. La lumière de nos photos éclaircit un peu le blanc : nous "
         "l'écrivons maintenant sur la fiche du produit.",
@@ -79,7 +81,7 @@ async def build_reviews(seeder, stores: dict[str, str]) -> None:
             seeder.mismatches.append(f"reviews: no finished bench order of Chic answered {answer}")
             continue
         buyer = await s.get_one(User, order.buyer_user_id)
-        picture = await seeder.community_photo(media, buyer, art.product_photo(*photo))
+        picture = await seeder.community_photo(media, buyer, photo())
         review = StoreRating(
             profile_id=chic.id,
             rater_user_id=buyer.id,

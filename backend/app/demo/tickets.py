@@ -166,7 +166,7 @@ def pictures(number: str) -> list[bytes]:
         ]
     if number == "T-2040":
         return [
-            art.product_photo(2, "ROBE LIN BEIGE", copy=True),
+            art.copied(art.real_photo("robe")),  # Chic Store's registered photo of its dress
             art.profile_screenshot(
                 "mode.sfax.demo", "Mode Sfax", "Robes et accessoires. Livraison partout en Tunisie."
             ),

@@ -39,7 +39,7 @@ from app.storage import create_s3_client
 EXTRA_MODERATOR = "20 111 222"
 
 
-async def test_demo_world_matches_the_script(api, signup, session, redis, test_bucket):
+async def test_demo_world_matches_the_script(api, signup, session, redis, test_bucket, tmp_path):
     """One seed (~10 s), then every fact the demo script relies on."""
     seeder = Seeder(session, redis, create_s3_client(), test_bucket)
     await seeder.run(moderator_phones=[EXTRA_MODERATOR])
@@ -61,6 +61,7 @@ async def test_demo_world_matches_the_script(api, signup, session, redis, test_b
     await _watcher_only_planned_alert(api, staff, session, seeder)
     await _store_setup_states(session, seeder)
     await _public_disputes_in_each_state(api, seeder)
+    await _live_claim_goes_public(api, signup, session, redis, seeder, test_bucket, tmp_path)
     await _market_world(api, signup, session, seeder)
     await _market_orders(api, signup, session, seeder)
     await _conversations(api, signup, session, seeder)
@@ -287,7 +288,8 @@ async def _community_store_posts(api, seeded):
     promo = r.json()
     assert promo["author"]["store"]["handle"] == "promo.nabeul.demo"
     assert promo["author"]["store"]["verified"] is True
-    assert Decimal(str(promo["price"])) == Decimal("79")
+    assert Decimal(str(promo["price"])) == Decimal("23")
+    assert promo["title"].startswith("Jupe plissée")  # the words fit the picture: Chic's skirt
     fact = promo["media"][0]["facts"]["registered_original_of"]
     assert fact["handle"] == "chic.store.demo" and fact["platform"] == "instagram"
 
@@ -470,8 +472,99 @@ async def _public_disputes_in_each_state(api, seeded):
     # The "Non vérifié" files wait for a moderator's masking.
     thread = (await api.get(f"/api/v1/public/disputes/{seeded.unverified.case_number}")).json()
     assert {f["status"] for f in thread["files"]} == {"awaiting_masking"}
+    # Step 19: Mode Sfax's dispute shows what masking hides as dark bars: the buyer's name and the
+    # delivery agent's number in the story, the delivery address in the store's answer.
+    mode = (await api.get(f"/api/v1/public/disputes/{seeded.c4.case_number}")).json()
+    assert {m["kind"] for m in mode["story"]["masks"]} == {"name", "phone"}
+    assert "Karim" not in mode["story"]["text"] and "700 301" not in mode["story"]["text"]
+    answer = next(e for e in mode["entries"] if e["side"] == "respondent")
+    assert [m["kind"] for m in answer["text"]["masks"]] == ["address"]
+    assert "Habib Thameur" not in answer["text"]["text"]
+    masked = [d for d in items if d["story"]["masks"]]
+    assert len(masked) >= 2, [d["case_number"] for d in items]
+    # Step 20: each dispute is dated by its own filing, publishing and outcome, so the home's
+    # feed spreads them over days (not all "il y a 12 min"); an automatic publication follows
+    # its filing within minutes.
+    days = {d["activity_at"][:10] for d in items}
+    assert len(days) >= 5, days
+    now = datetime.now(UTC)
+    for d in items:
+        filed, published = (datetime.fromisoformat(d[k]) for k in ("filed_at", "published_at"))
+        assert filed <= published <= now, d["case_number"]
+        if d["public_state"] != "verified":
+            assert published - filed <= timedelta(minutes=5), d["case_number"]
+        if d["outcome"]:
+            settled = datetime.fromisoformat(d["outcome"]["at"])
+            assert filed < settled <= now - timedelta(hours=1), d["case_number"]
+    # Chic's dispute settled by both sides: the store answered (it proposed the refund).
+    chic = (await api.get(f"/api/v1/public/disputes/{seeded.c5.case_number}")).json()
+    assert chic["status"] == "resolved_by_agreement" and chic["answered"] is True
     company = await api.get("/api/v1/public/companies/colisexpress/disputes")
     assert [d["claimant"]["kind"] for d in company.json()["items"]] == ["store", "store"]
+
+
+async def _live_claim_goes_public(api, signup, session, redis, seeded, bucket, folder):
+    """Step 23: the seed's ready files of the live claim, filed through the API as the cheat sheet
+    says (the store link, the type, the amount, the date, the persona), pass the worker's checks
+    (run here as the worker runs them) and the claim goes public at once as "Non vérifié"."""
+    from app.core.rate_limit import counter_key
+    from app.demo.live_claim import AMOUNT, STORE_URL, TYPE_CODE
+    from app.demo.personas import PHONES
+    from app.services.ai import fasttrack
+    from app.services.evidence_processing import process_evidence
+    from app.services.identity.normalize import normalize_phone
+    from tests.db.test_claims import upload
+
+    kit = await seeded.live_claim_kit(folder)
+    assert kit.persona is not None and (folder / ".gitignore").read_text().strip().endswith("*")
+    assert sorted(p.name for p in folder.glob("*.jpg")) == sorted(f.name for f in kit.files)
+    line = dict(seeded.cheat)["Step 23: a live claim that goes public at once"]
+    assert STORE_URL in line and f"{AMOUNT} DT" in line and kit.persona in line
+    headers, _ = await signup(PHONES[kit.persona])
+    # this sign-in's code is not one of the persona's codes the later steps count on
+    tag = get_crypto().hmac("phone", normalize_phone(PHONES[kit.persona])).hex()[:32]
+    for key, window in ((f"otp:phone:{tag}", 600), (f"otp:phone-day:{tag}", 86_400)):
+        await redis.delete(counter_key(key, window))
+    ids = []
+    for f in kit.files:
+        r = await upload(api, headers, f.kind, data=(folder / f.name).read_bytes())
+        assert r.status_code == 200, r.text
+        ids.append(r.json()["id"])
+    s3 = create_s3_client()
+    for ev_id in ids:
+        assert await process_evidence(session, s3, bucket, uuid.UUID(ev_id)) == "done"
+    await session.commit()
+    r = await api.post(
+        "/api/v1/claims",
+        json={
+            "title": "Coffret bijoux payé par D17, rien reçu",
+            "type": TYPE_CODE,
+            "target": {"type": "profile", "value": STORE_URL},
+            "incident_date": kit.ordered_on.isoformat(),
+            "amount": f"{AMOUNT}.000",
+            "text": "Khallast 64 DT 3al D17 9bal el envoi kif ma tlabou. 3addew 6 ayyem w ma "
+            "jani chay, w ma3adech yjawbouni 3al messages.",
+            "evidence_ids": ids,
+        },
+        headers=headers,
+    )
+    assert r.status_code == 201, r.text
+    claim_id = uuid.UUID(r.json()["id"])
+    outcome = await fasttrack.analyze_claim(session, claim_id, get_crypto(), wait=False)
+    await session.commit()
+    claim = await session.get(Claim, claim_id, populate_existing=True)
+    checks = {c["code"]: c["passed"] for c in claim.ai_checks["checks"]}
+    assert outcome == "published_unverified", (outcome, checks, claim.ai_confidence)
+    for required in (
+        "target_in_evidence",
+        "required_evidence",
+        "evidence_not_reused",
+        "reporter_in_good_standing",
+        "facts_only_wording",
+    ):
+        assert checks[required] is True, (required, checks)
+    r = await api.get(f"/api/v1/public/disputes/{claim.case_number}")
+    assert r.status_code == 200 and r.json()["public_state"] == "unverified"
 
 
 async def _market_world(api, signup, session, seeded):
@@ -900,6 +993,10 @@ async def _store_page(api, signup, session, seeder):
     assert facts["ratings"]["count"] == chic["commerce"]["ratings"]["count"] == 6
     assert facts["orders"]["finished_total"] >= 1 and facts["record_number"].startswith("TL-")
     assert "score" not in str(page).lower().replace("trust_card", "")
+    # Step 39: Chic Store has an SMS-confirmed business number, shown on a click ("sans clic" off)
+    assert page["has_business_phone"] is True and page["business_phone"] is None
+    r = await api.post("/api/v1/public/stores/chic-store/business-phone")
+    assert r.status_code == 200 and r.json() == {"phone": "+216 98 100 300"}
 
     # Amira follows it and asked to hear of new products; she has orders there, private to her.
     amira, _ = await signup("22 510 101")
@@ -987,7 +1084,10 @@ async def _notification_choices_and_addresses(api, signup, seeder):
     ]
     home = a["items"][0]
     assert home["phone2"] == "+21650555010" and home["recipient"] == "Amira B."
-    assert a["default_note"] == "Appeler avant"
+    # the sentence of the ready choice "Appeler avant" (the settings page matches it exactly)
+    assert a["default_note"] == "Appelez-moi avant de passer, s'il vous plaît."
+    # the city is its own field: the address line never repeats it ("…, Sakiet Ezzit, Sakiet Ezzit")
+    assert all(not i["address"].endswith(i["city"]) for i in a["items"] if i["city"])
 
     chic_owner, _ = await signup("98 100 200")
     store = (await api.get("/api/v1/me/notification-settings", headers=chic_owner)).json()
@@ -1563,6 +1663,12 @@ async def _directory_holds_both_kinds(api):
     kinds = {s["handle"]: s["verification_kind"] for s in r.json()["items"]}
     assert {"social", "native"} <= set(kinds.values())
     assert len(kinds) >= 4
+    # the platform filter counts a store's proved pages: Safa Créations (born here, its Instagram
+    # proved with a code) is under Instagram, like Chic Store
+    r = await api.get("/api/v1/directory/stores?limit=50&platform=instagram")
+    on_instagram = {s["page_name"]: s for s in r.json()["items"]}
+    assert {"Safa Créations", "Chic Store"} <= set(on_instagram), list(on_instagram)
+    assert [a["url"] for a in on_instagram["Safa Créations"]["accounts"]] == [SAFA_INSTAGRAM]
     market = (await api.get("/api/v1/market/products?limit=50")).json()["items"]
     assert any(p["name"].startswith("Pochette brodée") for p in market)
     # the store born here linked its Instagram with a code: the page leads to the store

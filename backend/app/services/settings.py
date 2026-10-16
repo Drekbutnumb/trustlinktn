@@ -16,6 +16,7 @@ from app.services.buyer_reports.settings import DEFAULTS as _BUYER_REPORT_DEFAUL
 from app.services.catalogue.market_settings import DEFAULTS as _MARKET_DEFAULTS
 from app.services.community.settings import DEFAULTS as _COMMUNITY_DEFAULTS
 from app.services.conversations.settings import DEFAULTS as _CONVERSATION_DEFAULTS
+from app.services.guide.settings import DEFAULTS as _GUIDE_DEFAULTS
 from app.services.identity.settings import DEFAULTS as _IDENTITY_DEFAULTS
 from app.services.listing_seller.settings import DEFAULTS as _LISTING_SELLER_DEFAULTS
 from app.services.market_orders.settings import DEFAULTS as _ORDER_DEFAULTS
@@ -465,6 +466,7 @@ DEFAULTS.update(_LISTING_SELLER_DEFAULTS)
 DEFAULTS.update(_PROOF_DEFAULTS)
 DEFAULTS.update(_IDENTITY_DEFAULTS)
 DEFAULTS.update(_BUYER_REPORT_DEFAULTS)
+DEFAULTS.update(_GUIDE_DEFAULTS)
 
 # Demo defaults (only with the demo tools on: APP_ENV=dev and DEMO_TOOLS). On demo day
 # everything reaches the backend from one laptop and one IP (the web app's proxy, the

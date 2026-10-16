@@ -777,43 +777,43 @@ async def test_a_message_ticket_is_for_a_side_of_the_conversation_only(api, sess
 # ---------- the number, the limit, who may send ----------
 
 
-async def test_the_number_is_unique_and_a_taken_one_is_tried_again(
-    api, session, signup, monkeypatch
-):
+async def test_numbers_are_one_sequence(api, session, signup):
+    """The first ticket is T-1001, each next one follows the highest number given, the demo's
+    seeded ones included (the rehearsal: a live "T-60408" next to the seeded T-1975…T-2055)."""
     headers, uid = await buyer(session, signup)
-    values = iter([5, 5, 5, 6])  # the second ticket meets the first one's number twice
-    monkeypatch.setattr(filing.secrets, "randbelow", lambda n: next(values))
-    first = (await send(api, headers)).json()["number"]
-    second = (await send(api, headers)).json()["number"]
-    assert (first, second) == ("T-10005", "T-10006")
-    numbers = [t.number for t in await tickets_of(session, uid)]
-    assert len(set(numbers)) == 2
-
-
-async def test_numbers_are_five_digits_then_six_when_the_short_ones_are_crowded(
-    api, session, signup, monkeypatch
-):
-    headers, uid = await buyer(session, signup)
-    # every 5-digit draw collides with this one: the 6-digit tries take over
-    session.add(
-        Ticket(
-            number="T-10000",
-            author_user_id=uid,
-            subject_code="account",
-            reason_code="account_other",
-            body=BODY,
+    assert (await send(api, headers)).json()["number"] == "T-1001"
+    assert (await send(api, headers)).json()["number"] == "T-1002"
+    # numbers written by the seed (the drawing's), and a row of another shape (not counted)
+    for number in ("T-2055", "T-1975", "X-99999"):
+        session.add(
+            Ticket(
+                number=number,
+                author_user_id=uid,
+                subject_code="account",
+                reason_code="account_other",
+                body=BODY,
+            )
         )
-    )
     await session.commit()
-    calls = []
+    other, _ = await buyer(session, signup)
+    assert (await send(api, other)).json()["number"] == "T-2056"
+    assert await filing.next_number(session) == "T-2057"
 
-    def draw(n):
-        calls.append(n)
-        return 0
 
-    monkeypatch.setattr(filing.secrets, "randbelow", draw)
-    out = (await send(api, headers)).json()
-    assert out["number"] == "T-100000" and calls[:4] == [90000] * 4 and calls[4] == 900000
+async def test_a_number_taken_at_the_same_moment_is_tried_again(api, session, signup, monkeypatch):
+    headers, uid = await buyer(session, signup)
+    assert (await send(api, headers)).json()["number"] == "T-1001"
+    real, calls = filing.next_number, []
+
+    async def racing(s):  # another ticket took the number between the read and the insert
+        calls.append(1)
+        return "T-1001" if len(calls) == 1 else await real(s)
+
+    monkeypatch.setattr(filing, "next_number", racing)
+    assert (await send(api, headers)).json()["number"] == "T-1002"
+    assert len(calls) == 2
+    numbers = [t.number for t in await tickets_of(session, uid)]
+    assert sorted(numbers) == ["T-1001", "T-1002"]
 
 
 async def test_tickets_per_day_is_limited_and_refusals_cost_nothing(api, session, signup):

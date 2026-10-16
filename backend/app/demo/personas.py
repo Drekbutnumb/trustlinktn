@@ -50,6 +50,13 @@ PERSONAS: list[Persona] = [
     ),
     Persona("bestdeals_chat", "50 610 201", "", "number", "BestDeals chat number"),
     Persona("bestdeals_parcel", "52 610 202", "", "number", "BestDeals parcel-label number"),
+    Persona(
+        "chic_business",
+        "98 100 300",
+        "",
+        "number",
+        "Chic Store business number (SMS-confirmed; its page shows it on a click)",
+    ),
 ]
 
 PHONES: dict[str, str] = {p.key: p.phone for p in PERSONAS}

@@ -276,7 +276,7 @@ async def _sale(
         governorate_code="tunis",
         delivery_encrypted=encrypt_contact(
             seeder.crypto,
-            address="Rue des Jasmins 12, Tunis",
+            address="Rue des Jasmins 12, El Menzah",  # the city is its own field
             recipient=buyer.display_name or "Acheteur",
             phone2=None,
         ),

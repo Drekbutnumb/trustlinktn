@@ -159,5 +159,19 @@
   "creator": "",
   "license": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:White_linen_shirt_-_DPLA_-_98a0086f55b5e7cbbdc779ee97df5beb_(page_1).jpg"
+ },
+ "colis": {
+  "file": "colis.jpg",
+  "title": "File:Sticking a label onto a parcel for shipping.jpg",
+  "creator": "Meanwell Packaging",
+  "license": "CC BY 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Sticking_a_label_onto_a_parcel_for_shipping.jpg"
+ },
+ "huile_olive": {
+  "file": "huile_olive.jpg",
+  "title": "File:Bottle of olive oil.jpg",
+  "creator": "margenauer from Pixabay",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Bottle_of_olive_oil.jpg"
  }
 }

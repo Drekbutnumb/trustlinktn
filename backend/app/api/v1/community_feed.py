@@ -25,7 +25,7 @@ from app.api.v1.community_schemas import (
 )
 from app.api.v1.lookup import CommerceOut, PhotosOut, RatingsOut, SideOut, StoreFactsOut
 from app.api.v1.public import PublicRatingOut, public_ratings
-from app.api.v1.store_page_schemas import StorePostCardOut
+from app.api.v1.store_page_schemas import PageAccountOut, StorePostCardOut
 from app.core.config import get_settings
 from app.core.crypto import get_crypto
 from app.services.catalogue.visibility import owns_store
@@ -141,6 +141,10 @@ class StoreCardOut(BaseModel):
     # its page on TrustLinkTN (/stores/<slug>) and the name it shows there; null: no page
     page_slug: str | None = None
     page_name: str | None = None
+    # The pages elsewhere its owner proved she controls now (the store page's confirmed
+    # accounts; never the internal page of a store born here): the directory's platform filter
+    # counts them, for both kinds of store.
+    accounts: list[PageAccountOut] = []
     facts: StoreCardFactsOut
     viewer: StoreViewerOut
 
@@ -168,6 +172,10 @@ class StoreCardOut(BaseModel):
             trust_card_url=card.card_url,
             page_slug=card.page_slug,
             page_name=card.page_name,
+            accounts=[
+                PageAccountOut(platform=a.platform_code, handle=a.current_handle, url=a.url)
+                for a in card.accounts
+            ],
             facts=StoreCardFactsOut(
                 claims_tier=card.claims.tier,
                 claims_under_review=card.claims.under_review,
@@ -559,14 +567,23 @@ async def list_store_directory(
     svc: Discovery,
     viewer: Viewer,
     community: Annotated[str | None, Query(max_length=48, description="community slug")] = None,
-    platform: Annotated[str | None, Query(max_length=32)] = None,
+    platform: Annotated[
+        str | None,
+        Query(
+            max_length=32,
+            description="instagram | facebook | tiktok | tayara | trustlinktn: the store's own "
+            "page is there, or its owner proved a page there now (its `accounts`)",
+        ),
+    ] = None,
     q: Annotated[str | None, Query(max_length=128, description="handle or link part")] = None,
     sort: Literal["name", "followers", "active"] = "name",
     cursor: CursorParam = None,
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
 ) -> Page[StoreCardOut]:
     """Public. Opt-in: verified stores whose owner published a trust card. Filter by
-    the community they post in, platform, or name. Never sorted by claims.
+    the community they post in, platform (its own page, or a page there its owner proved:
+    a store born here with a proved Instagram page is under Instagram too), or name. Never
+    sorted by claims.
 
     Errors: `404 community_not_found`, `422 invalid_cursor`, `invalid_sort`."""
     cards, next_cursor = await svc.directory(

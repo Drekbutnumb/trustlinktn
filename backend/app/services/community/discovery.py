@@ -11,7 +11,7 @@ buyer-confirmed orders, ratings), whatever they are.
 import math
 import uuid
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -19,6 +19,7 @@ from redis.asyncio import Redis
 from sqlalchemy import ColumnElement, Select, and_, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.core.crypto import IdentifierCrypto
 from app.core.errors import NotFoundError, ValidationFailedError
@@ -42,6 +43,7 @@ from app.services.community.feed import (
 )
 from app.services.image_match import PhotoFacts, photo_facts
 from app.services.lookup import LookupService, SideFacts, StoreFacts
+from app.services.my_store import NATIVE_PLATFORM
 from app.services.ratings import RatingService, RatingSummary
 from app.services.reviews.shape import CRITERIA, mark_sql
 from app.services.settings import get_setting
@@ -93,6 +95,32 @@ def _active_period(profile_ids: Any) -> Select:
     )
 
 
+def _live_period(period: Any) -> tuple[ColumnElement[bool], ColumnElement[bool]]:
+    return (period.ended_at.is_(None), period.valid_until > func.now())
+
+
+def on_platform(platform: str) -> ColumnElement[bool]:
+    """A store is on this platform: its own page is there, or its current verified owner proved
+    a page there now (the store page's confirmed accounts, store_page.common.accounts_of). Both
+    kinds of store alike: a store born here with a proved Instagram page is on Instagram."""
+    store_period, page_period = aliased(OwnershipPeriod), aliased(OwnershipPeriod)
+    page = aliased(Profile)
+    proved_there = (
+        select(page_period.id)
+        .join(store_period, store_period.user_id == page_period.user_id)
+        .join(page, page.id == page_period.profile_id)
+        .where(
+            store_period.profile_id == Profile.id,
+            *_live_period(store_period),
+            *_live_period(page_period),
+            page.platform_code == platform,
+        )
+        .correlate(Profile)
+        .exists()
+    )
+    return or_(Profile.platform_code == platform, proved_there)
+
+
 def _like(q: str) -> str:
     escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     return f"%{escaped}%"
@@ -128,6 +156,9 @@ class StoreCard:
     # its page on TrustLinkTN (open, paused or closed): the short name and its own name
     page_slug: str | None = None
     page_name: str | None = None
+    # the pages elsewhere its owner proved now (the store page's confirmed accounts): what the
+    # directory's platform filter counts too (on_platform)
+    accounts: list[Profile] = field(default_factory=list)
 
     @property
     def card_url(self) -> str | None:
@@ -246,6 +277,7 @@ class DiscoveryService:
                     )
                 )
             )
+        proved = await self._proved_pages({u for us in owners.values() for u in us})
         clusters = await self._clusters(profiles)
         commerce = await self._commerce(set(clusters.values()))
         claims = await LookupService(self.s, self.redis, self.crypto).side_facts_many(
@@ -276,8 +308,34 @@ class DiscoveryService:
                     viewer_is_owner=viewer is not None and viewer.id in owners.get(p.id, set()),
                     page_slug=(pages.get(p.id) or (None, None))[0],
                     page_name=(pages.get(p.id) or (None, None))[1],
+                    accounts=list(
+                        {
+                            page.id: page
+                            for owner in sorted(owners.get(p.id, set()))
+                            for page in proved.get(owner, [])
+                        }.values()
+                    ),
                 )
             )
+        return out
+
+    async def _proved_pages(self, owner_ids: set[uuid.UUID]) -> dict[uuid.UUID, list[Profile]]:
+        """owner id -> the pages elsewhere she proved she controls now (Instagram, Facebook,
+        TikTok, Tayara; never a store's internal page), first proved first (one query)."""
+        if not owner_ids:
+            return {}
+        out: dict[uuid.UUID, list[Profile]] = defaultdict(list)
+        for user_id, page in await self.s.execute(
+            select(OwnershipPeriod.user_id, Profile)
+            .join(Profile, Profile.id == OwnershipPeriod.profile_id)
+            .where(
+                OwnershipPeriod.user_id.in_(owner_ids),
+                *_live_period(OwnershipPeriod),
+                Profile.platform_code != NATIVE_PLATFORM,
+            )
+            .order_by(OwnershipPeriod.started_at, Profile.id)
+        ):
+            out[user_id].append(page)
         return out
 
     async def _clusters(self, profiles: list[Profile]) -> dict[uuid.UUID, uuid.UUID]:
@@ -357,7 +415,7 @@ class DiscoveryService:
                 .exists()
             )
         if platform:
-            stmt = stmt.where(Profile.platform_code == platform)
+            stmt = stmt.where(on_platform(platform))
         q = (q or "").strip().lstrip("@")
         if q:
             stmt = stmt.where(

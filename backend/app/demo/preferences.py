@@ -2,7 +2,9 @@
 settings page's "Notifications" and "Livraison" sections show for Amira.
 
 Amira keeps two delivery addresses (Maison in Sfax, her default, with a second number and a word
-for the delivery person; Travail in Tunis) and a default word, "Appeler avant". Her notifications:
+for the delivery person; Travail in Tunis) and a default word, the settings page's ready choice
+"Appeler avant" (the page matches the sentence it writes, so the seed writes that sentence, in
+French: the demo's language). Her notifications:
 quiet hours from 22 h to 7 h (no WhatsApp, no e-mail at night; the bell keeps ringing) and the
 group "Nouveautés des boutiques suivies" switched off on every channel (a store she follows puts
 a product online: no bell row for her). Everything else follows the drawn defaults; a dispute is
@@ -28,7 +30,7 @@ ADDRESSES = [
         label="Maison",
         governorate_code="sfax",
         city="Sakiet Ezzit",
-        address="route de Tunis, km 4, résidence Yasmine, Sakiet Ezzit",
+        address="route de Tunis, km 4, résidence Yasmine",  # the city is its own field
         recipient="Amira B.",
         phone2="50 555 010",
         note="Sonner deux fois, le portail est vert.",
@@ -41,7 +43,9 @@ ADDRESSES = [
         recipient="Amira B.",
     ),
 ]
-DEFAULT_NOTE = "Appeler avant"
+# The sentence of the ready choice "Appeler avant" (Paramètres > Livraison, French), as the page
+# writes it: the chip shows as chosen only for that exact text.
+DEFAULT_NOTE = "Appelez-moi avant de passer, s'il vous plaît."
 
 # Her own choices on top of the drawn defaults (group: channel: on or off).
 GROUPS = {"follow": {"app": False, "whatsapp": False, "email": False, "push": False}}

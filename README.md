@@ -165,6 +165,9 @@ uv run alembic revision --autogenerate --rev-id 0002 -m "short description"
 
 - `demo-start.cmd`: services, the API (on 0.0.0.0:8000, reachable from a phone on the same Wi-Fi), the worker, the website (production build, :3000) and the phone app's Expo server, each in its own window.
 - `demo-snapshot.cmd`: save the demo database as it is (do it once after `uv run python -m app.demo.seed --yes-wipe --admin-phone +21620000999`).
+- The guide "Premiers pas" opens on each demo account's first visit (the jury sees it). To turn it off: Système ›
+  Réglages › `guide_auto_start` = false (or "Ne plus afficher" in the window); `--guide-seen` on the seed closes it for every
+  account (the e2e copy is seeded with it).
 - `demo-restore.cmd`: put that saved state back in seconds between rehearsals (Redis cleared too: rate limits, SMS codes). The snapshot stays local (`data/demo-snapshot.dump`, not in git).
 - **No internet needed for the website:** its fonts are served from `frontend/public/fonts` (SIL Open Font
   License, `LICENSE.md` there), so `demo-start.cmd` builds it at the venue too. Running the e2e tests rebuilds

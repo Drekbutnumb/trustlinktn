@@ -37,7 +37,7 @@ from app.api.v1.profile_schemas import (
 )
 from app.core.crypto import IdentifierCrypto, get_crypto
 from app.core.errors import AppError
-from app.models.claims import Claim, ClaimEntry
+from app.models.claims import Claim
 from app.models.commerce import Order, OrderContactView
 from app.models.identity import IdentifierLink
 from app.models.ownership import OwnershipPeriod
@@ -48,6 +48,7 @@ from app.services.lookup import moderator_reviewed
 from app.services.market_orders.buyer_record import buyer_facts, same_buyer
 from app.services.market_orders.common import store_lines
 from app.services.paging import decode_cursor, encode_cursor, older_than
+from app.services.public_disputes import answered_sql
 from app.services.settings import get_setting
 
 NO_STORE = "TrustLinkTN"  # the name shown when a store can no longer be named (should not happen)
@@ -110,15 +111,7 @@ class RecordService:
             )
         except AppError:
             return RecordReportsOut(reviewed=0, stores=0, answered=0)
-        answered = (
-            select(ClaimEntry.id)
-            .where(
-                ClaimEntry.claim_id == Claim.id,
-                ClaimEntry.role == "respondent",
-                ClaimEntry.status == "visible",
-            )
-            .exists()
-        )
+        answered = answered_sql()  # a reply, or an outcome she proposed or accepted
         rows = (
             await self.s.execute(
                 select(Claim.claimant_user_id, answered)

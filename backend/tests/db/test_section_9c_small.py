@@ -330,8 +330,10 @@ async def test_a_click_gives_the_stores_business_number_and_logs_it(
     api, session, sms, shop, signup
 ):
     await publish_number(api, sms, shop)
-    # the page does not carry it (the owner did not switch "without a click" on)
-    assert (await get_page(api)).json()["business_phone"] is None
+    # the page does not carry it (the owner did not switch "without a click" on), but says there
+    # is one: the "Afficher le numéro" button
+    page = (await get_page(api)).json()
+    assert page["business_phone"] is None and page["has_business_phone"] is True
 
     r = await api.post(number(), headers={"X-Device-Key": "visitor-device-1"})
     assert r.status_code == 200, r.text
@@ -363,6 +365,9 @@ async def test_a_click_gives_the_stores_business_number_and_logs_it(
 
 
 async def test_a_store_without_a_number_has_none_to_show(api, session, shop):
+    # no number: the page says so (no "Afficher le numéro" button, the rehearsal's dead chip)
+    page = (await get_page(api)).json()
+    assert page["has_business_phone"] is False and page["business_phone"] is None
     # the owner's own phone is private: it is not a number a store shows
     r = await api.post(number(), headers={"X-Device-Key": "visitor-device-2"})
     assert r.status_code == 404 and code(r) == "no_business_phone"
@@ -379,6 +384,7 @@ async def test_a_number_removed_by_the_owner_is_no_longer_given(api, sms, shop):
     r = await api.delete(f"{API}/stores/{shop.profile.id}/business-phone", headers=shop.headers)
     assert r.status_code == 204, r.text
     assert code(await api.post(number())) == "no_business_phone"
+    assert (await get_page(api)).json()["has_business_phone"] is False
 
 
 async def test_a_store_in_preparation_gives_no_number(api, session, sms, signup, verified_stores):

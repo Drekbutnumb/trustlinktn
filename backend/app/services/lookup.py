@@ -42,7 +42,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.crypto import IdentifierCrypto
 from app.core.errors import AppError, NotFoundError
 from app.core.rate_limit import hit
-from app.models.claims import Claim, ClaimEntry, ClaimOutcome
+from app.models.claims import Claim, ClaimOutcome
 from app.models.commerce import Carrier
 from app.models.credibility import TrustScore
 from app.models.identity import (
@@ -67,6 +67,7 @@ from app.services.permissions import can_check_buyers, is_staff
 from app.services.public_disputes import (
     PublicDisputes,
     StoreCounts,
+    answered_sql,
     listed_sql,
     public_kind_sql,
     public_state,
@@ -171,7 +172,7 @@ class StoreFacts:
     business_phone: str | None = None
     # Response record on reviewed claims filed by buyers.
     reviewed_claims: int = 0
-    answered: int = 0  # the store replied in the thread
+    answered: int = 0  # the store replied in the thread, or proposed / accepted an outcome
     settled: int = 0  # resolved by agreement
     # The store as TrustLinkTN names it (its page and its follow button) and the name the public
     # disputes show. Both stay empty until the store has something public, like first_seen:
@@ -788,15 +789,7 @@ class LookupService:
         (direction to_delivery). Reviewed claims only; never who reported."""
         if cluster_id is None:
             return BuyerReport(False, 0, 0, [], watermark)
-        replied = (
-            select(ClaimEntry.id)
-            .where(
-                ClaimEntry.claim_id == Claim.id,
-                ClaimEntry.role == "respondent",
-                ClaimEntry.status == "visible",
-            )
-            .exists()
-        )
+        replied = answered_sql()  # a reply, or an outcome the buyer / agent proposed or accepted
         rows = (
             await self.s.execute(
                 select(
@@ -899,18 +892,10 @@ class LookupService:
         facts.previous_handles = [h for h, _ in facts.handles_seen if h != profile.current_handle]
 
         if cluster_id is not None and claims.reviewed_total:
-            replied = (
-                select(ClaimEntry.id)
-                .where(
-                    ClaimEntry.claim_id == Claim.id,
-                    ClaimEntry.role == "respondent",
-                    ClaimEntry.status == "visible",
-                )
-                .exists()
-            )
             rows = (
                 await self.s.execute(
-                    select(replied, ClaimOutcome.category)
+                    # answered: a reply, or an outcome the store proposed or accepted
+                    select(answered_sql(), ClaimOutcome.category)
                     .select_from(Claim)
                     .join(
                         IdentifierLink,

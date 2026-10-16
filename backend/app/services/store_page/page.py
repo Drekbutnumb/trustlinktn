@@ -185,6 +185,7 @@ class StorePageService:
             disputes=record.disputes.public,
         )
         gov = await reader_governorate(self.s, self.viewer, governorate)
+        phone = await self._business_phone(store, keys.profile_ids)
         return PublicStorePageOut(
             profile_id=store.id,
             slug=details.slug,
@@ -210,7 +211,8 @@ class StorePageService:
             returns=await self._returns(store),
             faq=[FaqLineOut(q=i["question"], a=i["answer"]) for i in details.faq or []],
             delivery=await delivery_zones(self.s, store.id),
-            business_phone=await self._business_phone(store, keys.profile_ids),
+            business_phone=phone if store.details.show_phone_without_click else None,
+            has_business_phone=phone is not None,
             counts=counts,
             facts=record,
             showcase=await build_showcase(self.s, store, self.catalogue, self.presenter, gov),
@@ -224,11 +226,10 @@ class StorePageService:
     # ---------- the parts ----------
 
     async def _business_phone(self, store: PageStore, profile_ids: list[uuid.UUID]) -> str | None:
-        """The store's business number, only when its owner chose to show it without a click
-        (`store_details.show_phone_without_click`); the same number, in the same words, as the
-        lookup's. Never the owner's own phone."""
-        if not store.details.show_phone_without_click:
-            return None
+        """The store's public business number (SMS-confirmed, its owner verified now), the same
+        number, in the same words, as the lookup's and "Afficher le numéro"'s; None when it has
+        none. The page prints it only with `store_details.show_phone_without_click` on. Never the
+        owner's own phone."""
         return await BusinessPhoneService(self.s, get_crypto()).public_number(
             [store.id, *[i for i in profile_ids if i != store.id]]
         )

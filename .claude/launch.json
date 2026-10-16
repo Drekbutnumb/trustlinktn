@@ -76,11 +76,12 @@
       "runtimeExecutable": "uv",
       "runtimeArgs": [
         "run",
-        "fastapi",
-        "run",
-        "app/main.py",
+        "uvicorn",
+        "app.main:app",
         "--port",
-        "8001"
+        "8001",
+        "--timeout-keep-alive",
+        "75"
       ],
       "cwd": "backend",
       "port": 8001,
@@ -139,6 +140,61 @@
       "port": 8081,
       "env": {
         "BROWSER": "none"
+      }
+    },
+    {
+      "name": "backend-guide",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": [
+        "run",
+        "fastapi",
+        "dev",
+        "app/main.py",
+        "--port",
+        "8002"
+      ],
+      "cwd": "backend",
+      "port": 8002,
+      "env": {
+        "POSTGRES_DB": "trustlink_e2e",
+        "REDIS_DB": "7",
+        "S3_BUCKET_EVIDENCE": "trustlink-e2e",
+        "PUBLIC_BASE_URL": "http://127.0.0.1:3300",
+        "CORS_ORIGINS": "http://127.0.0.1:3300,http://localhost:8082,http://127.0.0.1:8082"
+      }
+    },
+    {
+      "name": "web-dev-guide",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "dev",
+        "--port",
+        "3300"
+      ],
+      "cwd": "frontend",
+      "port": 3300,
+      "url": "http://127.0.0.1:3300",
+      "env": {
+        "API_ORIGIN": "http://127.0.0.1:8002"
+      }
+    },
+    {
+      "name": "mobile-web-guide",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "exec",
+        "expo",
+        "start",
+        "--web",
+        "--port",
+        "8082"
+      ],
+      "cwd": "mobile",
+      "port": 8082,
+      "env": {
+        "BROWSER": "none",
+        "EXPO_PUBLIC_API_ORIGIN": "http://127.0.0.1:8002",
+        "EXPO_PUBLIC_WEB_ORIGIN": "http://127.0.0.1:3300"
       }
     }
   ]

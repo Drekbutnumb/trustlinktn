@@ -271,6 +271,11 @@ class PublicStorePageOut(BaseModel):
     # "show the number without a click" on (null otherwise: the number then shows on a click, in
     # the store's lookup). Never the owner's own phone.
     business_phone: str | None
+    has_business_phone: bool = Field(
+        default=False,
+        description='the store has a public business number: "Afficher le numéro" (POST '
+        "/public/stores/{slug}/business-phone) shows it; false: no number, no button",
+    )
     counts: PageCountsOut
     facts: FactsRecordOut
     showcase: ShowcaseOut

@@ -293,6 +293,41 @@ async def test_disputes_are_the_public_ones_counted(api, session, signup, chic):
     assert d == {"public": 2, "answered": 1, "resolved": 0}
 
 
+async def test_a_settlement_is_an_answer(api, session, signup, chic):
+    """A store that proposed an outcome, or accepted the buyer's, has answered (the rehearsal:
+    a dispute both sides settled read "La boutique a répondu : pas encore"): the facts record,
+    the public card, the feed's "unanswered" tab and the lookup's response record agree."""
+    mod = await moderator(signup, session)
+    settled = await public_dispute(api, signup, session, chic, mod, title="Couleur différente")
+    offered = await public_dispute(api, signup, session, chic, mod, title="Sac abîmé")
+    await public_dispute(api, signup, session, chic, mod, title="Montre en retard")
+    proposals = {}
+    for key, dispute in (("settled", settled), ("offered", offered)):
+        r = await api.post(
+            f"{API}/claims/{dispute['claim_id']}/resolutions",
+            json={"outcome": "refunded", "note": "Remboursé sur D17"},
+            headers=chic.headers,
+        )
+        assert r.status_code == 201, r.text
+        proposals[key] = r.json()["id"]
+    r = await api.post(
+        f"{API}/claims/{settled['claim_id']}/resolutions/{proposals['settled']}/accept",
+        headers=settled["headers"],
+    )
+    assert r.status_code == 200, r.text
+
+    assert (await record(api))["disputes"] == {"public": 3, "answered": 2, "resolved": 1}
+    cards = (await api.get(f"{API}/public/disputes")).json()["items"]
+    answered = {c["title"]["text"]: c["answered"] for c in cards}
+    assert answered == {"Couleur différente": True, "Sac abîmé": True, "Montre en retard": False}
+    unanswered = (await api.get(f"{API}/public/disputes", params={"tab": "unanswered"})).json()
+    assert [c["title"]["text"] for c in unanswered["items"]] == ["Montre en retard"]
+    r = await api.post(f"{API}/lookup/store", json={"url": chic.profile.url})
+    assert r.status_code == 200, r.text
+    store = r.json()["store"]
+    assert (store["reviewed_claims"], store["answered"], store["settled"]) == (3, 2, 1)
+
+
 # ---------- never the trust score, never the store's to write ----------
 
 

@@ -62,6 +62,7 @@ delivery company ColisExpress (real company names stay in orders and conversatio
 
 import asyncio
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -747,7 +748,7 @@ class ReviewProduct:
     stock: int
     facts: list[tuple[str, str, str]]
     hashtags: list[str]
-    photo: tuple[int, str]
+    photo: Callable[[], bytes]  # the product's picture
     hours_ago: float
 
 
@@ -757,7 +758,7 @@ REVIEW_PRODUCTS = [
         "beauty",
         "perfume",
         "Parfum solide au jasmin",
-        "Baume parfumé au jasmin dans une boîte en métal de 15 g, à la cire d'abeille.",
+        "Baume parfumé au jasmin en pot de verre de 15 g, à la cire d'abeille.",
         "24.000",
         20,
         [
@@ -766,7 +767,8 @@ REVIEW_PRODUCTS = [
             ("expiry", "Date d'expiration", "2028-01-31"),
         ],
         ["parfum", "jasmin"],
-        (42, "PARFUM SOLIDE"),
+        # its own photo of the jar (another shot of the line its face cream belongs to)
+        lambda: art.own_shot(art.real_photo("creme") or b"", crop=0.12, mirror=True, warmth=10),
         6,
     ),
     ReviewProduct(
@@ -783,7 +785,11 @@ REVIEW_PRODUCTS = [
             ("expiry", "Date d'expiration", "2027-12-31"),
         ],
         ["huile", "olive"],
-        (43, "HUILE D'OLIVE"),
+        # a real photo (photos/huile_olive.jpg, CC0); the drawn bottle only when it is missing
+        lambda: (
+            art.real_photo("huile_olive")
+            or art.studio_bottle(["Huile d'olive", "extra vierge", "Cap Bon", "1 L"])
+        ),
         3,
     ),
 ]
@@ -1678,7 +1684,7 @@ async def _products_in_review(w: World) -> None:
         await products.set_variants(
             owner, made.id, [ProductVariantIn(options={}, stock=spec.stock)]
         )
-        picture = await seeder.community_photo(media, owner, art.product_photo(*spec.photo))
+        picture = await seeder.community_photo(media, owner, spec.photo())
         await photos.add(owner, made.id, picture)
         await products.publish(owner, made.id, None)
         sent = ago(hours=spec.hours_ago)

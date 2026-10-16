@@ -11,12 +11,11 @@ reported side: the report is the ordinary one of a member.
 """
 
 import re
-import secrets
 import uuid
 from datetime import UTC, datetime
 
 from redis.asyncio import Redis
-from sqlalchemy import exists, select
+from sqlalchemy import BigInteger, cast, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -56,6 +55,20 @@ CONTENT_REPORT_REASONS = {
     "post_other": "other",
 }
 _NUMBER_TRIES = 8
+# Ticket numbers are one sequence: each new ticket takes one more than the highest number given so
+# far ("T-2056" after the demo's seeded "T-2055"); the very first one is this.
+FIRST_NUMBER = 1001
+_NUMBERED = r"^T-[0-9]{1,12}$"  # numbers of that shape (any other row is not counted)
+
+
+async def next_number(session: AsyncSession) -> str:
+    """The number the next ticket takes: one more than the highest given, else FIRST_NUMBER."""
+    top = await session.scalar(
+        select(func.max(cast(func.substring(Ticket.number, 3), BigInteger))).where(
+            Ticket.number.op("~")(_NUMBERED)
+        )
+    )
+    return f"T-{max(int(top or 0) + 1, FIRST_NUMBER)}"
 
 
 class TicketFiling:
@@ -225,19 +238,17 @@ class TicketFiling:
         return result.report.id
 
     async def _insert(self, ticket: Ticket) -> Ticket:
-        """Gives the ticket its number ("T-48213": 5 digits, 6 once the short ones are crowded);
-        a number taken at the same moment is tried again."""
-        for attempt in range(_NUMBER_TRIES):
-            digits = 5 if attempt < _NUMBER_TRIES // 2 else 6
-            ticket.number = f"T-{secrets.randbelow(9 * 10 ** (digits - 1)) + 10 ** (digits - 1)}"
-            taken = await self.s.scalar(select(exists().where(Ticket.number == ticket.number)))
-            if taken:
-                continue
+        """Gives the ticket the next number of the one sequence (`next_number`: "T-2056" after
+        "T-2055"); a number another ticket took at the same moment is tried again with the next."""
+        for _ in range(_NUMBER_TRIES):
+            ticket.number = await next_number(self.s)
             try:
                 async with self.s.begin_nested():
                     self.s.add(ticket)
                     await self.s.flush()
                 return ticket
             except IntegrityError:
-                self.s.expunge(ticket)
+                # the savepoint's rollback already took the new row out of the session
+                if ticket in self.s:
+                    self.s.expunge(ticket)
         raise ValidationFailedError("try again in a moment", code="number_unavailable")

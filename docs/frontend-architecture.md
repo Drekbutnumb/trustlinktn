@@ -180,6 +180,7 @@ Features, one folder each (section 9), in page order:
 | `delivery` | `/delivery` and one company (`?company=<code>`), no drawing. Since the design pass of 2026-10-16 both pages and the facts card use the dashboard's look: `Pill` (a 6 px dot, never a filled chip), `ClaimsPill` (the counts in words; `dotOf(tier)` only tints the dot: the tier counts open reports only and would contradict the counts), `KpiStrip` / `Kpi` (mono label, display value, muted helper), `Eyebrow` (red dot). The phone app mirrors `ClaimsPill` in its `ClaimsTier`. | `DeliveryScreen` |
 | `directory` | the directory of verified stores `/stores` (no drawing; decisions "The holes' product decisions": one rule for both kinds of store). `DirectoryScreen` in the app frame (guest view too): `GET /directory/stores` (opt-in: a published trust card) with the filters in the URL (`rules.ts` `filtersOf` / `searchOf`: `q`, `platform` (`trustlinktn` = born here), `community`, `sort` name / followers / active, never by claims), `useCursorPagination` + "Voir plus", cards in the look of the store page's hero (the tag of its kind: "Vérifiée" or "Vérifiée sur TrustLinkTN", `tagOf` never gives a store born here the plain tag; tier chip, confirmed orders, reviews with proof, followers, posts, communities); each card asks `GET /public/stores/by-profile/{id}` once (`hooks.ts` `useStorePages`, cached for the visit) for its page and name, else it leads to Vérifier; the right column says how the list is made. Linked from the home's "Boutiques vérifiées" ("Tout voir") and the Marché ("L'annuaire des boutiques vérifiées") | `DirectoryScreen` |
 | `info` | the footer pages of the drawings (home, orders, post; no drawing of their own, the app frame): `/rules` (`RulesScreen`: filing, the three public states, turns and deadlines, outcomes by who sets them from `GET /reference` `claim_outcomes`, appeals; every number from `reference.limits` and the claim types' answer windows, `rules.ts` `disputeNumbers`, said without a number until it answers), `/privacy` (`PrivacyScreen`: who sees what, `data.ts` `WHO_SEES`), `/help` (`HelpScreen` around `HelpSection` of `@/features/settings`, passed by the page), each with the one-line demo note. `FactLinks`: the drawings' footer line (Comment on vérifie · Règles des litiges · Confidentialité · Aide · ©), in the home's and the post's right column; "Aide" = `helpHref()` (`/settings/help` signed in, `/help` otherwise). The site footer (`chrome`) has its own three links | `RulesScreen`, `PrivacyScreen`, `HelpScreen`, `FactLinks` |
+| `guide` | the guide "Premiers pas" of a new account (docs/contracts/guide.md; no drawing, the look of the dialogs and the scan console): `GuideHost` in `(app)/layout.tsx`, the welcome / "Reprendre" / store verified / "Pour aller plus loin" windows, one step lit on its real page (`GuideTour`), `useGuide()` for the entry points, `GuideSettingsRow` (Paramètres › Aide). See section 9 "The guide" | `GuideHost`, `GuideSettingsRow`, `useGuide` |
 | `assistant` | the round glass button bottom-right + chat panel; probes the AI module once per session (`assistantModule`: `GET /ai/help/topics`, 404 = off) before the button is offered, and hides itself when a later call is 404. **Phones (below `md`): no floating button** (the phone drawing has none; at 390 px it covered the end of « Partager » in the result card). There the assistant is a row of the menu sheet (`AssistantMenuEntry`, given by the layout: `<SiteHeader menuExtra={<AssistantMenuEntry />} />`), which opens the same panel as a bottom sheet. **The sheet is modal, the floating panel is not:** below `md` (`ASSISTANT_SHEET_QUERY`) the panel has `aria-modal`, the focus trap and the scroll lock of the shared overlay core (`useFocusTrap` + `useScrollLock`, the hooks and not `ModalLayer`, so the panel is never remounted when the width crosses `md`); from `md` up it stays a non-modal dialog. In the sheet every control is a 44 px touch target (links and chips `min-h-11`, the X, the thumbs and "Réessayer" through an invisible `::before` hit zone). Both doors share one open state (`hooks/panelStore.ts`, a module store); when the panel closes the focus goes back to the round button or, on phones, to the Menu button. Between `md` and `xl` the button and the panel sit above the tab bar (`--assistant-offset` on `<body>`) | `AssistantBubble`, `AssistantMenuEntry` |
 
 Add one folder per screen of `docs/frontend-api-map.md` as it is built. A feature may import another
@@ -436,7 +437,9 @@ invisible `LinkPendingReporter` (Next's `useLinkStatus()`) writing to `@/lib/nav
   browser language (an English-OS jury machine still lands on French). `/fr/x` redirects to `/x`. The
   `NEXT_LOCALE` cookie is set by the proxy when the pill switches locale.
 - `src/proxy.ts` runs next-intl's middleware; its matcher skips `/api`, `/health`, `/_next`, `/_vercel`
-  and any path with a file extension.
+  and the files the site serves, by their extension (`.svg`, `.woff2`, `.png`, `.txt`...). Only those: a
+  page address may hold a dot (a nickname: `/profile/chic.shop`), and skipping every dotted path left such
+  a page without its locale, a 404 (fixed 2026-10-16; `src/app/__tests__/proxy.test.ts`).
 - Routes are English (`/sign-in`, `/sign-up`, `/how-we-verify`), the same in every locale; only the
   prefix changes.
 - **All user-facing text lives in `messages/{fr,ar,en}.json`**, keys namespaced per feature: `common.*`,
@@ -457,6 +460,12 @@ invisible `LinkPendingReporter` (Next's `useLinkStatus()`) writing to `@/lib/nav
   `456 123 22 +216`) that keeps its parent's alignment (`text-align: -webkit-match-parent`, then
   `match-parent` where supported: Chromium only knows the prefixed keyword). The account and store
   avatars are the one `Avatar` primitive (`tone` dark / plain, `size` sm / md / lg).
+- A name or a reference put into a translated sentence as a message value (a product, a store, `ORD-…`)
+  goes through `isolate(text, locale)` (`src/lib/bidi.ts`): on `/ar` it is wrapped in the Unicode
+  isolates FSI … PDI, so a Latin name never drags the sentence's quotes, arrows and numbers into its
+  own direction (as an element: `<bdi>`). Text people write (a description, a message, a comment) gets
+  `dir="auto"`. A decimal said in a sentence is `formatNumber(n, locale)` (`src/lib/money.ts`: "4,2" in
+  French, Latin digits on `/ar`), never the raw value ("4.2"); a value an ICU `plural` reads stays a number.
 - Dates in the user's locale (`useFormatter`, time zone `Africa/Tunis`), claim months as `YYYY-MM`.
 - Arabic: `ar.json` carries a top-level `_review` array of entries to check with the user; `request.ts`
   strips it before it reaches next-intl.
@@ -783,6 +792,29 @@ from the drawing). Both are type errors until done. `module` ties the item to a 
 `messages/*.json` under `<name>.*`; API calls in `api.ts` through `@/lib/api`; lists in `data.ts`; tests
 in `__tests__/`; compose it in a page. Run `pnpm check`.
 
+### The guide "Premiers pas" (`src/features/guide`, docs/contracts/guide.md)
+- One guide for every kind of account, lit up on the real pages. `data.ts` (pure, shared with the phone
+  app) lists the steps: `{ key, chapter, tracks, kinds?, path, appPath?, anchor }`; adding a step = one
+  item, its words `guide.steps.<key>` (`messages/guide.json`) and `data-guide="<anchor>"` on the part it
+  points at (one per page; `data-guide-alt` marks a stand-in used only when the main part is hidden, the
+  states legend's first dispute badge under 1180px). `__tests__/web.test.ts` fails when an anchor has no part.
+- `GuideHost` (in `(app)/layout.tsx`) loads `GET /me/guide` and opens it by itself when the server says so
+  (never on `/checkout` or `/moderation`, never over another window); `useGuide()` is the entry points'
+  (account menu "Guide de démarrage", the profile's row, "Ma boutique"'s "Visite guidée"), `GuideSettingsRow`
+  is Paramètres › Aide's "Revoir le guide".
+- `machine.ts` is the pure state machine (views + the `PUT /me/guide` calls), `store.ts` runs it and sends
+  the calls in order; `placement.ts` is the popover's maths (bottom, top, end, start; docked under 640px; a
+  tall part keeps its top and the cut-out stops above the popover), `web.ts` maps a step's path to the page
+  the site lands on (`/dashboard` → `/dashboard/today`, `/communities` → `/home?feed=community`).
+- `GuideTour` draws one step: `--guide-dim` with an SVG mask, a 1px `--guide-ring` with one pulse, the
+  popover beside the part; a rAF loop follows the part (scroll, resize, a list that loads) and glides the
+  cut-out and the popover together between steps (instant under reduced motion). Its layer is named
+  `GUIDE_TRANSITION_NAME` (`@/components/motion`): it stays live above the pages during a page transition.
+  `data-phase` (moving, looking, shown, missing) and `data-settled` are what the e2e waits for.
+- Its windows sit at `z-95`, above every window of the pages (the claim window is `z-60`). Words: `guide.*`.
+- e2e: `e2e/guide.spec.ts`; `signInAs()` closes the persona's guide unless `{ guide: "keep" }`, and
+  `setGuide()` sets the state a scenario needs.
+
 ### The moderator pages (slice 10)
 - One feature folder per area: `src/features/mod-overview`, `mod-claims`, `mod-evidence`, `mod-appeals`, `mod-tickets`, `mod-users`, `mod-community`, `mod-market`, `mod-reviews`, `mod-stores`, `mod-ai`, `mod-system`; routes under `src/app/[locale]/(app)/moderation/`; one e2e spec per area (`e2e/moderation-*.spec.ts`, desktop only for now).
 - Every page sits in `ModerationFrame` (`src/features/shell/moderation`): staff gate, phone search, the sections in four colour groups (`MOD_SECTIONS`: adding a section = one entry + its words `shell.moderation.sections/jobs`), counts from `GET /admin/stats` (`refreshModCounts()` after a decision), optional parts (`subs`, kept in `?part=`).
@@ -885,7 +917,8 @@ in `__tests__/`; compose it in a page. Run `pnpm check`.
   scenarios: `docs/demo-script.md`; the persona list is `backend/app/demo/personas.py`.
 - **E2E on an isolated copy** (never touches the dev data; section 1, 2026-10-03): a database
   `trustlink_e2e`, Redis db 7 and a bucket `trustlink-e2e`, seeded with the demo seed (`POSTGRES_DB=
-  trustlink_e2e REDIS_DB=7 S3_BUCKET_EVIDENCE=trustlink-e2e uv run python -m app.demo.seed --yes-wipe`,
+  trustlink_e2e REDIS_DB=7 S3_BUCKET_EVIDENCE=trustlink-e2e uv run python -m app.demo.seed --yes-wipe
+  --guide-seen`: the guide "Premiers pas" closed for every persona, so it never covers a spec's page),
   the database created once and migrated first); the backend on :8001 (`.claude/launch.json`
   `backend-e2e`); a production build on :3100 (`API_ORIGIN=http://127.0.0.1:8001 pnpm build`, then
   `web-e2e`: one `next dev` per folder only); then

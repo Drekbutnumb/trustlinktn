@@ -24,6 +24,7 @@ from app.models.catalogue import Product
 from app.models.commerce import Order, OrderEvent
 from app.models.images import Notification
 from app.models.messaging import Conversation
+from app.models.stores import StoreDetails
 from app.services.community.media import MediaService
 from app.services.conversations.closing import close_conversations
 from app.services.conversations.ready_replies import ReadyReplyService
@@ -33,8 +34,9 @@ from app.services.orders import new_reference
 
 @dataclass
 class Say:
-    """One message: who writes it (`buyer` | `store`), how many hours ago, what, and a picture (a
-    label for the generated photo) when it carries one."""
+    """One message: who writes it (`buyer` | `store`), how many hours ago, what, and a picture when
+    it carries one: "parcel:<photo key>", the order packed for the courier (art.packed_parcel, the
+    item a real photo of app/demo/photos, the label the order's)."""
 
     side: str
     ago: float
@@ -88,7 +90,7 @@ TALKS = [
                 "store",
                 1.5,
                 "Votre sac part demain matin. Voici la photo du colis préparé.",
-                photo="Colis prêt",
+                photo="parcel:sac",
             ),
         ],
         buyer_read=19.5,  # she read the confirmation; the photo of the parcel is new
@@ -256,6 +258,25 @@ async def _book_order(seeder, products: dict[str, Product], now: datetime) -> Or
     return order
 
 
+def _picture(spec: str, order: Order | None, store: str | None) -> bytes:
+    """The picture of a message (Say.photo): "parcel:<photo key>" = the order packed for the
+    courier, its label with the store's name, the order's reference and where it goes."""
+    kind, _, key = spec.partition(":")
+    item = art.real_photo(key)
+    assert kind == "parcel" and item is not None and order is not None, spec
+    label = [
+        store or "",
+        order.reference,
+        f"→ {order.city}" if order.city else "Retrait",
+        "Payé à la livraison" if order.payment_method == "cod" else "",
+    ]
+    lines = [line for line in label if line]
+    # a real photo of a parcel being taped, the order's label on it (photos/colis.jpg); the drawn
+    # box with the item inside only when that photo is missing
+    parcel = art.real_photo("colis")
+    return art.labelled_parcel(parcel, lines) if parcel else art.packed_parcel(item, lines)
+
+
 async def build_conversations(
     seeder, products: dict[str, Product], orders: dict[str, Order]
 ) -> dict[str, Conversation]:
@@ -281,7 +302,14 @@ async def build_conversations(
             who = buyer if say.side == "buyer" else store
             photo = None
             if say.photo:
-                photo = await seeder.community_photo(media, who, art.product_photo(7, say.photo))
+                order = orders.get(key) if kind == "order" else None
+                store_name = order and await s.scalar(
+                    select(StoreDetails.name).where(
+                        StoreDetails.profile_id == order.store_profile_id
+                    )
+                )
+                data = _picture(say.photo, order, store_name)
+                photo = await seeder.community_photo(media, who, data)
             await svc.send(who, conv.id, say.text, photo, at=now - timedelta(hours=say.ago))
         if talk.buyer_read is not None:
             await svc.mark_read(buyer, conv.id, at=now - timedelta(hours=talk.buyer_read))

@@ -411,8 +411,14 @@ async def _evidence_not_reused(session: AsyncSession, m: _Material) -> Check:
 
 
 async def _reporter_in_good_standing(session: AsyncSession, claim: Claim) -> Check:
+    return await reporter_standing(session, claim.claimant_user_id)
+
+
+async def reporter_standing(session: AsyncSession, user_id: uuid.UUID) -> Check:
+    """The check "reporter_in_good_standing" for an account (passed: an established account,
+    credibility at the fast-track level, no strikes, no dismissed claims, no restriction)."""
     code = "reporter_in_good_standing"
-    user = await session.get_one(User, claim.claimant_user_id)
+    user = await session.get_one(User, user_id)
     problems: list[str] = []
     found: list[str] = []  # REPORTER_PROBLEMS, in this order
     params: dict = {}

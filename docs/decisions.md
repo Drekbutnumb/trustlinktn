@@ -2275,3 +2275,28 @@ neither is second-class. What it decides:
   already sent are kept but never marked). Packing is filmed while the order is in
   `proof_packing_order_states` (confirmed, shipped), like the photo before shipping. Videos stay private.
   Limits and lists are settings (`services/proofs/settings.py`).
+
+## The guide "Premiers pas" (2026-10-16)
+
+The user: "when a user first signs up, of any kind, a full guide about the important things of the website,
+extremely professional; users can get rid of it; synced and adapted to our platform; show it in the demo (I
+will turn it off)". Approved choices: lit-up parts on the real pages (not a slideshow); the essentials first
+(6 or 7 steps), then optional chapters ("Pour aller plus loin"); one guide replaces the home tour and the
+"Ma boutique" tour; "Plus tard" comes back at the next sign-in, at most 3 times; the phone app has the same
+guide; demo accounts see it (a setting turns it off). Contract: `docs/contracts/guide.md`.
+
+- **Tracks:** the server computes the account's track each time: `buyer`, `store_pending` (a store not
+  verified yet: verify first, then a buyer's steps, since it has a buyer's rights until then), `store` (a
+  verified store, with its kind: a page elsewhere or born here; a store born here also gets "Reliez vos pages
+  ailleurs"). A store that finished the guide before being verified gets its chapter once, when verified.
+- **The steps** are one data list (`frontend/src/features/guide/data.ts`, shared with the app by `pnpm sync`):
+  a step is a real page, the part it lights (`data-guide` / `useGuideAnchor`) and two lines of facts. Adding a
+  step is one item, its words and one anchor.
+- **State on the account** (`user_guides`, migration 0055): new, active, later, dismissed, finished; the step
+  reached and the chapters done, so the website and the app resume at the same step. "Plus tard" belongs to a
+  sign-in (the refresh tokens' family), not to an access token that rotates every few minutes.
+- **Never by itself** for staff, on the ordering page, over another open window, or with the setting
+  `guide_auto_start` off (Système › Réglages: the switch for the demo). Always reachable: the account menu
+  "Guide de démarrage", Paramètres › Aide "Revoir le guide", Ma boutique's "Visite guidée".
+- **Demo:** the seed leaves the guide new for every persona (it opens on each first visit); `--guide-seen`
+  closes it for all (the e2e copy uses it). The e2e `signInAs()` closes it too.

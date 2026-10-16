@@ -1364,6 +1364,108 @@
     }
    }
   },
+  "/api/v1/me/guide": {
+   "get": {
+    "tags": [
+     "me"
+    ],
+    "summary": "My guide",
+    "description": "Signed in (a suspended account too). Where the account's guide \"Premiers pas\" stands, the\ntrack it is on (the steps are the app's) and whether the app opens it by itself now\n(`auto_open`, `open_reason`): never for staff or with the setting `guide_auto_start` off;\na new guide opens on the welcome; \"Plus tard\" brings it back at the next sign-in (not in the\none it was chosen in), fewer than `later_max` times; a guide under way offers \"Reprendre\"; a\nstore verified after the guide was finished gets its chapter once; \"Ne plus afficher\" never.\nWrites nothing.",
+    "operationId": "getMyGuide",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GuideOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "put": {
+    "tags": [
+     "me"
+    ],
+    "summary": "Move my guide on",
+    "description": "Signed in (a suspended account too). One action on the account's guide; returns its new\nstate. `start` (the chapter given, else \"essentials\"; the step given, else none), `step`\n(the step shown now: `chapter` and `step` needed), `chapter_done` (`chapter` needed; kept\nonce), `later` (\"Plus tard\": back at the next sign-in), `dismiss` (\"Ne plus afficher\"),\n`finish`, `restart` (from \"essentials\" again, the chapters done emptied; the \"Plus tard\"\ncount kept). The first action creates the row.\n\nErrors: `422 invalid_input` (an unknown action; a chapter key that is not 1 to 32 lowercase\nletters, a step key not 1 to 48 letters; `step` without its chapter and step; `chapter_done`\nwithout its chapter).",
+    "operationId": "updateMyGuide",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GuideIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GuideOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
   "/api/v1/me/settings": {
    "get": {
     "tags": [
@@ -27284,7 +27386,7 @@
      "reviews"
     ],
     "summary": "Write a review of an order",
-    "description": "Signed-in buyer, on an order she placed on the Marché and received, within\n`review_window_days` (30) of receiving. Stars (1-5), \"comme annoncé\" (yes / no), a text of facts\n(at most `review_text_max` characters, the text rules of comments) and up to\n`review_photos_max` pictures she uploaded. The stars and the text are published at once (the\nstore is told); each photo is `waiting` until a moderator checked its masking, and only she sees\nit before. One review per order. The store answers once and can never edit or hide it.\n\nErrors: `404 not_found`, `400 not_a_market_order`, `409 not_received_yet`, `409\nreview_window_closed`, `409 already_reviewed`, `403 own_store`, `422 invalid_text`, `422\nphone_number_not_allowed` / `accusation_not_allowed` (the text; with the spans), `422\ntoo_many_media`, `422 media_invalid`, `422 media_flagged` (a phone number visible on a\npicture: mask it, or send another).",
+    "description": "Signed-in buyer, on an order of hers she received (placed on the Marché, or typed by the\nstore in its order book), within `review_window_days` (30) of receiving. Stars (1-5), \"comme\nannoncé\" (yes / no), a text of facts (at most `review_text_max` characters, the text rules of\ncomments) and up to `review_photos_max` pictures she uploaded. The stars and the text are\npublished at once (the store is told); each photo is `waiting` until a moderator checked its\nmasking, and only she sees it before. One review per order. The store answers once and can\nnever edit or hide it.\n\nErrors: `404 not_found`, `409 not_received_yet`, `409 review_window_closed`, `409\nalready_reviewed`, `403 own_store`, `422 invalid_text`, `422 phone_number_not_allowed` /\n`accusation_not_allowed` (the text; with the spans), `422 too_many_media`, `422\nmedia_invalid`, `422 media_flagged` (a phone number visible on a picture: mask it, or send\nanother).",
     "operationId": "writeReview",
     "security": [
      {
@@ -31697,7 +31799,7 @@
      "community"
     ],
     "summary": "Verified store directory",
-    "description": "Public. Opt-in: verified stores whose owner published a trust card. Filter by\nthe community they post in, platform, or name. Never sorted by claims.\n\nErrors: `404 community_not_found`, `422 invalid_cursor`, `invalid_sort`.",
+    "description": "Public. Opt-in: verified stores whose owner published a trust card. Filter by\nthe community they post in, platform (its own page, or a page there its owner proved:\na store born here with a proved Instagram page is under Instagram too), or name. Never\nsorted by claims.\n\nErrors: `404 community_not_found`, `422 invalid_cursor`, `invalid_sort`.",
     "operationId": "listStoreDirectory",
     "security": [
      {
@@ -31738,8 +31840,10 @@
          "type": "null"
         }
        ],
+       "description": "instagram | facebook | tiktok | tayara | trustlinktn: the store's own page is there, or its owner proved a page there now (its `accounts`)",
        "title": "Platform"
-      }
+      },
+      "description": "instagram | facebook | tiktok | tayara | trustlinktn: the store's own page is there, or its owner proved a page there now (its `accounts`)"
      },
      {
       "name": "q",
@@ -50450,6 +50554,189 @@
      "lng"
     ],
     "title": "GovernorateRef"
+   },
+   "GuideIn": {
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "start",
+       "step",
+       "chapter_done",
+       "later",
+       "dismiss",
+       "finish",
+       "restart"
+      ],
+      "title": "Action",
+      "description": "start | step | chapter_done | later | dismiss | finish | restart"
+     },
+     "chapter": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[a-z]{1,32}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Chapter",
+      "description": "the app's chapter key (\"essentials\")"
+     },
+     "step": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[a-zA-Z]{1,48}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Step",
+      "description": "the app's step key (\"verifyStore\")"
+     }
+    },
+    "type": "object",
+    "required": [
+     "action"
+    ],
+    "title": "GuideIn"
+   },
+   "GuideOut": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "new",
+       "active",
+       "later",
+       "dismissed",
+       "finished"
+      ],
+      "title": "Status",
+      "description": "new (never opened) | active (a chapter under way) | later (\"Plus tard\") | dismissed (\"Ne plus afficher\") | finished"
+     },
+     "track": {
+      "type": "string",
+      "enum": [
+       "buyer",
+       "store_pending",
+       "store"
+      ],
+      "title": "Track",
+      "description": "buyer (staff too) | store_pending (a store account not verified yet) | store (a verified store): which steps the app shows"
+     },
+     "store_kind": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "social",
+         "native"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Store Kind",
+      "description": "social (its page elsewhere) | native (born on TrustLinkTN); null for a buyer"
+     },
+     "store_slug": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Store Slug",
+      "description": "the store's public page (/stores/<slug>) while it has one (open, paused, closed), else null: the steps on that page are skipped"
+     },
+     "chapter": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Chapter",
+      "description": "the chapter under way (the app's key)"
+     },
+     "step": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Step",
+      "description": "the step shown last in it (the app's key)"
+     },
+     "chapters_done": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Chapters Done",
+      "description": "the chapters finished, in the order they were"
+     },
+     "later_count": {
+      "type": "integer",
+      "title": "Later Count",
+      "description": "how many times \"Plus tard\" was chosen"
+     },
+     "later_max": {
+      "type": "integer",
+      "title": "Later Max",
+      "description": "\"Plus tard\" brings it back while later_count is below this"
+     },
+     "auto_open": {
+      "type": "boolean",
+      "title": "Auto Open",
+      "description": "the app opens the guide by itself now"
+     },
+     "open_reason": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "first",
+         "later",
+         "resume",
+         "track_changed"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Open Reason",
+      "description": "what it opens on: first (the welcome) | later (the welcome, at a new sign-in after \"Plus tard\") | resume (\"Reprendre\") | track_changed (the store was verified: its chapter, once); null when auto_open is false"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "track",
+     "store_kind",
+     "store_slug",
+     "chapter",
+     "step",
+     "chapters_done",
+     "later_count",
+     "later_max",
+     "auto_open",
+     "open_reason"
+    ],
+    "title": "GuideOut"
    },
    "HealthReport": {
     "properties": {
@@ -70384,6 +70671,12 @@
       ],
       "title": "Business Phone"
      },
+     "has_business_phone": {
+      "type": "boolean",
+      "title": "Has Business Phone",
+      "description": "the store has a public business number: \"Afficher le numéro\" (POST /public/stores/{slug}/business-phone) shows it; false: no number, no button",
+      "default": false
+     },
      "counts": {
       "$ref": "#/components/schemas/PageCountsOut"
      },
@@ -79378,6 +79671,14 @@
        }
       ],
       "title": "Page Name"
+     },
+     "accounts": {
+      "items": {
+       "$ref": "#/components/schemas/PageAccountOut"
+      },
+      "type": "array",
+      "title": "Accounts",
+      "default": []
      },
      "facts": {
       "$ref": "#/components/schemas/StoreCardFactsOut"

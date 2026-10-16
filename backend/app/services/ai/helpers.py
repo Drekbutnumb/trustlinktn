@@ -373,7 +373,40 @@ class ClaimKnown:
 
 _DMY = re.compile(r"\b(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2,4}))?\b")
 _ISO = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
-_SENTENCE = re.compile(r"[^.!?\n؟]+[.!?؟]?")
+# Where a sentence may end: . ! ? ؟ … (one or more) before a space or the end, or a line break.
+# A dot with no space after it is inside a handle ("electro.bizerte.demo"), a link, an e-mail, a
+# number ("12.5", "05.10.2026"): never an end.
+_SENTENCE_END = re.compile(r"[.!?؟…]+(?=\s|$)|\n")  # the Arabic question mark too
+# Words whose dot is not a sentence end ("M. Ali", "réf. 123", "Av. Habib Bourguiba").
+_ABBREVIATIONS = frozenset(
+    {"m", "mm", "mme", "mlle", "mr", "dr", "pr", "st", "ste", "av", "bd", "réf", "ref", "tél"}
+    | {"tel", "no", "n°", "num", "ex", "cf", "env", "approx"}
+)
+# Clauses of a sentence (for a title when the sentence has a label word).
+_CLAUSE_END = re.compile(r"[,;:،؛]\s+")  # the Arabic comma and semicolon too
+
+
+def _abbreviation_before(text: str, dot: int) -> bool:
+    """The dot at `dot` closes an abbreviation or an initial ("M.", "A.")."""
+    word = re.search(r"[\w°]+$", text[:dot])
+    if not word:
+        return False
+    w = word.group()
+    return w.casefold() in _ABBREVIATIONS or (len(w) == 1 and w.isalpha() and w.isupper())
+
+
+def sentences(text: str) -> list[str]:
+    """The sentences of a story, each on one line with its end mark. A sentence ends at a
+    line break or at . ! ? followed by a space or the end, never at a dot inside a handle, a
+    link, an e-mail, a number or after an abbreviation."""
+    out, start = [], 0
+    for m in _SENTENCE_END.finditer(text):
+        if m.group() == "." and _abbreviation_before(text, m.start()):
+            continue
+        out.append(text[start : m.end()])
+        start = m.end()
+    out.append(text[start:])
+    return [s for s in (" ".join(part.split()) for part in out) if s]
 
 
 def _date_in(sentence: str, today: date) -> str | None:
@@ -395,10 +428,9 @@ def rules_timeline(story: str, today: date | None = None) -> list[dict[str, Any]
     """Sentences of the story that carry a date, as dated events (oldest first)."""
     today = today or tunis_today()
     events = []
-    for sentence in _SENTENCE.findall(story):
-        at = _date_in(sentence, today)
-        event = " ".join(sentence.split())
-        if at and event:
+    for event in sentences(story):
+        at = _date_in(event, today)
+        if at:
             events.append({"at": at, "event": _clip(event, 300)})
     return sorted(events, key=lambda e: e["at"])[:30]
 
@@ -467,12 +499,23 @@ def rules_missing(
 
 
 def _rules_title(story: str, suggestion: TypeSuggestion | None, avoid: list[str]) -> str:
-    """The story's first factual sentence (none with label words), else the type."""
-    avoid = [w.casefold() for w in avoid]
-    for sentence in _SENTENCE.findall(story):
-        sentence = " ".join(sentence.split())
-        if len(sentence) >= 5 and not any(w in sentence.casefold() for w in avoid):
+    """The story's first factual sentence (no label word); in a sentence that has one, its
+    first clause without any (three words at least: "Page X na9ab, khallast 35 dt..." gives
+    "Khallast 35 dt..."); else the type. Sentences never end inside a handle or a link."""
+    avoid = [w.casefold() for w in avoid if w.strip()]
+
+    def factual(part: str) -> bool:
+        return not any(w in part.casefold() for w in avoid)
+
+    for sentence in sentences(story):
+        if len(sentence) < 5:
+            continue
+        if factual(sentence):
             return _clip(sentence, 100)
+        for clause in _CLAUSE_END.split(sentence):
+            clause = clause.strip()
+            if len(clause.split()) >= 3 and factual(clause):
+                return _clip(clause[:1].upper() + clause[1:], 100)
     return _clip(suggestion.description if suggestion else story, 100)
 
 

@@ -1,7 +1,7 @@
 """Demo world for the jury: realistic Tunisian cases, every feature in a known state.
 
     uv run python -m app.demo.seed --yes-wipe [--admin-phone "22 123 456"]
-        [--moderator-phone "20 111 222" --moderator-phone "20 333 444"]
+        [--moderator-phone "20 111 222" --moderator-phone "20 333 444"] [--guide-seen]
 
 WIPES all data first (lookup tables and settings are kept). Everything is generated
 (images, chats, numbers); nothing is fetched from the internet and no message is
@@ -21,7 +21,6 @@ Then re-run the seed. The cheat sheet printed at the end lists the ids the demo 
 import argparse
 import asyncio
 import hashlib
-import io
 import re
 import sys
 import uuid
@@ -30,8 +29,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from pathlib import Path
 
-from PIL import Image
 from sqlalchemy import select, text, update
 
 from app.core.config import get_settings
@@ -43,6 +42,8 @@ from app.demo.account import build_account
 from app.demo.account_data import build_account_data
 from app.demo.bench import build_bench
 from app.demo.drawn_gaps import build_drawn_gaps
+from app.demo.live_claim import FOLDER as LIVE_FOLDER
+from app.demo.live_claim import LiveKit, write_live_kit
 from app.demo.market import COMMUNITY_CATEGORIES, build_market
 from app.demo.moderation import build_moderation
 from app.demo.personas import DEMO_EMAIL_DOMAIN, DEMO_PASSWORD, PERSONAS, PHONES, nickname
@@ -60,7 +61,14 @@ from app.demo.store_settings import build_store_settings
 from app.demo.store_today import build_store_today
 from app.demo.tickets import build_tickets
 from app.models.ai import AiModel, WatcherAlert
-from app.models.claims import Claim, ClaimEntry, Evidence, Redaction
+from app.models.claims import (
+    Claim,
+    ClaimEntry,
+    ClaimResolution,
+    ClaimType,
+    Evidence,
+    Redaction,
+)
 from app.models.commerce import Carrier, CarrierRepresentative, Order
 from app.models.community import Comment, Community, Media, Post
 from app.models.credibility import TrustScore
@@ -77,6 +85,7 @@ from app.services.ai.community_ai import analyze_media
 from app.services.ai.internal import CLAIM_TYPE
 from app.services.appeals import AppealService
 from app.services.browser import PageFetch
+from app.services.business_phone import BusinessPhoneService
 from app.services.claims import DAILY_CLAIMS_WINDOW, ClaimsService, daily_claims_key
 from app.services.community.comments import CommentService
 from app.services.community.communities import CommunityService
@@ -89,6 +98,7 @@ from app.services.community.reactions import ReactionService
 from app.services.credibility import apply_claim_closed
 from app.services.email import email_hmac, encrypt_email
 from app.services.evidence_processing import process_evidence
+from app.services.guide.service import GUIDE_START
 from app.services.identity.normalize import mask_phone, normalize_phone
 from app.services.identity.service import IdentityService
 from app.services.image_index import ImageIndexService
@@ -178,8 +188,22 @@ PROMO = "https://www.facebook.com/promo.nabeul.demo"
 ATELIER = "https://www.instagram.com/atelier.lin.demo/"  # /setup: the code is not placed yet
 JASMIN = "https://www.facebook.com/jasmin.deco.demo"  # /setup: verified, two steps of four
 MONTRES = "https://www.instagram.com/montres.sousse.demo/"  # the fast-tracked claim (step 14)
-PRODUCTS = ["SAC CUIR", "NIKE AIR 42", "ROBE ETE", "MONTRE", "PARFUM", "CASQUE"]
-STOLEN = [0, 2, 3, 4]  # product photos bestdeals copies from chic
+PRODUCTS = ["SAC CUIR", "NIKE AIR 42", "ROBE ETE", "MONTRE", "PARFUM", "CASQUE"]  # order lines
+# Chic Store's registered originals: its own product photos (real photos, app/demo/photos: the
+# Marché shows the same) and its shop's photo. BestDeals copies four of them (STOLEN), Promo
+# Nabeul reposts the skirt in a community post (REPOSTED), a buyer screenshots it (Ines's claim).
+CHIC_ORIGINALS = ["sac", "jupe", "robe", "chemise", "robe_rayee", "cover_chic"]
+STOLEN = [0, 2, 3, 4]  # the photos BestDeals copies from Chic
+REPOSTED = 1  # the photo Promo Nabeul reposts
+
+
+def chic_original(i: int) -> bytes:
+    """Chic Store's registered original number i (a real photo)."""
+    data = art.real_photo(CHIC_ORIGINALS[i])
+    assert data is not None, CHIC_ORIGINALS[i]
+    return data
+
+
 # When TrustLinkTN first saw each store (the fact sheet's "first seen"): Chic is old,
 # BestDeals renamed itself recently, the new shop just appeared.
 STORE_AGE_DAYS = {
@@ -362,8 +386,9 @@ MORE_DISPUTES = [
         "zina.beauty.demo",
         "paid_not_received",
         "Payé 120 DT par D17, colis jamais envoyé",
-        "Khallast 120 DT bel D17 9bal el envoi kif ma tlabou. 3addew 10 ayyem, ma jani "
-        "chay w ma ya9raw ch el messages. Le reçu D17 et la conversation sont joints.",
+        "Khallast 120 DT bel D17 9bal el envoi kif ma tlabou, el reçu b esmi Salma. Livraison "
+        "lel 7 rue Ibn Khaldoun, Ariana. 3addew 10 ayyem, ma jani chay w ma ya9raw ch el "
+        "messages. Le reçu D17 et la conversation sont joints.",
         [
             ("me", "5allast 120 DT 3al D17, wa9tech yousel el colis?"),
             ("them", "merci, nab3athouh ghodwa inchallah"),
@@ -517,28 +542,28 @@ DEMO_POSTS = [
         up="youssef karim",
     ),
     DemoPost(
-        "chic_perfume",
+        "chic_shirt",
         "beauty",
         "chic",
         "store_post",
-        "Parfum 100 ml — coffret cadeau",
-        "Coffret parfum 100 ml + lait corps. Emballage cadeau offert, livraison 48 h "
-        "partout en Tunisie, paiement à la livraison.",
+        "Chemise en lin blanc — nouvelle collection",
+        "Lin lavé, manches longues retroussables, tailles S à XL. Livraison 48 h partout en "
+        "Tunisie, paiement à la livraison.",
         75,
         [
             talk(
                 "salma",
-                "Famma testeur 9bal ma nechri?",
+                "Famma taille M? W tenkmech ba3d el lavage?",
                 talk(
                     "chic",
-                    "Ey, famma échantillon 5 ml m3a kol commande: tnajmi tjarbih 9bal ma "
-                    "t7ell el coffret.",
+                    "Ey, M w L disponibles. El lin maghsoul 9bal el 9os, ma yenkmech: lavage "
+                    "30° w barra.",
                     as_store=True,
                 ),
             ),
         ],
-        price="95.000",
-        photos=[(4, "PARFUM")],
+        price="65.000",
+        photos=["chemise"],  # its own product's photo (the Marché shows the same)
         up="karim youssef",
         saves="salma",
     ),
@@ -590,8 +615,8 @@ DEMO_POSTS = [
         "fashion",
         "mode",
         "store_post",
-        "Robes de soirée — nouvelle arrivée",
-        "Robes longues, tailles S à XL, 4 couleurs. Essayage possible au magasin à Sfax, "
+        "Robe longue en lin — nouvelle arrivée",
+        "Robe longue en lin, tailles S à XL, 4 couleurs. Essayage possible au magasin à Sfax, "
         "échange sous 3 jours.",
         60,
         [
@@ -601,8 +626,8 @@ DEMO_POSTS = [
                 talk("mode", "Ey, bordeaux w noir disponibles en M w L.", as_store=True),
             ),
         ],
-        price="72.000",
-        photos=[(15, "ROBE SOIREE")],
+        price="82.000",
+        photos=["robe_mode"],  # its own product's photo (the Marché shows the same)
         up="salma amira",
     ),
     DemoPost(
@@ -643,8 +668,8 @@ DEMO_POSTS = [
         "fashion",
         "chic",
         "store_post",
-        "Robe d'été fleurie — tailles S à XL",
-        "Coton léger, doublée. Guide des tailles en commentaire. Échange possible sous "
+        "Robe lin rayée — tailles S à XL",
+        "Lin léger, manches courtes. Guide des tailles en commentaire. Échange possible sous "
         "3 jours si la taille ne convient pas.",
         50,
         [
@@ -659,7 +684,7 @@ DEMO_POSTS = [
                 up="salma",
             ),
         ],
-        price="65.000",
+        price="75.000",
         photos=["robe_rayee"],  # its own product's photo (the Marché shows the same)
         up="salma ines",
         saves="amira",
@@ -938,17 +963,19 @@ DEMO_POSTS = [
         "fashion",
         "promo",
         "store_post",
-        "NIKE AIR 42 — promo -60 %",
-        "Stock limité, livraison gratuite partout en Tunisie. Paiement à la livraison.",
+        "Jupe plissée — promo -60 %",
+        "Jupe plissée, toutes tailles. Stock limité, livraison gratuite partout en Tunisie. "
+        "Paiement à la livraison.",
         10,
         [
             talk(
                 "karim",
-                "Nafs el taswira elli 3and Chic Store. 3andkom taswira okhra mte3 el sabbat?",
+                "Nafs el taswira elli 3and Chic Store. 3andkom taswira okhra mte3 el jupe?",
             ),
         ],
-        price="79.000",
-        photos=[(1, "NIKE AIR 42")],
+        price="23.000",
+        # Chic Store's registered photo of its skirt, re-uploaded (resized, recompressed)
+        photos=[CHIC_ORIGINALS[REPOSTED]],
         reposted=True,
         up="mehdi",
     ),
@@ -1489,6 +1516,17 @@ class Seeder:
         self.filed_ago[claim.id] = filed_ago or timedelta(days=days_ago - 1, hours=-5)
         return claim
 
+    async def live_claim_kit(self, folder: Path = LIVE_FOLDER) -> LiveKit:
+        """Step 23: the files of a claim the presenter files live (app/demo/live_claim.py), written
+        into `folder`, and the cheat sheet's line (the persona's daily claim count forgotten)."""
+        kit = await write_live_kit(self.s, folder)
+        if kit.persona is None:
+            self.mismatches.append("live claim: no demo buyer is in good standing to file it")
+        else:
+            await self.forget_daily_limit(self.users[kit.persona].id)
+        self.cheat.append(("Step 23: a live claim that goes public at once", kit.line()))
+        return kit
+
     async def forget_daily_limit(self, user_id: uuid.UUID) -> None:
         """A claim the seed files never uses up the account's daily limit
         (claims_per_user_per_day): on demo day the demo accounts file claims live."""
@@ -1640,9 +1678,67 @@ class Seeder:
                     .values(created_at=filed if i == 0 else reviewed + step * i)
                     .execution_options(synchronize_session=False)
                 )
+            await self.backdate_steps(
+                claim_id, filed, reviewed, reviewed + step * len(entry_ids), ago
+            )
         await self.s.execute(text(entries_guard.format("ENABLE")))
         await self.s.execute(text("SET CONSTRAINTS ALL DEFERRED"))
         await self.s.flush()
+
+    async def backdate_steps(
+        self,
+        claim_id: uuid.UUID,
+        filed: datetime,
+        reviewed: datetime,
+        settled: datetime,
+        ago: timedelta,
+    ) -> None:
+        """The other moments of a backdated claim follow its own filing, not the seed's run (the
+        home's disputes feed groups them by day, its cards say "il y a ..."): the automatic
+        checks publish it a minute or two after the filing (Non vérifié, Revue finale); its
+        outcome and an agreed settlement come after its last entry and before now. A claim the
+        system closed as unanswered: its reply window ran from its review (its type's days), the
+        outcome an hour after it ran out, when that is in the past."""
+        published = filed + min(timedelta(minutes=2), ago / 4)
+        claim = await self.s.get_one(Claim, claim_id)
+        if claim.outcome_code == "unanswered" and claim.claim_type_code:
+            ctype = await self.s.get(ClaimType, claim.claim_type_code)
+            due = reviewed + timedelta(days=ctype.response_window_days if ctype else 10)
+            if due < datetime.now(UTC) - timedelta(hours=2):
+                await self.s.execute(
+                    update(Claim)
+                    .where(Claim.id == claim_id)
+                    .values(response_deadline=due)
+                    .execution_options(synchronize_session=False)
+                )
+                settled = due + timedelta(hours=1)
+        for column in (Claim.unverified_published_at, Claim.fast_tracked_at):
+            await self.s.execute(
+                update(Claim)
+                .where(Claim.id == claim_id, column.is_not(None))
+                .values({column: published})
+                .execution_options(synchronize_session=False)
+            )
+        for column in (Claim.outcome_set_at, Claim.resolved_at):
+            await self.s.execute(
+                update(Claim)
+                .where(Claim.id == claim_id, column.is_not(None))
+                .values({column: settled})
+                .execution_options(synchronize_session=False)
+            )
+        proposed = settled - min(timedelta(hours=6), (settled - filed) / 4)
+        await self.s.execute(
+            update(ClaimResolution)
+            .where(ClaimResolution.claim_id == claim_id)
+            .values(created_at=proposed)
+            .execution_options(synchronize_session=False)
+        )
+        await self.s.execute(
+            update(ClaimResolution)
+            .where(ClaimResolution.claim_id == claim_id, ClaimResolution.accepted_at.is_not(None))
+            .values(accepted_at=settled)
+            .execution_options(synchronize_session=False)
+        )
 
     async def watch(self) -> None:
         """The platform watcher, run once as the hourly job would. Planned: exactly one
@@ -1704,19 +1800,29 @@ class Seeder:
     )
 
     async def scene_chic(self) -> None:
-        """1. Chic Store: honest, verified, originals registered."""
+        """1. Chic Store: honest, verified, originals registered, a business number its owner
+        confirmed by SMS (its page shows it on a click: "Afficher le numéro"; "sans clic" off)."""
         u = self.users
         chic = await self.verified_store(u["chic_owner"], CHIC, days_ago=120)
+        await BusinessPhoneService(self.s, self.crypto).confirmed(
+            u["chic_owner"],
+            chic,
+            normalize_phone(PHONES["chic_business"]),
+            verified_at=datetime.now(UTC) - timedelta(days=100),
+        )
+        self.cheat.append(
+            (
+                "Step 39: Chic Store's business number (on its page a click shows it; turn "
+                "'sans clic' on in Paramètres > Boutique and the page prints it)",
+                PHONES["chic_business"],
+            )
+        )
         originals = OriginalsService(self.s, self.s3, self.bucket, self.crypto)
-        for i, label in enumerate(PRODUCTS):
-            ev = await self.evidence(u["chic_owner"], "original_photo", art.product_photo(i, label))
+        for i in range(len(CHIC_ORIGINALS)):
+            ev = await self.evidence(u["chic_owner"], "original_photo", chic_original(i))
             await originals.register(u["chic_owner"], ev, None)
         await self.snapshot(
-            chic,
-            {
-                f"https://demo.trustlink.tn/chic/{i}.jpg": art.product_photo(i, PRODUCTS[i])
-                for i in range(3)
-            },
+            chic, {f"https://demo.trustlink.tn/chic/{i}.jpg": chic_original(i) for i in range(3)}
         )
 
     async def scene_bestdeals(self) -> None:
@@ -1734,9 +1840,7 @@ class Seeder:
         await self.snapshot(
             new,
             {
-                f"https://demo.trustlink.tn/bestdeals/{i}.jpg": art.product_photo(
-                    i, PRODUCTS[i], copy=True
-                )
+                f"https://demo.trustlink.tn/bestdeals/{i}.jpg": art.copied(chic_original(i))
                 for i in STOLEN
             },
             profile_data={**account, "handle": "bestdeals.tn.demo"},
@@ -1750,7 +1854,7 @@ class Seeder:
             text_="Commandit sac cuir men el page, jani sac plastique mouch kif taswira. "
             "Ba3thtlou msg w ma jawebnich.",
             kinds=[
-                ("listing_screenshot", art.product_photo(0, "SAC CUIR", copy=True)),
+                ("listing_screenshot", art.copied(chic_original(0))),  # Chic's bag, copied
                 ("item_photo", art.product_photo(7, "SAC PLASTIQUE")),
                 (
                     "chat_screenshot",
@@ -1853,7 +1957,12 @@ class Seeder:
             {"type": "profile", "value": MODE},
             type_code="wrong_variant",
             title="Taille différente de la commande",
-            text_="Commandit taille L, jatni M.",
+            # what the public page masks (dark bars, demo step 19): the buyer's name, the
+            # delivery agent's number (personas: colisexpress_agent); the store's reply below
+            # gives the delivery address
+            text_="Commandit robe taille L, el commande b esmi Karim. Jatni taille M. El livreur "
+            f"3ayatli men {PHONES['colisexpress_agent']} 9bal ma ywassel w 9alli el colis "
+            "7addretou el page.",
             kinds=[
                 (
                     "chat_screenshot",
@@ -1874,7 +1983,10 @@ class Seeder:
             u["mode_owner"],
             c4.id,
             "response",
-            "Le colis contenait bien la taille L (bon de livraison et photo au départ).",
+            # the address ends at its comma (the masking stops there); no "Sfax" alone: the
+            # owner's account carries the store's name, a part of it reads as a person's name
+            "Le colis, livré au 14 rue Habib Thameur, contenait bien la taille L (bon de "
+            "livraison et photo au départ).",
             [proof],
         )
         await OutcomeService(self.s).set_by_moderator(
@@ -1900,9 +2012,9 @@ class Seeder:
             title="Couleur différente",
             text_="Jatni couleur okhra, 7kit m3ahom w rajja3ouli flousi.",
             kinds=[
-                # a screenshot of the listing (not the store's own file)
-                ("listing_screenshot", art.product_photo(1, "NIKE AIR 42", copy=True)),
-                ("item_photo", art.product_photo(10, "NIKE ROUGE")),
+                # a screenshot of the listing (Chic's skirt; not the store's own file)
+                ("listing_screenshot", art.copied(chic_original(REPOSTED))),
+                ("item_photo", art.product_photo(10, "JUPE MARRON")),
                 (
                     "chat_screenshot",
                     art.chat_screenshot(
@@ -2540,7 +2652,7 @@ class Seeder:
                         time="18:41",
                     ),
                 ),
-                ("item_photo", _edited(art.product_photo(23, "SWEAT S"), "Snapseed 2.21")),
+                ("item_photo", art.edited(art.product_photo(23, "SWEAT S"), "Snapseed 2.21")),
             ],
             amount="86.000",
             days_ago=6,
@@ -2593,12 +2705,15 @@ class Seeder:
                 kinds=kinds,
                 amount=row.amount,
                 days_ago=row.days_ago,
-                # waiting for a moderator: filed in the last day (the watcher counts a claim
-                # that waits more than ai_watch_backlog_hours as a backlog)
+                # waiting for a moderator: filed (and published, a minute later) in the last
+                # 18 hours: the watcher counts a claim that waits longer than
+                # ai_watch_backlog_hours, or a fast-tracked one longer than
+                # ai_watch_final_review_hours (24), as a backlog; the margin covers the hours
+                # between the seed and the demo
                 filed_ago=(
                     timedelta(days=row.days_ago - 1, hours=2, minutes=17 + len(made))
                     if row.verify
-                    else timedelta(hours=3 + 5 * len(made), minutes=7)
+                    else timedelta(hours=2 + 3 * len(made), minutes=7)
                 ),
             )
             if row.verify:  # a moderator reviewed it: Vérifié
@@ -2716,7 +2831,7 @@ class Seeder:
         before", a delivered order waiting for "how it went", a public dispute to answer), its
         rules are on (confirm at once, call before Gabès) and the Monday summary runs once
         (app/demo/store_today.py). After everything it reads."""
-        await build_store_today(self, {"chic": CHIC}, _edited)
+        await build_store_today(self, {"chic": CHIC}, art.edited)
 
     async def scene_store_analysis(self) -> None:
         """34. Analyse and Audience (build map DSH-4, DSH-5, section 9b): Chic Store's product
@@ -3067,23 +3182,39 @@ class Seeder:
         return created.order
 
 
-def _edited(data: bytes, software: str) -> bytes:
-    """The same picture saved again by a photo editor (EXIF Software): a sign, not a proof."""
-    img = Image.open(io.BytesIO(data))
-    exif = Image.Exif()
-    exif[0x0131] = software  # Software
-    buf = io.BytesIO()
-    img.convert("RGB").save(buf, format="JPEG", quality=90, exif=exif)
-    return buf.getvalue()
-
-
 def _step(item: tuple[str, str]) -> int:
     """Cheat sheet order: by demo-script step."""
     m = re.match(r"Step (\d+)", item[0])
     return int(m.group(1)) if m else 99
 
 
-async def main(admin_phones: list[str], moderator_phones: list[str]) -> None:
+async def mark_guide_seen(session) -> int:
+    """`--guide-seen`: every account of the demo has closed the guide "Premiers pas" ("Ne plus
+    afficher"), so it never opens by itself (the e2e copy: its specs are not covered by the
+    window). Without the flag no account has a row: the guide opens on each one's first visit.
+    Returns the rows written."""
+    result = await session.execute(
+        text(
+            "INSERT INTO user_guides (user_id, guide, status, dismissed_at) "
+            "SELECT id, :guide, 'dismissed', now() FROM users "
+            "ON CONFLICT (user_id, guide) DO NOTHING"
+        ),
+        {"guide": GUIDE_START},
+    )
+    return result.rowcount
+
+
+# The cheat sheet's line about the guide (docs/contracts/guide.md "Demo seed").
+GUIDE_OFF = (
+    "Guide: opens on each account's first visit; turn it off: Système › Réglages › "  # noqa: RUF001
+    "guide_auto_start = false, or 'Ne plus afficher'"
+)
+GUIDE_ASK = "it opens from the account menu (Guide de démarrage) or Paramètres › Aide"  # noqa: RUF001
+
+
+async def main(
+    admin_phones: list[str], moderator_phones: list[str], guide_seen: bool = False
+) -> None:
     if hasattr(sys.stdout, "reconfigure"):  # accents and masked numbers in any console
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     settings = get_settings()
@@ -3105,6 +3236,8 @@ async def main(admin_phones: list[str], moderator_phones: list[str]) -> None:
             # Nothing should run in the background for demo data (no real fetches, no messages).
             await session.execute(text("TRUNCATE outbox"))
             await build_moderation(seeder)  # every staff queue holds a few items (slice 10)
+            await seeder.live_claim_kit()  # the files of the live claim (step 23)
+            guide_rows = await mark_guide_seen(session) if guide_seen else 0
             await session.commit()
     finally:
         await redis.aclose()
@@ -3132,6 +3265,10 @@ async def main(admin_phones: list[str], moderator_phones: list[str]) -> None:
     print("\nCheat sheet (ids for docs/demo-script.md):")
     for what, value in sorted(seeder.cheat, key=_step):
         print(f"  {what}:\n      {value}")
+    if guide_seen:
+        print(f"\nGuide: closed for the {guide_rows} demo accounts (--guide-seen); {GUIDE_ASK}")
+    else:
+        print(f"\n{GUIDE_OFF}")
     if seeder.mismatches:
         print("\nWARNING: the demo world differs from docs/demo-script.md:")
         for line in seeder.mismatches:
@@ -3150,7 +3287,12 @@ if __name__ == "__main__":
         default=[],
         help="a number made moderator (repeatable)",
     )
+    parser.add_argument(
+        "--guide-seen",
+        action="store_true",
+        help='every account has closed the guide "Premiers pas" (the e2e copy)',
+    )
     args = parser.parse_args()
     if not args.yes_wipe:
         parser.error("this wipes all data; run again with --yes-wipe")
-    asyncio.run(main(args.admin_phone, args.moderator_phone))
+    asyncio.run(main(args.admin_phone, args.moderator_phone, args.guide_seen))

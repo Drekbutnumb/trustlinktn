@@ -51,16 +51,20 @@ uv run arq app.workers.main.WorkerSettings       # terminal 2 (background jobs)
 | Account | Number | Plays |
 |---|---|---|
 | moderator / moderator2 | 20 400 100 / 20 400 200 | moderators (moderator2 decides appeals) |
+| admin | 20 400 300 | administrator (settings, roles, AI models; also `--admin-phone`) |
 | chic_owner | 98 100 200 | honest store `@chic.store.demo` (Instagram) |
 | mode_owner | 97 300 400 | store `@mode.sfax.demo` (Facebook) |
 | newshop_owner | 95 222 333 | store waiting for verification (its screenshot is with a moderator) |
 | atelier_owner | 96 410 220 | store `@atelier.lin.demo` (Instagram) that has not placed its code yet |
 | jasmin_owner | 93 520 330 | store `jasmin.deco.demo` (Facebook), verified, 2 of its 4 set-up steps done |
 | promo_owner | 94 800 900 | verified store `promo.nabeul.demo` (Facebook) that reposts Chic's registered photo |
+| darrayhana_owner / boissousse_owner / techmonastir_owner | 99 610 110 / 92 620 120 / 55 630 130 | Marché stores (cosmetics, furniture, phones) |
+| safa_owner | 21 640 140 | Safa Créations, a store **born on TrustLinkTN** ("Vérifiée sur TrustLinkTN") with its proved Instagram page |
 | buyer_amira … buyer_mehdi | 22/23/24/25/26/27 510 10x | buyers |
 | buyer_problem | 29 510 107 | buyer with 2 refused parcels |
 | colisexpress_rep | 20 700 900 | ColisExpress's representative |
 | (no account) | 53 700 301 / 50 610 201 / 52 610 202 | ColisExpress delivery agent / BestDeals' chat and parcel-label numbers |
+| (no account) | 98 100 300 | Chic Store's business number (SMS-confirmed; its page shows it on a click) |
 
 **Adding people later** (e.g. a new moderator): one line in `backend/app/demo/personas.py`, re-run the seed;
 it gets an account and shows in `/dev/personas`. Or, without touching code: `--moderator-phone` on the
@@ -68,6 +72,17 @@ seed, or `POST /api/v1/admin/users/{id}/role` as admin. A new story = one `scene
 `backend/app/demo/seed.py`, added to `SCENES`.
 
 ## Scenarios (each ~1-2 min)
+
+0. **The guide "Premiers pas"** (web app, any persona's first visit; the seed leaves it new for every account):
+   as `buyer_amira`, the welcome window (her name, what the site does, "L'ESSENTIEL · 6 ÉTAPES") → "Commencer":
+   each step lights one part of a real page (Vérifier, the public disputes, the three states, the claim window, Mes
+   preuves, Confidentialité) and moves between pages by itself; "Quitter" asks "Reprendre plus tard" or "Ne plus
+   afficher"; after the essentials, "Pour aller plus loin" offers the other chapters. As `chic_owner` the store's
+   track (Aujourd'hui, the board, answering a dispute, the facts record, checking a buyer); as `safa_owner` also
+   "Reliez vos pages ailleurs"; as `atelier_owner` (not verified yet) "Vérifiez votre boutique d'abord". The
+   phone app has the same guide and resumes at the same step. Replay: account menu › "Guide de démarrage".
+   **Turn it off for the rest of the demo:** as admin, Système › Réglages › `guide_auto_start` = false (or "Ne plus
+   afficher" per account).
 
 1. **"Is this store safe to buy from?"** (no sign-in) → `POST /lookup/store` with `tiktok.com/@bestdeals.tn.demo`
    - tier **corroborated** (3 independent buyers, not answered), **4/4 photos also on other stores**.
@@ -80,23 +95,23 @@ seed, or `POST /api/v1/admin/users/{id}/role` as admin. A new story = one `scene
    - As a buyer, upload each evidence file: `POST /evidence/uploads` → PUT the file to the returned `upload_url` → `POST /evidence/{id}/complete` (the worker then processes it: face boxes, fingerprint).
    - `POST /claims` with a title, free text (Derja is fine) and the evidence ids.
    - As `moderator`: `GET /moderation/claims` → open it → look at the evidence (`GET /moderation/evidence/{id}`) → approve with `{"target_confirmed": true}` (you checked the reported number/store appears in the evidence; without it: `confirm_target`).
-   - The reported number gets the WhatsApp message (or SMS: `GET /dev/inbox`).
+   - On the website (Modération › Réclamations): "Approuver" asks a written reason (ready ones to pick) and the tick "La cible signalée apparaît dans les preuves". A claim about a **number** sends that number the WhatsApp message (or SMS: `GET /dev/inbox`); the Electro claim is about a Facebook page (no number to tell): the store's owner is told in the app instead.
    - No time to upload live? The **Electro claim** (cheat sheet "Step 5") is already waiting in the queue.
    - Moderator tabs (`GET /moderation/claims?stage=...`): `submitted` also has a second Electro claim whose title uses a label word ("Arnaque") → `label_words_found` flags it (facts, not labels); `evidence_requested` has a claim where the moderator asked the buyer for the chat or receipt (`POST /moderation/claims/{id}/request-evidence`); `disputed` has a Mode Sfax claim the store answered, waiting for a moderator outcome (cheat sheet "Step 7: answered claim").
 6. **Stolen photos**: as `moderator`, `GET /moderation/evidence/{id}/similar` with the BestDeals listing screenshot (cheat sheet "Step 6") → matches Chic's registered original (AI similarity score); Chic's owner has a "photo used elsewhere" notification (`GET /me/notifications` as `chic_owner`).
 7. **Fairness**: Mode Sfax answered with a delivery slip (cheat sheet "Step 7") → moderator outcome "answered with contradicting evidence" → tier **disputed**; the buyer's appeal is waiting for a *different* moderator (`GET /moderation/appeals` as `moderator2`).
    - Evidence privacy: as `chic_owner` (the reported store), open the buyer's D17 receipt from the "Couleur différente" claim (cheat sheet "Step 7: buyer's receipt") with `GET /evidence/{id}/view` → the original; any other buyer gets 404: only the two parties and staff ever see evidence.
    - "Not answered" is not final: as `buyer_problem`, reply with evidence to a refused-parcel claim (cheat sheet "Step 11") → it reopens as **disputed** and the store is notified.
-8. **Order → receipt → rating**: as `chic_owner`, the order in transit to `buyer_salma` (cheat sheet "Step 8") → `POST /orders/{id}/status` `delivered` → `POST /orders/{id}/receipt` (PDF with QR) → `GET /public/receipts/{number}` shows it's authentic. As `buyer_salma`: her orders (`GET /me/orders`) → `POST /me/orders/{id}/received` → `POST /ratings` with that `order_id` → as `chic_owner`, `POST /ratings/{id}/reply`. Public list with the store's replies: `GET /public/stores/ratings?url=instagram.com/chic.store.demo`. Already seeded: buyer_amira's order has a receipt, a rating and the store's reply.
+8. **Order → receipt → review**: as `chic_owner`, the order-book order in transit to `buyer_salma` (cheat sheet "Step 8"): its page `/orders/<id>?as=store` → "Livré" → "Reçu PDF" (the receipt number; the public page `/r/<number>` shows it is authentic). As `buyer_salma`: Mes commandes › the order → "Oui, je l'ai reçu" → "Noter la boutique" (stars, "comme annoncé", a text: the same review as a Marché order) → as `chic_owner`, answer it once (Réputation). The API under it: `POST /orders/{id}/status`, `/receipt`, `POST /me/orders/{id}/review`. Public list with the store's replies: `GET /public/stores/ratings?url=instagram.com/chic.store.demo`. Already seeded: buyer_amira's order has a receipt, a rating and the store's reply.
 9. **Admin** (your number): `/admin/stats` dashboard, `/admin/settings` (change a threshold live, then `POST /admin/scores/recompute-all` so every store is re-scored now instead of at night), `/admin/audit` (every moderator action logged).
 10. **Store ownership**: as `moderator`, `GET /moderation/ownership` → `newshop_owner`'s screenshot shows the code in the bio → approve. Live with TikTok (if you have an account): `POST /stores/ownership` with your TikTok link, put the code in your bio, `POST .../check` → verified automatically by browser automation.
 
 11. **Delivery problems** (the Tunisian pain point): `POST /lookup/carrier` `{"carrier": "colisexpress"}` → public reports (COD not paid back, one settled "cash paid back" by ColisExpress's representative) + stats from real orders (delivery rate, average days). Then, as `moderator`, `GET /moderation/claims/{id}` with the refused-parcel claim (cheat sheet "Step 11"): the **linked claim** shows the buyer reported the ColisExpress agent with call logs and a storyline. As a verified store, `POST /lookup/phone` with the agent `53 700 301` → private agent report; as a regular buyer → nothing (agents are never public).
 
 12. **Communities** (public talk, readable without signing in; cheat sheet "Step 12"):
-   - Feed: `GET /feed?tab=hot`, then `tab=latest`, `tab=top&period=week`, `tab=most_discussed`, `tab=unanswered` (the Tayara question) → different orders from the same posts. Filters: `?community=delivery`, `?language=ar`, `?kind=store_post&verified_only=true&min_price=60&max_price=100`, `?has_media=true`. Signed in as `buyer_amira`: `tab=for_you` (learned from her follows, reactions and reads), `GET /feed/explain/{post_id}` ("You follow…"), `tab=following`, `GET /me/saved`.
+   - Feed on the website (Accueil › Communautés): Récents, Sans réponse (the Tayara question), Litiges partagés; signed in also Pour vous and Suivis. The API has more orders (`GET /feed?tab=hot`, `tab=top&period=week`, `tab=most_discussed`) from the same posts. Filters: `?community=delivery`, `?language=ar`, `?kind=store_post&verified_only=true&min_price=60&max_price=100`, `?has_media=true`. Signed in as `buyer_amira`: `tab=for_you` (learned from her follows, reactions and reads), `GET /feed/explain/{post_id}` ("You follow…"), `tab=following`, `GET /me/saved`.
    - Question with an **accepted answer** (pinned first, "helpful" votes, replies nested) + the fact card of the mentioned Chic store: `GET /posts/{id}` then `GET /posts/{id}/comments`. The sizes thread shows replies 3 levels deep; the COD payback thread is in Delivery.
-   - **Store posts**: Chic's post (price + photo, author = the verified store). Promo Nabeul's post reuses Chic's **registered** photo → public fact on the photo ("registered original of instagram chic.store.demo") and Chic's owner got a "photo used elsewhere" notification.
+   - **Store posts**: Chic's post (price + photo, author = the verified store). Promo Nabeul's post "Jupe plissée — promo -60 %" reuses Chic's **registered** skirt photo → public fact under the photo ("Photo enregistrée comme originale par @chic.store.demo", post page and feed card) and Chic's owner got a "photo used elsewhere" notification.
    - Live rules in the composer (`POST /content-check` or `POST /posts`): "Call me on 22 123 456" → refused, the number is highlighted; "this seller is a na9ab" → refused with "describe the facts or file a claim"; `@chic.store.demo` → resolved mention of the verified store.
    - As `moderator`: `GET /moderation/content` → 1 member report (a promo dropped under a question) + 1 AI flag (the reposted photo, source `ai`) → decide with a written reason (`POST /moderation/content/{type}/{id}/decision`); the author and the reporter are notified. Reports never change a store's tier or facts.
    - Notifications: `buyer_ines` (answer accepted), `buyer_amira` (replies) → `GET /me/notifications`.
@@ -110,7 +125,7 @@ seed, or `POST /api/v1/admin/users/{id}/role` as admin. A new story = one `scene
    - Already seeded (cheat sheet "Step 14"): `buyer_amira` filed a claim on the store `instagram.com/montres.sousse.demo` (a paid pre-order, a watch never delivered). She chose the type herself; her chat screenshot shows the store's handle, the order date and the 45 DT. The real checks ran on it, as the worker runs them: all passed (confidence 1.00), so it was published at once and now waits for a moderator.
    - Public side, no sign-in: `POST /lookup/store` with `instagram.com/montres.sousse.demo` → tier **under final review** (count + type, no details). It doesn't count in the score yet.
    - As `moderator`: `GET /moderation/claims?stage=final_review` → this claim → open it (`GET /moderation/claims/{id}`): the checks as facts (store found in the screenshot, required evidence, not reused, reporter in good standing, facts-only wording, dates, amount, edit signs, type), and the approve box pre-filled because the store was found → `POST /moderation/claims/{id}/final-review` `{"decision": "confirm"}` (now a reviewed claim), or `{"decision": "pull_back", "reason": "..."}` (private again, both sides told, not a dismissal).
-   - Live version (worker running): as a buyer, file a claim as in step 5 with a clear chat screenshot that shows the reported number or `@handle` → the worker runs the same checks; all required checks pass and confidence ≥ 0.9 → published at once.
+   - Live version (worker running): use the ready files of step 23 (`data/demo-live/`) and type the amount the files show (64 DT): every check passes (confidence ≥ 0.9) → **Revue finale** at once. Typing the total with delivery (71 DT, in no file) leaves one check open → **Non vérifié** (public, weight 0). Choose the type and use `buyer_amira` (a reporter in good standing).
    - Compare: as `moderator`, `POST /moderation/claims/{id}/ai-checks` on the Electro label-word claim (cheat sheet "Step 5") → the word "Arnaque" fails facts-only wording, so it would never be fast-tracked (re-checks never fast-track).
    - The seed has no AI key: the deterministic checks + the moderator's final review decide. With a key, Gemini also reads the screenshots and must agree. **The AI never blocks, dismisses, judges or sets outcomes.**
 
@@ -123,30 +138,30 @@ seed, or `POST /api/v1/admin/users/{id}/role` as admin. A new story = one `scene
 
 16. **Assistant** (signed out, then as `buyer_problem`): `POST /ai/assistant` `{"message": "kifech na3mel réclamation?"}` → answer + buttons to the right pages + `engine` (internal / external / rules). Signed in: "where do I stand?" → only their own state (open claims, deadlines, notifications). `POST /ai/assistant/feedback` `{"message_id": "...", "helpful": true}` feeds the learning.
 
-17. **Watcher** (admin): `GET /ai/admin/watcher` → one open alert, seeded on purpose (cheat sheet "Step 17"): a **claim spike** on Electro Bizerte: 3 different buyers filed claims about it in the last 24 h, and none in the 14 days before. The seed gives every claim a realistic filing date, so this is the only alert. `POST /ai/admin/watcher/run` → it checks again and finds the same thing (no new alert). It also looks for vote rings (their votes stop counting), new-account filings on one target, stuck jobs and backlogs. `GET /ai/admin/briefing` → a short summary; `POST /ai/admin/watcher/{id}/resolve` with a note. Staff only, never public. Seed shortly before the demo: the spike is counted over the last 24 h.
+17. **Watcher** (admin, Modération › IA): `GET /ai/admin/watcher` → the open alerts (cheat sheet "Step 17" counts them): the one seeded on purpose is a **claim spike** on Electro Bizerte (3 different buyers filed claims about it in the last 24 h, none in the 14 days before); the others are the queues the seed fills on purpose (claims and content reports waiting, a failed background job of scene M15). `POST /ai/admin/watcher/run` → it checks again and finds the same thing (no new alert). It also looks for vote rings (their votes stop counting), new-account filings on one target, stuck jobs and backlogs. `GET /ai/admin/briefing` → a short summary; `POST /ai/admin/watcher/{id}/resolve` with a note. Staff only, never public. Seed shortly before the demo: the spike is counted over the last 24 h.
 
 18. **A new store: verify, prepare, open** (web app `/setup`, cheat sheet "Step 18"):
    - As `atelier_owner`: the page is locked ("Prouvez que … est à vous", the code to place, six locked actions, what a buyer can already do). "Vérifier ma boutique" opens the window with the code, where to put it and "Vérifier maintenant".
-   - As `newshop_owner`: the same page says a moderator is looking at the screenshot. As `moderator`, approve it (scenario 10): `newshop_owner` gets "Votre boutique est vérifiée." in the bell and the page unlocks.
+   - As `newshop_owner`: the same page says a moderator is looking at the screenshot. As `moderator`, Modération › Boutiques › Propriété (`/moderation/stores?part=ownership`): tick "J'ai vu le code TL-… sur la page", pick a reason, "Approuver": `newshop_owner` gets "Votre boutique est vérifiée." in the bell and the page unlocks.
    - As `jasmin_owner`: "Mise en route", two steps done; fill "Les retours", "Passer pour l'instant" on the product → the shutter rises with each step, the live copy of the page on the right builds itself → "Lever le rideau : ouvrir la boutique" → the open screen with the link and its QR code.
    - Live, a store born here: sign up as a store, "Non, elle commence ici", a name and an e-mail → the confirmation e-mail carries a link and a 6-digit code (in the backend log with `EMAIL_PROVIDER=console`) → the tag "Vérifiée sur TrustLinkTN"; a name close to a verified store's (e.g. "Chic Stor") is refused.
 19. **Public disputes** (web app `/disputes/<case number>`, cheat sheet "Step 19": the seed prints every
     case number, they change with each seed):
    - Signed out, open the *Vérifié, issue du modérateur* case (Mode Sfax): the band (state, five steps,
-     clock), the claim, then VÉRIFICATION and TOUR 1, masked numbers and names as dark bars, proofs P1… (a
+     clock), the claim, then VÉRIFICATION and TOUR 1, the buyer's name, the courier's number and the address hidden as dark bars (the store's reply too; also on the zina.beauty case), proofs P1… (a
      proof without a confirmed masked copy says "en attente de masquage"), the moderator's decision with its
      written reason, the store's other disputes. Nothing names the buyer: "Acheteur".
    - Open the *Non vérifié* (Promo Nabeul) and *Revue finale* (Montres Sousse) cases: same page, other state
      badge; neither counts in the store's level yet.
-   - As `mode_owner`, open the same Mode Sfax link: "Réclamations sur votre boutique", the originals,
+   - As `mode_owner`, open the same Mode Sfax link: "Réclamations sur votre boutique" (a buyer reading a store's claim about her sees "Réclamations à votre sujet"), the originals,
      "Originaux / Vue publique", and "Faire appel" (7 days, once). As the reporter of an open dispute whose
      turn it is: the composer (proof required, "Aperçu public" before publishing, label words refused).
 
 20. **The home** (web app `/home`):
-   - Signed out: the public disputes grouped by day, the three states, masked names and numbers, "Voir plus"
+   - Signed out: the public disputes grouped by day (spread over days and weeks, by their own dates), the three states, masked names and numbers, "Voir plus"
      (the thread in short) and "Ouvrir"; the platform chips ("Sociétés de livraison" shows ColisExpress);
      the hub: a store link answers in one line, a number only opens Vérifier (its report is private).
-   - As `buyer_amira`: the first-visit card ("Compris" hides it for good), "Pour info", the agenda, the
+   - As `buyer_amira`: the guide "Premiers pas" on her first visit (scene 0), "Pour info" (each line with its case number), the agenda, the
      stores you follow and what moved there, "Pas intéressé" on a card (it disappears, "Annuler" brings it
      back) and "Pourquoi je vois ça" (facts, never a rank).
    - Communautés: post a question (a phone number or a label word is refused), open a community (its week,
@@ -166,10 +181,14 @@ seed, or `POST /api/v1/admin/users/{id}/role` as admin. A new story = one `scene
     `https://www.instagram.com/chic.store.demo/` + Enter → "Chic Store" in the preview; tell the story (a
     number in it shows under "Sera masqué au public"), a title, the date; "Envoyer" stays off until a photo
     or a screenshot is added (a PDF alone is not enough); the checklist "Avant l'envoi" and the public card
-    follow live; close and come back: the draft waits in Mes litiges ("Reprendre"). Send → the new dispute.
+    follow live; close and come back: the draft waits in Mes litiges ("Reprendre"). Send → "Réclamation envoyée" → "Voir le litige".
+    **To see it go public live:** the seed writes ready files into `data/demo-live/` (a chat screenshot and a D17
+    payment of a store with no claim yet; the cheat sheet's "live claim" line gives the link, the type, the amount, the
+    date and the persona): paste that link, choose the type "Payé, rien reçu", add both files, type the amount and
+    the date → within seconds it is public as "Non vérifié" (or "Revue finale" with the files' own amount, step 14).
 24. **A post** (web app `/posts/<id>`, open one from the home's Communautés view): readable signed out; as
     `buyer_amira` on her question about Chic Store: "Votre publication", the accepted answer, follow, reply;
-    "Traduire" on a Derja comment (the AI keys are empty: it says the translation is not available).
+    "Traduire" on a Derja comment: without an AI key it shows the internal Derja reader's plain reading (Arabizi normalised); with a key, a real translation.
 25. **The Marché** (web app `/market`, signed out or as `buyer_amira`): neutral sorts (Nouveautés, Prix ↑, Prix ↓),
     "Arrivés récemment" by date, "Livré à Sfax" → each card says the total for the delivery person; the robe
     shows its price drop (↓ 99 → 89); search "kattan" (Derja) → it understood #lin; open a product: the delivery
@@ -186,8 +205,9 @@ seed, or `POST /api/v1/admin/users/{id}/role` as admin. A new story = one `scene
     groups the lines by store.
 29. **Mes commandes** (`/orders`, as `buyer_amira`): the four facts, tabs with counts, parcel labels grouped "À
     vous / En route / Terminées"; open the shipped order (tracking number, route line with dates, "Vos données, pour
-    cette commande"). On a delivered order, "Oui, je l'ai reçu" from the list, then "Comme sur la photo ?".
-30. **The store's side** (as `chic_owner`, `/dashboard/orders`): tabs with counts, "à encaisser"; open Amira's new
+    cette commande"). On a delivered order (`buyer_youssef` has them, cheat sheet Step 21), "Oui, je l'ai reçu" from the list, then
+    "Comme sur la photo ?".
+30. **The store's side** (as `chic_owner`, `/dashboard/orders`): the board's five columns (step 47), "À ENCAISSER"; open Amira's new
     order → confirm, then type the tracking number → "Remis au livreur". "Afficher le numéro" shows the phone: the
     display is logged and Amira sees it under "Vos données". The packing list sums what to prepare. The seed's
     cheat sheet (Step 21) lists the demo orders in every state.
@@ -200,8 +220,8 @@ seed, or `POST /api/v1/admin/users/{id}/role` as admin. A new story = one `scene
 32. **The store's side** (as `chic_owner`): "À répondre", a ready reply in one click, "Afficher" the buyer's phone on
     the slip (logged; Amira sees it in her order), the buyer's record with its watermark; a question stays anonymous.
 33. **Tickets**: "Signaler" under a message → the window opens on the reason → send → "#T-…". The account menu →
-    "Contacter un modérateur" → "Un bug ou une idée" skips "Lequel". As `moderator`, `GET /api/v1/admin/tickets`
-    shows the queue (screens come with slice 10). The seed's cheat sheet (Steps 22-23) lists the conversations and
+    "Contacter un modérateur" → "Un bug ou une idée" skips "Lequel". As `moderator`, Modération › Tickets
+    (`/moderation/tickets`) shows the queue with the new ticket (the next number follows the seeded ones: T-2056). The seed's cheat sheet (Steps 22-23) lists the conversations and
     the six tickets.
 
 34. **The store page** (`/stores/chic-store`, signed out): the hero with "Vérifiée", the facts record ("La boutique ne
@@ -225,11 +245,12 @@ seed, or `POST /api/v1/admin/users/{id}/role` as admin. A new story = one `scene
     closest one.
 
 38. **Confidentialité** (`/settings/privacy`, as `buyer_amira`): "Comptes que vous ne voulez plus voir" (she hid the
-    promo store's owner: its "NIKE AIR 42" post is not in her feed, it is in a signed-out feed), "Mes données"
-    (Préparer une copie: needs the worker; the link lasts 72 h), "Supprimer mon compte" (type the nickname: the
-    button stays off for any other word; never run it on a demo persona — on a fresh account, sign in again and the
+    promo store's owner: its "Jupe plissée — promo -60 %" post is not in her feed, it is in a signed-out feed), "Mes données"
+    (Préparer une copie: needs the worker; the link lasts 72 h), "Supprimer mon compte" (the nickname and the password: the
+    button stays off until both are right; never run it on a demo persona — on a fresh account, sign in again and the
     welcome says "Votre compte est revenu").
-39. **A store's settings** (`/settings/shop`, as `chic_owner`): the business number and its SMS change, the name
+39. **A store's settings** (`/settings/shop`, as `chic_owner`): the business number (98 100 300, SMS-confirmed) and
+    its SMS change, the name
     locked by the verification, "Mettre la boutique en pause" (the Marché window then says nobody can order, the
     basket shows it; turn it off again), Confidentialité ("sans clic" puts the number on the store page; public
     questions off sends questions to "Écrire à la boutique"), Vente et livraison (pick-up, own delivery), the morning
@@ -238,7 +259,7 @@ seed, or `POST /api/v1/admin/users/{id}/role` as admin. A new story = one `scene
 40. **Ma boutique › Aujourd'hui** (`/dashboard`, as `chic_owner`): the four tiles, the queue on its time ruler (an
     order that cancels itself tonight, Karim's order to Gabès with its "Appeler" reminder, "tout s'est bien passé ?",
     Mehdi's dispute to answer, a question, reviews, low stock); Ctrl K and type "robe" or an order's reference.
-41. **Livraison** (`/dashboard/delivery`): L'argent (the cash ColisExpress holds, one parcel delivered 10 days ago
+41. **Livraison** (`/dashboard/delivery`, it opens on Transporteurs; click "L'argent"): L'argent (the cash ColisExpress holds, one parcel delivered 10 days ago
     shown apart; "Payé" on it), Retours ("Le colis est revenu"), En route, the zones.
 42. **Réputation and Réglages**: the public tier and six months of facts, answer a review in place; Réglages › Règles:
     turn "Confirmer toute seule si le produit est en stock" on, order as a buyer: the order arrives confirmed (turn it
@@ -247,14 +268,15 @@ seed, or `POST /api/v1/admin/users/{id}/role` as admin. A new story = one `scene
 43. **Analyse** (`/dashboard/analysis`, as `chic_owner`): 30 days of orders against the period before, the hours;
     "Où est-ce que je perds de l'argent ?" (Gabès: 1 parcel of 3 came back, the "appeler avant" rule on), "Qu'est-ce
     qui se vend ?"; Audience: people, places, governorates with "moins de 5", what people do. Never who.
-44. **Marché** (`/dashboard/market`): Les prix (the dress 7 % above the median, Mode Sfax's 82 DT dress just went
-    under: the alert is in the bell), La demande (what finds nothing), Veille (Mode Sfax and Promo Nabeul's news),
+44. **Marché** (`/dashboard/market`): Les prix (it opens on the shirt; click "Robe lin beige": 9 % above the median, Mode Sfax's 82 DT dress
+    just went under: the alert is in the bell), La demande (what finds nothing), Veille (Mode Sfax and Promo Nabeul's news),
     Hashtags.
 45. **Produits › Stock** (`/dashboard/stock`): type a quantity for the beige XL (4 people wait) and "Enregistrer la
     réception": they are told. Sorties: the product scheduled in 3 days.
 
-46. **Visite guidée** (`/dashboard`, as `chic_owner`, "Visite guidée" next to the store's chip): nine steps, one per
-    tab; "Suivant" opens each tab with its step at the bottom.
+46. **Visite guidée** (`/dashboard`, as `chic_owner`, "Visite guidée" next to the store's chip): the guide's store
+    chapter (scene 0): the store's essentials until they are done, then "Ma boutique" (Réputation, Livraison, Analyse,
+    signaler un acheteur), each part lit on its tab.
 47. **Commandes, the board** (`/dashboard/orders`): five columns from "À confirmer" to "Terminées"; filter "Hors
     Marché" or a governorate; tick two cards: the bulk bar. "Mode préparation": tick a parcel, "Photo avant l'envoi"
     (private, kept with the order), "Créer l'expédition". "+ Commande hors Marché": Facebook, a number, "Vérifier"
@@ -284,18 +306,24 @@ The same accounts and data on the phone (`mobile/`, README "Run it": Expo Go or 
 Hotspot). Sign in once before the jury arrives: Profil › the demo personas (demo tools, `EXPO_PUBLIC_DEMO_TOOLS=1`).
 Moderator pages stay on the website.
 
-- **P1 The five tabs**: Accueil (both feeds), Vérifier, the red "+" (a claim), Communautés, Profil; the counters
-  on the tabs are the website's (`/me/counters`). Switch the phone to Arabic: the whole app turns right-to-left.
+- **P1 The five tabs**: Accueil (three views: Litiges, Communautés, Marché), Vérifier, "Réclamer", Communautés,
+  Profil; the counters (the website's `/me/counters`) are on the bell and the Profil rows. Switch the phone to Arabic: the whole app turns right-to-left.
 - **P2 Check before paying** (Vérifier, signed out then as `buyer_amira`): paste a store link → the store's facts;
-  type `52 610 202` → the corroborated history (signed in only); share the result with the phone's own sheet.
+  type `52 610 202` → the corroborated history (signed in only); share the result: the app's sheet (WhatsApp,
+  Copier le lien), the phone's own sheet behind "Autres applications".
 - **P3 A claim from the camera** (the "+", as `buyer_amira`): "Une boutique", take a photo of the screen with the
-  camera (a claim needs a photo), the story, send → its case number; it shows in Mes litiges at once.
+  camera (a claim needs a photo), the story, send → it shows in Mes litiges at once; the case number comes when it is published (choose the type
+  and add the required files, as in step 23, and the automatic checks publish it within seconds).
 - **P4 A shared link opens the same page**: share a public dispute from the website, open the link on the phone
   (`/disputes/<case number>`): the same thread, masked copies only.
-- **P5 Order and follow it** (Marché › a product › "Commander", as `buyer_amira`): the basket per store, the order
-  slip, then Mes commandes › the order's steps; the conversation of the order in Messages.
+- **P5 Order and follow it** (Marché › a product › "Commander", as `buyer_amira`): it brings that store's whole
+  basket; the only delivery mode is already chosen; the order slip, then Mes commandes › the order's steps; the conversation of the order in Messages.
 - **P6 The store on the phone** (`chic_owner`, Profil › Ma boutique): Aujourd'hui, the Commandes board, answer a
   buyer in Messages with a ready reply; the facts record of `/stores/chic-store` stays the one TrustLinkTN keeps.
+- **P7 The guide and the new screens**: the guide "Premiers pas" opens on a persona's first visit (cards docked at
+  the bottom, the same steps as the website, resumed where the website stopped); Profil › "Guide de démarrage".
+  Mes preuves (Mes commandes › "Mes preuves": keep a proof, "Filmer le déballage"), the message box inside an order,
+  `/stores` (the directory), `/rules`, `/privacy`, `/help`.
 - **P7 Same rules everywhere**: write a phone number or a label word in a community post on the phone → the same
   refusal and the same "file a claim" path as the website.
 

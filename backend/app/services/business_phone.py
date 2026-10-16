@@ -107,15 +107,23 @@ class BusinessPhoneService:
         profile = await self._owned_store(user, profile_id)
         self._tunisian(raw_phone)
         phone = await self.auth.check_phone_code(raw_phone, code, PURPOSE)
+        return await self.confirmed(user, profile, phone), phone
+
+    async def confirmed(
+        self, user: User, profile: Profile, phone: str, verified_at: datetime | None = None
+    ) -> StoreBusinessPhone:
+        """The owner confirmed this number (E.164) by its code: it becomes the store's public
+        one (the earlier one ends as "replaced"). `verify` once the code is right; the demo seed
+        for the number its world says was confirmed (`verified_at`)."""
         ident, _ = await self.identity.add("phone", phone, source="business_phone")
 
         current = await self._active_row(profile.id, lock=True)
         if current is not None and current.identifier_id == ident.id:
-            return current, phone  # same number again: nothing changes
+            return current  # same number again: nothing changes
         if current is not None:
             await self._end(current, profile, "replaced", actor_id=user.id)
 
-        now = datetime.now(UTC)
+        now = verified_at or datetime.now(UTC)
         row = StoreBusinessPhone(
             profile_id=profile.id, identifier_id=ident.id, added_by=user.id, verified_at=now
         )
@@ -132,7 +140,7 @@ class BusinessPhoneService:
         )
         audit(self.s, user.id, "business_phone.verified", "store_business_phone", row.id)
         await self.s.flush()
-        return row, phone
+        return row
 
     async def remove(self, user: User, profile_id: uuid.UUID) -> None:
         """The owner takes the number off the store (also after the verification lapsed)."""

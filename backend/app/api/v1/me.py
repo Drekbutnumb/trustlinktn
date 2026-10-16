@@ -1,16 +1,29 @@
 import uuid
+from dataclasses import asdict
 from datetime import datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Path
 from pydantic import BaseModel, Field
 
-from app.api.deps import CurrentUser, CurrentUserAllowSuspended, DbSession, RedisDep
+from app.api.deps import Claims, CurrentUser, CurrentUserAllowSuspended, DbSession, RedisDep
 from app.core.crypto import get_crypto
 from app.models.identity import Identifier
 from app.services.community.filters import raise_if_blocked
 from app.services.community.present import check_display_name
 from app.services.counters import my_counters
+from app.services.guide.service import (
+    CHAPTER_PATTERN,
+    STEP_PATTERN,
+    GuideAction,
+    GuideState,
+    GuideStatus,
+    GuideTrack,
+    OpenReason,
+    StoreKind,
+    guide_act,
+    guide_state,
+)
 from app.services.home_feed import mark_tour_seen, reset_tour, seen_tours
 from app.services.inbox import unread_count
 from app.services.parties import represented_carriers
@@ -248,3 +261,84 @@ async def reset_my_tour(
     await reset_tour(session, user, key)
     await session.commit()
     return ToursOut(seen=await seen_tours(session, user))
+
+
+# ---------- the guide "Premiers pas" (docs/contracts/guide.md) ----------
+
+
+class GuideOut(BaseModel):
+    status: GuideStatus = Field(
+        description='new (never opened) | active (a chapter under way) | later ("Plus tard") | '
+        'dismissed ("Ne plus afficher") | finished'
+    )
+    track: GuideTrack = Field(
+        description="buyer (staff too) | store_pending (a store account not verified yet) | "
+        "store (a verified store): which steps the app shows"
+    )
+    store_kind: StoreKind | None = Field(
+        description="social (its page elsewhere) | native (born on TrustLinkTN); null for a buyer"
+    )
+    store_slug: str | None = Field(
+        description="the store's public page (/stores/<slug>) while it has one (open, paused, "
+        "closed), else null: the steps on that page are skipped"
+    )
+    chapter: str | None = Field(description="the chapter under way (the app's key)")
+    step: str | None = Field(description="the step shown last in it (the app's key)")
+    chapters_done: list[str] = Field(description="the chapters finished, in the order they were")
+    later_count: int = Field(description='how many times "Plus tard" was chosen')
+    later_max: int = Field(description='"Plus tard" brings it back while later_count is below this')
+    auto_open: bool = Field(description="the app opens the guide by itself now")
+    open_reason: OpenReason | None = Field(
+        description="what it opens on: first (the welcome) | later (the welcome, at a new "
+        'sign-in after "Plus tard") | resume ("Reprendre") | track_changed (the store was '
+        "verified: its chapter, once); null when auto_open is false"
+    )
+
+    @classmethod
+    def of(cls, state: GuideState) -> "GuideOut":
+        return cls(**asdict(state))
+
+
+class GuideIn(BaseModel):
+    action: GuideAction = Field(
+        description="start | step | chapter_done | later | dismiss | finish | restart"
+    )
+    chapter: str | None = Field(
+        default=None, pattern=CHAPTER_PATTERN, description='the app\'s chapter key ("essentials")'
+    )
+    step: str | None = Field(
+        default=None, pattern=STEP_PATTERN, description='the app\'s step key ("verifyStore")'
+    )
+
+
+@router.get("/guide", response_model=GuideOut, summary="My guide")
+async def get_my_guide(
+    user: CurrentUserAllowSuspended, claims: Claims, session: DbSession
+) -> GuideOut:
+    """Signed in (a suspended account too). Where the account's guide "Premiers pas" stands, the
+    track it is on (the steps are the app's) and whether the app opens it by itself now
+    (`auto_open`, `open_reason`): never for staff or with the setting `guide_auto_start` off;
+    a new guide opens on the welcome; "Plus tard" brings it back at the next sign-in (not in the
+    one it was chosen in), fewer than `later_max` times; a guide under way offers "Reprendre"; a
+    store verified after the guide was finished gets its chapter once; "Ne plus afficher" never.
+    Writes nothing."""
+    return GuideOut.of(await guide_state(session, user, claims.session_id))
+
+
+@router.put("/guide", response_model=GuideOut, summary="Move my guide on")
+async def update_my_guide(
+    body: GuideIn, user: CurrentUserAllowSuspended, claims: Claims, session: DbSession
+) -> GuideOut:
+    """Signed in (a suspended account too). One action on the account's guide; returns its new
+    state. `start` (the chapter given, else "essentials"; the step given, else none), `step`
+    (the step shown now: `chapter` and `step` needed), `chapter_done` (`chapter` needed; kept
+    once), `later` ("Plus tard": back at the next sign-in), `dismiss` ("Ne plus afficher"),
+    `finish`, `restart` (from "essentials" again, the chapters done emptied; the "Plus tard"
+    count kept). The first action creates the row.
+
+    Errors: `422 invalid_input` (an unknown action; a chapter key that is not 1 to 32 lowercase
+    letters, a step key not 1 to 48 letters; `step` without its chapter and step; `chapter_done`
+    without its chapter)."""
+    state = await guide_act(session, user, claims.session_id, body.action, body.chapter, body.step)
+    await session.commit()
+    return GuideOut.of(state)

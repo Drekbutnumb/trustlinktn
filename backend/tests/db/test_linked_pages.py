@@ -6,9 +6,10 @@ changes which store the account runs."""
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.core.crypto import get_crypto
+from app.models.commerce import TrustCard
 from app.models.identity import Profile
 from app.models.ownership import OwnershipChallenge, OwnershipPeriod
 from app.models.stores import StoreDetails
@@ -121,3 +122,58 @@ async def test_verifying_one_more_page_keeps_the_store(api, signup, session, ver
     assert r.json() == {"slug": "nour-shop", "name": "Nour Shop", "linked": True}
     accounts = (await api.get(f"{API}/public/stores/nour-shop")).json()["verification"]["accounts"]
     assert {a["platform"] for a in accounts} == {"instagram", "facebook"}
+
+
+async def _directory(api, **params) -> list[dict]:
+    r = await api.get(f"{API}/directory/stores", params=params)
+    assert r.status_code == 200, r.text
+    return r.json()["items"]
+
+
+async def test_the_directory_counts_proved_pages_for_both_kinds(
+    api, signup, session, verified_stores
+):
+    """The directory's platform filter: a store is on a platform when its own page is there or
+    its owner proved a page there now (the rehearsal: Safa Créations, born here with a proved
+    Instagram page, was missing under "Instagram"). The card lists the proved pages."""
+    _, native_id = await signup(OWNER)
+    native_user = await session.get(User, uuid.UUID(native_id))
+    native_user.email_verified_at = datetime.now(UTC)
+    born = await NativeStoreService(session, get_crypto()).create(native_user, "Nour Bijoux")
+    await session.commit()
+    await open_store(session, born.profile.id)
+    await verify_page(session, native_id, INSTAGRAM)
+
+    _, social_id = await signup(SOCIAL_OWNER)
+    social = await verified_stores.add(social_id, days_ago=40)  # its own page: Instagram
+    await verify_page(session, social_id, FACEBOOK, days_ago=1)
+    for profile, owner in ((born.profile, native_id), (social, social_id)):
+        session.add(
+            TrustCard(
+                slug=uuid.uuid4().hex[:10], profile_id=profile.id, owner_user_id=uuid.UUID(owner)
+            )
+        )
+    await session.commit()
+
+    def ids(items: list[dict]) -> set[str]:
+        return {i["profile_id"] for i in items}
+
+    both = {str(born.profile.id), str(social.id)}
+    assert ids(await _directory(api, platform="instagram")) == both
+    assert ids(await _directory(api, platform="facebook")) == {str(social.id)}
+    assert ids(await _directory(api, platform="trustlinktn")) == {str(born.profile.id)}
+    assert await _directory(api, platform="tiktok") == []
+    cards = {i["profile_id"]: i for i in await _directory(api)}
+    assert [a["url"] for a in cards[str(born.profile.id)]["accounts"]] == [INSTAGRAM]
+    assert {a["platform"] for a in cards[str(social.id)]["accounts"]} == {"instagram", "facebook"}
+
+    # A page no longer held (the ownership ended) stops counting.
+    await session.execute(
+        update(OwnershipPeriod)
+        .where(OwnershipPeriod.user_id == uuid.UUID(native_id))
+        .where(OwnershipPeriod.profile_id != born.profile.id)
+        .values(ended_at=datetime.now(UTC))
+    )
+    await session.commit()
+    assert ids(await _directory(api, platform="instagram")) == {str(social.id)}
+    assert (await _directory(api, platform="trustlinktn"))[0]["accounts"] == []

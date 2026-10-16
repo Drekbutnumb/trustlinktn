@@ -20,7 +20,7 @@ import logging
 import re
 import uuid
 from dataclasses import asdict, dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from functools import lru_cache
 from typing import Any
 
@@ -30,6 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.crypto import get_crypto
 from app.core.errors import NotFoundError
+from app.core.tz import TUNIS, tunis_today
 from app.models.ai import AiFeedback, AssistantMessage
 from app.models.claims import ACTIVE_CLAIM_STATUSES, Claim
 from app.models.commerce import Order
@@ -267,6 +268,28 @@ def _t(key: str, lang: str, **values: Any) -> str:
     return (texts.get(lang) or texts["en"]).format(**values)
 
 
+_MONTHS = {
+    "fr": "janvier février mars avril mai juin juillet août septembre octobre novembre décembre",
+    "en": "January February March April May June July August September October November December",
+    "ar": "يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر",
+}
+
+
+def day_words(iso: str | None, lang: str, today: date | None = None) -> str:
+    """A day as the reader says it ("2026-10-26": fr "26 octobre", en "26 October", ar
+    "26 أكتوبر"), the year added when it is not this year; "-" for none. The answer's text only:
+    the state's data keeps the ISO day."""
+    if not iso:
+        return "-"
+    try:
+        day = date.fromisoformat(iso)
+    except ValueError:
+        return iso
+    months = (_MONTHS.get(lang) or _MONTHS["en"]).split()
+    words = f"{day.day} {months[day.month - 1]}"
+    return words if day.year == (today or tunis_today()).year else f"{words} {day.year}"
+
+
 @dataclass
 class UserState:
     """What the signed-in user may see about their own situation (read-only)."""
@@ -299,7 +322,9 @@ class UserState:
     def lines(self, lang: str) -> list[str]:
         out = []
         for item in self.replies_due:
-            out.append(_t("reply_due", lang, title=item["title"], date=item["deadline"] or "-"))
+            out.append(
+                _t("reply_due", lang, title=item["title"], date=day_words(item["deadline"], lang))
+            )
         for item in self.more_evidence:
             out.append(_t("more_evidence", lang, title=item["title"]))
         if self.filed:
@@ -308,7 +333,7 @@ class UserState:
                 status = _STATUS_WORDS.get(item["status"], {}).get(lang, item["status"])
                 line = "- " + _t("filed_item", lang, title=item["title"], status=status)
                 if item["deadline"]:
-                    line += _t("filed_deadline", lang, date=item["deadline"])
+                    line += _t("filed_deadline", lang, date=day_words(item["deadline"], lang))
                 out.append(line)
         if self.about_me_in_review:
             out.append(_t("about_me_review", lang, n=self.about_me_in_review))
@@ -344,7 +369,8 @@ class UserState:
 
 
 def _day(value) -> str | None:
-    return value.date().isoformat() if value is not None else None
+    """The Tunisian day of a moment, ISO (the state's data; the text says it in words)."""
+    return value.astimezone(TUNIS).date().isoformat() if value is not None else None
 
 
 # ============================================================================== service

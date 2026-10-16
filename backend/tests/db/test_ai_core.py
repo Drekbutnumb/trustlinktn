@@ -12,12 +12,14 @@ from pydantic import SecretStr
 from sqlalchemy import func, select, update
 
 from app.core.config import get_settings
+from app.core.tz import TUNIS
 from app.models.ai import AiCache, AiFeedback, AiPrediction, AssistantMessage
 from app.models.claims import Claim
 from app.models.system import AuditLog, Setting
 from app.models.users import User
 from app.services.ai import budget, prompts, provider
 from app.services.ai import internal as ai_internal
+from app.services.ai.assistant import day_words
 from tests.db.test_claims import DIFFERENT_PRODUCT, claim_body, evidence_ids, upload
 
 BUYER, SELLER, OTHER, MOD = "22111111", "98765432", "23456789", "22000002"
@@ -353,6 +355,10 @@ async def test_assistant_knows_my_situation(api, signup, session, monkeypatch):
     body = r.json()
     assert "waits for your reply: 'Shoes never arrived'" in body["answer"]
     assert body["actions"][0]["id"] == "claims_about_me"
+    # The deadline in words, never an ISO date (the rehearsal read "échéance 2026-10-26").
+    due = (datetime.now(TUNIS) + timedelta(days=14)).date().isoformat()
+    assert f"(deadline {day_words(due, 'en')})." in body["answer"]
+    assert not re.search(r"\d{4}-\d{2}-\d{2}", body["answer"])
     # Signed out: no personal data, an invitation to sign in.
     r = await api.post(ASSISTANT, json={"message": "where do I stand?"})
     assert [a["id"] for a in r.json()["actions"]] == ["sign_in"]

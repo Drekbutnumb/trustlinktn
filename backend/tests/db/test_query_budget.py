@@ -66,8 +66,9 @@ PROBES = [
         budget=45,
     ),
     Probe("GET /feed?tab=for_you", "/feed", AMIRA, {"tab": "for_you", "limit": 20}, budget=45),
-    Probe("GET /public/stores/{slug} (signed out)", "/public/stores/chic-store", None, budget=55),
-    Probe("GET /public/stores/{slug} (buyer)", "/public/stores/chic-store", AMIRA, budget=68),
+    # +1 (2026-10-16): the page says whether the store has a business number to show on a click
+    Probe("GET /public/stores/{slug} (signed out)", "/public/stores/chic-store", None, budget=57),
+    Probe("GET /public/stores/{slug} (buyer)", "/public/stores/chic-store", AMIRA, budget=70),
     Probe(
         "GET /public/stores/{slug}/reviews", "/public/stores/chic-store/reviews", None, budget=18
     ),

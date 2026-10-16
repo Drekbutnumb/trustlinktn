@@ -312,7 +312,7 @@ class DisputeCard:
     claimant: Claimant
     public_state: str
     status: str
-    answered: bool  # the store / company replied in the thread
+    answered: bool  # the store / company replied, or proposed / accepted an outcome
     outcome: Outcome | None
     type: str | None
     amount: Decimal | None
@@ -479,13 +479,31 @@ def activity_sql():
     )
 
 
+def respondent_settlement(claim_id):
+    """SQL condition on claim_resolutions: the reported side took part in a settlement of this
+    claim, an outcome it proposed (even one refused or replaced later) or the buyer's it
+    accepted."""
+    return and_(
+        ClaimResolution.claim_id == claim_id,
+        or_(
+            ClaimResolution.proposed_role == "respondent", ClaimResolution.accepted_at.is_not(None)
+        ),
+    )
+
+
 def answered_sql():
-    return exists(
-        select(ClaimEntry.id).where(
-            ClaimEntry.claim_id == Claim.id,
-            ClaimEntry.role == "respondent",
-            ClaimEntry.status == "visible",
-        )
+    """The store / company answered: a visible reply in the thread, or a settlement it took part
+    in. Proposing or accepting an outcome is an answer: a dispute both sides settled never reads
+    "La boutique a répondu : pas encore" (the rehearsal, a store's facts and its disputes)."""
+    return or_(
+        exists(
+            select(ClaimEntry.id).where(
+                ClaimEntry.claim_id == Claim.id,
+                ClaimEntry.role == "respondent",
+                ClaimEntry.status == "visible",
+            )
+        ),
+        exists(select(ClaimResolution.id).where(respondent_settlement(Claim.id))),
     )
 
 
@@ -560,6 +578,8 @@ class _Context:
     people: dict[uuid.UUID, list[str]] = field(default_factory=dict)  # names to mask, by claim
     outcomes: dict[str, ClaimOutcome] = field(default_factory=dict)
     answering: dict[uuid.UUID, list[uuid.UUID]] = field(default_factory=dict)  # user ids, by claim
+    # claims whose reported side took part in a settlement (answered without a written reply)
+    settled_by_respondent: set[uuid.UUID] = field(default_factory=set)
 
     def rules_for(self, claim: Claim) -> tm.MaskRules:
         r = self.respondents[claim.id]
@@ -1062,6 +1082,14 @@ class PublicDisputes:
                 if other is not None:
                     names += self._names_of(other)
             ctx.people[c.id] = names
+        ctx.settled_by_respondent = set(
+            await self.s.scalars(
+                select(ClaimResolution.claim_id).where(
+                    ClaimResolution.claim_id.in_(ids),
+                    respondent_settlement(ClaimResolution.claim_id),
+                )
+            )
+        )
         codes = {c.outcome_code for c in claims if c.outcome_code}
         if codes:
             ctx.outcomes = {
@@ -1240,7 +1268,7 @@ class PublicDisputes:
             ),
             public_state=public_state(claim) or "verified",
             status=claim.status,
-            answered=sides["respondent"].entries > 0,
+            answered=sides["respondent"].entries > 0 or claim.id in ctx.settled_by_respondent,
             outcome=outcome,
             type=claim.claim_type_code,
             amount=claim.amount,
