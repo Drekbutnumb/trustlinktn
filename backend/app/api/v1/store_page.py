@@ -97,8 +97,10 @@ async def get_store_slug(
     redis: RedisDep,
     viewer: OptionalUser,
 ) -> StoreSlugOut:
-    """Anyone, no sign-in. For links that only know the profile id (a dispute, a card, a post):
-    where the store's page is. Same rule as the page.
+    """Anyone, no sign-in. For links that only know the profile id (a dispute, a card, a post, a
+    store report): where the store's page is. Same rule as the page. A page elsewhere that the
+    store's owner verified and linked to her store (e.g. the Instagram of a store born here)
+    answers with that store, `linked: true`.
 
     Errors: `404 store_not_found` (not verified, closed, not open yet, or no short name)."""
     return await _page_service(request, session, settings, viewer, redis).slug_of(profile_id)

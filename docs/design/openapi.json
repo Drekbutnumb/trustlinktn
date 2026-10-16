@@ -19925,7 +19925,7 @@
      "store page"
     ],
     "summary": "The short name of a store, by its profile id",
-    "description": "Anyone, no sign-in. For links that only know the profile id (a dispute, a card, a post):\nwhere the store's page is. Same rule as the page.\n\nErrors: `404 store_not_found` (not verified, closed, not open yet, or no short name).",
+    "description": "Anyone, no sign-in. For links that only know the profile id (a dispute, a card, a post, a\nstore report): where the store's page is. Same rule as the page. A page elsewhere that the\nstore's owner verified and linked to her store (e.g. the Instagram of a store born here)\nanswers with that store, `linked: true`.\n\nErrors: `404 store_not_found` (not verified, closed, not open yet, or no short name).",
     "operationId": "getStoreSlug",
     "security": [
      {
@@ -78923,6 +78923,22 @@
      "slug": {
       "type": "string",
       "title": "Slug"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "linked": {
+      "type": "boolean",
+      "title": "Linked",
+      "default": false
      }
     },
     "type": "object",

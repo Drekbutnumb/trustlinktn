@@ -282,6 +282,10 @@ class PublicStorePageOut(BaseModel):
 
 class StoreSlugOut(BaseModel):
     slug: str
+    # the store's name, and whether the page asked for is one of its linked pages elsewhere (a
+    # page its owner verified, e.g. the Instagram of a store born here) rather than its own page
+    name: str | None = None
+    linked: bool = False
 
 
 class BusinessPhoneShownOut(BaseModel):

@@ -79,7 +79,7 @@ export function StoreAccounts() {
   };
 
   return (
-    <div className="px-[26px] py-4" data-testid="store-accounts">
+    <div id="store-accounts" className="px-[26px] py-4" data-testid="store-accounts">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className={cn(KICKER, "flex-1 text-text")}>{t("k")}</h3>
         <span className="inline-flex h-6 items-center gap-1.5 rounded-xs border border-line px-2 font-mono text-[10.5px] text-muted">

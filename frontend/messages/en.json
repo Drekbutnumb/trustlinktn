@@ -2566,7 +2566,10 @@
           "k": "Each says how it went",
           "v": "Both reviews show together, on your page."
         }
-      }
+      },
+      "pagesK": "Your pages elsewhere",
+      "pagesText": "Instagram, Facebook, TikTok, Tayara: prove them with a code, like any store. They then lead to your store, and their facts join its own.",
+      "pagesAdd": "Add a page"
     },
     "noStore": {
       "title": "This account has no store.",
@@ -4041,7 +4044,9 @@
       "answersK": "THE STORE'S ANSWERS",
       "answersNote": "An answer counts when it brings evidence; a settlement by agreement is confirmed by both sides.",
       "seeReviews": "See the reviews",
-      "addReceipt": "Add a proof of purchase"
+      "addReceipt": "Add a proof of purchase",
+      "linkedPage": "This page belongs to the store <b>{name}</b> on TrustLinkTN.",
+      "seeStore": "See its store"
     },
     "phone": {
       "gateTitle": "A number is checked with an account",

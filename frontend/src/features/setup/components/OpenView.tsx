@@ -5,6 +5,7 @@ import { type CSSProperties, useEffect, useId, useState } from "react";
 
 import { Icon } from "@/components/ui";
 import { Link } from "@/i18n";
+import { settingsHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import { getMyStoreQr, type StoreSetup } from "../api";
@@ -160,6 +161,26 @@ export function OpenView({ store, name }: { store: StoreSetup; name: string }) {
                   <Icon name={copied ? "check" : "copy"} size={12} strokeWidth={2.2} />
                   <span aria-live="polite">{copied ? t("copied") : t("copy")}</span>
                 </button>
+              </span>
+            </div>
+          ) : null}
+          {store.kind === "here" ? (
+            // a store born here links its pages elsewhere the same way any store proves one: a
+            // code; then they lead to this store (its page, a store report, the facts card)
+            <div className={styles.share} data-testid="link-pages">
+              <Icon name="link" size={18} strokeWidth={2.1} className="mt-0.5 shrink-0" />
+              <span>
+                <span className={styles.k}>{t("pagesK")}</span>
+                <span className="mt-1 block text-[13.5px] leading-[1.5] text-muted">
+                  {t("pagesText")}
+                </span>
+                <Link
+                  href={`${settingsHref("shop")}#store-accounts`}
+                  className={cn(styles.tool, "mt-2 no-underline")}
+                >
+                  <Icon name="plus" size={12} strokeWidth={2.2} />
+                  {t("pagesAdd")}
+                </Link>
               </span>
             </div>
           ) : null}

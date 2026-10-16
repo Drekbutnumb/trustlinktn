@@ -204,7 +204,10 @@
             "k": "Chacun dit comment ça s'est passé",
             "v": "Les deux avis s'affichent ensemble, sur votre page."
           }
-        }
+        },
+        "pagesK": "Vos pages ailleurs",
+        "pagesText": "Instagram, Facebook, TikTok, Tayara : prouvez-les avec un code, comme toute boutique. Elles mèneront alors à votre boutique, et leurs faits s'ajoutent aux siens.",
+        "pagesAdd": "Ajouter une page"
       },
       "noStore": {
         "title": "Ce compte n'a pas de boutique.",
@@ -428,7 +431,10 @@
             "k": "كلٌّ يقول كيف جرى الأمر",
             "v": "يظهر الرأيان معًا، في صفحتك."
           }
-        }
+        },
+        "pagesK": "صفحاتك في أماكن أخرى",
+        "pagesText": "إنستغرام، فيسبوك، تيك توك، تيارة: أثبتها برمز، مثل أي متجر. عندها تقود إلى متجرك، وتُضاف وقائعها إلى وقائعه.",
+        "pagesAdd": "إضافة صفحة"
       },
       "noStore": {
         "title": "لا يوجد متجر في هذا الحساب.",
@@ -652,7 +658,10 @@
             "k": "Each says how it went",
             "v": "Both reviews show together, on your page."
           }
-        }
+        },
+        "pagesK": "Your pages elsewhere",
+        "pagesText": "Instagram, Facebook, TikTok, Tayara: prove them with a code, like any store. They then lead to your store, and their facts join its own.",
+        "pagesAdd": "Add a page"
       },
       "noStore": {
         "title": "This account has no store.",

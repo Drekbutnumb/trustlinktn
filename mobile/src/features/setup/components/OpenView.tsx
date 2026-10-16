@@ -7,6 +7,7 @@ import { Share, View } from "react-native";
 import { Seal } from "@/components/brand";
 import { Button, Card, Icon, Kicker, tap, Text, Title } from "@/components/ui";
 import { useTranslations } from "@/lib/i18n";
+import { settingsHref } from "@/lib/routes";
 import { useTheme, type ThemeColors } from "@/theme";
 
 import { FIRST_POST_HREF } from "../logic";
@@ -176,6 +177,29 @@ export function OpenView({ store, name }: { store: StoreSetup; name: string }) {
           </View>
         </View>
       </Card>
+
+      {store.kind === "here" ? (
+        // a store born here links its pages elsewhere the same way any store proves one: a code;
+        // then they lead to this store (its page, a store report, the facts card)
+        <Card testID="link-pages">
+          <View style={{ flexDirection: "row", gap: 12 }}>
+            <Icon name="link" size={18} tone="muted" />
+            <View style={{ flex: 1, gap: 6 }}>
+              <Kicker>{tr("pagesK")}</Kicker>
+              <Text size={13.5} tone="muted" lineHeight={20}>
+                {tr("pagesText")}
+              </Text>
+              <Button
+                variant="outline"
+                size="md"
+                icon="plus"
+                label={tr("pagesAdd")}
+                onPress={() => router.push(settingsHref("shop") as Href)}
+              />
+            </View>
+          </View>
+        </Card>
+      ) : null}
 
       <ShopFront name={name} stage={3} done={4} />
 

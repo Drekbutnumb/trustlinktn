@@ -171,7 +171,9 @@ async def test_a_closed_store_keeps_its_page_without_shop_or_products(api, sessi
 
 async def test_by_profile_gives_the_short_name(api, session, chic):
     r = await api.get(f"{PAGE}/by-profile/{chic.profile.id}")
-    assert r.status_code == 200 and r.json() == {"slug": "chic-store"}
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert (body["slug"], body["linked"]) == ("chic-store", False) and body["name"]
     assert (await api.get(f"{PAGE}/by-profile/{uuid.uuid4()}")).status_code == 404
     assert (await api.get(f"{PAGE}/by-profile/not-a-uuid")).status_code == 422
     await session.execute(

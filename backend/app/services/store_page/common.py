@@ -103,6 +103,8 @@ async def find_public_store(
     else:
         raise StoreNotFoundError("store not found")
     row = (await session.execute(stmt)).first()
+    if row is None and profile_id is not None:
+        row = await _store_of_linked_page(session, profile_id)
     if row is None:
         raise StoreNotFoundError("store not found")
     details, profile = row
@@ -110,6 +112,31 @@ async def find_public_store(
     if period is None:
         raise StoreNotFoundError("store not found")
     return PageStore(profile, details, period.verification_kind, period.user_id)
+
+
+async def _store_of_linked_page(
+    session: AsyncSession, profile_id: uuid.UUID
+) -> tuple[StoreDetails, Profile] | None:
+    """A page elsewhere its verified owner linked to her store (a store born here, or another
+    page of the same store): the store whose page shows it among its confirmed accounts. Only
+    while the owner holds both now (an ended or lapsed ownership links nothing)."""
+    period = await current_period(session, profile_id)
+    if period is None:
+        return None
+    rows = await session.execute(
+        select(StoreDetails, Profile)
+        .join(Profile, Profile.id == StoreDetails.profile_id)
+        .join(OwnershipPeriod, OwnershipPeriod.profile_id == Profile.id)
+        .where(
+            StoreDetails.owner_user_id == period.user_id,
+            StoreDetails.status.in_(PUBLIC_STATUSES),
+            OwnershipPeriod.user_id == period.user_id,
+            *live_period(),
+        )
+        .order_by(StoreDetails.created_at)
+        .limit(1)
+    )
+    return rows.first()
 
 
 async def find_page_store(session: AsyncSession, viewer: User | None, *, slug: str) -> PageStore:

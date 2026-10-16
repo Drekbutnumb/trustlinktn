@@ -27,6 +27,7 @@ from app.demo.market_orders import build_market_orders
 from app.models.catalogue import Product, ProductComment, ProductEvent, ProductVariant
 from app.models.community import Community, Media, Reaction
 from app.models.identity import Profile
+from app.models.ownership import OwnershipPeriod
 from app.models.stores import StoreDelivery, StoreDetails
 from app.services.catalogue.alerts import AlertService
 from app.services.catalogue.comments import ProductCommentService
@@ -742,6 +743,7 @@ async def _photo(seeder, product: Product, spec: DemoProduct) -> None:
 
 
 SAFA_NAME = "Safa Créations"
+SAFA_INSTAGRAM = "https://www.instagram.com/safa.creations.demo/"  # its page elsewhere, linked
 
 
 async def _open_native_store(seeder) -> str:
@@ -772,6 +774,14 @@ async def _open_native_store(seeder) -> str:
             default_delay_days=2,
         )
     )
+    # verified at birth, 45 days ago (its e-mail), then it linked its Instagram with a code like
+    # any store: the page leads to this store (Vérifier, its page's confirmed accounts)
+    await seeder.s.execute(
+        update(OwnershipPeriod)
+        .where(OwnershipPeriod.profile_id == born.profile.id)
+        .values(started_at=datetime.now(UTC) - timedelta(days=45))
+    )
+    await seeder.verified_store(owner, SAFA_INSTAGRAM, days_ago=20)
     await seeder.s.flush()
     return born.profile.url
 

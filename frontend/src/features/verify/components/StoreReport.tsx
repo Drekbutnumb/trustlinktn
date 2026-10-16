@@ -17,6 +17,7 @@ import { CLAIM_STATUSES, RECEIPT_CRITERIA } from "../data";
 import styles from "../verify.module.css";
 import { ReceiptWindow } from "./ReceiptWindow";
 import { ShareCard } from "./ShareCard";
+import { StoreHome } from "./StoreHome";
 
 /**
  * A store's report (drawing "3 · the report: the page itself"): the state of the evidence and why,
@@ -126,6 +127,9 @@ export function StoreReport({
             {result.display}
             {store?.first_seen ? ` · ${t("seen", { date: month(store.first_seen) })}` : ""}
           </div>
+          {store?.owner_verified && store.profile_id ? (
+            <StoreHome profileId={store.profile_id} />
+          ) : null}
         </div>
         {isSignedIn && store?.owner_verified && store.profile_id ? (
           <button

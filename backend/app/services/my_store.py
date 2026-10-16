@@ -3,7 +3,8 @@
 Every `/me/store/*` service starts here, so the set-up, the details and the delivery all speak of
 the same store (build map section 1):
 1. a store born here: the account's profile on the internal platform "trustlinktn";
-2. else the store the account owns now (an active ownership period, the most recent);
+2. else the store the account owns now (an active ownership period: the page the store was set up
+   on when it has several verified pages, else the most recent);
 3. else the store of its latest verification attempt (any state: pending, refused, expired);
 4. else none (a buyer account, or a store account that never started).
 """
@@ -18,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import AppError, NotFoundError
 from app.models.identity import Profile
 from app.models.ownership import OwnershipChallenge, OwnershipPeriod
+from app.models.stores import StoreDetails
 from app.models.users import User
 
 NATIVE_PLATFORM = "trustlinktn"
@@ -96,7 +98,14 @@ async def resolve_my_store(session: AsyncSession, user: User) -> MyStoreRef | No
             period=await _active_period(session, user, native.id),
             challenge=await _latest_challenge(session, user, native.id),
         )
-    # 2. the store owned now (the period and its profile in one query)
+    # 2. the store owned now (the period and its profile in one query); with several verified
+    # pages, the one the store was set up on (its details, products, settings) stays the store:
+    # the others are its linked pages, verifying one more never empties Ma boutique
+    has_details = (
+        select(StoreDetails.profile_id)
+        .where(StoreDetails.profile_id == Profile.id, StoreDetails.owner_user_id == user.id)
+        .exists()
+    )
     owned = (
         await session.execute(
             select(OwnershipPeriod, Profile)
@@ -106,7 +115,7 @@ async def resolve_my_store(session: AsyncSession, user: User) -> MyStoreRef | No
                 OwnershipPeriod.ended_at.is_(None),
                 OwnershipPeriod.valid_until > datetime.now(UTC),
             )
-            .order_by(OwnershipPeriod.started_at.desc())
+            .order_by(has_details.desc(), OwnershipPeriod.started_at.desc())
             .limit(1)
         )
     ).first()

@@ -115,7 +115,9 @@
             "index": "comparées avec l'index des boutiques"
           },
           "notCopy": "Une photo vue d'abord ailleurs n'est pas une preuve de copie : elle peut venir d'un fournisseur commun. C'est un fait à mettre à côté des autres."
-        }
+        },
+        "linkedPage": "Cette page fait partie de la boutique <b>{name}</b> sur TrustLinkTN.",
+        "seeStore": "Voir sa boutique"
       },
       "receipt": {
         "k": "PREUVE D'ACHAT",
@@ -326,7 +328,9 @@
             "index": "تُقارن بفهرس المتاجر"
           },
           "notCopy": "صورة رُصدت أولًا في مكان آخر ليست دليلًا على النسخ: قد تأتي من مورّد مشترك. إنها واقعة توضع بجانب الوقائع الأخرى."
-        }
+        },
+        "linkedPage": "هذه الصفحة تابعة لمتجر <b>{name}</b> على TrustLinkTN.",
+        "seeStore": "عرض المتجر"
       },
       "receipt": {
         "k": "إثبات الشراء",
@@ -537,7 +541,9 @@
             "index": "compared with the stores' index"
           },
           "notCopy": "A photo seen elsewhere first is not proof of copying: it may come from a shared supplier. It is one fact to put next to the others."
-        }
+        },
+        "linkedPage": "This page belongs to the store <b>{name}</b> on TrustLinkTN.",
+        "seeStore": "See its store"
       },
       "receipt": {
         "k": "PROOF OF PURCHASE",

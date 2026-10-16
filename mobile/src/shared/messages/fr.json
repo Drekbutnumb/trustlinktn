@@ -2566,7 +2566,10 @@
           "k": "Chacun dit comment ça s'est passé",
           "v": "Les deux avis s'affichent ensemble, sur votre page."
         }
-      }
+      },
+      "pagesK": "Vos pages ailleurs",
+      "pagesText": "Instagram, Facebook, TikTok, Tayara : prouvez-les avec un code, comme toute boutique. Elles mèneront alors à votre boutique, et leurs faits s'ajoutent aux siens.",
+      "pagesAdd": "Ajouter une page"
     },
     "noStore": {
       "title": "Ce compte n'a pas de boutique.",
@@ -4041,7 +4044,9 @@
       "answersK": "RÉPONSES DE LA BOUTIQUE",
       "answersNote": "Une réponse compte quand elle apporte des preuves ; un règlement à l'amiable est confirmé par les deux parties.",
       "seeReviews": "Voir les avis",
-      "addReceipt": "Ajouter une preuve d'achat"
+      "addReceipt": "Ajouter une preuve d'achat",
+      "linkedPage": "Cette page fait partie de la boutique <b>{name}</b> sur TrustLinkTN.",
+      "seeStore": "Voir sa boutique"
     },
     "phone": {
       "gateTitle": "Un numéro se vérifie avec un compte",

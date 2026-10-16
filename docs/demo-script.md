@@ -267,7 +267,11 @@ seed, or `POST /api/v1/admin/users/{id}/role` as admin. A new story = one `scene
     Mes litiges › "Suivis".
 51. **Both kinds of store side by side**: the directory and the Marché show stores verified by their page
     elsewhere ("Vérifiée") and Safa Créations, born on TrustLinkTN ("Vérifiée sur TrustLinkTN", `safa_owner`,
-    21 640 140): the same products, orders, facts card and evidence weight. The public disputes feed holds
+    21 640 140): the same products, orders, facts card and evidence weight. Safa linked its Instagram with a
+    code like any store: in Vérifier, `instagram.com/safa.creations.demo` says "Cette page fait partie de la
+    boutique Safa Créations sur TrustLinkTN" with "Voir sa boutique ›", and Safa's page shows "Instagram ✓";
+    a store born here adds its pages in Paramètres › Boutique › "Ajouter une page ailleurs" (the set-up's
+    "Vos pages ailleurs" card leads there). The public disputes feed holds
     recent "Non vérifié" disputes in Derja and French (Instagram, Facebook and TikTok stores) next to the
     verified ones.
 

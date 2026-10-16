@@ -12,7 +12,7 @@ from sqlalchemy import func, select
 from app.core.crypto import get_crypto
 from app.demo.bench import BENCH_CONVERSATIONS, BENCH_PRODUCTS, BENCH_USERS
 from app.demo.drawn_gaps import DRAWN_CONVERSATIONS, DRAWN_POSTS
-from app.demo.market import DEMO_PRODUCTS, DEMO_SHARES, DEMO_TALK
+from app.demo.market import DEMO_PRODUCTS, DEMO_SHARES, DEMO_TALK, SAFA_INSTAGRAM
 from app.demo.personas import PERSONAS
 from app.demo.seed import (
     BESTDEALS,
@@ -912,7 +912,7 @@ async def _store_page(api, signup, session, seeder):
     reviews = (await api.get("/api/v1/public/stores/chic-store/reviews")).json()
     assert len(reviews["items"]) == 6 and all(i["verified_purchase"] for i in reviews["items"])
     r = await api.get(f"/api/v1/public/stores/by-profile/{page['profile_id']}")
-    assert r.json() == {"slug": "chic-store"}
+    assert r.json() == {"slug": "chic-store", "name": "Chic Store", "linked": False}
     assert (await api.get("/api/v1/public/stores/mode-sfax/disputes")).status_code == 200
     assert (await api.get("/api/v1/me/store/post-targets", headers=chic_owner)).status_code == 200
     assert any(k.startswith("Step 24") for k, _ in seeder.cheat)
@@ -1558,3 +1558,11 @@ async def _directory_holds_both_kinds(api):
     assert len(kinds) >= 4
     market = (await api.get("/api/v1/market/products?limit=50")).json()["items"]
     assert any(p["name"].startswith("Pochette brodée") for p in market)
+    # the store born here linked its Instagram with a code: the page leads to the store
+    report = (await api.post("/api/v1/lookup/store", json={"url": SAFA_INSTAGRAM})).json()
+    page_id = report["store"]["profile_id"]
+    home = (await api.get(f"/api/v1/public/stores/by-profile/{page_id}")).json()
+    assert (home["name"], home["linked"]) == ("Safa Créations", True)
+    store = (await api.get(f"/api/v1/public/stores/{home['slug']}")).json()
+    assert store["verification"]["kind"] == "native"
+    assert [a["url"] for a in store["verification"]["accounts"]] == [SAFA_INSTAGRAM]

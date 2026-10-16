@@ -44,6 +44,7 @@ import {
   VerifiedTag,
 } from "./parts";
 import { ReportErrorSheet } from "./ReportErrorSheet";
+import { StoreHome } from "./StoreHome";
 import { ShareSheet } from "./ShareSheet";
 
 /**
@@ -128,6 +129,9 @@ export function StoreReport({ result, input }: { result: StoreLookup; input: str
               {result.display}
               {store?.first_seen ? ` · ${t("seen", { date: month(store.first_seen) })}` : ""}
             </Text>
+            {store?.owner_verified && store.profile_id ? (
+              <StoreHome profileId={store.profile_id} />
+            ) : null}
           </View>
         </View>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>

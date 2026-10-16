@@ -2236,3 +2236,14 @@ neither is second-class. What it decides:
   9c-b) until identifier periods are built.
 - **Still the user's call:** installing ffmpeg (a download), real SMS / WhatsApp codes (they reach real
   phones), the four app packages.
+- **Linked pages (built 2026-10-16, the user: "give the stores born here the ability to link their social pages
+  and verify them, synchronized with everything"):** a store born on TrustLinkTN proves its Instagram /
+  Facebook / TikTok / Tayara page with the same code as any store (Paramètres › Boutique "Ajouter une page
+  ailleurs"; the set-up's open view now offers it: "Vos pages ailleurs"). A proved page joins the owner's
+  identity group (its facts join the store's), shows on the store page as a confirmed account, on the facts
+  card as another page of the same owner, and leads to the store: `GET /public/stores/by-profile/{id}`
+  answers a linked page with its store (`linked: true`, `name`), so Vérifier says "Cette page fait partie de
+  la boutique X sur TrustLinkTN" and every link that only knows a page id (disputes, cards, posts) reaches the
+  store's page. For every store: verifying one more page never changes which store the account runs (the
+  page the store was set up on stays "my store"; before, the newest page took over and Ma boutique emptied).
+  Demo: Safa Créations' Instagram.

@@ -159,7 +159,9 @@ class StorePageService:
         store = await find_public_store(self.s, profile_id=profile_id)
         if store.details.slug is None:
             raise StoreNotFoundError("store not found")
-        return StoreSlugOut(slug=store.details.slug)
+        return StoreSlugOut(
+            slug=store.details.slug, name=store.details.name, linked=store.id != profile_id
+        )
 
     # ---------- the page ----------
 
