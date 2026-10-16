@@ -1,0 +1,318 @@
+/**
+ * Inputs and pickers of the kit: Input, Segmented (the website's SegmentedSwitch), Switch row,
+ * Sheet (a bottom sheet: the phone's form of the website's windows and dialogs), Toast.
+ */
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  Animated,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  Switch as RNSwitch,
+  TextInput,
+  View,
+  type TextInputProps,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { useAppLocale } from "@/lib/i18n";
+import { useTheme } from "@/theme";
+import { fontFamily } from "@/theme/fonts";
+
+import { Icon } from "./Icon";
+import { Text } from "./Text";
+
+/* ---------------------------------------------------------------- Input */
+
+export interface InputProps extends TextInputProps {
+  label?: string;
+  hint?: string;
+  error?: string | null;
+  mono?: boolean;
+}
+
+export function Input({ label, hint, error, mono, style, multiline, ...rest }: InputProps) {
+  const t = useTheme();
+  const { rtl } = useAppLocale();
+  const [focused, setFocused] = useState(false);
+  return (
+    <View style={{ gap: 6 }}>
+      {label ? (
+        <Text size={13} weight={600} tone="muted">
+          {label}
+        </Text>
+      ) : null}
+      <TextInput
+        placeholderTextColor={t.colors.faint}
+        selectionColor={t.colors.red}
+        multiline={multiline}
+        onFocus={(e) => {
+          setFocused(true);
+          rest.onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          rest.onBlur?.(e);
+        }}
+        style={[
+          {
+            minHeight: multiline ? 96 : 46,
+            paddingHorizontal: 12,
+            paddingVertical: multiline ? 10 : 0,
+            borderRadius: t.radii.md,
+            borderWidth: 1,
+            borderColor: error ? t.colors.redText : focused ? t.colors.lineHi : t.colors.line,
+            backgroundColor: t.colors.input,
+            color: t.colors.text,
+            fontFamily: fontFamily(mono ? "mono" : "sans", 400, rtl),
+            fontSize: 15,
+            textAlign: rtl ? "right" : "left",
+            textAlignVertical: multiline ? "top" : "center",
+          },
+          style,
+        ]}
+        {...rest}
+      />
+      {error ? (
+        <Text size={12.5} tone="redText" accessibilityRole="alert">
+          {error}
+        </Text>
+      ) : hint ? (
+        <Text size={12.5} tone="faint">
+          {hint}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/* ---------------------------------------------------------------- Segmented */
+
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+  testID,
+}: {
+  options: readonly { id: T; label: string; count?: number }[];
+  value: T;
+  onChange: (id: T) => void;
+  testID?: string;
+}) {
+  const t = useTheme();
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} testID={testID}>
+      <View
+        style={{
+          flexDirection: "row",
+          gap: 2,
+          padding: 3,
+          borderRadius: t.radii.lg,
+          borderWidth: 1,
+          borderColor: t.colors.line,
+          backgroundColor: t.colors.input,
+        }}
+      >
+        {options.map((o) => {
+          const on = o.id === value;
+          return (
+            <Pressable
+              key={o.id}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              onPress={() => onChange(o.id)}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 6,
+                height: 32,
+                paddingHorizontal: 12,
+                borderRadius: t.radii.md,
+                backgroundColor: on ? t.colors.panel : "transparent",
+                borderBottomWidth: on ? 2 : 0,
+                borderBottomColor: t.colors.red,
+              }}
+            >
+              <Text size={13} weight={700} tone={on ? "text" : "muted"}>
+                {o.label}
+              </Text>
+              {o.count ? (
+                <Text face="mono" size={11} tone="muted">
+                  {o.count}
+                </Text>
+              ) : null}
+            </Pressable>
+          );
+        })}
+      </View>
+    </ScrollView>
+  );
+}
+
+/* ---------------------------------------------------------------- Switch row */
+
+export function SwitchRow({
+  label,
+  hint,
+  value,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  hint?: string;
+  value: boolean;
+  onChange: (on: boolean) => void;
+  disabled?: boolean;
+}) {
+  const t = useTheme();
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 }}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text weight={600}>{label}</Text>
+        {hint ? (
+          <Text size={13} tone="muted">
+            {hint}
+          </Text>
+        ) : null}
+      </View>
+      <RNSwitch
+        value={value}
+        onValueChange={onChange}
+        disabled={disabled}
+        trackColor={{ false: t.colors.line, true: t.colors.red }}
+        thumbColor={t.colors.text}
+        // react-native-web (the preview) reads its own prop for the on state
+        {...({ activeThumbColor: t.colors.text } as object)}
+      />
+    </View>
+  );
+}
+
+/* ---------------------------------------------------------------- Sheet */
+
+export interface SheetProps {
+  open: boolean;
+  onClose: () => void;
+  title?: string;
+  children: ReactNode;
+  /** Fixed under the content (the confirm button). */
+  footer?: ReactNode;
+  testID?: string;
+}
+
+/** A bottom sheet: the phone's form of the website's windows (claim window, product window...). */
+export function Sheet({ open, onClose, title, children, footer, testID }: SheetProps) {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal visible={open} transparent animationType={t.reducedMotion ? "none" : "slide"} onRequestClose={onClose}>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+        <Pressable accessibilityLabel="close" onPress={onClose} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.5)" }} />
+        <View
+          testID={testID}
+          style={{
+            maxHeight: "88%",
+            backgroundColor: t.colors.paper,
+            borderTopLeftRadius: t.radii.xl,
+            borderTopRightRadius: t.radii.xl,
+            borderWidth: 1,
+            borderColor: t.colors.lineHi,
+            paddingBottom: insets.bottom + 8,
+          }}
+        >
+          <View style={{ alignItems: "center", paddingTop: 8 }}>
+            <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: t.colors.lineHi }} />
+          </View>
+          {title ? (
+            <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingTop: 10, gap: 8 }}>
+              <Text face="display" weight={700} size={19} style={{ flex: 1 }}>
+                {title}
+              </Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="close" onPress={onClose} hitSlop={10}>
+                <Icon name="close" size={18} tone="muted" />
+              </Pressable>
+            </View>
+          ) : null}
+          <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
+            {children}
+          </ScrollView>
+          {footer ? <View style={{ paddingHorizontal: 16, paddingTop: 4 }}>{footer}</View> : null}
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+/* ---------------------------------------------------------------- Toast */
+
+type ToastKind = "success" | "error" | "info";
+interface ToastApi {
+  show: (message: string, kind?: ToastKind) => void;
+}
+const ToastContext = createContext<ToastApi>({ show: () => {} });
+
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const [toast, setToast] = useState<{ message: string; kind: ToastKind } | null>(null);
+  const opacity = useRef(new Animated.Value(0)).current;
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const show = useCallback(
+    (message: string, kind: ToastKind = "info") => {
+      setToast({ message, kind });
+      if (timer.current) clearTimeout(timer.current);
+      Animated.timing(opacity, { toValue: 1, duration: t.durations.fast, useNativeDriver: true }).start();
+      timer.current = setTimeout(() => {
+        Animated.timing(opacity, { toValue: 0, duration: t.durations.base, useNativeDriver: true }).start(() =>
+          setToast(null),
+        );
+      }, 3200);
+    },
+    [opacity, t.durations.fast, t.durations.base],
+  );
+  const api = useMemo(() => ({ show }), [show]);
+
+  return (
+    <ToastContext.Provider value={api}>
+      {children}
+      {toast ? (
+        <Animated.View
+          pointerEvents="none"
+          accessibilityLiveRegion="polite"
+          style={{
+            position: "absolute",
+            start: 16,
+            end: 16,
+            bottom: insets.bottom + 80,
+            opacity,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 10,
+            padding: 12,
+            borderRadius: t.radii.tile,
+            borderWidth: 1,
+            borderColor: toast.kind === "error" ? t.colors.redLine : t.colors.lineHi,
+            backgroundColor: t.colors.paper,
+          }}
+        >
+          <Icon
+            name={toast.kind === "error" ? "alert" : toast.kind === "success" ? "check" : "info"}
+            size={16}
+            tone={toast.kind === "error" ? "redText" : toast.kind === "success" ? "green" : "muted"}
+          />
+          <Text size={14} style={{ flex: 1 }}>
+            {toast.message}
+          </Text>
+        </Animated.View>
+      ) : null}
+    </ToastContext.Provider>
+  );
+}
+
+/** `const toast = useToast(); toast.show("Enregistré", "success")`. */
+export function useToast(): ToastApi {
+  return useContext(ToastContext);
+}

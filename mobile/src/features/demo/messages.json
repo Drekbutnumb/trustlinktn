@@ -1,0 +1,23 @@
+{
+  "fr": {
+    "demo": {
+      "title": "Comptes de démo",
+      "hint": "En local seulement : se connecter en un geste avec un compte du seed.",
+      "signedInAs": "Connecté en tant que {name}"
+    }
+  },
+  "ar": {
+    "demo": {
+      "title": "حسابات العرض",
+      "hint": "محليًا فقط: تسجيل الدخول بلمسة واحدة بحساب من بيانات العرض.",
+      "signedInAs": "متصل باسم {name}"
+    }
+  },
+  "en": {
+    "demo": {
+      "title": "Demo accounts",
+      "hint": "Local only: sign in with one tap as an account of the seed.",
+      "signedInAs": "Signed in as {name}"
+    }
+  }
+}

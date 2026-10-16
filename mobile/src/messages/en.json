@@ -1,0 +1,23 @@
+{
+  "demo": {
+    "title": "Demo accounts",
+    "hint": "Local only: sign in with one tap as an account of the seed.",
+    "signedInAs": "Signed in as {name}"
+  },
+  "profileTab": {
+    "guestTitle": "Your account",
+    "guestText": "Create an account to file a claim, follow your disputes and order on the Marché.",
+    "signIn": "Sign in",
+    "signUp": "Create an account",
+    "openProfile": "See my profile",
+    "preferences": "Preferences",
+    "language": "Language",
+    "darkMode": "Dark mode",
+    "reducedMotion": "Reduce motion",
+    "signedOut": "You are signed out."
+  },
+  "soon": {
+    "title": "Coming to the app",
+    "text": "This screen is on its way: meanwhile it is on the website."
+  }
+}

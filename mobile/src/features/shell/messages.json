@@ -1,0 +1,56 @@
+{
+  "fr": {
+    "profileTab": {
+      "guestTitle": "Votre compte",
+      "guestText": "Créez un compte pour déposer une réclamation, suivre vos litiges et commander sur le Marché.",
+      "signIn": "Se connecter",
+      "signUp": "Créer un compte",
+      "openProfile": "Voir mon profil",
+      "preferences": "Préférences",
+      "language": "Langue",
+      "darkMode": "Mode sombre",
+      "reducedMotion": "Réduire les animations",
+      "signedOut": "Vous êtes déconnecté."
+    },
+    "soon": {
+      "title": "Bientôt dans l'application",
+      "text": "Cet écran arrive : en attendant, il est sur le site."
+    }
+  },
+  "ar": {
+    "profileTab": {
+      "guestTitle": "حسابك",
+      "guestText": "أنشئ حسابًا لتقديم شكوى ومتابعة نزاعاتك والطلب من السوق.",
+      "signIn": "تسجيل الدخول",
+      "signUp": "إنشاء حساب",
+      "openProfile": "عرض ملفي",
+      "preferences": "التفضيلات",
+      "language": "اللغة",
+      "darkMode": "الوضع الداكن",
+      "reducedMotion": "تقليل الحركة",
+      "signedOut": "تم تسجيل خروجك."
+    },
+    "soon": {
+      "title": "قريبًا في التطبيق",
+      "text": "هذه الشاشة قادمة: إلى ذلك الحين، هي متاحة على الموقع."
+    }
+  },
+  "en": {
+    "profileTab": {
+      "guestTitle": "Your account",
+      "guestText": "Create an account to file a claim, follow your disputes and order on the Marché.",
+      "signIn": "Sign in",
+      "signUp": "Create an account",
+      "openProfile": "See my profile",
+      "preferences": "Preferences",
+      "language": "Language",
+      "darkMode": "Dark mode",
+      "reducedMotion": "Reduce motion",
+      "signedOut": "You are signed out."
+    },
+    "soon": {
+      "title": "Coming to the app",
+      "text": "This screen is on its way: meanwhile it is on the website."
+    }
+  }
+}

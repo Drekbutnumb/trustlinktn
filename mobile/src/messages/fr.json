@@ -1,0 +1,23 @@
+{
+  "demo": {
+    "title": "Comptes de démo",
+    "hint": "En local seulement : se connecter en un geste avec un compte du seed.",
+    "signedInAs": "Connecté en tant que {name}"
+  },
+  "profileTab": {
+    "guestTitle": "Votre compte",
+    "guestText": "Créez un compte pour déposer une réclamation, suivre vos litiges et commander sur le Marché.",
+    "signIn": "Se connecter",
+    "signUp": "Créer un compte",
+    "openProfile": "Voir mon profil",
+    "preferences": "Préférences",
+    "language": "Langue",
+    "darkMode": "Mode sombre",
+    "reducedMotion": "Réduire les animations",
+    "signedOut": "Vous êtes déconnecté."
+  },
+  "soon": {
+    "title": "Bientôt dans l'application",
+    "text": "Cet écran arrive : en attendant, il est sur le site."
+  }
+}

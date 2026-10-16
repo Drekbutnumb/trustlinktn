@@ -1,0 +1,15 @@
+# Expo works best with a flat node_modules
+nodeLinker: hoisted
+
+# Same as the website: these install scripts are not needed (prebuilt binaries)
+allowBuilds:
+  '@parcel/watcher': false
+  unrs-resolver: false
+
+minimumReleaseAgeExclude:
+  - '@expo/cli@57.0.31'
+  - '@expo/router-server@57.0.13'
+  - babel-preset-expo@57.0.16
+  - expo@57.0.30
+  - '@expo/ui@57.0.25'
+  - expo-router@57.0.28

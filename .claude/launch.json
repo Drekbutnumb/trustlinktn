@@ -89,7 +89,7 @@
         "REDIS_DB": "7",
         "S3_BUCKET_EVIDENCE": "trustlink-e2e",
         "PUBLIC_BASE_URL": "http://127.0.0.1:3100",
-        "CORS_ORIGINS": "http://127.0.0.1:3100"
+        "CORS_ORIGINS": "http://127.0.0.1:3100,http://localhost:8081,http://127.0.0.1:8081"
       }
     },
     {
@@ -122,6 +122,23 @@
       "url": "http://127.0.0.1:3200",
       "env": {
         "API_ORIGIN": "http://127.0.0.1:8001"
+      }
+    },
+    {
+      "name": "mobile-web",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "exec",
+        "expo",
+        "start",
+        "--web",
+        "--port",
+        "8081"
+      ],
+      "cwd": "mobile",
+      "port": 8081,
+      "env": {
+        "BROWSER": "none"
       }
     }
   ]
