@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 
 import { CLAIM_STATUSES, RECEIPT_CRITERIA } from "../data";
 import styles from "../verify.module.css";
+import { ListingFrom } from "./ListingLink";
 import { ReceiptWindow } from "./ReceiptWindow";
 import { ShareCard } from "./ShareCard";
 import { StoreHome } from "./StoreHome";
@@ -24,7 +25,9 @@ import { StoreHome } from "./StoreHome";
  * the timeline, the reviewed reports (each public one opens its thread) and their counts by type,
  * status and outcome, identity and the store's answers, photos, orders and ratings — never mixed
  * into one score. Facts only; it never says "arnaque". The sticky bar files a claim or adds a proof
- * of purchase (`receiptOnOpen`: the window opens at once, from `?receipt=1`).
+ * of purchase (`receiptOnOpen`: the window opens at once, from `?receipt=1`). A pasted listing whose
+ * public page names its seller (`resolved_from`) says so on top ("Annonce de …"): the report, the
+ * share card and the receipt are then about the seller's own page.
  */
 export function StoreReport({
   result,
@@ -54,7 +57,10 @@ export function StoreReport({
   const under = side.under_review + side.under_final_review;
   const answered = store?.answered ?? 0;
   const settled = store?.settled ?? 0;
-  const name = store?.name ?? store?.current_handle ?? result.display;
+  const resolved = result.resolved_from ?? null;
+  // A listing: the seller's own page is what is shared, rated and reported.
+  const storeLink = resolved?.seller_url ?? input;
+  const name = store?.name ?? resolved?.seller_name ?? store?.current_handle ?? result.display;
   const initials = name.replace(/^@/, "").slice(0, 2).toUpperCase();
   const month = (iso: string) => format.dateTime(new Date(iso), { month: "long", year: "numeric" });
   const photosElsewhere = result.photos?.also_on_other_stores ?? 0;
@@ -106,6 +112,7 @@ export function StoreReport({
 
   return (
     <section aria-labelledby="rp-title" className="mt-6" data-testid="store-report">
+      {resolved ? <ListingFrom from={resolved} seller={name} /> : null}
       {/* header */}
       <header className={styles.reportHead}>
         <span aria-hidden="true" className={styles.mark}>
@@ -152,7 +159,7 @@ export function StoreReport({
           </button>
         ) : null}
         <ShareCard
-          input={input}
+          input={storeLink}
           initials={initials}
           name={name}
           level={tiers(`${tier}.label`)}
@@ -401,7 +408,7 @@ export function StoreReport({
             </button>
           ) : (
             <Link
-              href={signInHref(addReceiptHref(input))}
+              href={signInHref(addReceiptHref(storeLink))}
               className={cn(styles.ghost, "no-underline")}
               data-testid="add-receipt"
             >
@@ -414,7 +421,7 @@ export function StoreReport({
       <ReceiptWindow
         open={receiptOpen}
         onOpenChange={(next) => setReceipt(next ? "open" : "closed")}
-        input={input}
+        input={storeLink}
         storeName={name}
         known={!!store?.profile_id}
       />

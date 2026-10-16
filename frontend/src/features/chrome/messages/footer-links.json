@@ -1,0 +1,29 @@
+{
+  "fr": {
+    "footer": {
+      "links": {
+        "rules": "Règles des litiges",
+        "privacy": "Confidentialité",
+        "help": "Aide"
+      }
+    }
+  },
+  "ar": {
+    "footer": {
+      "links": {
+        "rules": "قواعد النزاعات",
+        "privacy": "الخصوصية",
+        "help": "المساعدة"
+      }
+    }
+  },
+  "en": {
+    "footer": {
+      "links": {
+        "rules": "Dispute rules",
+        "privacy": "Privacy",
+        "help": "Help"
+      }
+    }
+  }
+}

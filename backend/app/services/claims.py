@@ -298,6 +298,11 @@ class ClaimsService:
         for ev in evidence:
             ev.entry_id = entry.id
         self.s.add(OutboxJob(job_type="claim.submitted", payload={"claim_id": str(claim.id)}))
+        # Numbers / store links already read in these files -> suggested identity links for a
+        # moderator (services/identity/evidence_links.py; never fails the filing).
+        from app.services.identity.evidence_links import propose_for_claim
+
+        await propose_for_claim(self.s, self.identity.crypto, claim, evidence)
         reported_store = await self.s.scalar(
             select(Profile.id).where(
                 Profile.identifier_id == target.id,

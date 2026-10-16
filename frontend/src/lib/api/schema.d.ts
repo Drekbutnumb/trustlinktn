@@ -1376,7 +1376,12 @@ export interface paths {
         /**
          * Look up a store
          * @description Public, no sign-in (rate-limited per IP). Paste a store link (Facebook,
-         *     Instagram, TikTok, Tayara, Marketplace, share links). Returns the facts on buyers'
+         *     Instagram, TikTok, Tayara, Marketplace, share links). A marketplace listing (Facebook
+         *     Marketplace, a Tayara annonce) or a share link: TrustLinkTN reads its public view (no login,
+         *     robots.txt obeyed, a few seconds at most, cached) and, when it names the seller's own page,
+         *     answers for that page (`resolved_from`); otherwise `link_unresolved` with why
+         *     (`unresolved`: Facebook does not allow automatic reading, so its listings stay unresolved:
+         *     paste the seller's profile link). Returns the facts on buyers'
          *     claims (`claims_by_buyers`: under review / under final review as count + type,
          *     reviewed claims by type, status and outcome, the evidence tier), the store's fact
          *     sheet (with its `profile_id` and `name` once it has something public), the reports as
@@ -4687,6 +4692,290 @@ export interface paths {
          *     `422 reason_required`.
          */
         post: operations["freeDeletedPhone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/identity/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find a group of identifiers
+         * @description Moderator or admin. Matches by an id, a full phone number (staff only), a store link or
+         *     a @handle, a store's name, a nickname; each with its group. A search by number is logged.
+         *
+         *     Errors: `403 forbidden`.
+         */
+        post: operations["searchIdentity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/identity/clusters/{cluster_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A group of identifiers
+         * @description Moderator or admin. Its identifiers (numbers in full), every link touching them (live and
+         *     removed), the identifiers of other groups they point to, its history, the claims about it.
+         *     A group merged into another answers that one. The view is logged.
+         *
+         *     Errors: `403 forbidden`, `404 not_found`.
+         */
+        get: operations["getIdentityCluster"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/identity/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suggested links to decide
+         * @description Moderator or admin. The suggested links (shared photos, numbers and store links read in
+         *     a claimant's evidence...), newest first, with both ends (masked) and their groups.
+         *
+         *     Errors: `403 forbidden`.
+         */
+        get: operations["listIdentitySuggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/identity/edges/{edge_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm a suggestion
+         * @description Moderator or admin, with a written reason. The suggestion becomes a link: the two groups
+         *     merge (their scores are computed again). Kept in the history and the audit log.
+         *
+         *     Errors: `403 forbidden`, `404 not_found`, `409 edge_not_suggested`, `422 reason_required`.
+         */
+        post: operations["confirmIdentityEdge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/identity/edges/{edge_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refuse a suggestion
+         * @description Moderator or admin, with a written reason. The suggestion is refused: kept as a removed
+         *     link, never proposed again by the system. Kept in the history and the audit log.
+         *
+         *     Errors: `403 forbidden`, `404 not_found`, `409 edge_not_suggested`, `422 reason_required`.
+         */
+        post: operations["rejectIdentityEdge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/identity/edges/{edge_id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove a link
+         * @description Moderator or admin, with a written reason. The live link is removed (kept in history,
+         *     never re-created by an automatic source); the group splits when it falls apart
+         *     (`cluster_ids` lists the parts). Kept in the history and the audit log.
+         *
+         *     Errors: `403 forbidden`, `404 not_found`, `409 edge_not_active`, `422 reason_required`.
+         */
+        post: operations["removeIdentityEdge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/identity/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link two identifiers
+         * @description Moderator or admin, with a written reason. Each end is an identifier's id or a typed
+         *     number / store link (added if new); a moderator's link merges their groups (it may re-create
+         *     a link removed earlier: an explicit decision). Kept in the history and the audit log.
+         *
+         *     Errors: `403 forbidden`, `404 not_found`, `409 already_linked`, `422 self_link`,
+         *     `422 invalid_identifier`, `422 reason_required`.
+         */
+        post: operations["linkIdentifiers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/buyer-reports/trace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trace a buyer report's code
+         * @description Moderator or admin. The code printed on a buyer report -> the account and store that read
+         *     it, when, which number (masked; its group opens in Identités), how many checks the account
+         *     made against its orders, and whether its buyer reports are revoked now. Every trace is in
+         *     the audit log; an unknown code answers `found: false`.
+         *
+         *     Errors: `403 forbidden`.
+         */
+        post: operations["traceCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/buyer-reports/flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Accounts whose checks exceed their orders
+         * @description Moderator or admin. What the nightly scan found: accounts whose buyer checks of the last
+         *     days far exceed their orders (the thresholds come with the list), newest first.
+         *
+         *     Errors: `403 forbidden`.
+         */
+        get: operations["listBuyerCheckFlags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/buyer-reports/flags/{flag_id}/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clear a flag
+         * @description Moderator or admin, with a written reason (the checks were explained). The flag closes
+         *     (kept); the scan does not raise it again for a while.
+         *
+         *     Errors: `403 forbidden`, `404 not_found`, `409 flag_decided`, `422 reason_required`.
+         */
+        post: operations["clearBuyerCheckFlag"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/buyer-reports/accounts/{user_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke buyer reports
+         * @description Moderator (regular accounts) or admin, with a written reason shown to the store. Its
+         *     checks of a number show the store side only, never a buyer report, until staff give them back
+         *     or `days` run out; the store is told and can appeal. An open flag of the account closes.
+         *
+         *     Errors: `403 forbidden`, `403 admin_only`, `403 self_sanction`, `404 not_found`,
+         *     `409 already_revoked`, `409 flag_decided`, `422 reason_required`.
+         */
+        post: operations["revokeBuyerReports"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/buyer-reports/accounts/{user_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give buyer reports back
+         * @description Moderator or admin, with a written reason (audit log). Lifts the active revocation: the
+         *     store's checks show buyer reports again. Returns the lifted revocation.
+         *
+         *     Errors: `403 forbidden`, `403 admin_only`, `409 not_revoked`, `422 reason_required`.
+         */
+        post: operations["restoreBuyerReports"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8459,6 +8748,266 @@ export interface paths {
          */
         post: operations["followedDisputeSeen"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/proofs/reference": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The locker's limits
+         * @description Signed in. The kinds a kept file may be, the recorder's limits (longest recording, slack,
+         *     session time, video types), the files per purchase and the lengths of the words (settings
+         *     rows: build the page from this, never from a hard-coded list).
+         */
+        get: operations["getProofsReference"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/proofs/recordings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open an in-app recording
+         * @description Signed in. The server opens a capture session with its own time (`started_at`) and a
+         *     one-time `nonce`: start the camera now, stop at `max_seconds` at the latest. `unboxing`: your
+         *     parcel, for one of your orders (`order_id`) or a purchase of your locker (`purchase_id`);
+         *     `packing`: an order of your verified store (`order_id`) while it is packed.
+         *
+         *     Errors: `422 invalid_purpose`, `422 target_required`, `404 order_not_found`, `404
+         *     purchase_not_found`, `404 no_store` / `403 store_not_verified` (packing), `409
+         *     order_state_invalid`, `409 proof_files_full`, `429 rate_limited`.
+         */
+        post: operations["openRecording"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/proofs/recordings/{session_id}/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send the recording
+         * @description The recording stopped: the server's time now is its end (`stopped_at`). Returns the
+         *     evidence record and a presigned URL: PUT the bytes to it with the given headers (no
+         *     Authorization header), then call `completeRecording`. Once per session.
+         *
+         *     Errors: `404 recording_not_found` (unknown, another account's, wrong nonce), `409
+         *     recording_used`, `409 recording_too_late` (asked after max_seconds + grace_seconds), `409
+         *     recording_expired`, `422 invalid_file_type`, `422 file_too_large`, `429 rate_limited`.
+         */
+        post: operations["uploadRecording"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/proofs/recordings/{session_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish the recording
+         * @description After the PUT. The server checks the bytes, keeps their SHA-256 with its two times, marks
+         *     the file as filmed in the app (evidence level 2 at least while nothing makes it suspect) and
+         *     keeps it in the locker: the order's purchase, or the purchase the recording was opened for.
+         *     The file is private (a video is never public). Asked again once done: the same answer.
+         *
+         *     Errors: `404 recording_not_found`, `409 recording_not_uploaded`, `409 recording_expired`,
+         *     `400 upload_missing` (redo the PUT, then ask again), `422 upload_mismatch`, `422
+         *     invalid_file_type`.
+         */
+        post: operations["completeRecording"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/proofs/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My kept files (to attach)
+         * @description Signed in. Every file of your locker (your purchases and your store's orders), the newest
+         *     purchases first, each with the purchase it is kept in: "Depuis mes preuves" in the claim
+         *     window, a reply and Vérifier's proof of purchase. Attach one by its `evidence.id` (the same
+         *     file, no re-upload); once part of a claim it is no longer `usable`.
+         */
+        get: operations["listKeptFiles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/proofs/orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What I keep for one order
+         * @description Signed in. The purchase of your locker for this order (null when nothing is kept yet):
+         *     `buyer` for an order of yours (Marché or order book), `store` for an order of your verified
+         *     store (its packing videos). Only you see it.
+         *
+         *     Errors: `404 order_not_found`, `404 no_store` / `403 store_not_verified` (side store).
+         */
+        get: operations["getOrderProofs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/proofs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mes preuves
+         * @description Signed in. Your purchases and their kept files, the newest first (`side=store`: your
+         *     store's orders). Includes the proofs of purchase sent from Vérifier. Private to you.
+         *
+         *     Errors: `422 invalid_cursor`.
+         */
+        get: operations["listProofPurchases"];
+        put?: never;
+        /**
+         * Keep a purchase
+         * @description Signed in. "Garder une preuve": an order of yours (`order_id`: the same purchase again
+         *     when it exists), or a purchase outside the platform (`store_url` and / or `label`, the day:
+         *     today by default). Files you already uploaded can be kept at once (`evidence_ids`).
+         *
+         *     Errors: `404 order_not_found`, `422 order_required` (side store), `422
+         *     store_or_label_required`, `422 not_a_store`, `422 invalid_date`, `422 evidence_invalid`, `422
+         *     kind_not_kept`, `409 proof_files_full`.
+         */
+        post: operations["createProofPurchase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/proofs/{purchase_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One purchase
+         * @description Signed in, your own purchase. Errors: `404 purchase_not_found`.
+         */
+        get: operations["getProofPurchase"];
+        put?: never;
+        post?: never;
+        /**
+         * Take a purchase out of the locker
+         * @description The purchase and its files leave the locker. The files stay your evidence: a claim they
+         *     joined keeps them. Errors: `404 purchase_not_found`.
+         */
+        delete: operations["deleteProofPurchase"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a purchase
+         * @description Only the fields sent change (null clears one). The store and the day of an order's
+         *     purchase come from the order.
+         *
+         *     Errors: `404 purchase_not_found`, `422 fixed_by_order`, `422 store_or_label_required`, `422
+         *     not_a_store`, `422 invalid_date`.
+         */
+        patch: operations["patchProofPurchase"];
+        trace?: never;
+    };
+    "/api/v1/me/proofs/{purchase_id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Keep files in a purchase
+         * @description Your uploads (`POST /evidence/uploads`, then complete). A file kept in another purchase
+         *     moves here.
+         *
+         *     Errors: `404 purchase_not_found`, `422 evidence_invalid`, `422 kind_not_kept`, `409
+         *     proof_files_full`.
+         */
+        post: operations["addProofFiles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/proofs/{purchase_id}/files/{file_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Take a file out of a purchase
+         * @description The file leaves the locker (it stays your evidence). Errors: `404 purchase_not_found`,
+         *     `404 file_not_found`.
+         */
+        delete: operations["removeProofFile"];
         options?: never;
         head?: never;
         patch?: never;
@@ -13952,6 +14501,105 @@ export interface components {
              */
             code: string;
         };
+        /** BuyerCheckFlagOut */
+        BuyerCheckFlagOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "cleared" | "revoked";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Last Scan At
+             * Format: date-time
+             */
+            last_scan_at: string;
+            account: components["schemas"]["BuyerReportAccountOut"] | null;
+            store: components["schemas"]["BuyerReportStoreOut"] | null;
+            numbers: components["schemas"]["BuyerCheckNumbersOut"];
+            /** @description the account's active revocation */
+            revocation: components["schemas"]["BuyerReportRevocationOut"] | null;
+            /** Decided At */
+            decided_at: string | null;
+            decided_by: components["schemas"]["BuyerReportAccountOut"] | null;
+            /** Decision Reason */
+            decision_reason: string | null;
+            /** Sanction Id */
+            sanction_id: string | null;
+        };
+        /** BuyerCheckFlagsOut */
+        BuyerCheckFlagsOut: {
+            /** Items */
+            items: components["schemas"]["BuyerCheckFlagOut"][];
+            /**
+             * Open
+             * @description flags waiting for a moderator
+             */
+            open: number;
+            thresholds: components["schemas"]["BuyerCheckThresholdsOut"];
+        };
+        /** BuyerCheckNumbersOut */
+        BuyerCheckNumbersOut: {
+            /** Window Days */
+            window_days: number;
+            /**
+             * Checks
+             * @description buyer reports shown in the window
+             */
+            checks: number;
+            /**
+             * Numbers
+             * @description different numbers among them
+             */
+            numbers: number;
+            /**
+             * Orders
+             * @description the account's orders in the window (order book + Marché)
+             */
+            orders: number;
+            /**
+             * Ratio
+             * @description checks / orders (at least 1 order)
+             */
+            ratio: number;
+            /**
+             * Checks Total
+             * @description buyer reports shown since the account exists
+             */
+            checks_total: number;
+        };
+        /** BuyerCheckThresholdsOut */
+        BuyerCheckThresholdsOut: {
+            /** Days */
+            days: number;
+            /** Min Checks */
+            min_checks: number;
+            /** Ratio */
+            ratio: number;
+        };
+        /** BuyerReportAccountOut */
+        BuyerReportAccountOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nickname */
+            nickname: string | null;
+            /** Role */
+            role: string;
+            /** Status */
+            status: string;
+        };
         /** BuyerReportItemOut */
         BuyerReportItemOut: {
             /** Month */
@@ -13964,6 +14612,21 @@ export interface components {
             outcome: string | null;
             /** Buyer Replied */
             buyer_replied: boolean;
+        };
+        /** BuyerReportNumberOut */
+        BuyerReportNumberOut: {
+            /**
+             * Masked
+             * @description null: the number is not on file any more
+             */
+            masked: string | null;
+            /** Identifier Id */
+            identifier_id: string | null;
+            /**
+             * Cluster Id
+             * @description its group (Modération > Identités)
+             */
+            cluster_id: string | null;
         };
         /** BuyerReportOut */
         BuyerReportOut: {
@@ -13983,6 +14646,115 @@ export interface components {
             stores_delivered: number;
             /** Watermark */
             watermark: string;
+        };
+        /** BuyerReportReasonIn */
+        BuyerReportReasonIn: {
+            /**
+             * Reason
+             * @description kept in the audit log
+             */
+            reason: string;
+        };
+        /** BuyerReportRevocationOut */
+        BuyerReportRevocationOut: {
+            /**
+             * Sanction Id
+             * Format: uuid
+             */
+            sanction_id: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /**
+             * Until
+             * @description null: until staff give the reports back
+             */
+            until: string | null;
+            /** Lifted At */
+            lifted_at?: string | null;
+        };
+        /** BuyerReportRevokeIn */
+        BuyerReportRevokeIn: {
+            /**
+             * Reason
+             * @description shown to the store (it can appeal)
+             */
+            reason: string;
+            /**
+             * Days
+             * @description empty = until given back
+             */
+            days?: number | null;
+            /**
+             * Flag Id
+             * @description the flag this decides
+             */
+            flag_id?: string | null;
+        };
+        /** BuyerReportRevokeOut */
+        BuyerReportRevokeOut: {
+            revocation: components["schemas"]["BuyerReportRevocationOut"];
+            /** Flag Id */
+            flag_id: string | null;
+        };
+        /** BuyerReportStoreOut */
+        BuyerReportStoreOut: {
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string | null;
+            /** Verification Kind */
+            verification_kind: string | null;
+        };
+        /** BuyerReportTraceIn */
+        BuyerReportTraceIn: {
+            /**
+             * Code
+             * @description the code printed on the report
+             * @example 7F3A9C21
+             */
+            code: string;
+        };
+        /** BuyerReportTraceOut */
+        BuyerReportTraceOut: {
+            /** Found */
+            found: boolean;
+            /**
+             * Code
+             * @description the code as stored (upper case, no spaces)
+             */
+            code: string | null;
+            /** Lookup Id */
+            lookup_id?: string | null;
+            /** Checked At */
+            checked_at?: string | null;
+            account?: components["schemas"]["BuyerReportAccountOut"] | null;
+            /** @description the store it ran then */
+            store?: components["schemas"]["BuyerReportStoreOut"] | null;
+            number?: components["schemas"]["BuyerReportNumberOut"] | null;
+            /**
+             * Same Number Checks
+             * @description its buyer reports on this number
+             * @default 0
+             */
+            same_number_checks: number;
+            numbers?: components["schemas"]["BuyerCheckNumbersOut"] | null;
+            /** @description active now */
+            revocation?: components["schemas"]["BuyerReportRevocationOut"] | null;
+            /**
+             * Flag Id
+             * @description an open flag of the scan
+             */
+            flag_id?: string | null;
         };
         /** CameBackOut */
         CameBackOut: {
@@ -14008,6 +14780,66 @@ export interface components {
              * @description the quantities of its lines are on sale again (a Marché order)
              */
             stock_back: boolean;
+        };
+        /** CaptureSessionIn */
+        CaptureSessionIn: {
+            /**
+             * Purpose
+             * @description a key of GET /proofs/reference recording_kinds: unboxing (your parcel) or packing (an order of your verified store)
+             * @example unboxing
+             */
+            purpose: string;
+            /**
+             * Order Id
+             * @description the order filmed (yours, or your store's for packing)
+             */
+            order_id?: string | null;
+            /**
+             * Purchase Id
+             * @description a purchase of your locker (a purchase outside)
+             */
+            purchase_id?: string | null;
+        };
+        /** CaptureSessionOut */
+        CaptureSessionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Purpose */
+            purpose: string;
+            /**
+             * Kind
+             * @description the evidence kind the recording is kept as
+             */
+            kind: string;
+            /**
+             * Nonce
+             * @description send it back with the upload and the completion (once)
+             */
+            nonce: string;
+            /**
+             * Started At
+             * Format: date-time
+             * @description the server's time: the recording starts now
+             */
+            started_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Max Seconds */
+            max_seconds: number;
+            /** Grace Seconds */
+            grace_seconds: number;
+            /** Mimes */
+            mimes: string[];
+            /** Order Id */
+            order_id: string | null;
+            /** Purchase Id */
+            purchase_id: string | null;
         };
         /** CardIn */
         CardIn: {
@@ -17369,6 +18201,334 @@ export interface components {
             /** Display */
             display: string;
         };
+        /** IdentityActionOut */
+        IdentityActionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Action
+             * @description merge | split | link | unlink | confirm | reject
+             */
+            action: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Cluster Id
+             * Format: uuid
+             */
+            cluster_id: string;
+            /** @description null: done by the system */
+            actor: components["schemas"]["IdentityPersonOut"] | null;
+            /** Reason */
+            reason: string;
+            /** Before */
+            before: {
+                [key: string]: unknown;
+            };
+            /** After */
+            after: {
+                [key: string]: unknown;
+            };
+        };
+        /** IdentityClaimOut */
+        IdentityClaimOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Status */
+            status: string;
+            /** Direction */
+            direction: string;
+            /**
+             * Target Identifier Id
+             * Format: uuid
+             */
+            target_identifier_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** IdentityClusterOut */
+        IdentityClusterOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Status */
+            status: string;
+            /** Members */
+            members: components["schemas"]["IdentityMemberOut"][];
+            /**
+             * Edges
+             * @description every link touching a member, removed ones too
+             */
+            edges: components["schemas"]["IdentityEdgeOut"][];
+            /**
+             * Neighbours
+             * @description identifiers of other groups at the far end of a link (suggestions, removed)
+             */
+            neighbours: components["schemas"]["IdentityMemberOut"][];
+            /**
+             * Actions
+             * @description the group's history, newest first
+             */
+            actions: components["schemas"]["IdentityActionOut"][];
+            /**
+             * Claims
+             * @description the newest claims about its members
+             */
+            claims: components["schemas"]["IdentityClaimOut"][];
+            /** Claims Total */
+            claims_total: number;
+        };
+        /** IdentityDecisionOut */
+        IdentityDecisionOut: {
+            edge: components["schemas"]["IdentityEdgeOut"];
+            /**
+             * Cluster Ids
+             * @description the groups after it (a split gives several)
+             */
+            cluster_ids: string[];
+        };
+        /** IdentityEdgeOut */
+        IdentityEdgeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * A
+             * Format: uuid
+             */
+            a: string;
+            /**
+             * B
+             * Format: uuid
+             */
+            b: string;
+            /**
+             * Reason
+             * @description a code of edge_reasons (words: GET /reference)
+             */
+            reason: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "suggested" | "removed";
+            /** Weight */
+            weight: number;
+            /**
+             * Source Type
+             * @description what produced it: evidence, image, moderator...
+             */
+            source_type: string | null;
+            /** Source Id */
+            source_id: string | null;
+            /**
+             * Claim Id
+             * @description the claim of the evidence file it was read in
+             */
+            claim_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            created_by: components["schemas"]["IdentityPersonOut"] | null;
+            /** Confirmed At */
+            confirmed_at: string | null;
+            confirmed_by: components["schemas"]["IdentityPersonOut"] | null;
+            /** Confirm Reason */
+            confirm_reason: string | null;
+            /** Removed At */
+            removed_at: string | null;
+            removed_by: components["schemas"]["IdentityPersonOut"] | null;
+            /** Removed Reason */
+            removed_reason: string | null;
+            /**
+             * Removed From
+             * @description active: a link taken away | suggested: a suggestion refused
+             */
+            removed_from: string | null;
+        };
+        /** IdentityLinkIn */
+        IdentityLinkIn: {
+            /**
+             * Reason
+             * @description why (kept in the history)
+             */
+            reason: string;
+            a: components["schemas"]["IdentityRefIn"];
+            b: components["schemas"]["IdentityRefIn"];
+        };
+        /** IdentityMemberOut */
+        IdentityMemberOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Type
+             * @description a code of identifier_types: phone, profile, payment_handle...
+             */
+            type: string;
+            /**
+             * Display
+             * @description the masked hint (a number shows its last three digits)
+             */
+            display: string;
+            /**
+             * Value
+             * @description the clear value (a phone number in full): only in a group's view, for staff
+             */
+            value: string | null;
+            /** First Source */
+            first_source: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Cluster Id
+             * Format: uuid
+             */
+            cluster_id: string;
+            /** Cluster Size */
+            cluster_size: number;
+            page: components["schemas"]["IdentityPageOut"] | null;
+            store: components["schemas"]["IdentityStoreOut"] | null;
+            /** @description the account whose sign-in number this is */
+            account: components["schemas"]["IdentityPersonOut"] | null;
+        };
+        /** IdentityPageOut */
+        IdentityPageOut: {
+            /** Platform */
+            platform: string;
+            /** Handle */
+            handle: string | null;
+            /** Url */
+            url: string;
+        };
+        /**
+         * IdentityPersonOut
+         * @description An account as staff see it in these pages.
+         */
+        IdentityPersonOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nickname */
+            nickname: string | null;
+            /** Role */
+            role: string;
+        };
+        /** IdentityReasonIn */
+        IdentityReasonIn: {
+            /**
+             * Reason
+             * @description why (kept in the history)
+             */
+            reason: string;
+        };
+        /**
+         * IdentityRefIn
+         * @description An identifier by its id, or a typed value (a number, a store link) added if new.
+         */
+        IdentityRefIn: {
+            /** Id */
+            id?: string | null;
+            /** Type */
+            type?: ("phone" | "profile") | null;
+            /** Value */
+            value?: string | null;
+        };
+        /** IdentitySearchIn */
+        IdentitySearchIn: {
+            /**
+             * Query
+             * @description an id (group, identifier, account, store page), a full phone number, a store link, a @handle, a store's name, an account's nickname
+             * @example +216 20 123 456
+             */
+            query: string;
+        };
+        /** IdentitySearchMatchOut */
+        IdentitySearchMatchOut: {
+            identifier: components["schemas"]["IdentityMemberOut"];
+            /**
+             * Matched By
+             * @enum {string}
+             */
+            matched_by: "id" | "phone" | "link" | "handle" | "store" | "account";
+        };
+        /** IdentitySearchOut */
+        IdentitySearchOut: {
+            /** Items */
+            items: components["schemas"]["IdentitySearchMatchOut"][];
+        };
+        /** IdentityStoreOut */
+        IdentityStoreOut: {
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
+            /** Name */
+            name: string | null;
+            /** Slug */
+            slug: string | null;
+            /**
+             * Verification Kind
+             * @description social | native: verified now; else null
+             */
+            verification_kind: string | null;
+            /** @description the account that verified it, now */
+            owner: components["schemas"]["IdentityPersonOut"] | null;
+        };
+        /** IdentitySuggestionOut */
+        IdentitySuggestionOut: {
+            edge: components["schemas"]["IdentityEdgeOut"];
+            a: components["schemas"]["IdentityMemberOut"];
+            b: components["schemas"]["IdentityMemberOut"];
+            /**
+             * Same Group
+             * @description both ends are already in one group (linked since by other links)
+             */
+            same_group: boolean;
+        };
+        /** IdentitySuggestionsOut */
+        IdentitySuggestionsOut: {
+            /** Items */
+            items: components["schemas"]["IdentitySuggestionOut"][];
+            /**
+             * Total
+             * @description suggestions waiting (with the reason filter)
+             */
+            total: number;
+            /**
+             * Next Before
+             * @description pass as `before` for the next page
+             */
+            next_before: string | null;
+        };
         /** ImageOut */
         ImageOut: {
             /**
@@ -17771,6 +18931,50 @@ export interface components {
             /** Last Error */
             last_error: string | null;
         };
+        /** KeptFileOut */
+        KeptFileOut: {
+            /**
+             * Id
+             * Format: uuid
+             * @description the file's place in the locker (remove with it)
+             */
+            id: string;
+            /**
+             * Purchase Id
+             * Format: uuid
+             */
+            purchase_id: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "buyer" | "store";
+            evidence: components["schemas"]["EvidenceOut"];
+            /**
+             * View Url
+             * @description a short-lived link to the original (you only; GET /evidence/{id}/view gives a fresh one)
+             */
+            view_url: string | null;
+            /**
+             * Kept At
+             * Format: date-time
+             */
+            kept_at: string;
+            /**
+             * Captured In App
+             * @description filmed in the app with the server's time (evidence level 2 at least while nothing makes it suspect)
+             */
+            captured_in_app: boolean;
+            /**
+             * Usable
+             * @description can be attached to a claim now (not part of a claim yet, not a ticket's)
+             */
+            usable: boolean;
+            in_claim: components["schemas"]["ProofClaimRefOut"] | null;
+            /** @description the Vérifier proof of purchase it backs */
+            rating: components["schemas"]["ProofRatingRefOut"] | null;
+            recording: components["schemas"]["ProofRecordingOut"] | null;
+        };
         /** KeyframeFaceDecisionIn */
         KeyframeFaceDecisionIn: {
             /**
@@ -18055,6 +19259,8 @@ export interface components {
              * @default false
              */
             link_unresolved: boolean;
+            unresolved?: components["schemas"]["UnresolvedLinkOut"] | null;
+            resolved_from?: components["schemas"]["ResolvedFromOut"] | null;
             /**
              * Reports
              * @default []
@@ -21745,6 +22951,16 @@ export interface components {
             /** Thumb Url */
             thumb_url: string | null;
         };
+        /** OrderProofsOut */
+        OrderProofsOut: {
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "buyer" | "store";
+            /** @description null: nothing kept for this order yet */
+            purchase: components["schemas"]["ProofPurchaseOut"] | null;
+        };
         /** OrdersMonthOut */
         OrdersMonthOut: {
             /** Month */
@@ -22408,6 +23624,51 @@ export interface components {
              * @default []
              */
             examples: components["schemas"]["PhotoExampleOut"][];
+        };
+        /** PickableFileOut */
+        PickableFileOut: {
+            /**
+             * Id
+             * Format: uuid
+             * @description the file's place in the locker (remove with it)
+             */
+            id: string;
+            /**
+             * Purchase Id
+             * Format: uuid
+             */
+            purchase_id: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "buyer" | "store";
+            evidence: components["schemas"]["EvidenceOut"];
+            /**
+             * View Url
+             * @description a short-lived link to the original (you only; GET /evidence/{id}/view gives a fresh one)
+             */
+            view_url: string | null;
+            /**
+             * Kept At
+             * Format: date-time
+             */
+            kept_at: string;
+            /**
+             * Captured In App
+             * @description filmed in the app with the server's time (evidence level 2 at least while nothing makes it suspect)
+             */
+            captured_in_app: boolean;
+            /**
+             * Usable
+             * @description can be attached to a claim now (not part of a claim yet, not a ticket's)
+             */
+            usable: boolean;
+            in_claim: components["schemas"]["ProofClaimRefOut"] | null;
+            /** @description the Vérifier proof of purchase it backs */
+            rating: components["schemas"]["ProofRatingRefOut"] | null;
+            recording: components["schemas"]["ProofRecordingOut"] | null;
+            purchase: components["schemas"]["ProofPurchaseRefOut"];
         };
         /**
          * PictureOut
@@ -23707,6 +24968,295 @@ export interface components {
              */
             record_visible: boolean;
         };
+        /** ProofClaimRefOut */
+        ProofClaimRefOut: {
+            /**
+             * Claim Id
+             * Format: uuid
+             * @description the dispute this file is part of (/disputes/<id>)
+             */
+            claim_id: string;
+            /**
+             * Case Number
+             * @description its public code when it is a public dispute
+             */
+            case_number: string | null;
+        };
+        /** ProofFilesIn */
+        ProofFilesIn: {
+            /**
+             * Evidence Ids
+             * @description your uploads (POST /evidence/uploads, complete)
+             */
+            evidence_ids: string[];
+        };
+        /** ProofOrderOut */
+        ProofOrderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /**
+             * Source
+             * @description market: placed on the Marché; book: typed in the store's order book
+             * @enum {string}
+             */
+            source: "book" | "market";
+            /** Status */
+            status: string;
+        };
+        /**
+         * ProofPurchaseIn
+         * @description An order of yours (`order_id`, its store and day come from the order), or a purchase
+         *     outside: the store link and/or a few words, the day (today when not given).
+         */
+        ProofPurchaseIn: {
+            /** Order Id */
+            order_id?: string | null;
+            /**
+             * Side
+             * @description store: an order of your verified store
+             * @default buyer
+             * @enum {string}
+             */
+            side: "buyer" | "store";
+            /**
+             * Store Url
+             * @example instagram.com/chic
+             */
+            store_url?: string | null;
+            /** Purchased On */
+            purchased_on?: string | null;
+            /**
+             * Label
+             * @example Robe noire, taille M
+             */
+            label?: string | null;
+            /** Note */
+            note?: string | null;
+            /**
+             * Evidence Ids
+             * @description files you already uploaded (POST /evidence/uploads) to keep at once
+             */
+            evidence_ids?: string[];
+        };
+        /** ProofPurchaseOut */
+        ProofPurchaseOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Side
+             * @description buyer: a purchase of yours; store: an order of your store
+             * @enum {string}
+             */
+            side: "buyer" | "store";
+            /** @description null: a purchase outside the platform */
+            order: components["schemas"]["ProofOrderOut"] | null;
+            store: components["schemas"]["ProofStoreOut"] | null;
+            /**
+             * Store Url
+             * @description the store link you gave (a purchase outside)
+             */
+            store_url: string | null;
+            /** Purchased On */
+            purchased_on: string | null;
+            /** Label */
+            label: string | null;
+            /**
+             * Note
+             * @description your private note
+             */
+            note: string | null;
+            /** Files */
+            files: components["schemas"]["KeptFileOut"][];
+            /** Files Max */
+            files_max: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ProofPurchasePageOut */
+        ProofPurchasePageOut: {
+            /** Items */
+            items: components["schemas"]["ProofPurchaseOut"][];
+            /**
+             * Next Cursor
+             * @description pass back as ?cursor= (null: no more)
+             */
+            next_cursor: string | null;
+        };
+        /**
+         * ProofPurchasePatchIn
+         * @description Only the fields sent change; null clears one (a purchase of an order keeps its order).
+         */
+        ProofPurchasePatchIn: {
+            /** Store Url */
+            store_url?: string | null;
+            /** Purchased On */
+            purchased_on?: string | null;
+            /** Label */
+            label?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * ProofPurchaseRefOut
+         * @description Which purchase a file is kept in (the picker groups files by it).
+         */
+        ProofPurchaseRefOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "buyer" | "store";
+            order: components["schemas"]["ProofOrderOut"] | null;
+            store: components["schemas"]["ProofStoreOut"] | null;
+            /** Store Url */
+            store_url: string | null;
+            /** Purchased On */
+            purchased_on: string | null;
+            /** Label */
+            label: string | null;
+        };
+        /** ProofRatingRefOut */
+        ProofRatingRefOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @description pending (a moderator checks it) | published | rejected
+             */
+            status: string;
+        };
+        /**
+         * ProofRecordingOut
+         * @description A file filmed in the app: the server's own times and the file's fingerprint.
+         */
+        ProofRecordingOut: {
+            /**
+             * Purpose
+             * @description unboxing | packing
+             */
+            purpose: string;
+            /**
+             * Started At
+             * Format: date-time
+             * @description the server's time when the recording opened
+             */
+            started_at: string;
+            /**
+             * Stopped At
+             * @description the server's time when the upload was asked
+             */
+            stopped_at: string | null;
+            /**
+             * Seconds
+             * @description stopped_at - started_at
+             */
+            seconds: number | null;
+            /**
+             * Sha256
+             * @description the file's SHA-256 (hex), computed by the server
+             */
+            sha256: string | null;
+            /**
+             * Fits
+             * @description the video is no longer than the server's window (plus the slack); null while its length is not read yet
+             */
+            fits: boolean | null;
+        };
+        /**
+         * ProofReferenceOut
+         * @description The locker's limits and lists (settings rows): build the page from this.
+         */
+        ProofReferenceOut: {
+            /**
+             * Kinds
+             * @description evidence kinds a kept file may be (`proof_kinds`; their names: GET /reference evidence_kinds)
+             */
+            kinds: string[];
+            /**
+             * Recording Kinds
+             * @description purpose -> what a recording is kept as and who films it (`proof_recording_kinds`): unboxing (a buyer), packing (a store)
+             */
+            recording_kinds: {
+                [key: string]: components["schemas"]["RecordingKindOut"];
+            };
+            /**
+             * Packing Order States
+             * @description the order states a store films its packing in
+             */
+            packing_order_states: string[];
+            /**
+             * Video Max Seconds
+             * @description the recorder stops by itself after this
+             */
+            video_max_seconds: number;
+            /**
+             * Grace Seconds
+             * @description slack between the server's start and the camera's (the upload must be asked within video_max_seconds + grace_seconds)
+             */
+            grace_seconds: number;
+            /**
+             * Session Ttl Seconds
+             * @description an opened recording must be uploaded by then
+             */
+            session_ttl_seconds: number;
+            /**
+             * Recording Mimes
+             * @description the containers a recording may be sent as
+             */
+            recording_mimes: string[];
+            /** Files Per Purchase */
+            files_per_purchase: number;
+            /** Label Max Chars */
+            label_max_chars: number;
+            /** Note Max Chars */
+            note_max_chars: number;
+        };
+        /** ProofStoreOut */
+        ProofStoreOut: {
+            /**
+             * Profile Id
+             * @description null: a store TrustLinkTN has no record of
+             */
+            profile_id: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Slug
+             * @description its store page /stores/<slug>, when it has one
+             */
+            slug: string | null;
+            /**
+             * Url
+             * @description its page elsewhere (Facebook, Instagram...)
+             */
+            url: string | null;
+            /** Platform */
+            platform: string | null;
+        };
         /** ProposalDecisionIn */
         ProposalDecisionIn: {
             /**
@@ -24750,6 +26300,65 @@ export interface components {
             /** Slug */
             slug: string | null;
         };
+        /** RecordingCompleteIn */
+        RecordingCompleteIn: {
+            /** Nonce */
+            nonce: string;
+        };
+        /** RecordingDoneOut */
+        RecordingDoneOut: {
+            purchase: components["schemas"]["ProofPurchaseOut"];
+            file: components["schemas"]["KeptFileOut"];
+        };
+        /** RecordingKindOut */
+        RecordingKindOut: {
+            /**
+             * Kind
+             * @description the evidence kind the recording is kept as
+             */
+            kind: string;
+            /**
+             * Side
+             * @description buyer: her parcel; store: an order of the verified store
+             * @enum {string}
+             */
+            side: "buyer" | "store";
+        };
+        /** RecordingUploadIn */
+        RecordingUploadIn: {
+            /** Nonce */
+            nonce: string;
+            /**
+             * Mime
+             * @example video/webm
+             */
+            mime: string;
+            /** Size Bytes */
+            size_bytes: number;
+        };
+        /** RecordingUploadOut */
+        RecordingUploadOut: {
+            evidence: components["schemas"]["EvidenceOut"];
+            /** Upload Url */
+            upload_url: string;
+            /**
+             * Method
+             * @default PUT
+             */
+            method: string;
+            /** Headers */
+            headers: {
+                [key: string]: string;
+            };
+            /** Expires In */
+            expires_in: number;
+            /**
+             * Stopped At
+             * Format: date-time
+             * @description the server's end time of the recording
+             */
+            stopped_at: string;
+        };
         /** RedactionDecisionIn */
         RedactionDecisionIn: {
             /**
@@ -25431,6 +27040,36 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /**
+         * ResolvedFromOut
+         * @description The pasted link was a marketplace listing (or a share link): its public view (no login)
+         *     names the seller's own page, and the report is that page's, the same facts as its link.
+         */
+        ResolvedFromOut: {
+            /** Platform */
+            platform: string;
+            /**
+             * Listing Url
+             * @description the listing as TrustLinkTN opened it
+             */
+            listing_url: string;
+            /**
+             * Seller Url
+             * @description the seller's own page the listing's public view names: the report is about it (share it, file a claim or add a receipt with this link)
+             */
+            seller_url: string;
+            /**
+             * Seller Name
+             * @description the business name the listing shows (a Tayara shop, a Facebook Page); null for a person's profile (never kept)
+             */
+            seller_name: string | null;
+            /**
+             * Found At
+             * Format: date-time
+             * @description when TrustLinkTN read the listing (kept a while)
+             */
+            found_at: string;
         };
         /** ReturnPolicyRef */
         ReturnPolicyRef: {
@@ -27846,9 +29485,13 @@ export interface components {
             facts: components["schemas"]["BriefFactsOut"];
             /**
              * Link Unresolved
-             * @description a share / short link we could not match: ask for the page address (known: false does not mean 'nothing on record')
+             * @description a share / short link or a listing we could not match: ask for the page address (known: false does not mean 'nothing on record')
              */
             link_unresolved: boolean;
+            /** @description with link_unresolved: why (as in `lookupStore`) */
+            unresolved?: components["schemas"]["UnresolvedLinkOut"] | null;
+            /** @description a listing / share link whose public view named its seller: this line is about that seller's page (as in `lookupStore`) */
+            resolved_from?: components["schemas"]["ResolvedFromOut"] | null;
         };
         /**
          * StoreCardFactsOut
@@ -27897,6 +29540,10 @@ export interface components {
             communities: components["schemas"]["StoreCommunityOut"][];
             /** Trust Card Url */
             trust_card_url: string | null;
+            /** Page Slug */
+            page_slug?: string | null;
+            /** Page Name */
+            page_name?: string | null;
             facts: components["schemas"]["StoreCardFactsOut"];
             viewer: components["schemas"]["StoreViewerOut"];
         };
@@ -30453,6 +32100,26 @@ export interface components {
              */
             late_reply: boolean;
         };
+        /**
+         * UnresolvedLinkOut
+         * @description Why a listing or a share link was not matched to a store (facts; the app says what to
+         *     paste instead).
+         */
+        UnresolvedLinkOut: {
+            /**
+             * Reason
+             * @description short_link: a short link of a platform TrustLinkTN does not open; not_allowed: the platform's robots.txt does not allow automatic reading (Facebook); not_read: the public page could not be read just now; seller_hidden: the listing's public view does not show its seller; no_shop: the listing is not a shop's (Tayara: a private seller, check the number instead); gone: the listing no longer exists
+             * @enum {string}
+             */
+            reason: "short_link" | "not_allowed" | "not_read" | "seller_hidden" | "no_shop" | "gone";
+            /** Platform */
+            platform: string;
+            /**
+             * Listing
+             * @description a marketplace listing (false: a share / short link)
+             */
+            listing: boolean;
+        };
         /** UploadIn */
         UploadIn: {
             /**
@@ -30463,7 +32130,7 @@ export interface components {
             kind: string;
             /**
              * Mime
-             * @description image/jpeg, image/png, image/webp, image/heic, video/mp4, video/quicktime or application/pdf
+             * @description image/jpeg, image/png, image/webp, image/heic, video/mp4, video/quicktime, video/webm or application/pdf
              * @example image/jpeg
              */
             mime: string;
@@ -39408,6 +41075,521 @@ export interface operations {
             };
         };
     };
+    searchIdentity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdentitySearchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdentitySearchOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getIdentityCluster: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cluster_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdentityClusterOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listIdentitySuggestions: {
+        parameters: {
+            query?: {
+                /** @description an edge reason code */
+                reason?: string | null;
+                /** @description older than this (next page) */
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdentitySuggestionsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    confirmIdentityEdge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdentityReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdentityDecisionOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    rejectIdentityEdge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdentityReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdentityDecisionOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    removeIdentityEdge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdentityReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdentityDecisionOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    linkIdentifiers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdentityLinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdentityDecisionOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    traceCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuyerReportTraceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuyerReportTraceOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listBuyerCheckFlags: {
+        parameters: {
+            query?: {
+                status?: "open" | "cleared" | "revoked";
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuyerCheckFlagsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    clearBuyerCheckFlag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuyerReportReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuyerCheckFlagOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    revokeBuyerReports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuyerReportRevokeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuyerReportRevokeOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    restoreBuyerReports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuyerReportReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuyerReportRevocationOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     moderationQueue: {
         parameters: {
             query?: {
@@ -46021,6 +48203,552 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DisputeSeenOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getProofsReference: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProofReferenceOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    openRecording: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaptureSessionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaptureSessionOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    uploadRecording: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordingUploadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordingUploadOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    completeRecording: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordingCompleteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordingDoneOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listKeptFiles: {
+        parameters: {
+            query?: {
+                /** @description only the files a claim may still take */
+                usable?: boolean;
+                /** @description only these evidence kinds (repeat the key) */
+                kinds?: string[] | null;
+                /** @description only pictures */
+                images?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PickableFileOut"][];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getOrderProofs: {
+        parameters: {
+            query?: {
+                side?: "buyer" | "store";
+            };
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderProofsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listProofPurchases: {
+        parameters: {
+            query?: {
+                side?: "buyer" | "store";
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProofPurchasePageOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    createProofPurchase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProofPurchaseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProofPurchaseOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getProofPurchase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purchase_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProofPurchaseOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    deleteProofPurchase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purchase_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    patchProofPurchase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purchase_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProofPurchasePatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProofPurchaseOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    addProofFiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purchase_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProofFilesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProofPurchaseOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    removeProofFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purchase_id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProofPurchaseOut"];
                 };
             };
             /** @description Error: see `error.code` */

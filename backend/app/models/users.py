@@ -271,7 +271,9 @@ class UserSanction(UUIDPk, CreatedAt, Base):
     __tablename__ = "user_sanctions"
     __table_args__ = (
         CheckConstraint(
-            "kind IN ('filing_suspended', 'lookups_suspended', 'account_suspended')",
+            # buyer_checks_revoked (migration 0053): no buyer reports, the other lookups stay
+            "kind IN ('filing_suspended', 'lookups_suspended', 'account_suspended', "
+            "'buyer_checks_revoked')",
             name="kind",
         ),
         CheckConstraint("source IN ('staff', 'strikes')", name="source"),

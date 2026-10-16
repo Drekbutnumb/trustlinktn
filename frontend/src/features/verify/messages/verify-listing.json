@@ -1,0 +1,50 @@
+{
+  "fr": {
+    "verify": {
+      "listing": {
+        "from": "Annonce de {seller}",
+        "how": "vendeur nommé par la page publique de l'annonce sur {platform, select, facebook {Facebook} tayara {Tayara} other {la plateforme}}, lue le {date}"
+      },
+      "unresolvedListingTitle": "Cette annonce n'a pas pu être reliée à une boutique.",
+      "unresolvedWhy": {
+        "not_allowed": "{platform, select, facebook {Facebook} tayara {Tayara} tiktok {TikTok} instagram {Instagram} other {Cette plateforme}} n'autorise pas la lecture automatique de ses pages : TrustLinkTN ne les ouvre pas. Sur l'annonce, touchez le nom du vendeur, puis collez ici le lien de son profil ou de sa page.",
+        "not_read": "La page publique n'a pas pu être lue pour l'instant. Collez le lien du profil ou de la page du vendeur (sur l'annonce, touchez son nom), ou réessayez plus tard.",
+        "seller_hidden": "La page publique de cette annonce ne montre pas le vendeur sans connexion. Sur l'annonce, touchez le nom du vendeur, puis collez ici le lien de son profil ou de sa page.",
+        "no_shop": "Cette annonce n'est pas publiée par une boutique : elle n'a pas de page de boutique sur {platform, select, facebook {Facebook} tayara {Tayara} other {la plateforme}}. Vérifiez le numéro affiché sur l'annonce (connecté), ou envoyez une capture d'écran.",
+        "gone": "Cette annonce n'existe plus sur {platform, select, facebook {Facebook} tayara {Tayara} other {la plateforme}}. Collez le lien du profil ou de la page du vendeur, si vous l'avez."
+      }
+    }
+  },
+  "ar": {
+    "verify": {
+      "listing": {
+        "from": "إعلان من {seller}",
+        "how": "البائع مذكور في الصفحة العامة للإعلان على {platform, select, facebook {Facebook} tayara {Tayara} other {المنصّة}}، قُرئت يوم {date}"
+      },
+      "unresolvedListingTitle": "تعذّر ربط هذا الإعلان بمتجر.",
+      "unresolvedWhy": {
+        "not_allowed": "{platform, select, facebook {Facebook} tayara {Tayara} tiktok {TikTok} instagram {Instagram} other {هذه المنصّة}} لا تسمح بالقراءة الآلية لصفحاتها، لذلك لا يفتحها TrustLinkTN. في الإعلان، اضغط على اسم البائع، ثم الصق هنا رابط حسابه أو صفحته.",
+        "not_read": "تعذّرت قراءة الصفحة العامة في الوقت الحالي. الصق رابط حساب البائع أو صفحته (في الإعلان، اضغط على اسمه)، أو أعد المحاولة لاحقًا.",
+        "seller_hidden": "الصفحة العامة لهذا الإعلان لا تُظهر البائع دون تسجيل الدخول. في الإعلان، اضغط على اسم البائع، ثم الصق هنا رابط حسابه أو صفحته.",
+        "no_shop": "لم ينشر هذا الإعلانَ متجرٌ: ليست له صفحة متجر على {platform, select, facebook {Facebook} tayara {Tayara} other {المنصّة}}. تحقّق من الرقم الظاهر في الإعلان (بعد تسجيل الدخول)، أو أرسل لقطة شاشة.",
+        "gone": "هذا الإعلان لم يعد موجودًا على {platform, select, facebook {Facebook} tayara {Tayara} other {المنصّة}}. الصق رابط حساب البائع أو صفحته إن كان لديك."
+      }
+    }
+  },
+  "en": {
+    "verify": {
+      "listing": {
+        "from": "Listing by {seller}",
+        "how": "seller named by the listing's public page on {platform, select, facebook {Facebook} tayara {Tayara} other {the platform}}, read on {date}"
+      },
+      "unresolvedListingTitle": "This listing could not be matched to a store.",
+      "unresolvedWhy": {
+        "not_allowed": "{platform, select, facebook {Facebook} tayara {Tayara} tiktok {TikTok} instagram {Instagram} other {This platform}} does not allow automatic reading of its pages, so TrustLinkTN does not open them. On the listing, tap the seller's name, then paste the link of their profile or page here.",
+        "not_read": "The public page could not be read just now. Paste the link of the seller's profile or page (on the listing, tap their name), or try again later.",
+        "seller_hidden": "This listing's public page does not show the seller without signing in. On the listing, tap the seller's name, then paste the link of their profile or page here.",
+        "no_shop": "This listing was not posted by a shop: it has no shop page on {platform, select, facebook {Facebook} tayara {Tayara} other {the platform}}. Check the number shown on the listing (signed in), or send a screenshot.",
+        "gone": "This listing no longer exists on {platform, select, facebook {Facebook} tayara {Tayara} other {the platform}}. Paste the link of the seller's profile or page if you have it."
+      }
+    }
+  }
+}

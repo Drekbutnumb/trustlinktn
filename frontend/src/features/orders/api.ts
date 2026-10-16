@@ -268,17 +268,19 @@ export function myReview(orderId: string, signal?: AbortSignal) {
   return unwrap(api.GET("/api/v1/me/orders/{order_id}/review", { params: id(orderId), signal }));
 }
 
-/** The order's conversation as drawn inside the order page: its newest messages and events. Only
- * called when the order already has a message (opening finds it; it never creates an empty one). */
-export async function orderThread(orderId: string, signal?: AbortSignal) {
-  const c = (await openOrderConversation(orderId)) as { id: string };
+/** The order's conversation as drawn inside the order page: its newest messages and events, and
+ * the conversation itself (closed or not). Only called when the order already has a message
+ * (opening finds it; it never creates an empty one: the message box opens it with its first
+ * message); with the conversation's id known (a refresh), it is read directly. */
+export async function orderThread(orderId: string, signal?: AbortSignal, knownId?: string | null) {
+  const id = knownId ?? ((await openOrderConversation(orderId)) as { id: string }).id;
   const out = await unwrap(
     api.GET("/api/v1/me/conversations/{conversation_id}", {
-      params: { path: { conversation_id: c.id } },
+      params: { path: { conversation_id: id } },
       signal,
     }),
   );
-  return { id: c.id, items: out.items };
+  return { id, conversation: out.conversation, items: out.items };
 }
 export type ThreadItem = Awaited<ReturnType<typeof orderThread>>["items"][number];
 

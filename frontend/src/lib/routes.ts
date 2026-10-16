@@ -34,6 +34,8 @@ export const ROUTES = {
   newClaim: "/disputes/new",
   /** "Mes commandes" (buyer, drawing orders-desktop, api map 5.6); one order is `orderHref(id)`. */
   orders: "/orders",
+  /** "Mes preuves": the proof locker and the in-app recorder (no drawing; project-context 14). */
+  proofs: "/proofs",
   /** Conversations (drawing messages-desktop). */
   messages: "/messages",
   moderation: "/moderation",
@@ -56,6 +58,14 @@ export const ROUTES = {
   checkout: "/checkout",
   /** Delivery companies (api map 3.2). */
   delivery: "/delivery",
+  /** The directory of verified stores (opt-in, both kinds side by side); one store is `storeHref(slug)`. */
+  stores: "/stores",
+  /** "Règles des litiges": how a dispute goes, its turns, public states, outcomes and appeals. */
+  rules: "/rules",
+  /** "Confidentialité": who sees what (originals, masked copies, numbers, records). */
+  privacy: "/privacy",
+  /** "Aide" for everyone (the help topics); signed in, the footer's "Aide" is `settingsHref("help")`. */
+  help: "/help",
 } as const;
 
 export type RouteName = keyof typeof ROUTES;
@@ -145,6 +155,7 @@ export const BUILT_ROUTES: ReadonlySet<RoutePath> = new Set<RoutePath>([
   ROUTES.dashboard,
   ROUTES.checkout,
   ROUTES.orders,
+  ROUTES.proofs,
   ROUTES.messages,
   ROUTES.moderation,
   ROUTES.settings,
@@ -152,6 +163,10 @@ export const BUILT_ROUTES: ReadonlySet<RoutePath> = new Set<RoutePath>([
   ROUTES.notifications,
   ROUTES.communities,
   ROUTES.delivery,
+  ROUTES.stores,
+  ROUTES.rules,
+  ROUTES.privacy,
+  ROUTES.help,
 ]);
 
 /** The tabs of "Ma boutique" that have a page (`/dashboard/<tab>`, drawing dashboard-desktop). */
@@ -235,6 +250,14 @@ export function settingsHref(section: SettingsSection): string {
   return `${ROUTES.settings}/${section}`;
 }
 
+/**
+ * Where "Aide" goes (the footer of the drawings, the site footer): Paramètres › Aide when signed
+ * in, the public help page otherwise. One rule for every footer.
+ */
+export function helpHref(signedIn: boolean): string {
+  return signedIn ? settingsHref("help") : ROUTES.help;
+}
+
 /** One tab of "Ma boutique" (drawing dashboard-desktop). */
 export function dashboardHref(
   tab:
@@ -268,7 +291,7 @@ export function orderHref(id: string): string {
 
 /** A store's public page (drawing store-desktop). */
 export function storeHref(slug: string): string {
-  return `/stores/${encodeURIComponent(slug)}`;
+  return `${ROUTES.stores}/${encodeURIComponent(slug)}`;
 }
 
 /** A member's public profile (drawing profile-desktop); the "@" of a nickname is not in the URL. */
@@ -325,6 +348,8 @@ export function moderationHref(
     | "market"
     | "reviews"
     | "stores"
+    | "identity"
+    | "buyer-reports"
     | "ai"
     | "system",
   id?: string,

@@ -13,6 +13,7 @@ import {
   DialogTitle,
   Icon,
 } from "@/components/ui";
+import { FromLocker, type PickableFile } from "@/features/proofs";
 import { Link } from "@/i18n";
 import { ApiError, api, unwrap, useReference, type components } from "@/lib/api";
 import { checkEvidenceFile, uploadEvidence, type Evidence } from "@/lib/api/uploads";
@@ -84,6 +85,8 @@ export function ReceiptWindow({
   const kinds = useMemo(() => receiptKinds(reference.data ?? null), [reference.data]);
   const [kind, setKind] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
+  // or a receipt already kept in "Mes preuves" (the same file, no re-upload)
+  const [kept, setKept] = useState<PickableFile | null>(null);
   const [over, setOver] = useState(false);
   const [marks, setMarks] = useState<Marks>(NO_MARKS);
   const [comment, setComment] = useState("");
@@ -94,7 +97,8 @@ export function ReceiptWindow({
   const uploaded = useRef<{ file: File; kind: string; evidence: Evidence } | null>(null);
 
   const chosenKind = kind && kinds.includes(kind) ? kind : (kinds[0] ?? null);
-  const ready = !!file && !!chosenKind && RECEIPT_CRITERIA.every((c) => marks[c] !== null);
+  const ready =
+    (!!kept || (!!file && !!chosenKind)) && RECEIPT_CRITERIA.every((c) => marks[c] !== null);
   const busy = progress !== null;
 
   const kindName = (code: string) =>
@@ -117,11 +121,13 @@ export function ReceiptWindow({
       return;
     }
     setFile(next);
+    setKept(null);
   };
 
   const reset = () => {
     setKind(null);
     setFile(null);
+    setKept(null);
     setMarks(NO_MARKS);
     setComment("");
     setProgress(null);
@@ -131,25 +137,32 @@ export function ReceiptWindow({
   };
 
   const send = async () => {
-    if (!ready || busy || !file || !chosenKind) return;
+    if (!ready || busy) return;
     setError(null);
     setProgress(0);
     try {
-      const kept = uploaded.current;
-      const evidence =
-        kept && kept.file === file && kept.kind === chosenKind
-          ? kept.evidence
-          : await uploadEvidence(file, {
-              kind: chosenKind,
-              onProgress: (p) => setProgress(p.ratio),
-            });
-      uploaded.current = { file, kind: chosenKind, evidence };
+      let evidenceId: string;
+      if (kept) {
+        evidenceId = kept.evidence.id;
+      } else {
+        if (!file || !chosenKind) return;
+        const last = uploaded.current;
+        const evidence =
+          last && last.file === file && last.kind === chosenKind
+            ? last.evidence
+            : await uploadEvidence(file, {
+                kind: chosenKind,
+                onProgress: (p) => setProgress(p.ratio),
+              });
+        uploaded.current = { file, kind: chosenKind, evidence };
+        evidenceId = evidence.id;
+      }
       setProgress(1);
       const rating = await unwrap(
         api.POST("/api/v1/ratings", {
           body: {
             store_url: input,
-            evidence_id: evidence.id,
+            evidence_id: evidenceId,
             matches_photos: marks.matches_photos!,
             delivery_time: marks.delivery_time!,
             communication: marks.communication!,
@@ -162,7 +175,10 @@ export function ReceiptWindow({
     } catch (e) {
       const code = e instanceof ApiError ? e.code : "network_error";
       // The same bytes already back a rating: this file can't be used again.
-      if (code === "receipt_reused" || code === "already_rated") uploaded.current = null;
+      if (code === "receipt_reused" || code === "already_rated") {
+        uploaded.current = null;
+        setKept(null);
+      }
       setError(errorText(code));
     } finally {
       setProgress(null);
@@ -206,6 +222,13 @@ export function ReceiptWindow({
                     {t("pending.text")}
                   </p>
                 ) : null}
+                <Link
+                  href={ROUTES.proofs}
+                  className="mt-1.5 inline-block text-[13px] font-bold text-text hover:underline"
+                  data-testid="receipt-in-locker"
+                >
+                  {t("fromLocker.inLocker")} ›
+                </Link>
               </div>
             </div>
           </DialogBody>
@@ -270,26 +293,40 @@ export function ReceiptWindow({
                 }}
               >
                 <span className={styles.optIcon} aria-hidden="true">
-                  <Icon name={file ? "check" : "picture"} size={16} strokeWidth={2.2} />
+                  <Icon name={file || kept ? "check" : "picture"} size={16} strokeWidth={2.2} />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <strong className="truncate text-[14px]">
-                    {file ? file.name : t("drop.title")}
+                    {kept ? kindName(kept.evidence.kind) : file ? file.name : t("drop.title")}
                   </strong>
                   <span className="text-[12px] text-muted">
-                    {file
-                      ? t("drop.size", {
-                          size: format.number(file.size / (1024 * 1024), {
-                            maximumFractionDigits: 1,
-                          }),
-                        })
-                      : t("drop.text")}
+                    {kept
+                      ? t("fromLocker.kept")
+                      : file
+                        ? t("drop.size", {
+                            size: format.number(file.size / (1024 * 1024), {
+                              maximumFractionDigits: 1,
+                            }),
+                          })
+                        : t("drop.text")}
                   </span>
                 </span>
                 <span className="text-[12.5px] font-bold whitespace-nowrap">
-                  {file ? t("drop.change") : t("drop.choose")}
+                  {file || kept ? t("drop.change") : t("drop.choose")}
                 </span>
               </button>
+              <FromLocker
+                className="mt-2"
+                kinds={kinds}
+                images
+                max={1}
+                exclude={kept ? [kept.evidence.id] : []}
+                onPick={(picked) => {
+                  setKept(picked[0] ?? null);
+                  setFile(null);
+                  setError(null);
+                }}
+              />
               <p className="mt-2 mb-0 text-[12px] leading-[1.5] text-faint">{t("private")}</p>
             </fieldset>
 

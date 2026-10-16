@@ -142,6 +142,7 @@ export const SANCTION_KINDS = [
   "filing_suspended",
   "lookups_suspended",
   "account_suspended",
+  "buyer_checks_revoked",
 ] as const;
 
 /** The shortest appeal the API takes (`AppealIn.text`). */

@@ -34,6 +34,8 @@ ALLOWED_MIME = {
     "image/heic": "evidence_max_image_mb",
     "video/mp4": "evidence_max_video_mb",
     "video/quicktime": "evidence_max_video_mb",
+    # what a browser's camera recorder writes (Chrome, Firefox: WebM; Safari: MP4)
+    "video/webm": "evidence_max_video_mb",
     "application/pdf": "evidence_max_pdf_mb",
 }
 
@@ -51,6 +53,8 @@ def sniff_matches(mime: str, head: bytes) -> bool:
             return head.startswith(b"%PDF-")
         case "image/heic" | "video/mp4" | "video/quicktime":
             return head[4:8] == b"ftyp"
+        case "video/webm":
+            return head.startswith(b"\x1a\x45\xdf\xa3")  # the EBML header (Matroska / WebM)
     return False
 
 

@@ -123,6 +123,7 @@ export const SANCTION_KINDS = [
   "filing_suspended",
   "lookups_suspended",
   "account_suspended",
+  "buyer_checks_revoked",
 ] as const;
 export const SANCTION_SOURCES = ["staff", "strikes"] as const;
 export const CHALLENGE_METHODS = ["screenshot", "bio_code", "email"] as const;

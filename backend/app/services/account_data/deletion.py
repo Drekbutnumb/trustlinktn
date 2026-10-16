@@ -12,8 +12,8 @@ before that date cancels it** (`pending.cancel_if_pending`, called by the sign-i
 - her name, e-mail, bio, colour, password and preferences are cleared and her nickname is freed
   (so someone else may take it); the status is "deleted" and `deleted_at` is set;
 - her addresses, saved things, lists, searches, follows, alerts, basket, drafts, notifications,
-  hides, devices (with their push tokens) and sessions are removed; her copies of "Mes données"
-  are deleted;
+  her proof locker's purchases (their words), hides, devices (with their push tokens) and
+  sessions are removed; her copies of "Mes données" are deleted;
 - her posts and comments (communities and under products) are removed the way a member's own
   deletion does it (the row stays, counters follow); the delivery details of her orders are wiped;
 - **what stays**: her disputes, their entries and evidence, her ratings, her orders (the stores'
@@ -51,6 +51,7 @@ from app.models.community import (
 )
 from app.models.images import Notification
 from app.models.ownership import OwnershipPeriod
+from app.models.proofs import ProofPurchase
 from app.models.saved import SavedDetail, SavedList, SavedSearch
 from app.models.stores import StoreDetails
 from app.models.users import Device, PushDevice, Session, User, UserAddress, UserHide
@@ -360,6 +361,12 @@ class DeletionService:
             update(CommunityAnimateur)
             .where(CommunityAnimateur.user_id == uid, CommunityAnimateur.removed_at.is_(None))
             .values(removed_at=now)
+        )
+        # "Mes preuves": out of the locker, her words gone (the files stay evidence, as her claims)
+        await s.execute(
+            update(ProofPurchase)
+            .where(ProofPurchase.user_id == uid, ProofPurchase.removed_at.is_(None))
+            .values(removed_at=now, label=None, note=None)
         )
         await s.execute(delete(Notification).where(Notification.user_id == uid))
         await s.execute(

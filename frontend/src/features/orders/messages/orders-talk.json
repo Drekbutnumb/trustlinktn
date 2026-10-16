@@ -1,0 +1,26 @@
+{
+  "fr": {
+    "orders": {
+      "talk": {
+        "open": "Ouvrir dans Messages",
+        "noAccount": "Pas de conversation ici : cet acheteur n'a pas de compte sur TrustLinkTN."
+      }
+    }
+  },
+  "ar": {
+    "orders": {
+      "talk": {
+        "open": "فتح في الرسائل",
+        "noAccount": "لا محادثة هنا: ليس لهذا المشتري حساب على TrustLinkTN."
+      }
+    }
+  },
+  "en": {
+    "orders": {
+      "talk": {
+        "open": "Open in Messages",
+        "noAccount": "No conversation here: this buyer has no TrustLinkTN account."
+      }
+    }
+  }
+}

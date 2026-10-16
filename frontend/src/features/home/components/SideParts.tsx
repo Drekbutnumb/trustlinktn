@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui";
 import { Link } from "@/i18n";
 import { useMe } from "@/lib/api";
-import { scanReportHref } from "@/lib/routes";
+import { ROUTES, scanReportHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import { initialsOf } from "../adapters";
@@ -332,7 +332,21 @@ export function StoreNews() {
   );
   const rowClass = "flex items-center gap-2.5 rounded-tile px-2 py-[7px] text-text no-underline";
   return (
-    <SideSection id="side-news" title={items.length ? t("title") : sug("title")}>
+    <SideSection
+      id="side-news"
+      title={items.length ? t("title") : sug("title")}
+      action={
+        // "Tout voir": the whole directory of verified stores (both kinds, neutral order)
+        <Link
+          href={ROUTES.stores}
+          className="inline-flex h-[30px] items-center gap-1 rounded-sm ps-2.5 pe-1.5 text-[13px] font-semibold whitespace-nowrap text-muted no-underline hover:bg-panel2 hover:text-text"
+          data-testid="side-news-all"
+        >
+          {sug("all")}
+          <Icon name="chevronRight" size={13} strokeWidth={2.4} className="rtl:-scale-x-100" />
+        </Link>
+      }
+    >
       {items.length ? (
         <ul className="m-0 -mx-2 mt-1.5 flex list-none flex-col p-0" data-testid="store-news">
           {items.slice(0, 6).map((n, i) => (

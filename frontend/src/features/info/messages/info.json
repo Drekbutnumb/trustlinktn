@@ -1,0 +1,530 @@
+{
+  "fr": {
+    "info": {
+      "demo": "Projet de fin d'études, démonstration locale : ces pages disent comment l'application fonctionne. Ce ne sont pas des conditions juridiques.",
+      "days": "{n, plural, one {# jour} other {# jours}}",
+      "links": {
+        "how": "Comment on vérifie",
+        "rules": "Règles des litiges",
+        "privacy": "Confidentialité",
+        "help": "Aide",
+        "copy": "© 2026 TrustLinkTN · projet de fin d'études"
+      },
+      "side": {
+        "onPage": "Sur cette page",
+        "more": "Les autres pages"
+      },
+      "rules": {
+        "title": "Règles des litiges",
+        "lead": "Un litige est un fil de faits entre deux parties, pas une accusation. Voici comment il avance, du dépôt à l'issue.",
+        "step": "Étape {n}",
+        "titles": {
+          "file": "Déposer une réclamation",
+          "public": "Ce que le public voit",
+          "turns": "Les tours et leurs délais",
+          "end": "Comment un litige se termine",
+          "appeal": "Faire appel"
+        },
+        "file": {
+          "what": "Une réclamation, c'est un titre, ce qui s'est passé et des preuves. Le type est facultatif : un modérateur le classe ensuite.",
+          "photo": "{state, select, known {Il faut au moins {n, plural, one {# photo ou capture d'écran} other {# photos ou captures d'écran}} ; un PDF ou une vidéo seuls ne suffisent pas.} other {Il faut au moins une photo ou une capture d'écran ; un PDF ou une vidéo seuls ne suffisent pas.}}",
+          "immutable": "Une réclamation déposée ne s'efface pas et ne se modifie pas : une correction est une nouvelle entrée.",
+          "others": "{state, select, known {Quelqu'un qui a vécu la même chose ne commente pas : il dépose sa propre réclamation. À partir de {n} personnes indépendantes, les signalements sont « corroborés ».} other {Quelqu'un qui a vécu la même chose ne commente pas : il dépose sa propre réclamation, et les signalements indépendants se recoupent.}}",
+          "go": "Déposer une réclamation"
+        },
+        "public": {
+          "intro": "Le dépôt reste privé. Un litige contre une boutique ou une société de livraison devient ensuite public, en copie masquée : noms, numéros, adresses et visages cachés, l'acheteur affiché comme « Acheteur ». Son état décrit les preuves :",
+          "states": {
+            "unverified": {
+              "k": "Non vérifié",
+              "v": "Les vérifications automatiques des preuves sont passées. Il ne compte pas dans le niveau de la boutique."
+            },
+            "final_review": {
+              "k": "Revue finale",
+              "v": "{state, select, known {L'IA a lu les preuves avec une confiance d'au moins {n} % ; un modérateur doit encore confirmer. Il ne compte pas non plus.} other {L'IA a lu les preuves ; un modérateur doit encore confirmer. Il ne compte pas non plus.}}"
+            },
+            "verified": {
+              "k": "Vérifié par un modérateur",
+              "v": "Un modérateur a confirmé que la boutique ou le numéro signalé apparaît dans les preuves. Seul cet état compte dans le niveau de la boutique."
+            }
+          },
+          "ai": "L'IA ne bloque, ne cache, n'écarte ni ne juge jamais un litige, et ne décide jamais d'une issue : un modérateur décide.",
+          "private": "Les signalements de personnes, d'acheteurs, de livreurs ou de numéros restent privés : jamais listés ni publiés."
+        },
+        "turns": {
+          "answer": "{state, select, one {La partie signalée répond avec une preuve ; elle a {days} pour répondre.} range {La partie signalée répond avec une preuve ; elle a de {min} à {max} jours pour répondre, selon le type de réclamation.} other {La partie signalée répond avec une preuve, dans le délai du type de réclamation.}}",
+          "turns": "{state, select, known {Ensuite, les deux parties écrivent chacune à leur tour. Une réponse passe le tour à l'autre, qui a {days} pour écrire le sien.} other {Ensuite, les deux parties écrivent chacune à leur tour. Une réponse passe le tour à l'autre, qui a un délai pour écrire le sien.}}",
+          "ajout": "Chaque partie garde, pour chaque tour, un ajout pour un fait ou une preuve oubliés, même pendant le tour de l'autre.",
+          "rounds": "{state, select, known {Chaque partie a au plus {n, plural, one {# réponse} other {# réponses}} ; ensuite un modérateur décide.} other {Le nombre de réponses par partie est limité ; ensuite un modérateur décide.}}",
+          "late": "Un tour en retard n'est pas fermé : les modérateurs sont prévenus.",
+          "proof": "Chaque entrée demande une preuve. Rien ne se modifie ni ne s'efface : les entrées restent dans l'ordre."
+        },
+        "end": {
+          "intro": "Une issue dit ce qui s'est passé, jamais qui a raison. Elle s'affiche des deux côtés.",
+          "groups": {
+            "both_parties": {
+              "k": "D'un commun accord",
+              "v": "Une partie propose une issue, l'autre l'accepte ou la refuse. Une partie seule ne ferme jamais un litige."
+            },
+            "system": {
+              "k": "Quand le délai passe",
+              "v": "L'absence de réponse dans le délai est notée. Une réponse tardive avec une preuve rouvre le litige."
+            },
+            "moderator": {
+              "k": "Par un modérateur",
+              "v": "Toujours avec une raison écrite. Elle ne change ensuite que par un appel."
+            }
+          }
+        },
+        "appeal": {
+          "window": "{state, select, known {Après une décision d'un modérateur, chaque partie peut faire appel pendant {days}.} other {Après une décision d'un modérateur, chaque partie peut faire appel, dans le délai fixé par la plateforme.}}",
+          "other": "Un autre modérateur revoit le litige : jamais celui qui a décidé, jamais une partie."
+        },
+        "numbers": "Les délais et les seuils de cette page viennent des réglages de la plateforme : un administrateur peut les changer."
+      },
+      "privacy": {
+        "title": "Confidentialité",
+        "lead": "Qui voit quoi sur TrustLinkTN, chose par chose.",
+        "whoKicker": "Chose par chose",
+        "whoK": "Qui voit quoi",
+        "whoAria": "Qui le voit",
+        "rows": {
+          "originals": {
+            "k": "Vos preuves originales",
+            "v": "Non floutées. Les voient : vous, la partie signalée (seulement après qu'un modérateur a approuvé la réclamation) et l'équipe de modération. Personne d'autre, jamais."
+          },
+          "masked": {
+            "k": "Les copies masquées d'un litige public",
+            "v": "Seulement pour les litiges contre une boutique ou une société de livraison. Noms, numéros, adresses et visages y sont cachés. Un texte masqué peut devenir public tout seul ; la copie masquée d'un fichier, seulement après qu'un modérateur a confirmé son masquage. Une vidéo n'est jamais publique. L'acheteur y apparaît comme « Acheteur »."
+          },
+          "phone": {
+            "k": "Votre numéro de téléphone",
+            "v": "Jamais montré à personne d'autre, même masqué. Une exception : dans une commande, la boutique de cette commande voit votre numéro et votre adresse de livraison, avec votre accord ; chaque affichage est enregistré et vous est montré."
+          },
+          "identity": {
+            "k": "Votre nom complet et votre e-mail",
+            "v": "Privés et gardés chiffrés. Votre pseudo, lui, est public."
+          },
+          "storeNumber": {
+            "k": "Le numéro d'une boutique",
+            "v": "Une boutique montre seulement son numéro professionnel, confirmé par SMS, jamais celui de la personne."
+          },
+          "people": {
+            "k": "Les signalements sur une personne",
+            "v": "Acheteurs, livreurs, numéros : jamais listés, suggérés ni classés, et jamais publics. On y accède seulement en tapant le numéro complet."
+          },
+          "buyerReport": {
+            "k": "Le rapport acheteur",
+            "v": "Une boutique vérifiée qui tape votre numéro complet voit seulement les réclamations examinées : leur nombre, les boutiques différentes, le mois, le type, le statut, l'issue et si vous avez répondu. Jamais qui a signalé, ni les preuves, ni les réclamations écartées. Le rapport est filigrané et chaque consultation est enregistrée."
+          },
+          "buyerRecord": {
+            "k": "Votre fiche d'acheteur",
+            "v": "Vos commandes terminées et comment elles se sont passées. Une boutique la voit seulement dans une commande confirmée avec vous, filigranée et enregistrée ; vous voyez qui l'a regardée."
+          },
+          "storeFacts": {
+            "k": "La fiche de faits d'une boutique",
+            "v": "Publique et tenue par TrustLinkTN, à partir des faits : commandes, litiges, réponses. La boutique ne peut ni la modifier, ni la cacher, ni la trier."
+          },
+          "conversations": {
+            "k": "Les conversations",
+            "v": "Seulement autour d'un produit ou d'une commande, entre ses deux côtés. Un modérateur en lit une seulement à travers un message signalé ou un litige."
+          },
+          "score": {
+            "k": "Le score interne",
+            "v": "Il sert aux calculs de TrustLinkTN : aucune page et aucune API ne le montrent. Le public voit l'état des preuves, jamais un nombre."
+          }
+        },
+        "who": {
+          "you": "Vous",
+          "other": "L'autre partie",
+          "staff": "Modérateurs",
+          "everyone": "Tout le monde",
+          "verifiedStores": "Boutiques vérifiées",
+          "orderStore": "La boutique de la commande",
+          "concerned": "La personne concernée",
+          "nobody": "Personne"
+        },
+        "keptKicker": "Sécurité",
+        "keptK": "Comment c'est gardé",
+        "kept": {
+          "numbers": "Les numéros de téléphone sont gardés chiffrés, avec une empreinte pour les retrouver ; jamais en clair.",
+          "passwords": "Les mots de passe sont gardés avec argon2id : personne ne peut les relire.",
+          "logged": "Chaque affichage d'un numéro, d'une adresse, d'un rapport acheteur ou d'une fiche d'acheteur est enregistré."
+        },
+        "dataKicker": "Vos données",
+        "dataK": "Exporter ou supprimer",
+        "data": {
+          "text": "Exporter vos données ou supprimer votre compte se fait dans Paramètres › Confidentialité.",
+          "link": "Ouvrir Paramètres › Confidentialité"
+        },
+        "rule": "La règle : des faits montrés, des personnes protégées. Aucune étiquette sur personne."
+      },
+      "help": {
+        "title": "Aide",
+        "lead": "Les réponses aux questions qu'on pose le plus. L'assistant, en bas de chaque page, répond aussi.",
+        "topicsAria": "Questions fréquentes",
+        "askKicker": "Toujours une question ?",
+        "askK": "Écrire à un modérateur",
+        "ask": {
+          "signedIn": "Un ticket va à l'équipe de modération ; la réponse arrive dans « Mes tickets ».",
+          "guest": "Un ticket est lié à un compte : connectez-vous pour écrire à un modérateur.",
+          "contact": "Contacter un modérateur",
+          "signIn": "Se connecter",
+          "order": "Un problème avec une commande ? C'est un litige : ouvrez-le depuis la commande, il part avec tout ce qui existe déjà."
+        }
+      }
+    }
+  },
+  "ar": {
+    "info": {
+      "demo": "مشروع ختم الدروس، عرض محلي: تشرح هذه الصفحات كيف يعمل التطبيق. وليست شروطًا قانونية.",
+      "days": "{n, plural, zero {# يوم} one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}}",
+      "links": {
+        "how": "كيف نتحقق",
+        "rules": "قواعد النزاعات",
+        "privacy": "الخصوصية",
+        "help": "المساعدة",
+        "copy": "© 2026 TrustLinkTN · مشروع ختم الدروس"
+      },
+      "side": {
+        "onPage": "في هذه الصفحة",
+        "more": "الصفحات الأخرى"
+      },
+      "rules": {
+        "title": "قواعد النزاعات",
+        "lead": "النزاع خيط من الوقائع بين طرفين، لا اتهام. هكذا يتقدّم، من الإيداع إلى النتيجة.",
+        "step": "المرحلة {n}",
+        "titles": {
+          "file": "إيداع شكوى",
+          "public": "ما يراه العموم",
+          "turns": "الأدوار وآجالها",
+          "end": "كيف ينتهي النزاع",
+          "appeal": "الاستئناف"
+        },
+        "file": {
+          "what": "الشكوى عنوان وما حدث وأدلة. النوع اختياري: يصنّفه مشرف لاحقًا.",
+          "photo": "{state, select, known {يلزم على الأقل {n, plural, zero {# صورة أو لقطة شاشة} one {صورة أو لقطة شاشة واحدة} two {صورتان أو لقطتا شاشة} few {# صور أو لقطات شاشة} many {# صورة أو لقطة شاشة} other {# صورة أو لقطة شاشة}}؛ ملف PDF أو فيديو وحده لا يكفي.} other {يلزم على الأقل صورة أو لقطة شاشة؛ ملف PDF أو فيديو وحده لا يكفي.}}",
+          "immutable": "الشكوى المودَعة لا تُحذف ولا تُعدَّل: التصحيح إدخال جديد.",
+          "others": "{state, select, known {من عاش الشيء نفسه لا يعلّق: يودع شكواه الخاصة. ابتداءً من {n} أشخاص مستقلين، تصبح التبليغات «مؤكَّدة».} other {من عاش الشيء نفسه لا يعلّق: يودع شكواه الخاصة، والتبليغات المستقلة يدعم بعضها بعضًا.}}",
+          "go": "إيداع شكوى"
+        },
+        "public": {
+          "intro": "يبقى الإيداع خاصًا. ثم يصبح النزاع ضد متجر أو شركة توصيل علنيًا، في نسخة مُقنَّعة: الأسماء والأرقام والعناوين والوجوه مخفية، ويظهر المشتري باسم «مشترٍ». حالته تصف الأدلة:",
+          "states": {
+            "unverified": {
+              "k": "غير متحقَّق منه",
+              "v": "نجحت الفحوص الآلية للأدلة. لا يُحتسب في مستوى المتجر."
+            },
+            "final_review": {
+              "k": "مراجعة نهائية",
+              "v": "{state, select, known {قرأ الذكاء الاصطناعي الأدلة بثقة لا تقل عن {n} ٪؛ ويبقى على مشرف أن يؤكّد. ولا يُحتسب هو أيضًا.} other {قرأ الذكاء الاصطناعي الأدلة؛ ويبقى على مشرف أن يؤكّد. ولا يُحتسب هو أيضًا.}}"
+            },
+            "verified": {
+              "k": "تحقّق منه مشرف",
+              "v": "أكّد مشرف أن المتجر أو الرقم المُبلَّغ عنه يظهر في الأدلة. وحدها هذه الحالة تُحتسب في مستوى المتجر."
+            }
+          },
+          "ai": "الذكاء الاصطناعي لا يحجب نزاعًا ولا يخفيه ولا يستبعده ولا يحكم فيه، ولا يقرّر نتيجة أبدًا: المشرف هو من يقرّر.",
+          "private": "تبليغات الأشخاص والمشترين وأعوان التوصيل والأرقام تبقى خاصة: لا تُدرَج ولا تُنشر أبدًا."
+        },
+        "turns": {
+          "answer": "{state, select, one {يردّ الطرف المُبلَّغ عنه بدليل؛ لديه {days} للرد.} range {يردّ الطرف المُبلَّغ عنه بدليل؛ لديه من {min} إلى {max} يومًا للرد، حسب نوع الشكوى.} other {يردّ الطرف المُبلَّغ عنه بدليل، في أجل نوع الشكوى.}}",
+          "turns": "{state, select, known {بعد ذلك يكتب الطرفان كلٌّ في دوره. الرد ينقل الدور إلى الآخر، ولديه {days} ليكتب دوره.} other {بعد ذلك يكتب الطرفان كلٌّ في دوره. الرد ينقل الدور إلى الآخر، ولديه أجل ليكتب دوره.}}",
+          "ajout": "يحتفظ كل طرف، في كل دور، بإضافة واحدة لواقعة أو دليل نسيه، حتى أثناء دور الآخر.",
+          "rounds": "{state, select, known {لكل طرف {n, plural, zero {# رد} one {رد واحد} two {ردّان} few {# ردود} many {# ردًا} other {# رد}} على الأكثر؛ ثم يقرّر مشرف.} other {عدد ردود كل طرف محدود؛ ثم يقرّر مشرف.}}",
+          "late": "الدور المتأخر لا يُغلَق: يُنبَّه المشرفون.",
+          "proof": "كل إدخال يتطلب دليلًا. لا شيء يُعدَّل أو يُحذف: تبقى الإدخالات بترتيبها."
+        },
+        "end": {
+          "intro": "النتيجة تقول ما حدث، لا من على حق. وتظهر لدى الطرفين.",
+          "groups": {
+            "both_parties": {
+              "k": "باتفاق الطرفين",
+              "v": "يقترح طرف نتيجة، فيقبلها الآخر أو يرفضها. لا يُغلق طرف وحده نزاعًا أبدًا."
+            },
+            "system": {
+              "k": "عند انقضاء الأجل",
+              "v": "يُسجَّل غياب الرد في الأجل. والرد المتأخر بدليل يعيد فتح النزاع."
+            },
+            "moderator": {
+              "k": "من قِبل مشرف",
+              "v": "دائمًا مع سبب مكتوب. ولا يتغيّر بعدها إلا بالاستئناف."
+            }
+          }
+        },
+        "appeal": {
+          "window": "{state, select, known {بعد قرار مشرف، يمكن لكل طرف الاستئناف خلال {days}.} other {بعد قرار مشرف، يمكن لكل طرف الاستئناف في الأجل الذي تحدّده المنصّة.}}",
+          "other": "يراجع النزاع مشرف آخر: ليس من قرّر أبدًا، ولا أحد الطرفين."
+        },
+        "numbers": "آجال هذه الصفحة وعتباتها تأتي من إعدادات المنصّة: يمكن لمسؤول تغييرها."
+      },
+      "privacy": {
+        "title": "الخصوصية",
+        "lead": "من يرى ماذا على TrustLinkTN، شيئًا فشيئًا.",
+        "whoKicker": "شيئًا فشيئًا",
+        "whoK": "من يرى ماذا",
+        "whoAria": "من يراه",
+        "rows": {
+          "originals": {
+            "k": "أدلتك الأصلية",
+            "v": "غير مموّهة. يراها: أنت، والطرف المُبلَّغ عنه (فقط بعد أن يوافق مشرف على الشكوى)، وفريق الإشراف. لا أحد غيرهم، أبدًا."
+          },
+          "masked": {
+            "k": "النسخ المُقنَّعة لنزاع علني",
+            "v": "فقط للنزاعات ضد متجر أو شركة توصيل. الأسماء والأرقام والعناوين والوجوه مخفية فيها. يمكن أن يصبح النص المُقنَّع علنيًا تلقائيًا؛ أما النسخة المُقنَّعة من ملف فلا تُنشر إلا بعد أن يؤكّد مشرف إخفاءها. الفيديو لا يكون علنيًا أبدًا. ويظهر المشتري باسم «مشترٍ»."
+          },
+          "phone": {
+            "k": "رقم هاتفك",
+            "v": "لا يُعرض لأحد غيرك، ولو مُقنَّعًا. استثناء واحد: داخل طلبية، يرى متجر تلك الطلبية رقمك وعنوان التوصيل، بموافقتك؛ وكل عرض يُسجَّل ويُعرض عليك."
+          },
+          "identity": {
+            "k": "اسمك الكامل وبريدك الإلكتروني",
+            "v": "خاصان ومحفوظان مشفّرين. أما اسمك المستعار فعلني."
+          },
+          "storeNumber": {
+            "k": "رقم المتجر",
+            "v": "لا يُظهر المتجر إلا رقمه المهني المؤكَّد عبر رسالة قصيرة، لا رقم الشخص أبدًا."
+          },
+          "people": {
+            "k": "التبليغات عن شخص",
+            "v": "المشترون وأعوان التوصيل والأرقام: لا تُدرَج ولا تُقترح ولا تُرتَّب، ولا تكون علنية أبدًا. لا يُوصَل إليها إلا بكتابة الرقم كاملًا."
+          },
+          "buyerReport": {
+            "k": "تقرير المشتري",
+            "v": "المتجر الموثَّق الذي يكتب رقمك كاملًا لا يرى إلا الشكاوى التي رُوجعت: عددها، والمتاجر المختلفة، والشهر، والنوع، والحالة، والنتيجة، وهل رددت. لا يرى أبدًا من أبلغ، ولا الأدلة، ولا الشكاوى المرفوضة. التقرير موسوم بعلامة مائية وكل اطلاع عليه يُسجَّل."
+          },
+          "buyerRecord": {
+            "k": "سجلّك كمشترٍ",
+            "v": "طلبياتك المنتهية وكيف جرت. لا يراه متجر إلا داخل طلبية مؤكَّدة معك، موسومًا ومسجَّلًا؛ وترى أنت من اطّلع عليه."
+          },
+          "storeFacts": {
+            "k": "سجلّ وقائع المتجر",
+            "v": "علني ويحفظه TrustLinkTN انطلاقًا من الوقائع: الطلبيات والنزاعات والردود. لا يستطيع المتجر تعديله ولا إخفاءه ولا ترتيبه."
+          },
+          "conversations": {
+            "k": "المحادثات",
+            "v": "فقط حول منتج أو طلبية، بين طرفيها. لا يقرأ مشرف محادثة إلا عبر رسالة مُبلَّغ عنها أو نزاع."
+          },
+          "score": {
+            "k": "الدرجة الداخلية",
+            "v": "تُستعمل في حسابات TrustLinkTN: لا تعرضها أي صفحة ولا أي واجهة برمجية. يرى العموم حالة الأدلة، لا رقمًا أبدًا."
+          }
+        },
+        "who": {
+          "you": "أنت",
+          "other": "الطرف الآخر",
+          "staff": "المشرفون",
+          "everyone": "الجميع",
+          "verifiedStores": "المتاجر الموثَّقة",
+          "orderStore": "متجر الطلبية",
+          "concerned": "الشخص المعني",
+          "nobody": "لا أحد"
+        },
+        "keptKicker": "الأمان",
+        "keptK": "كيف تُحفظ",
+        "kept": {
+          "numbers": "أرقام الهواتف محفوظة مشفّرة، مع بصمة للعثور عليها؛ لا بنص واضح أبدًا.",
+          "passwords": "كلمات المرور محفوظة بـ argon2id: لا يستطيع أحد قراءتها.",
+          "logged": "كل عرض لرقم أو عنوان أو تقرير مشترٍ أو سجلّ مشترٍ يُسجَّل."
+        },
+        "dataKicker": "بياناتك",
+        "dataK": "التصدير أو الحذف",
+        "data": {
+          "text": "تصدير بياناتك أو حذف حسابك يتم من الإعدادات › الخصوصية.",
+          "link": "فتح الإعدادات › الخصوصية"
+        },
+        "rule": "القاعدة: وقائع تُعرض، وأشخاص يُحمَون. لا وصف لأحد."
+      },
+      "help": {
+        "title": "المساعدة",
+        "lead": "أجوبة الأسئلة الأكثر تكرارًا. يجيب المساعد أيضًا، أسفل كل صفحة.",
+        "topicsAria": "الأسئلة الشائعة",
+        "askKicker": "ما زال لديك سؤال؟",
+        "askK": "الكتابة إلى مشرف",
+        "ask": {
+          "signedIn": "تذهب التذكرة إلى فريق الإشراف؛ ويصل الرد في «تذاكري».",
+          "guest": "التذكرة مرتبطة بحساب: سجّل الدخول لتكتب إلى مشرف.",
+          "contact": "التواصل مع مشرف",
+          "signIn": "تسجيل الدخول",
+          "order": "مشكلة في طلبية؟ هذا نزاع: افتحه من الطلبية، فيذهب مع كل ما هو موجود."
+        }
+      }
+    }
+  },
+  "en": {
+    "info": {
+      "demo": "Final-year project, local demo: these pages say how the app works. They are not legal terms.",
+      "days": "{n, plural, one {# day} other {# days}}",
+      "links": {
+        "how": "How we verify",
+        "rules": "Dispute rules",
+        "privacy": "Privacy",
+        "help": "Help",
+        "copy": "© 2026 TrustLinkTN · final-year project"
+      },
+      "side": {
+        "onPage": "On this page",
+        "more": "The other pages"
+      },
+      "rules": {
+        "title": "Dispute rules",
+        "lead": "A dispute is a thread of facts between two parties, not an accusation. This is how it moves, from filing to outcome.",
+        "step": "Step {n}",
+        "titles": {
+          "file": "Filing a claim",
+          "public": "What the public sees",
+          "turns": "Turns and their deadlines",
+          "end": "How a dispute ends",
+          "appeal": "Appealing"
+        },
+        "file": {
+          "what": "A claim is a title, what happened and evidence. The type is optional: a moderator classifies it later.",
+          "photo": "{state, select, known {It needs at least {n, plural, one {# photo or screenshot} other {# photos or screenshots}}; a PDF or a video alone is not enough.} other {It needs at least one photo or screenshot; a PDF or a video alone is not enough.}}",
+          "immutable": "A filed claim is never deleted or edited: a correction is a new entry.",
+          "others": "{state, select, known {Someone who went through the same thing does not comment: they file their own claim. From {n} independent people, the reports are \"corroborated\".} other {Someone who went through the same thing does not comment: they file their own claim, and independent reports back each other up.}}",
+          "go": "File a claim"
+        },
+        "public": {
+          "intro": "Filing stays private. A dispute against a store or a delivery company then goes public as a masked copy: names, numbers, addresses and faces hidden, the buyer shown as \"Buyer\". Its state describes the evidence:",
+          "states": {
+            "unverified": {
+              "k": "Not verified",
+              "v": "The automatic checks of the evidence passed. It does not count in the store's level."
+            },
+            "final_review": {
+              "k": "Final review",
+              "v": "{state, select, known {The AI read the evidence with at least {n}% confidence; a moderator still has to confirm. It does not count either.} other {The AI read the evidence; a moderator still has to confirm. It does not count either.}}"
+            },
+            "verified": {
+              "k": "Verified by a moderator",
+              "v": "A moderator confirmed that the reported store or number appears in the evidence. Only this state counts in the store's level."
+            }
+          },
+          "ai": "The AI never blocks, hides, dismisses or judges a dispute, and never decides an outcome: a moderator decides.",
+          "private": "Reports about people, buyers, delivery agents or numbers stay private: never listed or published."
+        },
+        "turns": {
+          "answer": "{state, select, one {The reported side answers with evidence; it has {days} to answer.} range {The reported side answers with evidence; it has {min} to {max} days to answer, depending on the type of claim.} other {The reported side answers with evidence, within the deadline of the type of claim.}}",
+          "turns": "{state, select, known {Then both parties write in turns. An answer passes the turn to the other side, which has {days} to write its own.} other {Then both parties write in turns. An answer passes the turn to the other side, which has a deadline to write its own.}}",
+          "ajout": "For each turn, each party keeps one addition for a forgotten fact or proof, even during the other side's turn.",
+          "rounds": "{state, select, known {Each party has at most {n, plural, one {# answer} other {# answers}}; then a moderator decides.} other {The number of answers per party is limited; then a moderator decides.}}",
+          "late": "A late turn is not closed: the moderators are alerted.",
+          "proof": "Every entry needs evidence. Nothing is edited or deleted: the entries stay in order."
+        },
+        "end": {
+          "intro": "An outcome says what happened, never who is right. It shows on both sides.",
+          "groups": {
+            "both_parties": {
+              "k": "By agreement",
+              "v": "One party proposes an outcome, the other accepts or refuses it. One party alone never closes a dispute."
+            },
+            "system": {
+              "k": "When the deadline passes",
+              "v": "No answer within the deadline is recorded. A late answer with evidence reopens the dispute."
+            },
+            "moderator": {
+              "k": "By a moderator",
+              "v": "Always with a written reason. After that it only changes through an appeal."
+            }
+          }
+        },
+        "appeal": {
+          "window": "{state, select, known {After a moderator's decision, each party can appeal for {days}.} other {After a moderator's decision, each party can appeal, within the deadline set by the platform.}}",
+          "other": "Another moderator reviews the dispute: never the one who decided, never a party."
+        },
+        "numbers": "The deadlines and thresholds on this page come from the platform's settings: an administrator can change them."
+      },
+      "privacy": {
+        "title": "Privacy",
+        "lead": "Who sees what on TrustLinkTN, one thing at a time.",
+        "whoKicker": "One thing at a time",
+        "whoK": "Who sees what",
+        "whoAria": "Who sees it",
+        "rows": {
+          "originals": {
+            "k": "Your original evidence",
+            "v": "Not blurred. Seen by: you, the reported party (only after a moderator approved the claim) and the moderation team. Nobody else, ever."
+          },
+          "masked": {
+            "k": "The masked copies of a public dispute",
+            "v": "Only for disputes against a store or a delivery company. Names, numbers, addresses and faces are hidden. A masked text can go public on its own; the masked copy of a file only after a moderator confirmed its masking. A video is never public. The buyer appears as \"Buyer\"."
+          },
+          "phone": {
+            "k": "Your phone number",
+            "v": "Never shown to anyone else, not even masked. One exception: inside an order, the store of that order sees your number and delivery address, with your consent; every display is logged and shown to you."
+          },
+          "identity": {
+            "k": "Your full name and e-mail",
+            "v": "Private and kept encrypted. Your nickname is public."
+          },
+          "storeNumber": {
+            "k": "A store's number",
+            "v": "A store shows only its business number, confirmed by SMS, never the person's."
+          },
+          "people": {
+            "k": "Reports about a person",
+            "v": "Buyers, delivery agents, numbers: never listed, suggested or ranked, and never public. They are reached only by typing the full number."
+          },
+          "buyerReport": {
+            "k": "The buyer report",
+            "v": "A verified store that types your full number sees only reviewed claims: how many, the different stores, the month, the type, the status, the outcome and whether you replied. Never who reported, nor the evidence, nor dismissed claims. The report is watermarked and every look is logged."
+          },
+          "buyerRecord": {
+            "k": "Your buyer record",
+            "v": "Your finished orders and how they went. A store sees it only inside a confirmed order with you, watermarked and logged; you see who looked."
+          },
+          "storeFacts": {
+            "k": "A store's facts record",
+            "v": "Public and kept by TrustLinkTN, from the facts: orders, disputes, answers. The store can neither edit, hide nor sort it."
+          },
+          "conversations": {
+            "k": "Conversations",
+            "v": "Only around a product or an order, between its two sides. A moderator reads one only through a reported message or a dispute."
+          },
+          "score": {
+            "k": "The internal score",
+            "v": "It serves TrustLinkTN's calculations: no page and no API shows it. The public sees the state of the evidence, never a number."
+          }
+        },
+        "who": {
+          "you": "You",
+          "other": "The other party",
+          "staff": "Moderators",
+          "everyone": "Everyone",
+          "verifiedStores": "Verified stores",
+          "orderStore": "The order's store",
+          "concerned": "The person concerned",
+          "nobody": "Nobody"
+        },
+        "keptKicker": "Security",
+        "keptK": "How it is kept",
+        "kept": {
+          "numbers": "Phone numbers are kept encrypted, with a fingerprint to find them; never in plain text.",
+          "passwords": "Passwords are kept with argon2id: nobody can read them back.",
+          "logged": "Every display of a number, an address, a buyer report or a buyer record is logged."
+        },
+        "dataKicker": "Your data",
+        "dataK": "Export or delete",
+        "data": {
+          "text": "Exporting your data or deleting your account is done in Settings › Privacy.",
+          "link": "Open Settings › Privacy"
+        },
+        "rule": "The rule: facts shown, people protected. No label on anyone."
+      },
+      "help": {
+        "title": "Help",
+        "lead": "Answers to the questions asked most. The assistant, at the bottom of every page, answers too.",
+        "topicsAria": "Frequent questions",
+        "askKicker": "Still a question?",
+        "askK": "Write to a moderator",
+        "ask": {
+          "signedIn": "A ticket goes to the moderation team; the answer arrives in \"My tickets\".",
+          "guest": "A ticket belongs to an account: sign in to write to a moderator.",
+          "contact": "Contact a moderator",
+          "signIn": "Sign in",
+          "order": "A problem with an order? That is a dispute: open it from the order, it takes everything that already exists along."
+        }
+      }
+    }
+  }
+}

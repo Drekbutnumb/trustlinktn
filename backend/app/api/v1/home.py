@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.deps import CurrentUser, CurrentUserAllowSuspended, DbSession, RedisDep
+from app.api.v1.lookup import ResolvedFromOut, UnresolvedLinkOut
 from app.core.crypto import get_crypto
 from app.services.home import HomeService
 from app.services.home_feed import store_news, week_stats
@@ -264,8 +265,16 @@ class StoreBriefOut(_Out):
     )
     facts: BriefFactsOut
     link_unresolved: bool = Field(
-        description="a share / short link we could not match: ask for the page address "
-        "(known: false does not mean 'nothing on record')"
+        description="a share / short link or a listing we could not match: ask for the page "
+        "address (known: false does not mean 'nothing on record')"
+    )
+    unresolved: UnresolvedLinkOut | None = Field(
+        default=None, description="with link_unresolved: why (as in `lookupStore`)"
+    )
+    resolved_from: ResolvedFromOut | None = Field(
+        default=None,
+        description="a listing / share link whose public view named its seller: this line is "
+        "about that seller's page (as in `lookupStore`)",
     )
 
 

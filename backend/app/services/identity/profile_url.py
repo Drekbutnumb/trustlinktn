@@ -2,7 +2,8 @@
 
 Prefer the platform's internal numeric id (handles change); fall back to the handle.
 Links we can't resolve offline (share links, short links, marketplace listings) are
-kept with needs_resolution=True for browser automation (build step 8).
+kept with needs_resolution=True: a store snapshot follows a share link (services/store_check),
+and Vérifier reads a listing's public view for its seller (services/listing_seller).
 
 Every variant of the same page must give the same key, and two different pages must
 never share one: reserved paths (/p/, /pages/, /pg/, /stories/...) are parsed or
@@ -39,6 +40,12 @@ _WA_HOSTS = {"wa.me", "api.whatsapp.com", "whatsapp.com"}
 # Stores born on TrustLinkTN: https://trustlink.tn/stores/<slug> (platform "trustlinktn").
 _TRUSTLINK_HOSTS = {"trustlink.tn"}
 NATIVE_STORE_URL = "https://trustlink.tn/stores/{slug}"
+# Where a public page of a platform may be read (services/listing_seller follows a listing's or
+# a share link's redirects only within these hosts; "www." is stripped first).
+PLATFORM_HOSTS: dict[str, frozenset[str]] = {
+    "facebook": frozenset(_FB_HOSTS | {"fb.me"}),
+    "tayara": frozenset(_TAYARA_HOSTS),
+}
 
 # First path segments that are not profiles.
 _FB_NON_PROFILE = {

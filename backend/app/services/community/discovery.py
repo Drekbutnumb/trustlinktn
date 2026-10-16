@@ -27,6 +27,7 @@ from app.models.commerce import Order, StoreRating, TrustCard
 from app.models.community import Community, CommunityFollow, Post, StoreFollow
 from app.models.identity import IdentifierLink, Profile
 from app.models.ownership import OwnershipPeriod
+from app.models.stores import StoreDetails
 from app.models.users import User
 from app.services.account_data.hides import not_hidden
 from app.services.commerce_facts import StoreCommerce
@@ -104,6 +105,10 @@ def store_name(p: Profile) -> str:
 # ---------- store cards (batch) ----------
 
 
+# The store page statuses a card links to (the same as services/store_page/common.PUBLIC_STATUSES)
+_PAGE_STATUSES = ("open", "paused", "closed")
+
+
 @dataclass
 class StoreCard:
     """A store as listed (directory, suggestions, follows, store page header)."""
@@ -120,6 +125,9 @@ class StoreCard:
     commerce: StoreCommerce  # buyer-confirmed orders + ratings with proof
     viewer_following: bool = False
     viewer_is_owner: bool = False
+    # its page on TrustLinkTN (open, paused or closed): the short name and its own name
+    page_slug: str | None = None
+    page_name: str | None = None
 
     @property
     def card_url(self) -> str | None:
@@ -218,6 +226,17 @@ class DiscoveryService:
                 )
             ).all()
         )
+        # the stores' pages (one query for the list): where a card leads
+        pages = {
+            profile_id: (slug, name)
+            for profile_id, slug, name in await self.s.execute(
+                select(StoreDetails.profile_id, StoreDetails.slug, StoreDetails.name).where(
+                    StoreDetails.profile_id.in_(ids),
+                    StoreDetails.status.in_(_PAGE_STATUSES),
+                    StoreDetails.slug.is_not(None),
+                )
+            )
+        }
         following: set[uuid.UUID] = set()
         if viewer is not None:
             following = set(
@@ -255,6 +274,8 @@ class DiscoveryService:
                     else StoreCommerce(),
                     viewer_following=p.id in following,
                     viewer_is_owner=viewer is not None and viewer.id in owners.get(p.id, set()),
+                    page_slug=(pages.get(p.id) or (None, None))[0],
+                    page_name=(pages.get(p.id) or (None, None))[1],
                 )
             )
         return out

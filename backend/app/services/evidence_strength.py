@@ -9,6 +9,11 @@ file from the automatic checks:
    store (the receipt registry, `/r/<number>`), or the server made the file itself (an order's
    record: never lowered here).
 
+A recording filmed in the app (the recorder, `services/proofs/recorder.py`: a capture session
+with the server's start and end time, its sha256 kept) is at least level 2 while nothing makes it
+suspect: no edit sign, not reused, and the video is no longer than the server's window (a longer
+video was filmed before the session opened).
+
 One rule for every store (decided 2026-10-16): a store with a page elsewhere and a store born on
 TrustLinkTN reach the same levels the same way (an order-book receipt and a Marché receipt count
 the same; a screenshot of either is read by the same checks). The trust score takes the claim's
@@ -25,8 +30,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.claims import Claim, ClaimEntry, Evidence
 from app.models.commerce import Order
 from app.models.identity import Identifier, IdentifierLink, Profile
+from app.models.proofs import CaptureSession
+from app.services import video_evidence
 from app.services.ai.checks import ChecksResult
 from app.services.ocr import reading_text
+from app.services.proofs.rules import fits_window
+from app.services.settings import get_setting
 
 SELF_SUBMITTED, CONSISTENT, VERIFIABLE = 1, 2, 3
 
@@ -79,6 +88,28 @@ async def _receipts_of(
     )
 
 
+async def _live_recordings(session: AsyncSession, files: list[Evidence]) -> set[uuid.UUID]:
+    """The files among `files` recorded in the app whose video fits the server's window (or
+    whose length is not read yet)."""
+    recorded = {ev.id: ev for ev in files if ev.captured_in_app}
+    if not recorded:
+        return set()
+    grace = int(await get_setting(session, "proof_recording_grace_seconds"))
+    out: set[uuid.UUID] = set()
+    for cs in await session.scalars(
+        select(CaptureSession).where(
+            CaptureSession.evidence_id.in_(list(recorded)),
+            CaptureSession.completed_at.is_not(None),
+        )
+    ):
+        ev = recorded[cs.evidence_id]
+        seen = video_evidence.summary(ev) or {}
+        stopped = cs.stopped_at or cs.started_at
+        if fits_window(seen.get("duration_seconds"), cs.started_at, stopped, grace) is not False:
+            out.add(ev.id)
+    return out
+
+
 async def apply_strength_levels(
     session: AsyncSession, claim: Claim, result: ChecksResult
 ) -> dict[uuid.UUID, int]:
@@ -104,6 +135,7 @@ async def apply_strength_levels(
     known = await _receipts_of(
         session, await _store_profiles(session, claim), {n for ns in read.values() for n in ns}
     )
+    live = await _live_recordings(session, files)
     levels: dict[uuid.UUID, int] = {}
     for ev in files:
         if ev.captured_in_app and ev.strength_level == VERIFIABLE:
@@ -118,6 +150,8 @@ async def apply_strength_levels(
             level = CONSISTENT
         else:
             level = SELF_SUBMITTED
+        if ev.id in live and key not in suspect:
+            level = max(level, CONSISTENT)  # recorded live, with the server's time
         ev.strength_level = level
         levels[ev.id] = level
     await session.flush()

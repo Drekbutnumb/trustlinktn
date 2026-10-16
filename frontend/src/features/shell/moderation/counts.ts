@@ -8,7 +8,8 @@ import { COUNTED, type CountedSection, type ModSection } from "./sections";
 
 /**
  * The numbers on the moderator tabs: what waits for a moderator in a section, the same number the
- * section itself shows (claims to review, open tickets, open appeals, background work that fails).
+ * section itself shows (claims to review, open tickets, open appeals, suggested identity links,
+ * flagged buyer checks, background work that fails).
  * One small store for every page: the frame asks the API for what is missing or old; a page that
  * already read a queue hands its number over (`counts` of the frame) so nothing is asked twice.
  */
@@ -89,6 +90,20 @@ const LOADERS: Record<CountedSection, Loader> = {
       )
     ).counts.open,
   appeals: async () => (await unwrap(api.GET("/api/v1/moderation/appeals"))).length,
+  // suggested identity links waiting for a decision
+  identity: async () =>
+    (
+      await unwrap(
+        api.GET("/api/v1/moderation/identity/suggestions", { params: { query: { limit: 1 } } }),
+      )
+    ).total,
+  // accounts whose buyer checks far exceed their orders (open flags)
+  buyerReports: async () =>
+    (
+      await unwrap(
+        api.GET("/api/v1/moderation/buyer-reports/flags", { params: { query: { limit: 1 } } }),
+      )
+    ).open,
   // administrators only (a moderator gets 403: no number)
   system: async () => {
     const s = await unwrap(api.GET("/api/v1/admin/stats"));

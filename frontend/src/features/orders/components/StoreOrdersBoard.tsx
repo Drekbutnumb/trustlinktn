@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 
 import { PriceTag, ProductPhoto } from "@/components/brand";
 import { Icon } from "@/components/ui";
+import { PackRecorder } from "@/features/proofs";
 import { Link, useRouter } from "@/i18n";
 import { ApiError, useReference } from "@/lib/api";
 import { uploadEvidence } from "@/lib/api/uploads";
@@ -38,7 +39,8 @@ type Source = "all" | "market" | "book";
  * confirmer, à préparer, chez le livreur, attend l'acheteur, terminées), the orders of the Marché
  * and of the order book together, filtered by where they came from and by governorate. A card
  * opens its order; the column's action is done on the card. Several cards: the bulk bar. "Mode
- * préparation" packs today's parcels in big, with the private photo before shipping. "+ Commande
+ * préparation" packs today's parcels in big, with the private photo before shipping and the
+ * packing video filmed in the app (`PackRecorder`, the proof locker). "+ Commande
  * hors Marché" (`?new=1`) types an order taken elsewhere: the buyer confirms it on WhatsApp.
  */
 export function StoreOrdersBoard() {
@@ -701,6 +703,7 @@ function PackMode({
                           ? t("pack.photoFailed")
                           : t("pack.photo")}
                     </button>
+                    <PackRecorder orderId={o.id} reference={o.reference} />
                     <button
                       type="button"
                       onClick={() => printLabels([o], words)}

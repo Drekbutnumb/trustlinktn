@@ -1,0 +1,29 @@
+/* The store's mark: its tint, seeded by its id (the drawing's per-store gradient). */
+.logo {
+  background: linear-gradient(135deg, var(--tl-a), var(--tl-b));
+}
+
+/* The whole card opens the store: the name's link covers it (one link, one tab stop). */
+.card {
+  position: relative;
+  transition:
+    border-color var(--dur) var(--ease-out),
+    background var(--dur) var(--ease-out);
+}
+.card:hover,
+.card:focus-within {
+  border-color: var(--line-hi);
+  background: var(--panel2);
+}
+.stretch::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+}

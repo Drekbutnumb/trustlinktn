@@ -2229,7 +2229,21 @@ neither is second-class. What it decides:
 - **Directory of verified stores:** to build: both kinds in one opt-in neutral list ("Vérifiée" and
   "Vérifiée sur TrustLinkTN"), the same order rules.
 - **Marketplace listing link -> seller:** to build: Vérifier answers for a store link from any platform.
-- **Identity links and leaked-report tracing (staff tools):** to build; they serve both kinds of store.
+- **Identity links and leaked-report tracing (staff tools, built 2026-10-16):** they serve both kinds
+  of store. "Modération › Identités" (`/moderation/identity/*`): the suggested links (shared photos,
+  and now the numbers / store links / @handles read in a claimant's evidence: reason
+  `found_in_evidence`, never her own number, at most `identity_evidence_links_per_claim` per claim)
+  wait for a moderator, who confirms (the groups merge) or refuses (kept removed, never proposed
+  again), finds a group (a full number in a POST body), reads it with its numbers in full (the view
+  is logged), links two identifiers or removes a link (the group may split); every decision has a
+  written reason, in `cluster_actions` (new kinds link / unlink / confirm / reject) and the audit
+  log. "Modération › Rapports acheteurs" (`/moderation/buyer-reports/*`): a report's watermark code
+  traces to the account and the store it ran then, the number (masked) and its checks against its
+  orders; staff revoke the account's buyer reports through a new sanction kind
+  `buyer_checks_revoked` (the store is told, reads the reason in Paramètres and can appeal; its
+  other lookups stay; staff give them back), and a nightly scan through the outbox flags accounts
+  whose buyer checks of 30 days reach 20 and pass 5 x their orders (settings
+  `buyer_check_flag_*`). Migration 0053.
 - **Message box in the order page, footer pages (rules of disputes, who sees what, help):** to build.
 - **Kept as they are:** public files are photos only (a video is never public); the public pages built
   without a drawing stay as built (polished the same day); a recycled number keeps its old reports (choice
@@ -2247,3 +2261,17 @@ neither is second-class. What it decides:
   store's page. For every store: verifying one more page never changes which store the account runs (the
   page the store was set up on stays "my store"; before, the newest page took over and Ma boutique emptied).
   Demo: Safa Créations' Instagram.
+- **Proof locker + recorder (built 2026-10-16):** "Mes preuves" `/proofs` (no drawing, the look of "Mes
+  commandes"): a purchase is a Marché order, an order-book order or a purchase outside (store link and / or a
+  few words, the day, a private note); its files are the account's own evidence rows, kept before any problem
+  and attached to a claim or a reply in one tap ("Depuis mes preuves": the same file, no re-upload; once in a
+  claim a file stays there). A store keeps its orders' packing videos the same way ("Mes envois"). The
+  Vérifier proof of purchase shows in the locker (each receipt rating gets its purchase; migration 0052 does
+  it for the older ones) and can take a kept receipt. The recorder: the server opens a capture session (its
+  time, a one-time nonce), the browser films (MediaRecorder, WebM or MP4, `proof_video_max_seconds`), the
+  upload is asked within the longest recording plus `proof_recording_grace_seconds`, the bytes are checked
+  and their SHA-256 kept with the two server times; the file is `captured_in_app` and at least level 2 while
+  no check finds it edited or reused and the video is no longer than the server's window (bytes someone else
+  already sent are kept but never marked). Packing is filmed while the order is in
+  `proof_packing_order_states` (confirmed, shipped), like the photo before shipping. Videos stay private.
+  Limits and lists are settings (`services/proofs/settings.py`).

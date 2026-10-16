@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { Icon, Kbd } from "@/components/ui";
+import { Kbd } from "@/components/ui";
 import { AppPage } from "@/features/shell";
 import { Link } from "@/i18n";
 import {
@@ -16,14 +16,13 @@ import {
   type PhoneLookup,
   type StoreLookup,
 } from "@/lib/api";
-import { signInHref } from "@/lib/auth/guard";
-import { deliveryCompanyHref, RECEIPT_PARAM, ROUTES } from "@/lib/routes";
+import { deliveryCompanyHref, RECEIPT_PARAM } from "@/lib/routes";
 import { detect } from "@/lib/scan";
-import { cn } from "@/lib/utils";
 
 import { matchCarriers } from "../suggest";
 import styles from "../verify.module.css";
 import { Idle } from "./Idle";
+import { LinkUnresolved, type UnresolvedWhy } from "./ListingLink";
 import { PhoneReport } from "./PhoneReport";
 import { ScanSteps } from "./ScanSteps";
 import { SearchBox } from "./SearchBox";
@@ -35,7 +34,7 @@ export type VerifyState =
   | { step: "scanning"; kind: "store" | "phone"; target: string }
   | { step: "store"; result: StoreLookup; input: string }
   | { step: "phone"; result: PhoneLookup }
-  | { step: "unresolved"; input: string }
+  | { step: "unresolved"; input: string; why: UnresolvedWhy | null }
   | { step: "signIn" }
   | { step: "error"; code: string };
 
@@ -95,7 +94,7 @@ export function VerifyScreen() {
         if (!current()) return;
         setState(
           result.link_unresolved
-            ? { step: "unresolved", input: found.value }
+            ? { step: "unresolved", input: found.value, why: result.unresolved ?? null }
             : { step: "store", result, input: found.value },
         );
       }
@@ -217,46 +216,17 @@ export function VerifyScreen() {
         )
       ) : null}
       {state.step === "unresolved" ? (
-        <div
-          className={cn(styles.block, "flex items-start gap-3")}
-          role="status"
-          data-testid="verify-unresolved"
-        >
-          <span aria-hidden="true" className={styles.unresolvedIcon}>
-            <Icon name="link" size={16} strokeWidth={2.2} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <strong className="text-[15px]">{t("unresolvedTitle")}</strong>
-            <p className="mt-1 mb-0 text-[13.5px] leading-[1.55] text-muted">{t("unresolved")}</p>
-            <div className="mt-2.5 flex flex-wrap gap-2">
-              <button
-                type="button"
-                className={cn(styles.ghost, styles.ghostHi)}
-                onClick={async () => {
-                  const text = await navigator.clipboard?.readText().catch(() => "");
-                  runId.current += 1;
-                  setState({ step: "idle" });
-                  setInput(text ? text.trim() : "");
-                  window.setTimeout(() => box.current?.focus(), 0);
-                }}
-              >
-                <Icon name="clipboard" size={14} strokeWidth={2.2} />
-                {t("pastePage")}
-              </button>
-              <Link
-                href={
-                  isSignedIn
-                    ? `${ROUTES.newClaim}?about=store`
-                    : signInHref(`${ROUTES.newClaim}?about=store`)
-                }
-                className={cn(styles.ghost, styles.ghostMuted, "no-underline")}
-              >
-                <Icon name="picture" size={14} strokeWidth={2.2} />
-                {t("sendShot")}
-              </Link>
-            </div>
-          </div>
-        </div>
+        <LinkUnresolved
+          why={state.why}
+          signedIn={isSignedIn}
+          onPastePage={async () => {
+            const text = await navigator.clipboard?.readText().catch(() => "");
+            runId.current += 1;
+            setState({ step: "idle" });
+            setInput(text ? text.trim() : "");
+            window.setTimeout(() => box.current?.focus(), 0);
+          }}
+        />
       ) : null}
       {state.step === "error" ? (
         <p role="alert" className="mt-3 text-[14px] text-red-text">

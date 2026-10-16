@@ -138,6 +138,9 @@ class StoreCardOut(BaseModel):
     posts: int  # visible store posts
     communities: list[StoreCommunityOut]  # where it posts most (up to 3)
     trust_card_url: str | None  # its public trust card (the owner opted in)
+    # its page on TrustLinkTN (/stores/<slug>) and the name it shows there; null: no page
+    page_slug: str | None = None
+    page_name: str | None = None
     facts: StoreCardFactsOut
     viewer: StoreViewerOut
 
@@ -163,6 +166,8 @@ class StoreCardOut(BaseModel):
                 for c, n in card.communities
             ],
             trust_card_url=card.card_url,
+            page_slug=card.page_slug,
+            page_name=card.page_name,
             facts=StoreCardFactsOut(
                 claims_tier=card.claims.tier,
                 claims_under_review=card.claims.under_review,

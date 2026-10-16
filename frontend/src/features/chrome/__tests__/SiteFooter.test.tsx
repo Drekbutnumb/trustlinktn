@@ -1,10 +1,10 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, screen } from "@testing-library/react";
+import { act, cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { FOOTER_TRANSITION_NAME } from "@/components/motion";
 
-import { renderChrome } from "./helpers";
+import { renderChrome, signIn } from "./helpers";
 import { SiteFooter } from "../components/SiteFooter";
 
 afterEach(cleanup);
@@ -31,6 +31,25 @@ describe("SiteFooter", () => {
     // desktop row layout; the end text reserves one extra gutter so it is never covered.
     const principles = screen.getByText(/Droit de réponse pour tous/);
     expect(principles).toHaveClass("xl:pe-16");
+  });
+
+  it("links the fact pages; 'Aide' is Paramètres › Aide once signed in", () => {
+    const { store } = renderChrome(<SiteFooter />);
+    const footer = screen.getByRole("contentinfo");
+    expect(footer).toHaveTextContent(
+      /TrustLinkTNs*·s*Règles des litigess*·s*Confidentialités*·s*Aide/,
+    );
+    expect(screen.getByRole("link", { name: "Règles des litiges" })).toHaveAttribute(
+      "href",
+      "/rules",
+    );
+    expect(screen.getByRole("link", { name: "Confidentialité" })).toHaveAttribute(
+      "href",
+      "/privacy",
+    );
+    expect(screen.getByRole("link", { name: "Aide" })).toHaveAttribute("href", "/help");
+    act(() => signIn(store));
+    expect(screen.getByRole("link", { name: "Aide" })).toHaveAttribute("href", "/settings/help");
   });
 
   it("comes in with the new page during a page transition (named apart)", () => {

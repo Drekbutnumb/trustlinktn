@@ -48,6 +48,7 @@ from app.demo.moderation import build_moderation
 from app.demo.personas import DEMO_EMAIL_DOMAIN, DEMO_PASSWORD, PERSONAS, PHONES, nickname
 from app.demo.preferences import build_preferences
 from app.demo.profiles import build_profiles
+from app.demo.proofs import build_proofs
 from app.demo.reviews import build_reviews
 from app.demo.saved import build_saved
 from app.demo.saved_alerts import build_saved_alerts
@@ -1699,6 +1700,7 @@ class Seeder:
         "scene_bench",
         "scene_reviews",
         "scene_drawn_gaps",
+        "scene_proofs",
     )
 
     async def scene_chic(self) -> None:
@@ -2754,6 +2756,13 @@ class Seeder:
         on Chic's board, Amira's "Je ne serai pas là" on her shipped order (app/demo/drawn_gaps.py).
         After every scene it reads."""
         await build_drawn_gaps(self, {"chic": CHIC})
+
+    async def scene_proofs(self) -> None:
+        """39. The proof locker "Mes preuves" (project-context 14): Amira keeps the chat that
+        confirmed a dress bought from an invented Instagram store, its listing and a note, before
+        any problem; her Vérifier proofs of purchase show there too. Recordings are filmed live
+        (app/demo/proofs.py). After every scene (it only adds)."""
+        await build_proofs(self)
 
     def who(self, name: str) -> User:
         return self.users[WHO[name]]

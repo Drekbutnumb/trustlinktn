@@ -7,35 +7,26 @@ import { PriceTag, ProductPhoto } from "@/components/brand";
 import { Button, Icon } from "@/components/ui";
 import { useTicketWindow } from "@/features/shell";
 import { Link } from "@/i18n";
-import { ApiError } from "@/lib/api";
 import { formatDinars } from "@/lib/money";
 import { dashboardHref, ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import {
-  checkDraft,
   getConversation,
   markRead,
   sendMessage,
   translate,
-  uploadPhoto,
   type ConversationStream,
   type StreamItem,
 } from "../api";
+import { GUARD_TONE, useComposer } from "../composer";
 import { EVENT_ICON, MAX_CHARS, RAIL } from "../data";
-import {
-  fillReply,
-  hasPhone,
-  looksPayFirst,
-  railOf,
-  stepState,
-  withDays,
-  otherName,
-} from "../rules";
+import { fillReply, otherName, railOf, stepState, withDays } from "../rules";
 import { ContextColumn } from "./ContextColumn";
 import { kindColor, ThumbIcon } from "./ConversationList";
 import { partySeed, VerifiedTag } from "./marks";
 import styles from "./Messages.module.css";
+import { PayFirstNote } from "./PayFirstNote";
 
 /** How often an open conversation looks for new messages (paused while the tab is hidden). */
 const POLL_MS = 10_000;
@@ -407,20 +398,7 @@ function Bubble({ m, mySide, orderRef }: { m: Message; mySide: string; orderRef:
           </button>
         ) : null}
       </div>
-      {!mine && m.pay_first && mySide === "buyer" ? (
-        <div
-          role="note"
-          className="mt-[3px] flex gap-2.5 rounded-strip border-[1.5px] border-dashed border-warn-text bg-bg px-[13px] py-[11px] text-[13px] leading-normal"
-          data-testid="pay-first-warning"
-        >
-          <Icon name="shield" size={16} className="mt-0.5 shrink-0 text-warn-text" />
-          <span>
-            <strong>{t("warn.title")}</strong>
-            <br />
-            <span className="text-muted">{t("warn.text")}</span>
-          </span>
-        </div>
-      ) : null}
+      {!mine && m.pay_first && mySide === "buyer" ? <PayFirstNote /> : null}
     </div>
   );
 }
@@ -433,70 +411,14 @@ function Composer({
   onSent: (m: StreamItem) => void;
 }) {
   const t = useTranslations("messages");
-  const errors = useTranslations("errors.codes");
   const format = useFormatter();
   const store = conv.side === "store";
-  const [draft, setDraft] = useState("");
-  const [file, setFile] = useState<{ file: File; url: string } | null>(null);
-  const [labels, setLabels] = useState(false);
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const area = useRef<HTMLTextAreaElement>(null);
-
-  // label words: the community's check, a little after typing stops (a hint; the server decides)
-  useEffect(() => {
-    const text = draft.trim();
-    const c = new AbortController();
-    const timer = window.setTimeout(() => {
-      if (!text) return setLabels(false);
-      checkDraft(text, c.signal).then(
-        (r) => setLabels((r.label_words ?? []).length > 0),
-        () => undefined,
-      );
-    }, 400);
-    return () => {
-      window.clearTimeout(timer);
-      c.abort();
-    };
-  }, [draft]);
-
-  const guards = [
-    labels ? { key: "guardLabel", tone: "text-red-text" } : null,
-    hasPhone(draft)
-      ? { key: store ? "guardNumberStore" : "guardNumberBuyer", tone: "text-warn-text" }
-      : null,
-    store && looksPayFirst(draft) ? { key: "guardPayFirst", tone: "text-warn-text" } : null,
-  ].filter(Boolean) as { key: string; tone: string }[];
-  const canSend = (draft.trim().length > 0 || !!file) && !labels && !sending;
-
-  const send = async () => {
-    if (!canSend) return;
-    setSending(true);
-    setError(null);
-    // What is typed while the message travels stays in the box.
-    const text = draft;
-    const photo = file;
-    try {
-      const media = photo ? await uploadPhoto(photo.file) : null;
-      const m = await sendMessage(conv.id, {
-        body: text.trim() || undefined,
-        media_id: media?.id,
-      });
-      setDraft((d) => (d === text ? "" : d));
-      setFile((p) => (p === photo ? null : p));
-      onSent(m as StreamItem);
-    } catch (e) {
-      if (e instanceof ApiError && e.code === "content_blocked") setLabels(true);
-      else
-        setError(
-          e instanceof ApiError && errors.has(e.code as never)
-            ? errors(e.code as never)
-            : t("composer.failed"),
-        );
-    } finally {
-      setSending(false);
-    }
-  };
+  const { draft, setDraft, file, setFile, guards, canSend, error, send } = useComposer({
+    side: store ? "store" : "buyer",
+    deliver: (body) => sendMessage(conv.id, body) as Promise<StreamItem>,
+    onSent,
+  });
 
   const vars = {
     pseudo: conv.other.name,
@@ -551,11 +473,11 @@ function Composer({
           role="status"
           className={cn(
             "mb-2 flex items-center gap-2 text-[12.5px] leading-snug font-semibold",
-            g.tone,
+            GUARD_TONE[g.tone],
           )}
         >
           <Icon name="flag" size={13} />
-          {t(`composer.${g.key}` as never)}
+          {t(`composer.${g.key}`)}
         </div>
       ))}
       {file ? (

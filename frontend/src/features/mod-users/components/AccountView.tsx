@@ -13,7 +13,7 @@ import {
   allowedKinds,
   appealsBySanction,
   isUuid,
-  SANCTION_KINDS,
+  NAMED_SANCTION_KINDS,
   sanctionPermission,
   sanctionState,
   type Account,
@@ -87,7 +87,7 @@ export function AccountView({
 
   const kindName = useTranslations("modUsers.sanction.kinds");
   const nameOf = (k: string) =>
-    SANCTION_KINDS.some((x) => x.id === k) ? kindName(`${k}.title` as "filing_suspended.title") : k;
+    NAMED_SANCTION_KINDS.includes(k) ? kindName(`${k}.title` as "filing_suspended.title") : k;
 
   const after = (fact: string) => {
     toast.success(fact);

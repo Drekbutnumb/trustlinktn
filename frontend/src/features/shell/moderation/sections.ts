@@ -12,6 +12,8 @@ export type ModSection =
   | "market"
   | "reviews"
   | "stores"
+  | "identity"
+  | "buyerReports"
   | "ai"
   | "system";
 
@@ -35,10 +37,12 @@ export const MOD_SECTIONS: readonly {
   { id: "appeals", icon: "scale", tint: "red" },
   { id: "tickets", icon: "flag", tint: "amber" },
   { id: "users", icon: "users", tint: "amber" },
+  { id: "identity", icon: "chain", tint: "amber" },
   { id: "community", icon: "bubbles", tint: "amber" },
   { id: "market", icon: "tag", tint: "blue" },
   { id: "reviews", icon: "star", tint: "blue" },
   { id: "stores", icon: "storefront", tint: "blue" },
+  { id: "buyerReports", icon: "shield", tint: "blue" },
   { id: "ai", icon: "sparkles", tint: "mint" },
   { id: "system", icon: "sliders", tint: "mint" },
 ];
@@ -55,8 +59,16 @@ export function isStaff(role: string | null | undefined): boolean {
   return role === "moderator" || role === "admin";
 }
 
+type SectionPath = Parameters<typeof moderationHref>[0];
+
+/** The sections whose address is not their id (an id is a message key: one word). */
+const SECTION_PATHS: Partial<Record<ModSection, SectionPath>> = {
+  buyerReports: "buyer-reports",
+};
+
 export function modSectionHref(id: ModSection): string {
-  return id === "overview" ? ROUTES.moderation : moderationHref(id);
+  if (id === "overview") return ROUTES.moderation;
+  return moderationHref(SECTION_PATHS[id] ?? (id as SectionPath));
 }
 
 /** The tabs that carry a count (what waits for a moderator there); the others never do. */
@@ -64,6 +76,8 @@ export const COUNTED = [
   "claims",
   "appeals",
   "tickets",
+  "identity",
+  "buyerReports",
   "system",
 ] as const satisfies readonly ModSection[];
 export type CountedSection = (typeof COUNTED)[number];

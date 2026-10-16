@@ -234,11 +234,46 @@ export function useProofs(limits: ReferenceLimits | null) {
     [watch],
   );
 
+  /**
+   * Files kept in "Mes preuves" join the proofs as they are (the same evidence, no re-upload);
+   * one already in the list is not added twice.
+   */
+  const addKept = useCallback(
+    (evidence: readonly Evidence[], names: Record<string, string> = {}) => {
+      const known = new Set(current.current.map((p) => p.id));
+      const fresh = evidence.filter((ev) => !known.has(ev.id));
+      if (!fresh.length) return;
+      setProofs((prev) => [
+        ...prev,
+        ...fresh
+          .filter((ev) => !prev.some((p) => p.id === ev.id))
+          .map((ev) => ({
+            key: ev.id,
+            id: ev.id,
+            kind: ev.kind,
+            name: names[ev.id] ?? "",
+            mime: ev.mime,
+            image: ev.mime.startsWith("image/"),
+            toMask: false,
+            masked: false,
+            status: "ready" as const,
+            file: null,
+            preview: null,
+            suggestions: [],
+            boxes: [],
+            processing: ev.processing_status,
+          })),
+      ]);
+      for (const ev of fresh) if (ev.mime.startsWith("image/")) void watch(ev.id, ev.id);
+    },
+    [watch],
+  );
+
   const dismissRefused = useCallback((key: string) => {
     setRefused((prev) => prev.filter((r) => r.key !== key));
   }, []);
 
-  return { proofs, refused, add, remove, changeKind, saveMasks, restore, dismissRefused };
+  return { proofs, refused, add, addKept, remove, changeKind, saveMasks, restore, dismissRefused };
 }
 
 export type ProofsApi = ReturnType<typeof useProofs>;

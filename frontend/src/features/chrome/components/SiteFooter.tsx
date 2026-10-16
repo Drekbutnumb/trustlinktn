@@ -6,6 +6,7 @@ import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import { FOOTER_PRINCIPLES } from "../data";
+import { FooterLinks } from "./FooterLinks";
 import { HideOnRoutes } from "./HideOnRoutes";
 
 export interface SiteFooterProps {
@@ -14,7 +15,9 @@ export interface SiteFooterProps {
 
 /**
  * The footer of the drawing: 76px, top hairline, flag + "Fait en Tunisie · TrustLinkTN" on
- * the start side, the three principles on the end side (stacked on phones). Server-safe.
+ * the start side, then the fact pages (Règles des litiges · Confidentialité · Aide, the app's
+ * footer line), the three principles on the end side (stacked on phones). Server-safe (the links
+ * are a client part: "Aide" depends on the session).
  */
 export function SiteFooter({ className }: SiteFooterProps) {
   const t = useTranslations("footer");
@@ -31,11 +34,14 @@ export function SiteFooter({ className }: SiteFooterProps) {
         style={{ viewTransitionName: FOOTER_TRANSITION_NAME }}
       >
         <div className="flex min-h-[76px] flex-col justify-center gap-2 border-t border-line2 py-4 text-[13.5px] text-muted xl:h-[76px] xl:flex-row xl:items-center xl:justify-between xl:py-0">
-          <span className="flex items-center gap-2.5">
+          <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <TunisiaFlag width={22} decorative />
             <span>
               {t("madeIn")} {sep} {tc("appName")}
             </span>
+            {/* the fact pages (the app's footer line: drawings home, orders, post) */}
+            <span aria-hidden="true">{sep}</span>
+            <FooterLinks separator={sep} />
           </span>
           {/*
            * Desktop only (the row layout): the fixed assistant bubble (50px, 28px from the end

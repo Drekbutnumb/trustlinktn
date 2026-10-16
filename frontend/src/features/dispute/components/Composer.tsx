@@ -11,6 +11,8 @@ import {
 } from "react";
 
 import { Icon, Kbd } from "@/components/ui";
+import { FromLocker, type PickableFile } from "@/features/proofs";
+import { useLookupWords } from "@/lib/lookups";
 import { cn } from "@/lib/utils";
 
 import styles from "../dispute.module.css";
@@ -37,7 +39,8 @@ export interface ComposerProps {
   /** The answer comes after the deadline (it reopens the dispute). */
   late: boolean;
   onPreview: (text: string) => Promise<PublicPreview>;
-  onPublish: (text: string, files: File[]) => Promise<void>;
+  /** `kept`: evidence ids of files from "Mes preuves" (the same files, no re-upload). */
+  onPublish: (text: string, files: File[], kept?: string[]) => Promise<void>;
   /** "Aidez-moi à rédiger" (null when the AI module is off). */
   onDraft: (() => Promise<string>) | null;
   /** "Proposer un accord" (a reply turn only). */
@@ -75,6 +78,8 @@ export function Composer(props: ComposerProps) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [text, setText] = useState("");
   const [files, setFiles] = useState<File[]>([]);
+  const [kept, setKept] = useState<PickableFile[]>([]);
+  const kindWords = useLookupWords();
   const [drafted, setDrafted] = useState(false);
   const [preview, setPreview] = useState<PublicPreview | null>(null);
   const [busy, setBusy] = useState(false);
@@ -109,15 +114,16 @@ export function Composer(props: ComposerProps) {
 
   const numbers = [...text.matchAll(PHONE_HINT)].map((m) => m[0].trim());
   const labels = preview?.labels ?? [];
-  const ready = text.trim().length >= MIN_TEXT && files.length >= 1 && labels.length === 0;
+  const proofCount = files.length + kept.length;
+  const ready = text.trim().length >= MIN_TEXT && proofCount >= 1 && labels.length === 0;
   const missing =
     labels.length > 0
       ? null
-      : text.trim().length < MIN_TEXT && files.length < 1
+      : text.trim().length < MIN_TEXT && proofCount < 1
         ? t("missing.both")
         : text.trim().length < MIN_TEXT
           ? t("missing.text")
-          : files.length < 1
+          : proofCount < 1
             ? t("missing.proof")
             : null;
   const kicker =
@@ -145,9 +151,14 @@ export function Composer(props: ComposerProps) {
         const next = await props.onPreview(text.trim());
         setPreview(next);
       } else {
-        await props.onPublish(text.trim(), files);
+        await props.onPublish(
+          text.trim(),
+          files,
+          kept.map((f) => f.evidence.id),
+        );
         setText("");
         setFiles([]);
+        setKept([]);
         setPreview(null);
         setDrafted(false);
       }
@@ -328,6 +339,30 @@ export function Composer(props: ComposerProps) {
                 </button>
               </span>
             ))}
+            {kept.map((f) => {
+              const name = kindWords.kind(f.evidence.kind) ?? f.evidence.kind;
+              return (
+                <span
+                  key={f.id}
+                  className="inline-flex h-10 items-center gap-2 rounded-md border border-line-hi bg-paper px-1.5 text-[12.5px] font-semibold"
+                  data-testid="composer-kept"
+                >
+                  <Icon name="bookmark" size={13} strokeWidth={2.2} className="ms-1 text-muted" />
+                  <span className="max-w-[160px] truncate">{name}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setKept((list) => list.filter((x) => x.id !== f.id));
+                      setPreview(null);
+                    }}
+                    aria-label={t("removeProof", { name })}
+                    className="inline-flex size-6 items-center justify-center rounded-xs bg-transparent text-muted hover:bg-panel2 hover:text-text"
+                  >
+                    <Icon name="close" size={12} strokeWidth={2.8} />
+                  </button>
+                </span>
+              );
+            })}
             <input
               ref={fileInput}
               id={`${id}-file`}
@@ -352,6 +387,17 @@ export function Composer(props: ComposerProps) {
               <Icon name="plus" size={15} strokeWidth={2.6} />
               {t("addProof")}
             </button>
+            <FromLocker
+              className="h-10"
+              exclude={kept.map((f) => f.evidence.id)}
+              onPick={(picked) => {
+                setKept((list) => [
+                  ...list,
+                  ...picked.filter((p) => !list.some((x) => x.id === p.id)),
+                ]);
+                setPreview(null);
+              }}
+            />
             <span className="inline-flex items-center gap-1.5 text-[12px] text-faint">
               {dragging ? t("drop") : t("paste")}
               {dragging ? null : <Kbd>Ctrl V</Kbd>}

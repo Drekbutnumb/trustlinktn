@@ -1,0 +1,509 @@
+{
+  "fr": {
+    "shell": {
+      "moderation": {
+        "tabs": { "buyerReports": "Rapports acheteurs" },
+        "sections": { "buyerReports": "Rapports acheteurs" },
+        "jobs": {
+          "buyerReports": {
+            "title": "Rapports acheteurs.",
+            "text": "Retrouver qui a lu un rapport à partir de son code, les comptes qui vérifient bien plus de numéros que leurs commandes, retirer ou rendre l'accès."
+          }
+        }
+      }
+    },
+    "modBuyerReports": {
+      "denied": "Ces pages sont pour les modérateurs.",
+      "back": "Retour à la liste",
+      "cancel": "Annuler",
+      "close": "Fermer",
+      "copyId": "Copier l'identifiant",
+      "copied": "Identifiant copié",
+      "noNickname": "sans pseudo",
+      "noAccount": "compte introuvable",
+      "noStore": "aucune boutique",
+      "verified": "Vérifiée",
+      "verifiedHere": "Vérifiée sur TrustLinkTN",
+      "parts": { "flags": "Signalements du soir", "trace": "Tracer un code" },
+      "statuses": { "open": "À décider", "cleared": "Expliqué", "revoked": "Accès retiré" },
+      "numbers": {
+        "checks": "Vérifications",
+        "checksSub": "rapports acheteurs lus en {days} jours",
+        "numbers": "Numéros",
+        "numbersSub": "numéros différents",
+        "orders": "Commandes",
+        "ordersSub": "commandes en {days} jours",
+        "ratio": "Par commande",
+        "ratioSub": "vérifications pour une commande"
+      },
+      "revocation": {
+        "title": "Rapports acheteurs retirés",
+        "since": "depuis le",
+        "until": "jusqu'au",
+        "untilBack": "jusqu'à ce qu'un modérateur les rende"
+      },
+      "errors": {
+        "generic": "La demande n'a pas abouti. Réessayez.",
+        "network": "Pas de connexion au serveur.",
+        "already_revoked": "Les rapports acheteurs de ce compte sont déjà retirés.",
+        "not_revoked": "Les rapports acheteurs de ce compte ne sont pas retirés.",
+        "flag_decided": "Ce signalement a déjà été décidé.",
+        "reason_required": "Écrivez la raison (quelques mots au moins).",
+        "admin_only": "Réservé à un administrateur pour ce compte.",
+        "self_sanction": "Vous ne pouvez pas décider pour votre propre compte."
+      },
+      "decisions": {
+        "revoke": "Retirer les rapports acheteurs",
+        "clear": "Classer : expliqué",
+        "restore": "Rendre les rapports acheteurs"
+      },
+      "dialog": {
+        "revoke": {
+          "title": "Retirer les rapports acheteurs de {store}",
+          "effect": "Ses vérifications d'un numéro ne montrent plus que le côté boutique, jamais de rapport acheteur. Ses autres vérifications et ses commandes restent. La boutique est prévenue, lit la raison et peut faire appel."
+        },
+        "clear": {
+          "title": "Classer le signalement de {store}",
+          "effect": "Le signalement est fermé et gardé. Le scan du soir ne le relève pas de nouveau avant un moment."
+        },
+        "restore": {
+          "title": "Rendre les rapports acheteurs à {store}",
+          "effect": "Ses vérifications montrent de nouveau les rapports acheteurs. La décision est gardée dans le journal."
+        }
+      },
+      "reasons": {
+        "revoke": {
+          "leaked": "Une capture d'un rapport acheteur lu par ce compte a été publiée hors de TrustLinkTN.",
+          "checksNoOrders": "{checks} rapports acheteurs lus en 30 jours pour {orders} commandes.",
+          "sameNumberAgain": "Le même numéro vérifié de nombreuses fois sans commande liée."
+        },
+        "clear": {
+          "groupOrders": "Commandes groupées d'un même quartier, expliquées par la boutique.",
+          "newStore": "Boutique qui démarre : vérifications avant ses premières commandes, volume normal depuis.",
+          "explained": "Les vérifications correspondent à des commandes notées ailleurs, montrées par la boutique."
+        },
+        "restore": {
+          "otherPhone": "La boutique a montré que la capture venait d'un autre téléphone.",
+          "explained": "Recours accepté : les faits montrent que le rapport n'a pas été diffusé par ce compte."
+        }
+      },
+      "reason": {
+        "ready": "Raisons prêtes",
+        "field": "Raison écrite",
+        "placeholder": "Les faits qui justifient la décision.",
+        "count": "{n} / {max}",
+        "tooShort": "Au moins {min} caractères",
+        "sendHint": "pour valider",
+        "shownTo": {
+          "revoke": "Montrée à la boutique, qui peut faire appel.",
+          "clear": "Gardée avec le signalement et dans le journal.",
+          "restore": "Gardée dans le journal."
+        }
+      },
+      "done": {
+        "revoke": "Rapports acheteurs retirés : {store}",
+        "clear": "Signalement classé : {store}",
+        "restore": "Rapports acheteurs rendus : {store}",
+        "next": "Le suivant est ouvert.",
+        "empty": "Plus rien n'attend."
+      },
+      "keys": { "move": "déplacer", "open": "ouvrir", "revoke": "retirer", "clear": "classer" },
+      "trace": {
+        "title": "Tracer un code",
+        "text": "Chaque rapport acheteur lu par une boutique porte un code. Tapez celui d'une capture qui circule pour savoir quel compte l'a lu.",
+        "placeholder": "Le code du rapport",
+        "label": "Code du rapport acheteur",
+        "go": "Tracer",
+        "logged": "Chaque recherche est enregistrée dans le journal. Le code n'apparaît pas dans l'adresse.",
+        "empty": {
+          "title": "Tapez un code",
+          "text": "Le code est imprimé sur chaque rapport acheteur, à côté du nom de la boutique qui l'a lu."
+        },
+        "none": {
+          "title": "Aucun rapport ne porte ce code",
+          "text": "Vérifiez les lettres et les chiffres de la capture."
+        },
+        "found": "Rapport",
+        "when": "Lu le",
+        "number": "Le numéro vérifié",
+        "numberGone": "numéro absent du registre",
+        "sameNumber": "{n, plural, one {vérifié # fois par ce compte} other {vérifié # fois par ce compte}}",
+        "openGroup": "Ouvrir son groupe",
+        "checks": "Ses vérifications",
+        "total": "{n, plural, one {# rapport acheteur lu depuis l'ouverture du compte} other {# rapports acheteurs lus depuis l'ouverture du compte}}",
+        "flagged": "Le scan du soir a signalé ce compte.",
+        "openFlag": "Ouvrir le signalement",
+        "told": "La boutique est prévenue de toute décision."
+      },
+      "flags": {
+        "filtersAria": "Filtrer par état",
+        "rule": "Signalé quand un compte lit au moins {min} rapports acheteurs en {days} jours, plus de {ratio} fois ses commandes.",
+        "none": {
+          "open": "Aucun compte signalé.",
+          "cleared": "Aucun signalement classé.",
+          "revoked": "Aucun accès retiré."
+        },
+        "listAria": "Comptes signalés",
+        "gone": "Ce signalement n'est plus dans cette liste.",
+        "empty": {
+          "title": "Aucun compte signalé",
+          "text": "Chaque nuit, les vérifications des boutiques sont comparées à leurs commandes. Un écart trop grand arrive ici."
+        },
+        "title": "{store}",
+        "scanned": "Compté le",
+        "who": "Qui vérifie",
+        "numbers": "Vérifications et commandes",
+        "decided": {
+          "cleared": "Classé par {who} le",
+          "revoked": "Accès retiré par {who} le"
+        },
+        "never": "Un signalement est un fait pour l'équipe : il n'est montré à personne d'autre."
+      },
+      "row": { "numbers": "{checks} vérifications · {orders} commandes" },
+      "help": {
+        "code": "Chaque rapport acheteur affiché à une boutique porte un code, enregistré avec la vérification : une capture qui circule mène au compte qui l'a lue.",
+        "scan": "Chaque nuit, les vérifications de chaque compte sur 30 jours sont comparées à ses commandes ; un écart trop grand est signalé ici (seuils dans les réglages).",
+        "revoke": "Retirer l'accès : la boutique ne voit plus de rapport acheteur, garde ses autres vérifications, est prévenue et peut faire appel. Un modérateur peut le rendre.",
+        "keys": "Signalements"
+      }
+    }
+  },
+  "ar": {
+    "shell": {
+      "moderation": {
+        "tabs": { "buyerReports": "تقارير المشترين" },
+        "sections": { "buyerReports": "تقارير المشترين" },
+        "jobs": {
+          "buyerReports": {
+            "title": "تقارير المشترين.",
+            "text": "معرفة من قرأ تقريرًا انطلاقًا من رمزه، الحسابات التي تتحقّق من أرقام أكثر بكثير من طلباتها، سحب الوصول أو إعادته."
+          }
+        }
+      }
+    },
+    "modBuyerReports": {
+      "denied": "هذه الصفحات مخصّصة للمشرفين.",
+      "back": "العودة إلى القائمة",
+      "cancel": "إلغاء",
+      "close": "إغلاق",
+      "copyId": "نسخ المعرّف",
+      "copied": "تمّ نسخ المعرّف",
+      "noNickname": "دون اسم مستعار",
+      "noAccount": "حساب غير موجود",
+      "noStore": "لا يوجد متجر",
+      "verified": "موثَّق",
+      "verifiedHere": "موثَّق على TrustLinkTN",
+      "parts": { "flags": "تنبيهات الليل", "trace": "تتبّع رمز" },
+      "statuses": { "open": "للبتّ", "cleared": "مُبرَّر", "revoked": "الوصول مسحوب" },
+      "numbers": {
+        "checks": "عمليات التحقّق",
+        "checksSub": "تقارير مشترين مقروءة في {days} يومًا",
+        "numbers": "الأرقام",
+        "numbersSub": "أرقام مختلفة",
+        "orders": "الطلبات",
+        "ordersSub": "طلبات في {days} يومًا",
+        "ratio": "لكلّ طلب",
+        "ratioSub": "عمليات تحقّق مقابل طلب واحد"
+      },
+      "revocation": {
+        "title": "تقارير المشترين مسحوبة",
+        "since": "منذ",
+        "until": "إلى غاية",
+        "untilBack": "إلى أن يعيدها مشرف"
+      },
+      "errors": {
+        "generic": "لم يكتمل الطلب. حاول مرّة أخرى.",
+        "network": "لا يوجد اتّصال بالخادم.",
+        "already_revoked": "تقارير المشترين لهذا الحساب مسحوبة من قبل.",
+        "not_revoked": "تقارير المشترين لهذا الحساب غير مسحوبة.",
+        "flag_decided": "تمّ البتّ في هذا التنبيه من قبل.",
+        "reason_required": "اكتب السبب (بضع كلمات على الأقلّ).",
+        "admin_only": "هذا القرار لهذا الحساب مخصّص لمسؤول.",
+        "self_sanction": "لا يمكنك اتّخاذ قرار بشأن حسابك."
+      },
+      "decisions": {
+        "revoke": "سحب تقارير المشترين",
+        "clear": "حفظ: مُبرَّر",
+        "restore": "إعادة تقارير المشترين"
+      },
+      "dialog": {
+        "revoke": {
+          "title": "سحب تقارير المشترين من {store}",
+          "effect": "عمليات تحقّقه من رقم لا تُظهر بعد الآن إلّا جانب المتجر، ولا تقرير مشترٍ أبدًا. تبقى عمليات تحقّقه الأخرى وطلباته. يُبلَّغ المتجر ويقرأ السبب ويمكنه الطعن."
+        },
+        "clear": {
+          "title": "حفظ تنبيه {store}",
+          "effect": "يُغلق التنبيه ويُحفظ. لا يرفعه فحص الليل من جديد قبل مدّة."
+        },
+        "restore": {
+          "title": "إعادة تقارير المشترين إلى {store}",
+          "effect": "تُظهر عمليات تحقّقه تقارير المشترين من جديد. يُحفظ القرار في السجلّ."
+        }
+      },
+      "reasons": {
+        "revoke": {
+          "leaked": "نُشرت خارج TrustLinkTN لقطة شاشة لتقرير مشترٍ قرأه هذا الحساب.",
+          "checksNoOrders": "{checks} تقارير مشترين مقروءة في 30 يومًا مقابل {orders} طلبات.",
+          "sameNumberAgain": "الرقم نفسه تمّ التحقّق منه مرّات كثيرة دون طلب مرتبط."
+        },
+        "clear": {
+          "groupOrders": "طلبات مجمّعة من الحيّ نفسه، شرحها المتجر.",
+          "newStore": "متجر في بدايته: عمليات تحقّق قبل أولى طلباته، وحجم عاديّ منذ ذلك.",
+          "explained": "عمليات التحقّق تقابل طلبات مسجّلة في مكان آخر، أظهرها المتجر."
+        },
+        "restore": {
+          "otherPhone": "أظهر المتجر أنّ اللقطة جاءت من هاتف آخر.",
+          "explained": "قُبل الطعن: تُظهر الوقائع أنّ هذا الحساب لم ينشر التقرير."
+        }
+      },
+      "reason": {
+        "ready": "أسباب جاهزة",
+        "field": "السبب المكتوب",
+        "placeholder": "الوقائع التي تبرّر القرار.",
+        "count": "{n} / {max}",
+        "tooShort": "{min} أحرف على الأقلّ",
+        "sendHint": "للتأكيد",
+        "shownTo": {
+          "revoke": "يُعرض على المتجر، ويمكنه الطعن.",
+          "clear": "يُحفظ مع التنبيه وفي السجلّ.",
+          "restore": "يُحفظ في السجلّ."
+        }
+      },
+      "done": {
+        "revoke": "تمّ سحب تقارير المشترين: {store}",
+        "clear": "تمّ حفظ التنبيه: {store}",
+        "restore": "تمّت إعادة تقارير المشترين: {store}",
+        "next": "فُتح التالي.",
+        "empty": "لم يعد هناك ما ينتظر."
+      },
+      "keys": { "move": "تنقّل", "open": "فتح", "revoke": "سحب", "clear": "حفظ" },
+      "trace": {
+        "title": "تتبّع رمز",
+        "text": "يحمل كلّ تقرير مشترٍ يقرأه متجر رمزًا. اكتب رمز لقطة متداولة لتعرف أيّ حساب قرأها.",
+        "placeholder": "رمز التقرير",
+        "label": "رمز تقرير المشتري",
+        "go": "تتبّع",
+        "logged": "كلّ بحث مسجّل في السجلّ. لا يظهر الرمز في عنوان الصفحة.",
+        "empty": {
+          "title": "اكتب رمزًا",
+          "text": "الرمز مطبوع على كلّ تقرير مشترٍ، بجانب اسم المتجر الذي قرأه."
+        },
+        "none": {
+          "title": "لا يوجد تقرير بهذا الرمز",
+          "text": "تحقّق من حروف اللقطة وأرقامها."
+        },
+        "found": "التقرير",
+        "when": "قُرئ في",
+        "number": "الرقم الذي تمّ التحقّق منه",
+        "numberGone": "رقم غير موجود في السجلّ",
+        "sameNumber": "{n, plural, one {تحقّق منه هذا الحساب مرّة واحدة} two {تحقّق منه هذا الحساب مرّتين} few {تحقّق منه هذا الحساب # مرّات} many {تحقّق منه هذا الحساب # مرّة} other {تحقّق منه هذا الحساب # مرّة}}",
+        "openGroup": "فتح مجموعته",
+        "checks": "عمليات تحقّقه",
+        "total": "{n, plural, one {تقرير مشترٍ واحد مقروء منذ فتح الحساب} two {تقريرا مشترين مقروءان منذ فتح الحساب} few {# تقارير مشترين مقروءة منذ فتح الحساب} many {# تقريرًا مقروءًا منذ فتح الحساب} other {# تقرير مقروء منذ فتح الحساب}}",
+        "flagged": "نبّه فحص الليل إلى هذا الحساب.",
+        "openFlag": "فتح التنبيه",
+        "told": "يُبلَّغ المتجر بكلّ قرار."
+      },
+      "flags": {
+        "filtersAria": "تصفية حسب الحالة",
+        "rule": "يُنبَّه إلى حساب يقرأ {min} تقارير مشترين على الأقلّ في {days} يومًا، أي أكثر من {ratio} مرّات عدد طلباته.",
+        "none": {
+          "open": "لا يوجد حساب منبَّه إليه.",
+          "cleared": "لا يوجد تنبيه محفوظ.",
+          "revoked": "لا يوجد وصول مسحوب."
+        },
+        "listAria": "الحسابات المنبَّه إليها",
+        "gone": "لم يعد هذا التنبيه في هذه القائمة.",
+        "empty": {
+          "title": "لا يوجد حساب منبَّه إليه",
+          "text": "كلّ ليلة تُقارن عمليات تحقّق المتاجر بطلباتها. يصل إلى هنا كلّ فارق كبير."
+        },
+        "title": "{store}",
+        "scanned": "احتُسب في",
+        "who": "من يتحقّق",
+        "numbers": "عمليات التحقّق والطلبات",
+        "decided": {
+          "cleared": "حفظه {who} في",
+          "revoked": "سحب الوصول {who} في"
+        },
+        "never": "التنبيه واقعة للفريق فقط: لا يُعرض على أيّ أحد آخر."
+      },
+      "row": { "numbers": "{checks} عمليات تحقّق · {orders} طلبات" },
+      "help": {
+        "code": "يحمل كلّ تقرير مشترٍ يُعرض على متجر رمزًا يُحفظ مع عملية التحقّق: اللقطة المتداولة تقود إلى الحساب الذي قرأها.",
+        "scan": "كلّ ليلة تُقارن عمليات تحقّق كلّ حساب خلال 30 يومًا بطلباته؛ يُنبَّه هنا إلى الفارق الكبير (العتبات في الإعدادات).",
+        "revoke": "سحب الوصول: لا يرى المتجر بعدها أيّ تقرير مشترٍ، ويحتفظ بعمليات تحقّقه الأخرى، ويُبلَّغ ويمكنه الطعن. يمكن لمشرف إعادته.",
+        "keys": "التنبيهات"
+      }
+    }
+  },
+  "en": {
+    "shell": {
+      "moderation": {
+        "tabs": { "buyerReports": "Buyer reports" },
+        "sections": { "buyerReports": "Buyer reports" },
+        "jobs": {
+          "buyerReports": {
+            "title": "Buyer reports.",
+            "text": "Find who read a report from its code, the accounts that check far more numbers than their orders, revoke or give back the access."
+          }
+        }
+      }
+    },
+    "modBuyerReports": {
+      "denied": "These pages are for moderators.",
+      "back": "Back to the list",
+      "cancel": "Cancel",
+      "close": "Close",
+      "copyId": "Copy the id",
+      "copied": "Id copied",
+      "noNickname": "no nickname",
+      "noAccount": "account not found",
+      "noStore": "no store",
+      "verified": "Verified",
+      "verifiedHere": "Verified on TrustLinkTN",
+      "parts": { "flags": "Nightly flags", "trace": "Trace a code" },
+      "statuses": { "open": "To decide", "cleared": "Explained", "revoked": "Access revoked" },
+      "numbers": {
+        "checks": "Checks",
+        "checksSub": "buyer reports read in {days} days",
+        "numbers": "Numbers",
+        "numbersSub": "different numbers",
+        "orders": "Orders",
+        "ordersSub": "orders in {days} days",
+        "ratio": "Per order",
+        "ratioSub": "checks for one order"
+      },
+      "revocation": {
+        "title": "Buyer reports revoked",
+        "since": "since",
+        "until": "until",
+        "untilBack": "until a moderator gives them back"
+      },
+      "errors": {
+        "generic": "The request did not go through. Try again.",
+        "network": "No connection to the server.",
+        "already_revoked": "This account's buyer reports are already revoked.",
+        "not_revoked": "This account's buyer reports are not revoked.",
+        "flag_decided": "This flag was already decided.",
+        "reason_required": "Write the reason (a few words at least).",
+        "admin_only": "Only an administrator can decide for this account.",
+        "self_sanction": "You can't decide for your own account."
+      },
+      "decisions": {
+        "revoke": "Revoke buyer reports",
+        "clear": "Close: explained",
+        "restore": "Give buyer reports back"
+      },
+      "dialog": {
+        "revoke": {
+          "title": "Revoke the buyer reports of {store}",
+          "effect": "Its checks of a number show the store side only, never a buyer report. Its other checks and its orders stay. The store is told, reads the reason and can appeal."
+        },
+        "clear": {
+          "title": "Close the flag of {store}",
+          "effect": "The flag closes and is kept. The nightly scan does not raise it again for a while."
+        },
+        "restore": {
+          "title": "Give the buyer reports back to {store}",
+          "effect": "Its checks show buyer reports again. The decision is kept in the log."
+        }
+      },
+      "reasons": {
+        "revoke": {
+          "leaked": "A screenshot of a buyer report this account read was posted outside TrustLinkTN.",
+          "checksNoOrders": "{checks} buyer reports read in 30 days for {orders} orders.",
+          "sameNumberAgain": "The same number checked many times with no order linked."
+        },
+        "clear": {
+          "groupOrders": "Grouped orders from one neighbourhood, explained by the store.",
+          "newStore": "A store starting out: checks before its first orders, normal volume since.",
+          "explained": "The checks match orders recorded elsewhere, shown by the store."
+        },
+        "restore": {
+          "otherPhone": "The store showed the screenshot came from another phone.",
+          "explained": "Appeal accepted: the facts show this account did not spread the report."
+        }
+      },
+      "reason": {
+        "ready": "Ready reasons",
+        "field": "Written reason",
+        "placeholder": "The facts behind the decision.",
+        "count": "{n} / {max}",
+        "tooShort": "At least {min} characters",
+        "sendHint": "to confirm",
+        "shownTo": {
+          "revoke": "Shown to the store, which can appeal.",
+          "clear": "Kept with the flag and in the log.",
+          "restore": "Kept in the log."
+        }
+      },
+      "done": {
+        "revoke": "Buyer reports revoked: {store}",
+        "clear": "Flag closed: {store}",
+        "restore": "Buyer reports given back: {store}",
+        "next": "The next one is open.",
+        "empty": "Nothing else waits."
+      },
+      "keys": { "move": "move", "open": "open", "revoke": "revoke", "clear": "close" },
+      "trace": {
+        "title": "Trace a code",
+        "text": "Every buyer report a store reads carries a code. Type the one on a screenshot going around to find which account read it.",
+        "placeholder": "The report's code",
+        "label": "Buyer report code",
+        "go": "Trace",
+        "logged": "Every search is recorded in the log. The code never shows in the address.",
+        "empty": {
+          "title": "Type a code",
+          "text": "The code is printed on every buyer report, next to the name of the store that read it."
+        },
+        "none": {
+          "title": "No report carries this code",
+          "text": "Check the letters and digits on the screenshot."
+        },
+        "found": "Report",
+        "when": "Read on",
+        "number": "The number checked",
+        "numberGone": "number not in the registry",
+        "sameNumber": "{n, plural, one {checked # time by this account} other {checked # times by this account}}",
+        "openGroup": "Open its group",
+        "checks": "Its checks",
+        "total": "{n, plural, one {# buyer report read since the account opened} other {# buyer reports read since the account opened}}",
+        "flagged": "The nightly scan flagged this account.",
+        "openFlag": "Open the flag",
+        "told": "The store is told of any decision."
+      },
+      "flags": {
+        "filtersAria": "Filter by state",
+        "rule": "Flagged when an account reads at least {min} buyer reports in {days} days, more than {ratio} times its orders.",
+        "none": {
+          "open": "No account flagged.",
+          "cleared": "No closed flag.",
+          "revoked": "No access revoked."
+        },
+        "listAria": "Flagged accounts",
+        "gone": "This flag is no longer in this list.",
+        "empty": {
+          "title": "No account flagged",
+          "text": "Every night, stores' checks are compared with their orders. A gap too wide arrives here."
+        },
+        "title": "{store}",
+        "scanned": "Counted on",
+        "who": "Who checks",
+        "numbers": "Checks and orders",
+        "decided": {
+          "cleared": "Closed by {who} on",
+          "revoked": "Access revoked by {who} on"
+        },
+        "never": "A flag is a fact for the team: it is shown to no one else."
+      },
+      "row": { "numbers": "{checks} checks · {orders} orders" },
+      "help": {
+        "code": "Every buyer report shown to a store carries a code, recorded with the check: a screenshot going around leads back to the account that read it.",
+        "scan": "Every night, each account's checks over 30 days are compared with its orders; a gap too wide is flagged here (thresholds in the settings).",
+        "revoke": "Revoking: the store no longer sees buyer reports, keeps its other checks, is told and can appeal. A moderator can give them back.",
+        "keys": "Flags"
+      }
+    }
+  }
+}

@@ -13,6 +13,7 @@ from app.models import (  # noqa: F401
     images,
     messaging,
     ownership,
+    proofs,
     saved,
     stores,
     system,

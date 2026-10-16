@@ -1,7 +1,8 @@
 /**
  * Where the claim window starts (pure, tested in `__tests__/start.test.ts`): the address
- * (`?about=`, `?direction=`, `?order=`, `?draft=`, `?related=`) and a saved draft read back. A
- * number never travels in the address: an order's buyer comes back from the order itself.
+ * (`?about=`, `?direction=`, `?order=`, `?draft=`, `?related=`, `?proofs=`: a purchase of "Mes
+ * preuves" whose files come in at once) and a saved draft read back. A number never travels in the
+ * address: an order's buyer comes back from the order itself.
  */
 import { COMPANY_TARGETS, NUMBER_PROVIDERS, type CompanyTarget, type NumberProvider } from "./data";
 import { aboutOf, type About, type StoryLine } from "./rules";
@@ -14,6 +15,8 @@ export interface Start {
   draft: string | null;
   order: string | null;
   related: string | null;
+  /** A purchase of "Mes preuves": its usable files join the proofs at once (no re-upload). */
+  proofs: string | null;
 }
 
 /** The window's address: who (`about`, else the assistant's `direction`), and what it starts from. */
@@ -25,7 +28,13 @@ export function readStart(get: (key: string) => string | null): Start {
     const v = get(key);
     return v && UUID.test(v) ? v : null;
   };
-  return { about, draft: id("draft"), order: id("order"), related: id("related") };
+  return {
+    about,
+    draft: id("draft"),
+    order: id("order"),
+    related: id("related"),
+    proofs: id("proofs"),
+  };
 }
 
 /** What the window keeps in a draft (`PUT /me/claim-drafts/{id}` `data`, encrypted at rest). */

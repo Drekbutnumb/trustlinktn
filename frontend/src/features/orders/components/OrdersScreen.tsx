@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import { PriceTag, ProductPhoto } from "@/components/brand";
 import { Icon, LoadMore } from "@/components/ui";
+import { ProofsLink } from "@/features/proofs";
 import { AppPage } from "@/features/shell";
 import { Link } from "@/i18n";
 import { ApiError } from "@/lib/api";
@@ -121,7 +122,7 @@ function Orders() {
     : [];
 
   return (
-    <AppPage title={t("title")}>
+    <AppPage title={t("title")} titleExtra={<ProofsLink />}>
       <div className="flex flex-col gap-4" data-testid="orders">
         <dl
           className="m-0 grid grid-cols-4 overflow-hidden rounded-xl border border-line bg-panel max-[760px]:grid-cols-2"

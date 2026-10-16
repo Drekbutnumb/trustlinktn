@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.deps import CurrentUser, DbSession, OptionalUser, RedisDep
 from app.core.crypto import get_crypto
@@ -296,6 +296,47 @@ class CarrierLookupIn(BaseModel):
     carrier: str = Field(min_length=2, max_length=32, description="e.g. intigo, first_delivery")
 
 
+class ResolvedFromOut(BaseModel):
+    """The pasted link was a marketplace listing (or a share link): its public view (no login)
+    names the seller's own page, and the report is that page's, the same facts as its link."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    platform: str
+    listing_url: str = Field(description="the listing as TrustLinkTN opened it")
+    seller_url: str = Field(
+        description="the seller's own page the listing's public view names: the report is "
+        "about it (share it, file a claim or add a receipt with this link)"
+    )
+    seller_name: str | None = Field(
+        description="the business name the listing shows (a Tayara shop, a Facebook Page); "
+        "null for a person's profile (never kept)"
+    )
+    found_at: datetime = Field(description="when TrustLinkTN read the listing (kept a while)")
+
+
+UnresolvedReason = Literal[
+    "short_link", "not_allowed", "not_read", "seller_hidden", "no_shop", "gone"
+]
+
+
+class UnresolvedLinkOut(BaseModel):
+    """Why a listing or a share link was not matched to a store (facts; the app says what to
+    paste instead)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    reason: UnresolvedReason = Field(
+        description="short_link: a short link of a platform TrustLinkTN does not open; "
+        "not_allowed: the platform's robots.txt does not allow automatic reading (Facebook); "
+        "not_read: the public page could not be read just now; seller_hidden: the listing's "
+        "public view does not show its seller; no_shop: the listing is not a shop's (Tayara: a "
+        "private seller, check the number instead); gone: the listing no longer exists"
+    )
+    platform: str
+    listing: bool = Field(description="a marketplace listing (false: a share / short link)")
+
+
 class LookupOut(BaseModel):
     kind: str
     display: str
@@ -315,9 +356,14 @@ class LookupOut(BaseModel):
     delivery_stats: CarrierStatsOut | None = None
     # Store lookups: the store's public fact sheet. null for other lookups.
     store: StoreFactsOut | None = None
-    # True = a share / short link we couldn't match: ask for the page address
+    # True = a share / short link or a listing we couldn't match: ask for the page address
     # (the zeros above mean "nothing matched this link", not "nothing on record").
     link_unresolved: bool = False
+    # With link_unresolved: why (null otherwise).
+    unresolved: UnresolvedLinkOut | None = None
+    # A listing / share link whose public view named its seller: everything above is about that
+    # seller's page (null for any other link).
+    resolved_from: ResolvedFromOut | None = None
     # Store and delivery company lookups: the reports as rows (newest first, at most the setting
     # `lookup_report_rows`) and the dated facts (oldest first). Always empty for a phone number
     # (counts only).
@@ -345,6 +391,10 @@ class LookupOut(BaseModel):
             else None,
             store=StoreFactsOut.of(r.store) if r.store else None,
             link_unresolved=r.link_unresolved,
+            unresolved=UnresolvedLinkOut.model_validate(r.unresolved) if r.unresolved else None,
+            resolved_from=ResolvedFromOut.model_validate(r.resolved_from)
+            if r.resolved_from
+            else None,
             reports=[ReportRowOut.of(row) for row in r.reports],
             timeline=[LookupTimelineEventOut.of(e) for e in r.timeline],
             since_last_check=SinceLastCheckOut.of(r.since_last_check)
@@ -370,7 +420,12 @@ async def lookup_store(
     body: StoreLookupIn, request: Request, user: OptionalUser, svc: Service
 ) -> LookupOut:
     """Public, no sign-in (rate-limited per IP). Paste a store link (Facebook,
-    Instagram, TikTok, Tayara, Marketplace, share links). Returns the facts on buyers'
+    Instagram, TikTok, Tayara, Marketplace, share links). A marketplace listing (Facebook
+    Marketplace, a Tayara annonce) or a share link: TrustLinkTN reads its public view (no login,
+    robots.txt obeyed, a few seconds at most, cached) and, when it names the seller's own page,
+    answers for that page (`resolved_from`); otherwise `link_unresolved` with why
+    (`unresolved`: Facebook does not allow automatic reading, so its listings stay unresolved:
+    paste the seller's profile link). Returns the facts on buyers'
     claims (`claims_by_buyers`: under review / under final review as count + type,
     reviewed claims by type, status and outcome, the evidence tier), the store's fact
     sheet (with its `profile_id` and `name` once it has something public), the reports as

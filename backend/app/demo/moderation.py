@@ -41,6 +41,12 @@ What it adds, queue by queue (the scenes of `Seeder.run` already left one or two
   proposed; the watcher runs once more and finds the failing job and the queues that wait.
 - **System** (`GET /admin/jobs`, `GET /admin/audit`): one failing background job (a lock timeout,
   retried five times) and one parked (no handler yet); every staff action above is in the log.
+- **Identités** (`GET /moderation/identity/suggestions`): Ines's Bijoux Lina chat shows the page's
+  WhatsApp number and two more pages; read in her file they wait as suggested links (reason
+  `found_in_evidence`), next to the photo matches of the seed's scenes.
+- **Rapports acheteurs** (`GET /moderation/buyer-reports/flags`, `POST .../trace`): an invented
+  store, Vitrine Express, checked 28 numbers in 30 days without one order: the nightly scan
+  flags it; the code of the report it read on a demo buyer's number traces back to it.
 
 Everything goes through the services (filing, moderation, outcomes, tickets, reports, ratings,
 reviews, ownership, sanctions, appeals, products), then dates are set to realistic past times as
@@ -65,28 +71,30 @@ from sqlalchemy import delete, func, select, update
 from app.api.v1.product_schemas import ProductCreateIn, ProductFactIn, ProductVariantIn
 from app.api.v1.ticket_schemas import TicketIn
 from app.core.config import get_settings
+from app.core.rate_limit import counter_key
 from app.core.tz import TUNIS, tunis_today
 from app.demo import art
 from app.demo.bench import _account
 from app.demo.market import BOIS, DEMO_PRODUCTS, RAYHANA, TECH
 from app.demo.market_orders import happening_at as order_events_at
-from app.demo.personas import DEMO_PASSWORD
+from app.demo.personas import DEMO_PASSWORD, PHONES
 from app.demo.tickets import happening_at
 from app.models.ai import AiPrediction, WatcherAlert
 from app.models.catalogue import Product, ProductComment, ProductEvent
-from app.models.claims import Claim, Redaction
+from app.models.claims import Claim, Evidence, Redaction
 from app.models.commerce import Order, StoreRating
 from app.models.community import Comment, CommunityProposal, ContentReport, Post
 from app.models.credibility import TrustScore
-from app.models.identity import IdentifierLink
+from app.models.identity import IdentifierEdge, IdentifierLink
 from app.models.images import Notification
 from app.models.messaging import ConversationMessage, Ticket, TicketMessage
 from app.models.ownership import OwnershipChallenge
-from app.models.system import OutboxJob
+from app.models.system import BuyerCheckFlag, Lookup, OutboxJob
 from app.models.users import User
 from app.services.account_data.deletion import DeletionService
 from app.services.ai import derja, name_masks, watcher
 from app.services.appeals import AppealService
+from app.services.buyer_reports import flags as buyer_check_flags
 from app.services.catalogue.cards import MarketCards
 from app.services.catalogue.comments import ProductCommentService
 from app.services.catalogue.photos import ProductPhotoService
@@ -103,6 +111,8 @@ from app.services.conversations.service import ConversationService
 from app.services.credibility import apply_claim_closed
 from app.services.evidence import EvidenceService
 from app.services.evidence_processing import process_evidence
+from app.services.identity.evidence_links import candidates, propose_for_claim
+from app.services.lookup import LookupService
 from app.services.market_orders.checkout import CheckoutService, DeliveryRequest, LineRequest
 from app.services.market_orders.store import StoreOrderService
 from app.services.moderation import ModerationService
@@ -140,6 +150,28 @@ ACCOUNTS = [
 # sign-up until a moderator frees it; Salma's new SIM card has that number (ticket T-2055).
 DELETED_ACCOUNT = ("mod_deleted", "21 840 220", "rania.s", "Rania S.", "buyer")
 DELETION_ASKED_DAYS, DELETION_DONE_DAYS = 24, 10
+
+# Bijoux Lina's chat (Ines's screenshot) ends with the page's WhatsApp number and two more pages of
+# hers (all invented): read in the file, they wait in "Identités" as suggested links.
+BIJOUX_MORE_LINES = [
+    ("them", "WhatsApp : 58 730 412"),
+    ("them", "facebook.com/lina.bijoux.demo"),
+    ("them", "Promos : @lina.bijoux.promo.demo"),
+]
+# What reading them gives (identifier type, value): the number, the Facebook page, the page of the
+# Instagram handle (Bijoux Lina is on Instagram).
+BIJOUX_FOUND = [
+    ("phone", "+21658730412"),
+    ("profile", "https://www.facebook.com/lina.bijoux.demo"),
+    ("profile", "https://www.instagram.com/lina.bijoux.promo.demo/"),
+]
+
+# An invented store whose buyer checks far exceed its orders: verified 75 days ago, 28 buyer
+# checks of different numbers in the last 30 days (the last one on a demo buyer's number, whose
+# report code the moderator traces), no order. The nightly scan flags it.
+VITRINE = "https://www.facebook.com/vitrine.express.demo"
+VITRINE_OWNER = ("mod_vitrine_owner", "56 740 160", "sami.v", "Sami V.", "store")
+VITRINE_CHECKS = 28
 
 # Bench buyers (app/demo/bench.py): invented accounts that file two of the claims below.
 LEILA, WAFA = "bench_buyer_1", "bench_buyer_3"
@@ -473,6 +505,7 @@ def pictures(key: str) -> list[tuple[str, bytes]]:
                         ("them", "Envoyé, paiement à la livraison"),
                         ("me", "Il a noirci en une semaine"),
                         ("them", "Pas de retour sur les bijoux"),
+                        *BIJOUX_MORE_LINES,
                     ],
                     time="18:22",
                 ),
@@ -819,6 +852,8 @@ async def build_moderation(seeder) -> None:
     await _sanctions(w)
     await _deleted_account(w)
     await _stores_to_verify(w)
+    await _identity_suggestions(w)
+    await _flagged_store(w)
     await _community(w)
     await _comment_before_its_report(w)
     await _order_talks(w)
@@ -1098,6 +1133,111 @@ async def _sanctions(w: World) -> None:
         ),
         ("Moderator scene M7: appeal of a filing suspension (decide as moderator)", str(appeal.id)),
     ]
+
+
+async def _identity_suggestions(w: World) -> None:
+    """Ines's Bijoux Lina chat ends with the page's WhatsApp number and two more pages: read in her
+    file (the local OCR at upload; where it read nothing, the lines as printed on the picture),
+    they become suggested links between Bijoux Lina and them, as at filing
+    (services/identity/evidence_links.py; never her own number, also in the chat). Dated a few
+    minutes after the claim, as the filing would."""
+    seeder, s = w.seeder, w.s
+    claim = w.claims["bijoux_bracelet"]
+    chat_id = seeder.evidence_of[claim.id][0]
+    ev = await s.get(Evidence, chat_id)
+    read = candidates(ev.ocr_text, ev.extracted_fields, "instagram")
+    if ("phone", BIJOUX_FOUND[0][1]) not in read or not any(k == "profile" for k, _ in read):
+        printed = "\n".join(text for _, text in BIJOUX_MORE_LINES)
+        ev.ocr_text = f"{ev.ocr_text}\n{printed}" if ev.ocr_text else printed
+        await s.flush()
+    await propose_for_claim(s, seeder.crypto, claim)
+    await s.flush()
+    found = list(
+        await s.scalars(
+            select(IdentifierEdge).where(
+                IdentifierEdge.reason_code == "found_in_evidence",
+                IdentifierEdge.source_id == str(chat_id),
+            )
+        )
+    )
+    ends = {x for e in found for x in (e.identifier_a_id, e.identifier_b_id)}
+    for kind, value in BIJOUX_FOUND:
+        ident = await seeder.identity.find(kind, value)
+        if ident is None or ident.id not in ends:
+            seeder.mismatches.append(f"moderation: {value} not suggested from Ines's chat")
+    await s.execute(
+        update(IdentifierEdge)
+        .where(IdentifierEdge.id.in_([e.id for e in found]))
+        .values(created_at=claim.created_at + timedelta(minutes=4))
+    )
+    suggested = await s.scalar(
+        select(func.count()).select_from(IdentifierEdge).where(IdentifierEdge.status == "suggested")
+    )
+    await s.flush()
+    w.cheat.append(
+        (
+            "Moderator scene M19: suggested links to decide (Identités)",
+            f"GET /api/v1/moderation/identity/suggestions ({suggested} waiting)",
+        )
+    )
+
+
+async def _flagged_store(w: World) -> None:
+    """Vitrine Express (invented, verified 75 days ago) checked 28 different numbers in the last 30
+    days through the app's own lookup, with no order: the nightly scan
+    (services/buyer_reports/flags.py, run here as the job would) flags it for a moderator. Its
+    last check was on Problem buyer's number: the code of that report is in the cheat sheet."""
+    seeder, s = w.seeder, w.s
+    key, phone, nick, name, kind = VITRINE_OWNER
+    owner = await _account(seeder, key, phone, nick, name, kind)
+    await seeder.verified_store(owner, VITRINE, days_ago=75)
+    await s.flush()
+    lookups = LookupService(s, seeder.redis, seeder.crypto)
+    numbers = [f"29 9{n:02d} {300 + 7 * n:03d}" for n in range(VITRINE_CHECKS - 1)]
+    numbers.append(PHONES["buyer_problem"])
+    limit_key = counter_key(f"lookup:phone:{owner.id}", 86_400)
+    for n, number in enumerate(numbers):
+        if seeder.redis is not None and n % 20 == 0:
+            await seeder.redis.delete(limit_key)  # the seed's checks never use up a day
+        await lookups.phone(number, user=owner, ip=None)
+    if seeder.redis is not None:
+        await seeder.redis.delete(limit_key)
+    rows = list(
+        await s.scalars(
+            select(Lookup).where(Lookup.user_id == owner.id).order_by(Lookup.created_at)
+        )
+    )
+    for n, row in enumerate(rows):  # spread over the last 29 days, the newest two days ago
+        row.created_at = ago(days=29 - n, hours=(7 * n) % 11) if n < len(rows) - 1 else ago(days=2)
+    await s.flush()
+    flagged = await buyer_check_flags.scan(s)
+    flag = await s.scalar(
+        select(BuyerCheckFlag).where(
+            BuyerCheckFlag.user_id == owner.id, BuyerCheckFlag.status == "open"
+        )
+    )
+    if flag is None:
+        seeder.mismatches.append(f"moderation: Vitrine Express not flagged ({flagged} flags)")
+    else:
+        # the last night's scan (03:50 in Tunis)
+        night = datetime.now(TUNIS).replace(hour=3, minute=50, second=0, microsecond=0)
+        if night > datetime.now(TUNIS):
+            night -= timedelta(days=1)
+        flag.created_at = flag.last_scan_at = night
+    await s.flush()
+    code = rows[-1].watermark_code if rows else None
+    w.cheat += [
+        (
+            "Moderator scene M20: a store whose buyer checks far exceed its orders",
+            "GET /api/v1/moderation/buyer-reports/flags (Vitrine Express, sami.v)",
+        ),
+        ("Moderator scene M20: trace this buyer report code (Rapports acheteurs)", str(code)),
+    ]
+    seeder.report.append(
+        f"Staff tools: {len(BIJOUX_FOUND)} links read in a claimant's chat to decide, "
+        f"Vitrine Express "
+        f"flagged ({VITRINE_CHECKS} buyer checks, no order), report code {code} to trace"
+    )
 
 
 async def _deleted_account(w: World) -> None:

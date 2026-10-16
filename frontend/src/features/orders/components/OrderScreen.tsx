@@ -6,6 +6,13 @@ import { useCallback, useEffect, useState } from "react";
 
 import { PriceTag, ProductPhoto } from "@/components/brand";
 import { Button, Icon } from "@/components/ui";
+import {
+  ORDER_MESSAGE_FIELD_ID,
+  OrderMessageBox,
+  PayFirstNote,
+  type OrderConversationRef,
+} from "@/features/messages";
+import { OrderProofs } from "@/features/proofs";
 import { AppPage } from "@/features/shell";
 import { Link, useRouter } from "@/i18n";
 import { ApiError, ApiErrorCode, useMe, type Tier } from "@/lib/api";
@@ -220,11 +227,16 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
   const tierLabel = facts
     ? tiers(`${facts.evidence_state as Tier}.label` as "resolved.label")
     : null;
-  const write = () =>
+  // "Écrire un message": the message box is on this page (drawing: it takes the focus); without it
+  // (a closed conversation) the conversation opens in Messages
+  const write = () => {
+    const field = document.getElementById(ORDER_MESSAGE_FIELD_ID);
+    if (field) return field.focus();
     void act(async () => {
       const c = await openOrderConversation(o.id);
       router.push(`${ROUTES.messages}?c=${(c as { id: string }).id}`);
     });
+  };
   const oneProduct = lines.length === 1 && lines[0].quantity === 1;
   // The right column; on screens without it (the frame hides it below 1181px) it ends the page.
   const side = (
@@ -410,6 +422,9 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
           ) : null}
         </>
       )}
+
+      {/* "Mes preuves" for this order: private to each side (the proof locker) */}
+      <OrderProofs orderId={o.id} side={store ? "store" : "buyer"} status={o.status} />
 
       <section className="px-1">
         <Kicker>{t("one.problemK")}</Kicker>
@@ -605,24 +620,14 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
             </h2>
             <span className="text-[12px] text-faint">{t("talk.kept")}</span>
           </div>
-          {o.last_message ? (
-            <OrderTalk
-              orderId={o.id}
-              store={store}
-              them={store ? `@${o.buyer?.nickname ?? "—"}` : (o.store?.name ?? "")}
-            />
-          ) : null}
-          <div className="mt-3 rounded-strip border border-line bg-panel ps-3.5 pe-2.5 pt-2.5 pb-2">
-            <p className="m-0 min-h-12 text-[14.5px] leading-[1.55] text-faint">
-              {t(store ? "talk.phStore" : "talk.ph")}
-            </p>
-            <div className="mt-1 flex items-center gap-2">
-              <span className="flex-1 text-[11.5px] text-faint">{t("talk.hint")}</span>
-              <Button size="sm" disabled={busy} onClick={write} data-testid="order-write">
-                <Icon name="chat" size={14} /> {t("talk.write")}
-              </Button>
-            </div>
-          </div>
+          <OrderTalk
+            orderId={o.id}
+            store={store}
+            them={store ? `@${o.buyer?.nickname ?? "—"}` : (o.store?.name ?? "")}
+            hasMessages={!!o.last_message}
+            // an order typed in the order book for a buyer without an account has no conversation
+            canTalk={!store || !!o.buyer}
+          />
         </section>
         <div className="min-[1181px]:hidden">{side}</div>
       </div>
@@ -1347,22 +1352,60 @@ function ReviewBox({ orderId }: { orderId: string }) {
   );
 }
 
+/** How often an open order looks for new messages (paused while the tab is hidden). */
+const TALK_POLL_MS = 15_000;
+
 /** The thread inside the order page (drawing orders-desktop, "Messages avec ..."): the newest
- * messages and the order's steps between them; writing happens on the Messages page. */
-function OrderTalk({ orderId, them, store }: { orderId: string; them: string; store: boolean }) {
+ * messages and the order's steps between them, then the message box (`OrderMessageBox` of
+ * `@/features/messages`: the same conversation and guards as the Messages page). A store's
+ * message asking to be paid first carries its warning for the buyer. */
+function OrderTalk({
+  orderId,
+  them,
+  store,
+  hasMessages,
+  canTalk,
+}: {
+  orderId: string;
+  them: string;
+  store: boolean;
+  /** The order already has a message (else the first one opens the conversation). */
+  hasMessages: boolean;
+  canTalk: boolean;
+}) {
   const t = useTranslations("orders.talk");
   const format = useFormatter();
   const locale = useLocale();
-  const [items, setItems] = useState<ThreadItem[] | null>(null);
+  const [thread, setThread] = useState<{
+    conversation: OrderConversationRef | null;
+    items: ThreadItem[];
+  } | null>(hasMessages ? null : { conversation: null, items: [] });
+  const convId = thread?.conversation?.id ?? null;
+  const load = useCallback(
+    (signal?: AbortSignal, knownId?: string | null) =>
+      orderThread(orderId, signal, knownId).then(
+        (r) => setThread({ conversation: r.conversation, items: r.items.slice(-8) }),
+        () => {
+          if (!signal?.aborted) setThread((th) => th ?? { conversation: null, items: [] });
+        },
+      ),
+    [orderId],
+  );
   useEffect(() => {
+    if (!hasMessages) return;
     const c = new AbortController();
-    orderThread(orderId, c.signal).then(
-      (r) => setItems(r.items.slice(-8)),
-      () => setItems([]),
-    );
+    void load(c.signal);
     return () => c.abort();
-  }, [orderId]);
-  if (!items?.length) return null;
+  }, [hasMessages, load]);
+  // the other side's answers while the page is open, once there is a conversation
+  useEffect(() => {
+    if (!convId) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void load(undefined, convId);
+    }, TALK_POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [convId, load]);
+
   // drawing orders-desktop: "30/09 · 10:14" on a message, "mar. 29/09 21:40" on a step
   const when = (at: string, weekday?: boolean) => {
     const d = new Date(at);
@@ -1374,58 +1417,102 @@ function OrderTalk({ orderId, them, store }: { orderId: string; them: string; st
     const time = format.dateTime(d, { hour: "2-digit", minute: "2-digit" });
     return weekday ? `${day} ${time}` : `${day} · ${time}`;
   };
+  const items = thread?.items ?? [];
   return (
-    <ul className="m-0 mt-1.5 flex list-none flex-col p-0" data-testid="order-thread">
-      {items.map((it, i) =>
-        it.type === "event" ? (
-          <li
-            key={`e${i}`}
-            className="flex items-center gap-2.5 pt-2.5 pb-0.5 text-[12px] text-faint"
-          >
-            <span
-              aria-hidden
-              className="h-px flex-1 bg-[linear-gradient(90deg,transparent,var(--line))]"
-            />
-            {(it.status_name as Record<string, string> | null)?.[locale] ?? it.status} ·{" "}
-            {when(it.at, true)}
-            <span
-              aria-hidden
-              className="h-px flex-1 bg-[linear-gradient(90deg,var(--line),transparent)]"
-            />
-          </li>
-        ) : (
-          <li key={it.id} className="flex gap-[11px] pt-3 pb-1">
-            {/* the store's square avatar, the buyer's round one (drawing orders-desktop) */}
-            <span
-              aria-hidden
-              className={cn(
-                "grid size-[34px] shrink-0 place-items-center font-display font-bold",
-                it.mine === store
-                  ? "rounded-tile bg-avatar text-[11px] text-avatar-text"
-                  : it.mine
-                    ? "rounded-full bg-red text-[12px] text-white"
-                    : "rounded-full border border-line bg-input text-[12px] text-text",
-              )}
-            >
-              {it.mine ? t("meShort") : initials(them) || t("themShort")}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-[7px]">
-                <strong
-                  className={cn("text-[13.5px]", it.mine === store ? "text-seller" : "text-buyer")}
+    <>
+      {items.length ? (
+        <ul className="m-0 mt-1.5 flex list-none flex-col p-0" data-testid="order-thread">
+          {items.map((it, i) =>
+            it.type === "event" ? (
+              <li
+                key={`e${i}`}
+                className="flex items-center gap-2.5 pt-2.5 pb-0.5 text-[12px] text-faint"
+              >
+                <span
+                  aria-hidden
+                  className="h-px flex-1 bg-[linear-gradient(90deg,transparent,var(--line))]"
+                />
+                {(it.status_name as Record<string, string> | null)?.[locale] ?? it.status} ·{" "}
+                {when(it.at, true)}
+                <span
+                  aria-hidden
+                  className="h-px flex-1 bg-[linear-gradient(90deg,var(--line),transparent)]"
+                />
+              </li>
+            ) : (
+              <li key={it.id} className="flex gap-[11px] pt-3 pb-1" data-testid="order-message">
+                {/* the store's square avatar, the buyer's round one (drawing orders-desktop) */}
+                <span
+                  aria-hidden
+                  className={cn(
+                    "grid size-[34px] shrink-0 place-items-center font-display font-bold",
+                    it.mine === store
+                      ? "rounded-tile bg-avatar text-[11px] text-avatar-text"
+                      : it.mine
+                        ? "rounded-full bg-red text-[12px] text-white"
+                        : "rounded-full border border-line bg-input text-[12px] text-text",
+                  )}
                 >
-                  {it.mine ? t("me") : them || t("them")}
-                </strong>
-                <span className="font-mono text-[11px] text-faint">{when(it.at)}</span>
-              </span>
-              <span className="mt-0.5 block text-[14.5px] leading-[1.55] [overflow-wrap:anywhere]">
-                {it.removed ? <em className="text-muted">{t("removed")}</em> : (it.body ?? "")}
-              </span>
-            </span>
-          </li>
-        ),
-      )}
-    </ul>
+                  {it.mine ? t("meShort") : initials(them) || t("themShort")}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-[7px]">
+                    <strong
+                      className={cn(
+                        "text-[13.5px]",
+                        it.mine === store ? "text-seller" : "text-buyer",
+                      )}
+                    >
+                      {it.mine ? t("me") : them || t("them")}
+                    </strong>
+                    <span className="font-mono text-[11px] text-faint">{when(it.at)}</span>
+                  </span>
+                  <span className="mt-0.5 block text-[14.5px] leading-[1.55] [overflow-wrap:anywhere]">
+                    {it.removed ? <em className="text-muted">{t("removed")}</em> : (it.body ?? "")}
+                  </span>
+                  {!it.mine && it.pay_first && !store ? (
+                    <PayFirstNote className="mt-[7px]" />
+                  ) : null}
+                </span>
+              </li>
+            ),
+          )}
+        </ul>
+      ) : null}
+      {!canTalk ? (
+        <p className="m-0 mt-3 text-[13px] text-muted" data-testid="order-no-conversation">
+          {t("noAccount")}
+        </p>
+      ) : thread ? (
+        <OrderMessageBox
+          orderId={orderId}
+          side={store ? "store" : "buyer"}
+          conversation={thread.conversation}
+          placeholder={t(store ? "phStore" : "ph")}
+          hint={t("hint")}
+          onSent={(item, id) =>
+            setThread((th) => ({
+              conversation: th?.conversation ?? {
+                id,
+                closed: false,
+                can_write: true,
+                closes_at: null,
+              },
+              items: [...(th?.items ?? []), item],
+            }))
+          }
+        />
+      ) : null}
+      {convId ? (
+        <Link
+          href={`${ROUTES.messages}?c=${convId}`}
+          className="mt-2 inline-block text-[12.5px] font-bold text-muted hover:text-text"
+          data-testid="order-open-messages"
+        >
+          {t("open")} ›
+        </Link>
+      ) : null}
+    </>
   );
 }
 

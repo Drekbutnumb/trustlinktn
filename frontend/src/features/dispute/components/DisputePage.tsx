@@ -26,7 +26,7 @@ import { Thread, useOutcomeWords } from "./Thread";
 /** What the reader can do; a null action is not offered (module off, not allowed). */
 export interface DisputeActions {
   preview: (text: string) => Promise<PublicPreview>;
-  publish: (kind: ComposerKind, text: string, files: File[]) => Promise<void>;
+  publish: (kind: ComposerKind, text: string, files: File[], kept?: string[]) => Promise<void>;
   draft: (() => Promise<string>) | null;
   propose: ((outcome: string) => Promise<void>) | null;
   answerProposal: ((accept: boolean) => Promise<void>) | null;
@@ -191,8 +191,8 @@ export function DisputePage(props: DisputePageProps) {
                   initials={view.target?.initials ?? ""}
                   late={turn?.late ?? false}
                   onPreview={actions.preview}
-                  onPublish={async (text, files) => {
-                    await actions.publish(composerKind, text, files);
+                  onPublish={async (text, files, kept) => {
+                    await actions.publish(composerKind, text, files, kept);
                     setAddOpen(false);
                   }}
                   onDraft={actions.draft}

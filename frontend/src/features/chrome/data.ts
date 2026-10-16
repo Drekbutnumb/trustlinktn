@@ -91,3 +91,9 @@ export const TAB_ITEMS: readonly TabItem[] = [
 
 /** Footer principles, joined with `common.separator` (label: `footer.principles.<id>`). */
 export const FOOTER_PRINCIPLES = ["evidence", "claims", "reply"] as const;
+
+/**
+ * The fact pages linked from the footer (label: `footer.links.<id>`): the same pages as the
+ * drawings' footer line in the app (`@/features/info`); "Aide" goes where `helpHref()` says.
+ */
+export const FOOTER_LINKS = ["rules", "privacy", "help"] as const;

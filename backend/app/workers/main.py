@@ -14,6 +14,7 @@ from app.db import SessionLocal, engine
 from app.services import email_verification, embeddings, maintenance, order_jobs, outbox
 from app.services.account_data import jobs as account_data_jobs
 from app.services.ai import jobs as ai_jobs
+from app.services.buyer_reports import jobs as buyer_reports_jobs
 from app.services.catalogue import jobs as catalogue_jobs
 from app.services.community import jobs as community_jobs
 from app.services.credibility import apply_claim_closed
@@ -250,6 +251,7 @@ class WorkerSettings:
         *store_market_jobs.FUNCTIONS,
         *store_analysis_jobs.FUNCTIONS,
         *store_notices_jobs.FUNCTIONS,
+        *buyer_reports_jobs.FUNCTIONS,
     ]
     cron_jobs: ClassVar = [
         cron(dispatch_outbox, second=set(range(0, 60, 3)), run_at_startup=True),
@@ -270,6 +272,7 @@ class WorkerSettings:
         *store_analysis_jobs.CRONS,
         *store_notices_jobs.CRONS,
         *ai_jobs.CRONS,
+        *buyer_reports_jobs.CRONS,
     ]
     on_startup = startup
     on_shutdown = shutdown

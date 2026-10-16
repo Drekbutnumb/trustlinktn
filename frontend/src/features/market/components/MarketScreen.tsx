@@ -972,6 +972,14 @@ function BuyFacts() {
           </li>
         ))}
       </ul>
+      {/* every verified store that chose to be listed, both kinds side by side */}
+      <Link
+        href={ROUTES.stores}
+        className="text-[13px] font-bold text-text no-underline hover:underline"
+        data-testid="market-directory"
+      >
+        {t("directory")} ›
+      </Link>
     </section>
   );
 }

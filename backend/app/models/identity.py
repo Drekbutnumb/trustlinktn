@@ -121,6 +121,12 @@ class IdentifierEdge(UUIDPk, CreatedAt, Base):
             postgresql_where=text("status <> 'removed'"),
         ),
         Index("ix_identifier_edges_b", "identifier_b_id"),
+        # the moderators' suggestions queue, newest first
+        Index(
+            "ix_identifier_edges_suggested",
+            "created_at",
+            postgresql_where=text("status = 'suggested'"),
+        ),
     )
 
     identifier_a_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("identifiers.id"))
@@ -135,13 +141,26 @@ class IdentifierEdge(UUIDPk, CreatedAt, Base):
     removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     removed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     removed_reason: Mapped[str | None] = mapped_column(Text)
+    # What the edge was when it was removed (migration 0053): active = a link a moderator took
+    # away (maybe a split), suggested = a suggestion refused. Null on older removed edges.
+    removed_from: Mapped[str | None] = mapped_column(String(16))
+    # A suggestion a moderator promoted to a link (status active), with the written reason.
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    confirmed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    confirm_reason: Mapped[str | None] = mapped_column(Text)
 
 
 class ClusterAction(UUIDPk, CreatedAt, Base):
-    """Append-only log of every merge/split."""
+    """Append-only log of every merge / split, and of every staff decision on a link (link,
+    unlink, confirm, reject: services/identity/staff.py), even when no cluster changed."""
 
     __tablename__ = "cluster_actions"
-    __table_args__ = (CheckConstraint("action IN ('merge', 'split')", name="action"),)
+    __table_args__ = (
+        CheckConstraint(
+            "action IN ('merge', 'split', 'link', 'unlink', 'confirm', 'reject')", name="action"
+        ),
+        Index("ix_cluster_actions_cluster", "cluster_id", "created_at"),
+    )
 
     action: Mapped[str] = mapped_column(String(16))
     cluster_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("clusters.id"))

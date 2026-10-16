@@ -43,6 +43,15 @@ export const SANCTION_KINDS = [
   { id: "account_suspended", icon: "padlock", adminOnly: true },
 ] as const satisfies readonly { id: SanctionKind; icon: IconName; adminOnly: boolean }[];
 
+/**
+ * Every sanction kind a moderator may read on an account, with a name: the ones above (imposed here)
+ * and `buyer_checks_revoked` (imposed from "Rapports acheteurs", lifted here like the others).
+ */
+export const NAMED_SANCTION_KINDS: readonly string[] = [
+  ...SANCTION_KINDS.map((k) => k.id),
+  "buyer_checks_revoked",
+];
+
 /** Ready durations in days; `null` = until a moderator lifts it (the API's empty `days`). */
 export const DURATIONS: readonly (number | null)[] = [1, 3, 7, 30, 90, null];
 export const MAX_DAYS = 3650;

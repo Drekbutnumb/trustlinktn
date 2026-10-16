@@ -12,13 +12,17 @@ from app.services.account.settings import DEFAULTS as _ACCOUNT_DEFAULTS
 from app.services.account_data.settings import DEFAULTS as _ACCOUNT_DATA_DEFAULTS
 from app.services.addresses.settings import DEFAULTS as _ADDRESS_DEFAULTS
 from app.services.ai.settings import DEFAULTS as _AI_DEFAULTS
+from app.services.buyer_reports.settings import DEFAULTS as _BUYER_REPORT_DEFAULTS
 from app.services.catalogue.market_settings import DEFAULTS as _MARKET_DEFAULTS
 from app.services.community.settings import DEFAULTS as _COMMUNITY_DEFAULTS
 from app.services.conversations.settings import DEFAULTS as _CONVERSATION_DEFAULTS
+from app.services.identity.settings import DEFAULTS as _IDENTITY_DEFAULTS
+from app.services.listing_seller.settings import DEFAULTS as _LISTING_SELLER_DEFAULTS
 from app.services.market_orders.settings import DEFAULTS as _ORDER_DEFAULTS
 from app.services.market_orders.store_settings import DEFAULTS as _STORE_ORDER_DEFAULTS
 from app.services.preferences.settings import DEFAULTS as _PREFERENCE_DEFAULTS
 from app.services.profiles.settings import DEFAULTS as _PROFILE_DEFAULTS
+from app.services.proofs.settings import DEFAULTS as _PROOF_DEFAULTS
 from app.services.push.settings import DEFAULTS as _PUSH_DEFAULTS
 from app.services.saved.settings import DEFAULTS as _SAVED_DEFAULTS
 from app.services.saved_alerts.settings import DEFAULTS as _SAVED_ALERTS_DEFAULTS
@@ -457,6 +461,10 @@ DEFAULTS.update(_STORE_ANALYSIS_DEFAULTS)
 DEFAULTS.update(_STORE_MARKET_DEFAULTS)
 DEFAULTS.update(_STORE_NOTICES_DEFAULTS)
 DEFAULTS.update(_STORE_INBOX_DEFAULTS)
+DEFAULTS.update(_LISTING_SELLER_DEFAULTS)
+DEFAULTS.update(_PROOF_DEFAULTS)
+DEFAULTS.update(_IDENTITY_DEFAULTS)
+DEFAULTS.update(_BUYER_REPORT_DEFAULTS)
 
 # Demo defaults (only with the demo tools on: APP_ENV=dev and DEMO_TOOLS). On demo day
 # everything reaches the backend from one laptop and one IP (the web app's proxy, the

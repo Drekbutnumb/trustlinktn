@@ -235,8 +235,8 @@ function Loaded({ data, reload }: { data: DisputeData; reload: () => void }) {
         masked: out.masked_kinds.length > 0,
       };
     },
-    publish: (kind, text, files) =>
-      claimId ? after(postEntry(claimId, entryType(kind), text, files)) : Promise.resolve(),
+    publish: (kind, text, files, kept) =>
+      claimId ? after(postEntry(claimId, entryType(kind), text, files, kept)) : Promise.resolve(),
     draft: claimId ? () => draftReply(claimId) : null,
     propose:
       claimId && claim?.can_propose_resolution

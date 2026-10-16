@@ -1,0 +1,17 @@
+{
+  "fr": {
+    "modAppeals": {
+      "sanctions": { "buyer_checks_revoked": "Rapports acheteurs retirés" }
+    }
+  },
+  "ar": {
+    "modAppeals": {
+      "sanctions": { "buyer_checks_revoked": "تقارير المشترين مسحوبة" }
+    }
+  },
+  "en": {
+    "modAppeals": {
+      "sanctions": { "buyer_checks_revoked": "Buyer reports revoked" }
+    }
+  }
+}

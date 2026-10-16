@@ -27,8 +27,11 @@ describe("where the window starts", () => {
       draft: null,
       order: ORDER,
       related: DRAFT,
+      proofs: null,
     });
     expect(readStart(from(`draft=${DRAFT}`)).draft).toBe(DRAFT);
+    // a purchase of "Mes preuves": its files come in at once
+    expect(readStart(from(`about=store&proofs=${ORDER}`)).proofs).toBe(ORDER);
   });
 
   it("follows the assistant's direction when no 'about' is given", () => {
@@ -38,8 +41,13 @@ describe("where the window starts", () => {
   });
 
   it("drops anything that is not an id (a number never travels in the address)", () => {
-    const start = readStart(from("order=22123456&draft=x&related=../a"));
-    expect([start.order, start.draft, start.related]).toEqual([null, null, null]);
+    const start = readStart(from("order=22123456&draft=x&related=../a&proofs=x"));
+    expect([start.order, start.draft, start.related, start.proofs]).toEqual([
+      null,
+      null,
+      null,
+      null,
+    ]);
   });
 });
 

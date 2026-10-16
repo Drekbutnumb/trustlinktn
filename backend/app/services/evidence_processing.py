@@ -113,6 +113,13 @@ async def process_evidence(session: AsyncSession, s3, bucket: str, evidence_id: 
         ev.processing_status = "failed"
     ev.processed_at = now
     await session.flush()
+    if ev.processing_status == "done":
+        # A file of a filed claim: numbers / store links it shows -> suggested identity links
+        # for a moderator (never fails the processing: its own savepoint).
+        from app.core.crypto import get_crypto
+        from app.services.identity.evidence_links import propose_for_evidence
+
+        await propose_for_evidence(session, get_crypto(), ev)
     return ev.processing_status
 
 

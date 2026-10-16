@@ -38,6 +38,14 @@ _GRAPH_LOCK_KEY = 7_401_001  # arbitrary constant, unique to the identity graph
 _DISPLAY_MAX = 128  # identifiers.display_hint length
 
 
+class EdgeStateError(AppError):
+    """A decision that does not fit the link's state (confirming a link that is not a
+    suggestion, unlinking a suggestion...)."""
+
+    status_code = 409
+    code = "conflict"
+
+
 @dataclass
 class Resolved:
     normalized: Normalized
@@ -211,13 +219,15 @@ class IdentityService:
         source_id: str | None = None,
         actor_id: uuid.UUID | None = None,
         respect_removed: bool = True,
+        merge_reason: str | None = None,
     ) -> IdentifierEdge:
         """Link two identifiers (active reasons merge their clusters).
 
         A link that was removed (a moderator's unlink) is never re-created by an
         automatic source (snapshots, photo matches, wallets): the removed edge is
         returned instead. Only an explicit decision re-creates it: a moderator
-        (actor_id set) or a caller passing respect_removed=False.
+        (actor_id set) or a caller passing respect_removed=False. `merge_reason`: the
+        words kept with the merge (a moderator's written reason), else the edge's id.
         """
         if a_id == b_id:
             raise AppError("cannot link an identifier to itself", code="self_link")
@@ -271,8 +281,55 @@ class IdentityService:
         if edge.status == "active":
             ca, cb = await self.cluster_id_of(a_id), await self.cluster_id_of(b_id)
             if ca != cb:
-                await self._merge(ca, cb, actor_id, f"edge {edge.id} ({reason_code})")
+                await self._merge(
+                    ca, cb, actor_id, merge_reason or f"edge {edge.id} ({reason_code})"
+                )
         return edge
+
+    async def confirm_edge(
+        self, edge_id: uuid.UUID, *, reason: str, actor_id: uuid.UUID | None
+    ) -> IdentifierEdge:
+        """A moderator promotes a suggestion (shared photos, a number read in evidence...) to a
+        link: the edge becomes active (its reason and source stay, who and why are kept) and the
+        two clusters merge if they differ. `409 edge_not_suggested` for any other edge."""
+        await self._lock_graph()
+        edge = await self.s.get(IdentifierEdge, edge_id, with_for_update=True)
+        if edge is None:
+            raise NotFoundError("edge not found")
+        if edge.status != "suggested":
+            raise EdgeStateError("this link is not a suggestion", code="edge_not_suggested")
+        edge.status = "active"
+        edge.confirmed_at = datetime.now(UTC)
+        edge.confirmed_by = actor_id
+        edge.confirm_reason = reason
+        await self.s.flush()
+        ca = await self.cluster_id_of(edge.identifier_a_id)
+        cb = await self.cluster_id_of(edge.identifier_b_id)
+        if ca != cb:
+            await self._merge(ca, cb, actor_id, reason)
+        return edge
+
+    def log_action(
+        self,
+        action: str,
+        cluster_id: uuid.UUID,
+        actor_id: uuid.UUID | None,
+        reason: str,
+        before: dict,
+        after: dict,
+    ) -> ClusterAction:
+        """One row of the append-only cluster history (a staff decision: link, unlink, confirm,
+        reject; merges and splits write their own)."""
+        row = ClusterAction(
+            action=action,
+            cluster_id=cluster_id,
+            actor_id=actor_id,
+            reason=reason,
+            before=before,
+            after=after,
+        )
+        self.s.add(row)
+        return row
 
     async def remove_edge(
         self, edge_id: uuid.UUID, *, reason: str, actor_id: uuid.UUID | None = None
@@ -283,6 +340,7 @@ class IdentityService:
         if edge is None or edge.status == "removed":
             raise NotFoundError("edge not found")
         was_active = edge.status == "active"
+        edge.removed_from = edge.status
         edge.status = "removed"
         edge.removed_at = datetime.now(UTC)
         edge.removed_by = actor_id

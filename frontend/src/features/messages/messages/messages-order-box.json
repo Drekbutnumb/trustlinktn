@@ -1,0 +1,44 @@
+{
+  "fr": {
+    "messages": {
+      "orderBox": {
+        "closed": "Cette conversation est fermée.",
+        "readable": "Elle reste lisible ici et dans Messages."
+      }
+    },
+    "errors": {
+      "codes": {
+        "conversation_closed": "Cette conversation est fermée : elle reste lisible, on n'y écrit plus.",
+        "buyer_without_account": "Cet acheteur n'a pas de compte sur TrustLinkTN : pas de conversation possible."
+      }
+    }
+  },
+  "ar": {
+    "messages": {
+      "orderBox": {
+        "closed": "هذه المحادثة مغلقة.",
+        "readable": "تبقى قابلة للقراءة هنا وفي الرسائل."
+      }
+    },
+    "errors": {
+      "codes": {
+        "conversation_closed": "هذه المحادثة مغلقة: تبقى قابلة للقراءة، ولا يُكتب فيها بعد الآن.",
+        "buyer_without_account": "ليس لهذا المشتري حساب على TrustLinkTN: لا محادثة ممكنة."
+      }
+    }
+  },
+  "en": {
+    "messages": {
+      "orderBox": {
+        "closed": "This conversation is closed.",
+        "readable": "It stays readable here and in Messages."
+      }
+    },
+    "errors": {
+      "codes": {
+        "conversation_closed": "This conversation is closed: it stays readable, nothing more can be written.",
+        "buyer_without_account": "This buyer has no TrustLinkTN account: no conversation is possible."
+      }
+    }
+  }
+}

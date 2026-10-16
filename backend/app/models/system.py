@@ -3,9 +3,11 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
+    CheckConstraint,
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     LargeBinary,
     SmallInteger,
     String,
@@ -17,7 +19,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
-from app.models.base import CreatedAt, UUIDPk
+from app.models.base import CreatedAt, Timestamps, UUIDPk
 
 
 class Setting(Base):
@@ -59,6 +61,12 @@ class Lookup(UUIDPk, CreatedAt, Base):
     __table_args__ = (
         Index("ix_lookups_query", "query_hmac", "created_at"),
         Index("ix_lookups_user", "user_id", "created_at"),
+        # staff's trace box: a leaked report's code -> this lookup (migration 0053)
+        Index(
+            "ix_lookups_watermark",
+            "watermark_code",
+            postgresql_where=text("watermark_code IS NOT NULL"),
+        ),
     )
 
     user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
@@ -69,6 +77,39 @@ class Lookup(UUIDPk, CreatedAt, Base):
     ip_hash: Mapped[bytes | None] = mapped_column(LargeBinary(32))
     # Set when buyer-side results are shown, to trace leaked screenshots (step 8).
     watermark_code: Mapped[str | None] = mapped_column(String(16))
+
+
+class BuyerCheckFlag(UUIDPk, Timestamps, Base):
+    """A store account whose buyer checks of the last `window_days` far exceed its orders
+    (services/buyer_reports/flags.py, the nightly scan): it waits for a moderator, who clears it
+    or revokes the account's buyer reports (a `buyer_checks_revoked` sanction, `sanction_id`).
+    One open flag per account (the scan refreshes its numbers); decided flags stay (history)."""
+
+    __tablename__ = "buyer_check_flags"
+    __table_args__ = (
+        CheckConstraint("status IN ('open', 'cleared', 'revoked')", name="status"),
+        Index(
+            "uq_buyer_check_flags_open",
+            "user_id",
+            unique=True,
+            postgresql_where=text("status = 'open'"),
+        ),
+        Index("ix_buyer_check_flags_status", "status", "created_at"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    # the store the account ran at the scan (null: none any more)
+    store_profile_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("profiles.id"))
+    window_days: Mapped[int] = mapped_column(SmallInteger)
+    checks: Mapped[int] = mapped_column(Integer)  # buyer reports shown in the window
+    numbers: Mapped[int] = mapped_column(Integer)  # different numbers among them
+    orders: Mapped[int] = mapped_column(Integer)  # the account's orders in the window
+    last_scan_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(String(16), server_default="open")
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    decision_reason: Mapped[str | None] = mapped_column(Text)
+    sanction_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("user_sanctions.id"))
 
 
 class AuditLog(UUIDPk, CreatedAt, Base):

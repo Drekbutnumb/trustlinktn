@@ -20,6 +20,10 @@ Access rules (project-context principle 7, 8b):
   store's response record only use moderator-reviewed claims.
 - Store lookups also return the store's public fact sheet (owner verified, first seen,
   name history, response record); delivery companies are public, agents never are.
+- A marketplace listing or a share link (needs_resolution) answers for the seller its public
+  view names (services/listing_seller: cached, short, never failing the lookup), said in
+  `resolved_from`; unless the link itself is on record here (its own claims or links), then it
+  answers for itself as before. No seller found: `link_unresolved` with why (`unresolved`).
 """
 
 import re
@@ -55,9 +59,10 @@ from app.models.users import User
 from app.services.auth import ForbiddenError
 from app.services.business_phone import BusinessPhoneService
 from app.services.identity.normalize import mask_phone, normalize_phone
-from app.services.identity.profile_url import ParsedPhoneLink, parse_profile_url
+from app.services.identity.profile_url import ParsedPhoneLink, ParsedProfile, parse_profile_url
 from app.services.identity.service import IdentityService
 from app.services.image_match import PhotoFacts, photo_facts
+from app.services.listing_seller.service import ListingSellerService, SellerFound
 from app.services.permissions import can_check_buyers, is_staff
 from app.services.public_disputes import (
     PublicDisputes,
@@ -202,6 +207,26 @@ class TimelineEvent:
 
 
 @dataclass
+class UnresolvedLink:
+    """A listing or a share link no seller was found for, and why (the app says what to paste
+    instead): services/listing_seller REASONS."""
+
+    reason: str  # short_link | not_allowed | not_read | seller_hidden | no_shop | gone
+    platform: str
+    listing: bool  # a marketplace listing (else a share / short link)
+
+
+@dataclass
+class _Target:
+    """What a store lookup answers for: the pasted link, or the seller its listing names."""
+
+    parsed: ParsedProfile
+    ident_id: uuid.UUID | None
+    resolved_from: SellerFound | None = None
+    unresolved: UnresolvedLink | None = None
+
+
+@dataclass
 class CarrierSummary:
     code: str
     name: str
@@ -228,9 +253,12 @@ class LookupResult:
     delivery_report: BuyerReport | None = None
     delivery_stats: "CarrierStats | None" = None
     store: StoreFacts | None = None
-    # A share / short link we can't match offline: "nothing found" means nothing here,
-    # so the UI asks for the page address instead of showing a clean result.
+    # A share / short link or a listing we couldn't match: "nothing found" means nothing here,
+    # so the UI asks for the page address instead of showing a clean result (`unresolved`: why).
     link_unresolved: bool = False
+    unresolved: UnresolvedLink | None = None
+    # A listing / share link whose public view named its seller: the answer is that seller's.
+    resolved_from: SellerFound | None = None
     # Store and delivery company lookups only (VER-1, VER-2): the reports as rows, the dated
     # facts. A phone lookup never has any (counts only).
     reports: list[ReportRow] = field(default_factory=list)
@@ -276,6 +304,8 @@ class StoreBrief:
     # A share / short link we can't match offline: "unknown" means nothing matched this link,
     # so the app asks for the page address instead of showing a clean answer.
     link_unresolved: bool = False
+    unresolved: UnresolvedLink | None = None
+    resolved_from: SellerFound | None = None  # a listing: the answer is its seller's
 
 
 @dataclass
@@ -376,7 +406,8 @@ class LookupService:
             raise AuthRequiredError("sign in to look up phone numbers")
 
         value_hmac = self.crypto.hmac("profile", parsed.key)
-        ident_id = await self._identifier_id(value_hmac, "profile")
+        target = await self._target(parsed, await self._identifier_id(value_hmac, "profile"))
+        ident_id = target.ident_id
         cluster_id = await self.identity.cluster_id_of(ident_id) if ident_id else None
         facts = await self._facts(cluster_id, "buyer_to_seller")
         photos = await photo_facts(self.s, cluster_id)
@@ -395,13 +426,15 @@ class LookupService:
             )
         return LookupResult(
             "store",
-            parsed.display,
+            target.parsed.display,
             facts,
             None,
             photos=photos,
             commerce=commerce,
             store=store,
-            link_unresolved=parsed.needs_resolution and ident_id is None,
+            link_unresolved=target.unresolved is not None,
+            unresolved=target.unresolved,
+            resolved_from=target.resolved_from,
             reports=reports,
             timeline=timeline,
             since_last_check=since,
@@ -433,7 +466,8 @@ class LookupService:
         if isinstance(parsed, ParsedPhoneLink):
             raise NotAStoreError("a WhatsApp link is a phone number, not a store")
         value_hmac = self.crypto.hmac("profile", parsed.key)
-        ident_id = await self._identifier_id(value_hmac, "profile")
+        target = await self._target(parsed, await self._identifier_id(value_hmac, "profile"))
+        ident_id = target.ident_id
         cluster_id = await self.identity.cluster_id_of(ident_id) if ident_id else None
         await self._log(user, "store", value_hmac, cluster_id, "seller_check", ip)
         profile = (
@@ -441,8 +475,13 @@ class LookupService:
             if ident_id
             else None
         )
+        link = {
+            "link_unresolved": target.unresolved is not None,
+            "unresolved": target.unresolved,
+            "resolved_from": target.resolved_from,
+        }
         if profile is None:
-            return StoreBrief(False, None, "no_reports", StoreCounts(), parsed.needs_resolution)
+            return StoreBrief(False, None, "no_reports", StoreCounts(), **link)
         tier = (await self._facts(cluster_id, "buyer_to_seller")).tier
         disputes = PublicDisputes(self.s, self.crypto)
         counts = await disputes.store_counts(await disputes.store_identifiers(profile))
@@ -463,7 +502,7 @@ class LookupService:
         # the answer never reveals a store that only has a private claim.
         known = verified is not None or counts.public_disputes > 0 or tier != "no_reports"
         if not known:
-            return StoreBrief(False, None, "no_reports", StoreCounts())
+            return StoreBrief(False, None, "no_reports", StoreCounts(), **link)
         details = await self.s.get(StoreDetails, profile.id)
         store = BriefStore(
             profile_id=profile.id,
@@ -475,7 +514,7 @@ class LookupService:
             verified=verified is not None,
             verification_kind=verified,
         )
-        return StoreBrief(True, store, tier, counts)
+        return StoreBrief(True, store, tier, counts, **link)
 
     async def carriers(self) -> list[CarrierSummary]:
         """Public: every active delivery company with its facts (companies only;
@@ -571,6 +610,45 @@ class LookupService:
         )
 
     # ---------- internals ----------
+
+    async def _target(self, parsed: ParsedProfile, ident_id: uuid.UUID | None) -> _Target:
+        """What a store link answers for. A listing or a share link (needs_resolution) answers
+        for the seller its public view names, read by services/listing_seller (cached, a few
+        seconds at most, never an error), unless the link itself is on record here: then its
+        own record, as before. A known listing (a claim named it) also gets its seller as a
+        suggested `same_listing` link for moderators; an unknown one is never recorded."""
+        if not parsed.needs_resolution:
+            return _Target(parsed, ident_id)
+        if ident_id is not None and await self._on_record(ident_id):
+            return _Target(parsed, ident_id)
+        listings = ListingSellerService(self.s, self.redis, self.crypto)
+        resolution = await listings.resolve(parsed)
+        found = resolution.found
+        if found is None:
+            listing = parsed.listing_id is not None or "/marketplace/item/" in parsed.url
+            why = UnresolvedLink(resolution.reason or "not_read", parsed.platform, listing)
+            return _Target(parsed, ident_id, unresolved=why)
+        seller = found.seller
+        if ident_id is not None:
+            seller_id = await listings.suggest_edge(ident_id, found)
+        else:
+            seller_hmac = self.crypto.hmac("profile", seller.key)
+            seller_id = await self._identifier_id(seller_hmac, "profile")
+        return _Target(seller, seller_id, resolved_from=found)
+
+    async def _on_record(self, ident_id: uuid.UUID) -> bool:
+        """The link has a record of its own here: linked to another identifier (a share link a
+        snapshot followed, a moderator's link, a number in the same claim) or public claims."""
+        cluster_id = await self.identity.cluster_id_of(ident_id)
+        members = await self.s.scalar(
+            select(func.count())
+            .select_from(IdentifierLink)
+            .where(IdentifierLink.cluster_id == cluster_id, IdentifierLink.removed_at.is_(None))
+        )
+        if (members or 0) > 1:
+            return True
+        facts = await self._facts(cluster_id, "buyer_to_seller")
+        return bool(facts.reviewed_total or facts.under_review or facts.under_final_review)
 
     async def _is_own_number(self, user: User, value_hmac: bytes) -> bool:
         own = await self.s.scalar(

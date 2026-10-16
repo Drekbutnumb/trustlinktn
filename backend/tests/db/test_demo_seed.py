@@ -78,6 +78,7 @@ async def test_demo_world_matches_the_script(api, signup, session, redis, test_b
     await _category_bench(api, signup, session, seeder)
     await _reviews_as_drawn(api, staff, seeder)
     await _drawn_gaps(api, signup, session, seeder)
+    await _proof_locker(api, signup)
 
 
 async def _store(api, url: str) -> dict:
@@ -1572,3 +1573,20 @@ async def _directory_holds_both_kinds(api):
     store = (await api.get(f"/api/v1/public/stores/{home['slug']}")).json()
     assert store["verification"]["kind"] == "native"
     assert [a["url"] for a in store["verification"]["accounts"]] == [SAFA_INSTAGRAM]
+
+
+async def _proof_locker(api, signup):
+    """Step 39: Amira's locker holds the purchase outside (chat + listing, a note) and the
+    proofs of purchase she sent from Vérifier, if any; her files can go into a claim."""
+    from app.demo.proofs import LABEL, STORE
+
+    amira, _ = await signup("22 510 101")
+    page = (await api.get("/api/v1/me/proofs", headers=amira)).json()
+    [kept] = [p for p in page["items"] if p["label"] == LABEL]
+    assert kept["store_url"] == STORE and kept["note"]
+    assert sorted(f["evidence"]["kind"] for f in kept["files"]) == [
+        "chat_screenshot",
+        "listing_screenshot",
+    ]
+    picker = (await api.get("/api/v1/me/proofs/files", headers=amira)).json()
+    assert {f["evidence"]["id"] for f in kept["files"]} <= {f["evidence"]["id"] for f in picker}

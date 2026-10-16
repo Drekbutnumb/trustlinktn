@@ -133,6 +133,10 @@
           "account_suspended": {
             "title": "Compte suspendu",
             "effect": "Ne peut plus se connecter ; ses sessions sont fermées."
+          },
+          "buyer_checks_revoked": {
+            "title": "Rapports acheteurs retirés",
+            "effect": "Ne peut plus lire de rapport acheteur ; ses autres vérifications et ses commandes continuent."
           }
         }
       },
@@ -539,6 +543,10 @@
           "account_suspended": {
             "title": "الحساب معلّق",
             "effect": "لا يمكنه تسجيل الدخول، وتُغلق جلساته."
+          },
+          "buyer_checks_revoked": {
+            "title": "سُحبت تقارير المشترين",
+            "effect": "لم يعد يستطيع قراءة تقارير المشترين؛ تستمر عمليات التحقق الأخرى وطلباته."
           }
         }
       },
@@ -945,6 +953,10 @@
           "account_suspended": {
             "title": "Account suspended",
             "effect": "Can no longer sign in; their sessions are closed."
+          },
+          "buyer_checks_revoked": {
+            "title": "Buyer reports taken away",
+            "effect": "Can no longer read buyer reports; its other checks and its orders go on."
           }
         }
       },

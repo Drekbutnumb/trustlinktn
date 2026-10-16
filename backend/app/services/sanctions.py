@@ -1,7 +1,7 @@
 """User sanctions: restrict filing, lookups, or the whole account.
 
 Who can do what:
-- moderators: filing / lookup suspensions on regular users
+- moderators: filing / lookup suspensions and buyer-report revocations on regular users
 - admin: everything, including account suspension and sanctioning staff
 - nobody sanctions themselves
 Account suspension also signs the user out everywhere.
@@ -28,7 +28,9 @@ from app.services.inbox import notify_user
 from app.services.permissions import is_staff
 from app.services.push.devices import revoke_push_devices
 
-MODERATOR_KINDS = {"filing_suspended", "lookups_suspended"}
+# buyer_checks_revoked: a store loses the buyer reports (a leaked report, services/buyer_reports);
+# its other lookups stay.
+MODERATOR_KINDS = {"filing_suspended", "lookups_suspended", "buyer_checks_revoked"}
 
 
 def _active_clause(now: datetime):

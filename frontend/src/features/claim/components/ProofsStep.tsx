@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { Icon, Kbd, Spinner } from "@/components/ui";
 import { EVIDENCE_ACCEPT } from "@/lib/api/uploads";
@@ -32,12 +32,15 @@ export interface ProofsProps {
   onDismiss: (key: string) => void;
   /** The image limit in MB (the refused line says it). */
   limitsText: string;
+  /** "Depuis mes preuves": files kept in the proof locker, added without a re-upload. */
+  fromLocker?: ReactNode;
 }
 
 /**
  * Part 3 · "Les preuves": what the picked type asks for (a tick per kind, "Ajouter" sends a file
  * with that kind), the proofs (a kind each, removable, masking), the refused files with their
- * reason, and the drop zone (drag, click, or Ctrl V anywhere in the window).
+ * reason, the drop zone (drag, click, or Ctrl V anywhere in the window) and "Depuis mes preuves"
+ * (the files kept in the proof locker, the same evidence).
  */
 export function ProofsStep(p: ProofsProps) {
   const t = useTranslations("claim.proofs");
@@ -209,6 +212,9 @@ export function ProofsStep(p: ProofsProps) {
           }}
         />
       </label>
+      {p.fromLocker ? (
+        <div className="mt-2 flex flex-wrap items-center gap-2">{p.fromLocker}</div>
+      ) : null}
     </Step>
   );
 }

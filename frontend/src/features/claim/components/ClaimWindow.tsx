@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { Button, Icon } from "@/components/ui";
+import { FromLocker } from "@/features/proofs";
 import { AppPage } from "@/features/shell";
 import { useRouter } from "@/i18n";
 import { ApiError, lookupStore, useReference, type components } from "@/lib/api";
@@ -815,6 +816,20 @@ function Window() {
                       video: Number(limits?.evidence_max_video_mb ?? 0),
                       pdf: Number(limits?.evidence_max_pdf_mb ?? 0),
                     })}
+                    fromLocker={
+                      <FromLocker
+                        orderId={order?.id ?? null}
+                        exclude={proofs.proofs.map((p) => p.id)}
+                        autoPurchaseId={start.proofs}
+                        onPick={(files) => {
+                          proofs.addKept(files.map((f) => f.evidence));
+                          // a purchase outside: its store link fills the target (still confirmed)
+                          const link = files.find((f) => !f.purchase.order)?.purchase.store_url;
+                          if (link && about === "store" && !target && !targetInput.trim())
+                            setTargetInput(link);
+                        }}
+                      />
+                    }
                   />
                   <BeforeSendStep
                     isPrivate={isPrivate}

@@ -190,6 +190,22 @@ async def ai_state(test_bucket, redis, monkeypatch):
     _reset(None)
 
 
+@pytest.fixture(autouse=True)
+def listing_pages_offline():
+    """Vérifier never opens a real listing page in tests (services/listing_seller): every read
+    fails like a network error, unless a test plugs in its own recorded pages."""
+    import httpx
+
+    from app.services.listing_seller import service
+
+    async def _offline(url: str):
+        raise httpx.ConnectError("listing pages are not read in tests", request=None)
+
+    service.use_http_get(_offline)
+    yield
+    service.use_http_get(_offline)
+
+
 class FakeSms:
     def __init__(self):
         self.sent: list[tuple[str, str]] = []

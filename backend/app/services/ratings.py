@@ -35,6 +35,7 @@ from app.services.inbox import notify_user
 from app.services.ownership import OwnershipService
 from app.services.paging import cut, decode_cursor, older_than
 from app.services.permissions import is_staff
+from app.services.proofs.keep import keep_rating_proof
 from app.services.reviews.shape import CRITERIA, mark_sql
 from app.services.settings import get_setting
 
@@ -202,6 +203,8 @@ class RatingService:
         self.s.add(rating)
         await self.s.flush()
         await self.s.refresh(rating)
+        if proof_type == "receipt_photo":
+            await keep_rating_proof(self.s, user, rating)  # shows in "Mes preuves" too
         if status == "published":
             await self.notify_store(rating)
         return rating

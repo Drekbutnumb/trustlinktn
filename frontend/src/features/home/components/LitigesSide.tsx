@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { Icon } from "@/components/ui";
+import { FactLinks } from "@/features/info";
 import { Link } from "@/i18n";
 import { useCounters, useMe } from "@/lib/api";
 import { ANCHORS, ROUTES } from "@/lib/routes";
@@ -267,6 +268,9 @@ function FooterLinks() {
       <Link href={{ pathname: ROUTES.landing, hash: ANCHORS.verify }} className="text-faint">
         {t("how")}
       </Link>
+      {" · "}
+      {/* the drawing's footer: Règles des litiges · Confidentialité · Aide */}
+      <FactLinks />
       <br />
       {t("copy")}
     </p>

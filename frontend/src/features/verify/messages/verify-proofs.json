@@ -1,0 +1,32 @@
+{
+  "fr": {
+    "verify": {
+      "receipt": {
+        "fromLocker": {
+          "kept": "Gardé dans Mes preuves · le même fichier, sans le renvoyer",
+          "inLocker": "Votre preuve d'achat est gardée dans Mes preuves"
+        }
+      }
+    }
+  },
+  "ar": {
+    "verify": {
+      "receipt": {
+        "fromLocker": {
+          "kept": "محفوظ في إثباتاتي · الملف نفسه دون إعادة إرساله",
+          "inLocker": "إثبات الشراء محفوظ في إثباتاتي"
+        }
+      }
+    }
+  },
+  "en": {
+    "verify": {
+      "receipt": {
+        "fromLocker": {
+          "kept": "Kept in My proofs · the same file, not sent again",
+          "inLocker": "Your proof of purchase is kept in My proofs"
+        }
+      }
+    }
+  }
+}

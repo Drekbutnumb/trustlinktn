@@ -90,6 +90,10 @@ class ThreadService:
         await self.s.flush()
         for ev in evidence:
             ev.entry_id = entry.id
+        if role == "claimant" and evidence:  # more of her files: suggested identity links
+            from app.services.identity.evidence_links import propose_for_claim
+
+            await propose_for_claim(self.s, self.claims.identity.crypto, claim, evidence)
         payload = {"claim_id": str(claim.id), "entry_id": str(entry.id)}
         self.s.add(OutboxJob(job_type="claim.entry_added", payload=payload))
         if role == "respondent" and claim.status == "unanswered":

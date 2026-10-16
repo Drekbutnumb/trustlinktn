@@ -339,6 +339,17 @@ cheat sheet lists the ids under "Moderator scene M…". Invented stores and peop
 - **M18 A person's name on a screenshot**: Karim's Sport Zone claim (M1). The store's answer says "Bonjour Karim":
   the AI module proposed a zone "Nom" (source "IA") on that line. In `/moderation/evidence`, open the chat →
   "Masquer" (or "Laisser visible"); the file is published only once every zone is decided.
+- **M19 Linked identities**: `/moderation/identity`. Ines's Bijoux Lina chat (M1) ends with the page's WhatsApp
+  number and two more pages: read in her file, they wait as suggestions ("Lu dans une preuve"; her own number, also
+  in the chat, is never proposed), next to the photo matches. Open one: both ends, "Ouvrir la réclamation", then
+  "Confirmer le lien" (C) or "Refuser" (X) with a written reason. "Groupes": search `@bijoux.lina.demo` (or a full
+  number), the group shows its numbers in full (the view is logged), its links live / waiting / removed and its
+  history; "Lier à un autre identifiant" and "Retirer le lien" (the group splits) ask for a reason too.
+- **M20 A leaked buyer report**: `/moderation/buyer-reports`. Vitrine Express (sami.v) checked 28 numbers in 30 days
+  without one order: the nightly scan flagged it. Open it: the tiles, the rule; "Retirer les rapports acheteurs" (V,
+  the store is told and can appeal; its other checks stay) or "Classer : expliqué" (L). "Tracer un code": the cheat
+  sheet's M20 code → the account, its store, the masked number, how often it checked it; "Rendre les rapports
+  acheteurs" gives them back.
 
 ## If something looks wrong
 - Re-run the seed (step 2): it wipes and rebuilds everything in ~1 min; signed-in tokens become invalid, sign in again.

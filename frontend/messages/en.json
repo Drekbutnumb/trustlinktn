@@ -687,6 +687,11 @@
       "evidence": "Private evidence",
       "claims": "Immutable claims",
       "reply": "Right of reply for everyone"
+    },
+    "links": {
+      "rules": "Dispute rules",
+      "privacy": "Privacy",
+      "help": "Help"
     }
   },
   "errors": {
@@ -805,7 +810,9 @@
       "invalid_ready_reply": "A ready reply has a short name and a text.",
       "ready_replies_full": "You already have the most ready replies allowed.",
       "own_store": "This is your own store.",
-      "store_page_not_found": "This store cannot be found."
+      "store_page_not_found": "This store cannot be found.",
+      "conversation_closed": "This conversation is closed: it stays readable, nothing more can be written.",
+      "buyer_without_account": "This buyer has no TrustLinkTN account: no conversation is possible."
     }
   },
   "signup": {
@@ -1785,7 +1792,9 @@
         "users": "Accounts",
         "community": "Communities",
         "ai": "AI",
-        "system": "System"
+        "system": "System",
+        "identity": "Identities",
+        "buyerReports": "Buyer reports"
       },
       "jobs": {
         "overview": {
@@ -1835,6 +1844,14 @@
         "system": {
           "title": "System.",
           "text": "Editable settings and lists, carriers, background jobs, the log."
+        },
+        "identity": {
+          "title": "Identities.",
+          "text": "Suggested links between numbers, pages and stores: confirm or refuse, read a group, link or unlink, always with a written reason."
+        },
+        "buyerReports": {
+          "title": "Buyer reports.",
+          "text": "Find who read a report from its code, the accounts that check far more numbers than their orders, revoke or give back the access."
         }
       },
       "subsAria": "Parts of this section",
@@ -1856,7 +1873,9 @@
         "reviews": "Reviews",
         "stores": "Stores",
         "ai": "AI",
-        "system": "System"
+        "system": "System",
+        "identity": "Identities",
+        "buyerReports": "Buyer reports"
       },
       "toolbar": {
         "aria": "Page tools",
@@ -3609,7 +3628,8 @@
         "title": "VERIFIED STORES",
         "note": "Directory of verified stores that chose to be listed. Nothing is paid or ranked.",
         "follow": "To follow",
-        "more": "Also to follow"
+        "more": "Also to follow",
+        "all": "See all"
       },
       "footer": {
         "how": "How we verify",
@@ -4253,7 +4273,23 @@
         "store_required": "Say which store this order is from.",
         "not_a_store": "This link is not a store's.",
         "generic": "Sending didn't work. Try again."
+      },
+      "fromLocker": {
+        "kept": "Kept in My proofs · the same file, not sent again",
+        "inLocker": "Your proof of purchase is kept in My proofs"
       }
+    },
+    "listing": {
+      "from": "Listing by {seller}",
+      "how": "seller named by the listing's public page on {platform, select, facebook {Facebook} tayara {Tayara} other {the platform}}, read on {date}"
+    },
+    "unresolvedListingTitle": "This listing could not be matched to a store.",
+    "unresolvedWhy": {
+      "not_allowed": "{platform, select, facebook {Facebook} tayara {Tayara} tiktok {TikTok} instagram {Instagram} other {This platform}} does not allow automatic reading of its pages, so TrustLinkTN does not open them. On the listing, tap the seller's name, then paste the link of their profile or page here.",
+      "not_read": "The public page could not be read just now. Paste the link of the seller's profile or page (on the listing, tap their name), or try again later.",
+      "seller_hidden": "This listing's public page does not show the seller without signing in. On the listing, tap the seller's name, then paste the link of their profile or page here.",
+      "no_shop": "This listing was not posted by a shop: it has no shop page on {platform, select, facebook {Facebook} tayara {Tayara} other {the platform}}. Check the number shown on the listing (signed in), or send a screenshot.",
+      "gone": "This listing no longer exists on {platform, select, facebook {Facebook} tayara {Tayara} other {the platform}}. Paste the link of the seller's profile or page if you have it."
     }
   },
   "myDisputes": {
@@ -5546,7 +5582,8 @@
       "level": {
         "b": "The same level for every store,",
         "text": "whether it sells here or only on Instagram."
-      }
+      },
+      "directory": "The directory of verified stores"
     },
     "priceAria": "{price} dinars",
     "save": "Save",
@@ -6411,7 +6448,9 @@
       "removed": "message removed by a moderator",
       "ph": "A message to the store, about this order.",
       "phStore": "A message to the buyer, about this order.",
-      "hint": "Messages here are only about this order."
+      "hint": "Messages here are only about this order.",
+      "open": "Open in Messages",
+      "noAccount": "No conversation here: this buyer has no TrustLinkTN account."
     },
     "back": {
       "unreachable": "unreachable",
@@ -6771,7 +6810,11 @@
       "report": "A reported message is read by a moderator. Nothing else."
     },
     "simpleReading": "simple reading, no AI",
-    "more": "See more"
+    "more": "See more",
+    "orderBox": {
+      "closed": "This conversation is closed.",
+      "readable": "It stays readable here and in Messages."
+    }
   },
   "profile": {
     "title": "Profile",
@@ -8087,6 +8130,10 @@
         "account_suspended": {
           "k": "Account suspended",
           "stops": "Your account can no longer act on the site. You can appeal."
+        },
+        "buyer_checks_revoked": {
+          "k": "Buyer reports revoked",
+          "stops": "When you check a number you no longer see a buyer report. Your other checks, your orders and your store go on. You can appeal."
         }
       },
       "state": {
@@ -10844,6 +10891,10 @@
         "account_suspended": {
           "title": "Account suspended",
           "effect": "Can no longer sign in; their sessions are closed."
+        },
+        "buyer_checks_revoked": {
+          "title": "Buyer reports taken away",
+          "effect": "Can no longer read buyer reports; its other checks and its orders go on."
         }
       }
     },
@@ -14210,7 +14261,8 @@
     "sanctions": {
       "filing_suspended": "Filing claims suspended",
       "lookups_suspended": "Checks suspended",
-      "account_suspended": "Account suspended"
+      "account_suspended": "Account suspended",
+      "buyer_checks_revoked": "Buyer reports revoked"
     },
     "sources": {
       "staff": "Decided by the team",
@@ -14634,6 +14686,832 @@
       "address": "Address hidden",
       "name": "Name hidden",
       "other": "Detail hidden"
+    }
+  },
+  "directory": {
+    "title": "Verified stores",
+    "intro": "The directory of verified stores that chose to be listed: stores with a page elsewhere and stores born on TrustLinkTN, side by side, under the same rules. Each card shows facts, never a ranking.",
+    "loading": "Loading…",
+    "error": "The directory is not answering right now.",
+    "retry": "Try again",
+    "more": "See more",
+    "end": "That is the whole list.",
+    "moreError": "The rest could not be loaded.",
+    "sortAria": "Order of the list",
+    "sortNote": "Neutral order · nothing is paid or recommended",
+    "sorts": {
+      "name": "By name",
+      "followers": "By followers",
+      "active": "Recent activity"
+    },
+    "empty": {
+      "filtered": "No store in the directory matches these filters.",
+      "none": "The directory is empty for now.",
+      "text": "A store missing here simply did not choose to be listed. Check it by its link in Check.",
+      "check": "Go to Check"
+    },
+    "filters": {
+      "clear": "Clear filters",
+      "searchLabel": "Search for a store",
+      "search": "Store name or link",
+      "platformLabel": "Platform",
+      "allPlatforms": "All platforms",
+      "native": "Born on TrustLinkTN",
+      "communityLabel": "Community",
+      "allCommunities": "All communities"
+    },
+    "card": {
+      "bornHere": "born on TrustLinkTN",
+      "since": "verified since {date}",
+      "mine": "Your store",
+      "following": "Following",
+      "claimsK": "Buyers' disputes",
+      "claims": "{reviewed, plural, =0 {no reviewed dispute} one {# reviewed dispute} other {# reviewed disputes}}",
+      "underReview": "{n} under review",
+      "ordersK": "Confirmed orders",
+      "orders": "{n, plural, =0 {none yet} one {# received and confirmed} other {# received and confirmed}}",
+      "ratingsK": "Reviews with proof of purchase",
+      "ratings": "{average} / 5 · {n, plural, one {# review} other {# reviews}}",
+      "noRatings": "none yet",
+      "followersK": "Followers",
+      "followers": "{n, plural, =0 {none} one {# follower} other {# followers}}",
+      "postsK": "Posts",
+      "posts": "{n, plural, =0 {none} one {# post} other {# posts}}",
+      "postsIn": "Posts in",
+      "open": "See the store",
+      "openReport": "See its report in Check"
+    },
+    "kinds": {
+      "social": {
+        "tag": "Verified",
+        "text": "Its Facebook, Instagram, TikTok or Tayara page carries the code TrustLinkTN gave it: the page really is theirs."
+      },
+      "native": {
+        "tag": "Verified on TrustLinkTN",
+        "text": "Born on TrustLinkTN: its number (by SMS) and its e-mail are confirmed. It can also prove its pages elsewhere, with the same code."
+      }
+    },
+    "side": {
+      "howK": "How this directory is made",
+      "how": {
+        "optIn": "Only verified stores that published their card are listed: they chose to be, and can leave.",
+        "neutral": "The order is neutral: by name, by followers or by recent activity. Nothing is paid, nothing is recommended.",
+        "noClaims": "Never ranked by disputes: each card shows the state of the evidence as it is.",
+        "facts": "The facts come from TrustLinkTN: orders, disputes, reviews. The store can neither edit nor hide them.",
+        "people": "People, buyers and delivery agents are never listed."
+      },
+      "kindsK": "The two badges",
+      "same": "Both kinds of store get the same tools and the same weight of facts.",
+      "absentK": "A store is not here?",
+      "absent": "That says nothing about it: it has not published its card. Paste its link in Check to see its facts.",
+      "check": "Check a store"
+    }
+  },
+  "info": {
+    "demo": "Final-year project, local demo: these pages say how the app works. They are not legal terms.",
+    "days": "{n, plural, one {# day} other {# days}}",
+    "links": {
+      "how": "How we verify",
+      "rules": "Dispute rules",
+      "privacy": "Privacy",
+      "help": "Help",
+      "copy": "© 2026 TrustLinkTN · final-year project"
+    },
+    "side": {
+      "onPage": "On this page",
+      "more": "The other pages"
+    },
+    "rules": {
+      "title": "Dispute rules",
+      "lead": "A dispute is a thread of facts between two parties, not an accusation. This is how it moves, from filing to outcome.",
+      "step": "Step {n}",
+      "titles": {
+        "file": "Filing a claim",
+        "public": "What the public sees",
+        "turns": "Turns and their deadlines",
+        "end": "How a dispute ends",
+        "appeal": "Appealing"
+      },
+      "file": {
+        "what": "A claim is a title, what happened and evidence. The type is optional: a moderator classifies it later.",
+        "photo": "{state, select, known {It needs at least {n, plural, one {# photo or screenshot} other {# photos or screenshots}}; a PDF or a video alone is not enough.} other {It needs at least one photo or screenshot; a PDF or a video alone is not enough.}}",
+        "immutable": "A filed claim is never deleted or edited: a correction is a new entry.",
+        "others": "{state, select, known {Someone who went through the same thing does not comment: they file their own claim. From {n} independent people, the reports are \"corroborated\".} other {Someone who went through the same thing does not comment: they file their own claim, and independent reports back each other up.}}",
+        "go": "File a claim"
+      },
+      "public": {
+        "intro": "Filing stays private. A dispute against a store or a delivery company then goes public as a masked copy: names, numbers, addresses and faces hidden, the buyer shown as \"Buyer\". Its state describes the evidence:",
+        "states": {
+          "unverified": {
+            "k": "Not verified",
+            "v": "The automatic checks of the evidence passed. It does not count in the store's level."
+          },
+          "final_review": {
+            "k": "Final review",
+            "v": "{state, select, known {The AI read the evidence with at least {n}% confidence; a moderator still has to confirm. It does not count either.} other {The AI read the evidence; a moderator still has to confirm. It does not count either.}}"
+          },
+          "verified": {
+            "k": "Verified by a moderator",
+            "v": "A moderator confirmed that the reported store or number appears in the evidence. Only this state counts in the store's level."
+          }
+        },
+        "ai": "The AI never blocks, hides, dismisses or judges a dispute, and never decides an outcome: a moderator decides.",
+        "private": "Reports about people, buyers, delivery agents or numbers stay private: never listed or published."
+      },
+      "turns": {
+        "answer": "{state, select, one {The reported side answers with evidence; it has {days} to answer.} range {The reported side answers with evidence; it has {min} to {max} days to answer, depending on the type of claim.} other {The reported side answers with evidence, within the deadline of the type of claim.}}",
+        "turns": "{state, select, known {Then both parties write in turns. An answer passes the turn to the other side, which has {days} to write its own.} other {Then both parties write in turns. An answer passes the turn to the other side, which has a deadline to write its own.}}",
+        "ajout": "For each turn, each party keeps one addition for a forgotten fact or proof, even during the other side's turn.",
+        "rounds": "{state, select, known {Each party has at most {n, plural, one {# answer} other {# answers}}; then a moderator decides.} other {The number of answers per party is limited; then a moderator decides.}}",
+        "late": "A late turn is not closed: the moderators are alerted.",
+        "proof": "Every entry needs evidence. Nothing is edited or deleted: the entries stay in order."
+      },
+      "end": {
+        "intro": "An outcome says what happened, never who is right. It shows on both sides.",
+        "groups": {
+          "both_parties": {
+            "k": "By agreement",
+            "v": "One party proposes an outcome, the other accepts or refuses it. One party alone never closes a dispute."
+          },
+          "system": {
+            "k": "When the deadline passes",
+            "v": "No answer within the deadline is recorded. A late answer with evidence reopens the dispute."
+          },
+          "moderator": {
+            "k": "By a moderator",
+            "v": "Always with a written reason. After that it only changes through an appeal."
+          }
+        }
+      },
+      "appeal": {
+        "window": "{state, select, known {After a moderator's decision, each party can appeal for {days}.} other {After a moderator's decision, each party can appeal, within the deadline set by the platform.}}",
+        "other": "Another moderator reviews the dispute: never the one who decided, never a party."
+      },
+      "numbers": "The deadlines and thresholds on this page come from the platform's settings: an administrator can change them."
+    },
+    "privacy": {
+      "title": "Privacy",
+      "lead": "Who sees what on TrustLinkTN, one thing at a time.",
+      "whoKicker": "One thing at a time",
+      "whoK": "Who sees what",
+      "whoAria": "Who sees it",
+      "rows": {
+        "originals": {
+          "k": "Your original evidence",
+          "v": "Not blurred. Seen by: you, the reported party (only after a moderator approved the claim) and the moderation team. Nobody else, ever."
+        },
+        "masked": {
+          "k": "The masked copies of a public dispute",
+          "v": "Only for disputes against a store or a delivery company. Names, numbers, addresses and faces are hidden. A masked text can go public on its own; the masked copy of a file only after a moderator confirmed its masking. A video is never public. The buyer appears as \"Buyer\"."
+        },
+        "phone": {
+          "k": "Your phone number",
+          "v": "Never shown to anyone else, not even masked. One exception: inside an order, the store of that order sees your number and delivery address, with your consent; every display is logged and shown to you."
+        },
+        "identity": {
+          "k": "Your full name and e-mail",
+          "v": "Private and kept encrypted. Your nickname is public."
+        },
+        "storeNumber": {
+          "k": "A store's number",
+          "v": "A store shows only its business number, confirmed by SMS, never the person's."
+        },
+        "people": {
+          "k": "Reports about a person",
+          "v": "Buyers, delivery agents, numbers: never listed, suggested or ranked, and never public. They are reached only by typing the full number."
+        },
+        "buyerReport": {
+          "k": "The buyer report",
+          "v": "A verified store that types your full number sees only reviewed claims: how many, the different stores, the month, the type, the status, the outcome and whether you replied. Never who reported, nor the evidence, nor dismissed claims. The report is watermarked and every look is logged."
+        },
+        "buyerRecord": {
+          "k": "Your buyer record",
+          "v": "Your finished orders and how they went. A store sees it only inside a confirmed order with you, watermarked and logged; you see who looked."
+        },
+        "storeFacts": {
+          "k": "A store's facts record",
+          "v": "Public and kept by TrustLinkTN, from the facts: orders, disputes, answers. The store can neither edit, hide nor sort it."
+        },
+        "conversations": {
+          "k": "Conversations",
+          "v": "Only around a product or an order, between its two sides. A moderator reads one only through a reported message or a dispute."
+        },
+        "score": {
+          "k": "The internal score",
+          "v": "It serves TrustLinkTN's calculations: no page and no API shows it. The public sees the state of the evidence, never a number."
+        }
+      },
+      "who": {
+        "you": "You",
+        "other": "The other party",
+        "staff": "Moderators",
+        "everyone": "Everyone",
+        "verifiedStores": "Verified stores",
+        "orderStore": "The order's store",
+        "concerned": "The person concerned",
+        "nobody": "Nobody"
+      },
+      "keptKicker": "Security",
+      "keptK": "How it is kept",
+      "kept": {
+        "numbers": "Phone numbers are kept encrypted, with a fingerprint to find them; never in plain text.",
+        "passwords": "Passwords are kept with argon2id: nobody can read them back.",
+        "logged": "Every display of a number, an address, a buyer report or a buyer record is logged."
+      },
+      "dataKicker": "Your data",
+      "dataK": "Export or delete",
+      "data": {
+        "text": "Exporting your data or deleting your account is done in Settings › Privacy.",
+        "link": "Open Settings › Privacy"
+      },
+      "rule": "The rule: facts shown, people protected. No label on anyone."
+    },
+    "help": {
+      "title": "Help",
+      "lead": "Answers to the questions asked most. The assistant, at the bottom of every page, answers too.",
+      "topicsAria": "Frequent questions",
+      "askKicker": "Still a question?",
+      "askK": "Write to a moderator",
+      "ask": {
+        "signedIn": "A ticket goes to the moderation team; the answer arrives in \"My tickets\".",
+        "guest": "A ticket belongs to an account: sign in to write to a moderator.",
+        "contact": "Contact a moderator",
+        "signIn": "Sign in",
+        "order": "A problem with an order? That is a dispute: open it from the order, it takes everything that already exists along."
+      }
+    }
+  },
+  "proofs": {
+    "title": "My proofs",
+    "link": "My proofs",
+    "lead": "Keep the proofs of a purchase before anything goes wrong: the order confirmation, the receipt, the store link and the date, the unboxing video. They stay private and join a dispute in one tap, without sending them again.",
+    "private": "Private: you and the moderation team",
+    "add": "Add a purchase",
+    "tabsAria": "Purchases or shipments",
+    "tabs": {
+      "buyer": "My purchases",
+      "store": "My shipments"
+    },
+    "failed": "Your proofs could not be loaded.",
+    "retry": "Try again",
+    "more": "See more",
+    "empty": {
+      "title": "Nothing kept yet",
+      "text": "Before anything goes wrong, keep:",
+      "storeText": "The packing videos of your orders show here. Film them from My store › Orders.",
+      "items": {
+        "confirmation": "the order confirmation (a screenshot of the chat)",
+        "payment": "the payment receipt (D17, Flouci, money order…), if there is one",
+        "link": "the store link and the date of the purchase",
+        "unboxing": "the unboxing video, filmed here with our servers' time"
+      },
+      "cta": "Add a purchase"
+    },
+    "card": {
+      "source": {
+        "market": "Marketplace order",
+        "book": "Order confirmed by the store",
+        "outside": "Purchase outside the platform"
+      },
+      "unnamed": "Purchase",
+      "on": "Bought on {date}",
+      "files": "{n, plural, =0 {no files} one {# file} other {# files}} of {max}",
+      "openOrder": "See the order",
+      "openStore": "Store page",
+      "note": "Private note",
+      "notePlaceholder": "What you want to remember: agreed price, size, tracking number…",
+      "saveNote": "Save",
+      "cancel": "Cancel",
+      "editNote": "Edit the note",
+      "addNote": "Add a note",
+      "addFiles": "Add files",
+      "filmUnboxing": "Film the unboxing",
+      "filmPacking": "Film the packing",
+      "dispute": "Open a dispute with these proofs",
+      "remove": "Remove from My proofs",
+      "removeConfirm": "Remove this purchase? The files stay in your disputes.",
+      "removeYes": "Remove",
+      "full": "{max} files at most: this purchase is full.",
+      "failed": "That did not work. Try again."
+    },
+    "file": {
+      "video": "Video",
+      "level": "Level {n}",
+      "captured": "Filmed here",
+      "times": "Server: {start} → {end}",
+      "hash": "Fingerprint {hash}",
+      "fitsNo": "Longer than the recording: a moderator looks at it.",
+      "rating": {
+        "pending": "Proof of purchase sent · a moderator checks it",
+        "published": "Proof of purchase checked",
+        "rejected": "Proof of purchase not accepted"
+      },
+      "inClaim": "In a dispute",
+      "openAria": "Open {name}",
+      "remove": "Remove from this purchase",
+      "removeAria": "Remove {name} from this purchase"
+    },
+    "keep": {
+      "close": "Close",
+      "titleNew": "Add a purchase",
+      "titleFiles": "Add files",
+      "titleOrder": "Keep a proof",
+      "lead": "Files stay private. They join a dispute later, without sending them again.",
+      "store": "Store link",
+      "storePh": "instagram.com/… or facebook.com/…",
+      "storeHint": "A Facebook, Instagram, TikTok or Tayara page.",
+      "label": "What you bought",
+      "labelPh": "Black dress, size M",
+      "day": "Date of purchase",
+      "note": "Private note (optional)",
+      "kindK": "Kind of file",
+      "drop": "Choose files",
+      "dropHint": "screenshots, photos, PDFs or videos",
+      "uploading": "Sending…",
+      "removeAria": "Remove {name}",
+      "needOne": "Give the store link or a few words about the purchase.",
+      "limit": "{n} files at most per purchase.",
+      "save": "Keep",
+      "saving": "Saving…",
+      "errors": {
+        "generic": "That did not work. Try again.",
+        "not_a_store": "This link is not a store page (Facebook, Instagram, TikTok, Tayara).",
+        "store_or_label_required": "Give the store link or a few words about the purchase.",
+        "invalid_date": "The date can't be in the future.",
+        "proof_files_full": "This purchase already has all its files.",
+        "kind_not_kept": "This kind of file is not kept here.",
+        "evidence_invalid": "A file is not ready. Remove it and add it again.",
+        "file_too_large": "File too large.",
+        "invalid_file_type": "Format not accepted (images, PDFs or videos)."
+      }
+    },
+    "recorder": {
+      "titleUnboxing": "Film the unboxing",
+      "titlePacking": "Film the packing",
+      "subtitle": "A video recorded live, with our servers' time.",
+      "leadUnboxing": "Show the closed parcel and its label, then open it and show the item, without cutting.",
+      "leadPacking": "Show the item, putting it in the parcel, the closing and the label, without cutting.",
+      "preview": "Camera image",
+      "rec": "REC",
+      "left": "{time} left",
+      "sending": "Sending the video…",
+      "done": {
+        "title": "Video kept",
+        "text": "Recorded from {start} to {end} (server time). Fingerprint {hash}.",
+        "private": "Private, never public. You can add it to a dispute from My proofs."
+      },
+      "how": "The start and the end come from our servers and the file's fingerprint is computed on upload: the video counts as a proof recorded live.",
+      "private": "It stays private (a video is never public).",
+      "camera": "Turn on the camera",
+      "retry": "Try again",
+      "asking": "Allow the camera and the microphone…",
+      "start": "Start recording",
+      "stop": "Stop and send",
+      "again": "Film again",
+      "close": "Close",
+      "errors": {
+        "camera_denied": "The camera is not allowed. Allow it in your browser, then try again.",
+        "no_recorder": "This browser can't film. Add the video from your files (without the server's time).",
+        "empty_recording": "The video is empty. Try again.",
+        "recording_too_late": "The recording ran longer than allowed. Start again.",
+        "recording_expired": "The session expired. Start again.",
+        "order_state_invalid": "Packing is filmed while the order is confirmed or shipped.",
+        "proof_files_full": "This purchase already has all its files.",
+        "rate_limited": "Too many recordings today. Try again tomorrow.",
+        "generic": "The video could not be sent. Try again."
+      }
+    },
+    "picker": {
+      "button": "From my proofs",
+      "title": "From my proofs",
+      "lead": "The same files, without sending them again. A file added to a dispute stays in it.",
+      "close": "Close",
+      "failed": "Your proofs could not be loaded.",
+      "retry": "Try again",
+      "loading": "Loading…",
+      "empty": "No file to add. Keep your proofs in My proofs before anything goes wrong.",
+      "openLocker": "Open My proofs",
+      "pickAria": "Choose {name}",
+      "add": "{n, plural, =0 {Add} one {Add # file} other {Add # files}}"
+    },
+    "order": {
+      "k": "My proofs",
+      "leadBuyer": "Keep the confirmation, the receipt and the unboxing video: private, ready for a dispute.",
+      "leadStore": "The packing video stays with the order, private, ready for a dispute.",
+      "kept": "{n, plural, one {# file kept, private} other {# files kept, private}}",
+      "keep": "Keep a proof",
+      "filmUnboxing": "Film the unboxing",
+      "filmPacking": "Film the packing",
+      "see": "My proofs"
+    },
+    "pack": {
+      "film": "Film the packing",
+      "kept": "Video kept",
+      "close": "Close the camera",
+      "title": "Packing · {ref}",
+      "aria": "Film the packing of order {ref}"
+    }
+  },
+  "modBuyerReports": {
+    "denied": "These pages are for moderators.",
+    "back": "Back to the list",
+    "cancel": "Cancel",
+    "close": "Close",
+    "copyId": "Copy the id",
+    "copied": "Id copied",
+    "noNickname": "no nickname",
+    "noAccount": "account not found",
+    "noStore": "no store",
+    "verified": "Verified",
+    "verifiedHere": "Verified on TrustLinkTN",
+    "parts": {
+      "flags": "Nightly flags",
+      "trace": "Trace a code"
+    },
+    "statuses": {
+      "open": "To decide",
+      "cleared": "Explained",
+      "revoked": "Access revoked"
+    },
+    "numbers": {
+      "checks": "Checks",
+      "checksSub": "buyer reports read in {days} days",
+      "numbers": "Numbers",
+      "numbersSub": "different numbers",
+      "orders": "Orders",
+      "ordersSub": "orders in {days} days",
+      "ratio": "Per order",
+      "ratioSub": "checks for one order"
+    },
+    "revocation": {
+      "title": "Buyer reports revoked",
+      "since": "since",
+      "until": "until",
+      "untilBack": "until a moderator gives them back"
+    },
+    "errors": {
+      "generic": "The request did not go through. Try again.",
+      "network": "No connection to the server.",
+      "already_revoked": "This account's buyer reports are already revoked.",
+      "not_revoked": "This account's buyer reports are not revoked.",
+      "flag_decided": "This flag was already decided.",
+      "reason_required": "Write the reason (a few words at least).",
+      "admin_only": "Only an administrator can decide for this account.",
+      "self_sanction": "You can't decide for your own account."
+    },
+    "decisions": {
+      "revoke": "Revoke buyer reports",
+      "clear": "Close: explained",
+      "restore": "Give buyer reports back"
+    },
+    "dialog": {
+      "revoke": {
+        "title": "Revoke the buyer reports of {store}",
+        "effect": "Its checks of a number show the store side only, never a buyer report. Its other checks and its orders stay. The store is told, reads the reason and can appeal."
+      },
+      "clear": {
+        "title": "Close the flag of {store}",
+        "effect": "The flag closes and is kept. The nightly scan does not raise it again for a while."
+      },
+      "restore": {
+        "title": "Give the buyer reports back to {store}",
+        "effect": "Its checks show buyer reports again. The decision is kept in the log."
+      }
+    },
+    "reasons": {
+      "revoke": {
+        "leaked": "A screenshot of a buyer report this account read was posted outside TrustLinkTN.",
+        "checksNoOrders": "{checks} buyer reports read in 30 days for {orders} orders.",
+        "sameNumberAgain": "The same number checked many times with no order linked."
+      },
+      "clear": {
+        "groupOrders": "Grouped orders from one neighbourhood, explained by the store.",
+        "newStore": "A store starting out: checks before its first orders, normal volume since.",
+        "explained": "The checks match orders recorded elsewhere, shown by the store."
+      },
+      "restore": {
+        "otherPhone": "The store showed the screenshot came from another phone.",
+        "explained": "Appeal accepted: the facts show this account did not spread the report."
+      }
+    },
+    "reason": {
+      "ready": "Ready reasons",
+      "field": "Written reason",
+      "placeholder": "The facts behind the decision.",
+      "count": "{n} / {max}",
+      "tooShort": "At least {min} characters",
+      "sendHint": "to confirm",
+      "shownTo": {
+        "revoke": "Shown to the store, which can appeal.",
+        "clear": "Kept with the flag and in the log.",
+        "restore": "Kept in the log."
+      }
+    },
+    "done": {
+      "revoke": "Buyer reports revoked: {store}",
+      "clear": "Flag closed: {store}",
+      "restore": "Buyer reports given back: {store}",
+      "next": "The next one is open.",
+      "empty": "Nothing else waits."
+    },
+    "keys": {
+      "move": "move",
+      "open": "open",
+      "revoke": "revoke",
+      "clear": "close"
+    },
+    "trace": {
+      "title": "Trace a code",
+      "text": "Every buyer report a store reads carries a code. Type the one on a screenshot going around to find which account read it.",
+      "placeholder": "The report's code",
+      "label": "Buyer report code",
+      "go": "Trace",
+      "logged": "Every search is recorded in the log. The code never shows in the address.",
+      "empty": {
+        "title": "Type a code",
+        "text": "The code is printed on every buyer report, next to the name of the store that read it."
+      },
+      "none": {
+        "title": "No report carries this code",
+        "text": "Check the letters and digits on the screenshot."
+      },
+      "found": "Report",
+      "when": "Read on",
+      "number": "The number checked",
+      "numberGone": "number not in the registry",
+      "sameNumber": "{n, plural, one {checked # time by this account} other {checked # times by this account}}",
+      "openGroup": "Open its group",
+      "checks": "Its checks",
+      "total": "{n, plural, one {# buyer report read since the account opened} other {# buyer reports read since the account opened}}",
+      "flagged": "The nightly scan flagged this account.",
+      "openFlag": "Open the flag",
+      "told": "The store is told of any decision."
+    },
+    "flags": {
+      "filtersAria": "Filter by state",
+      "rule": "Flagged when an account reads at least {min} buyer reports in {days} days, more than {ratio} times its orders.",
+      "none": {
+        "open": "No account flagged.",
+        "cleared": "No closed flag.",
+        "revoked": "No access revoked."
+      },
+      "listAria": "Flagged accounts",
+      "gone": "This flag is no longer in this list.",
+      "empty": {
+        "title": "No account flagged",
+        "text": "Every night, stores' checks are compared with their orders. A gap too wide arrives here."
+      },
+      "title": "{store}",
+      "scanned": "Counted on",
+      "who": "Who checks",
+      "numbers": "Checks and orders",
+      "decided": {
+        "cleared": "Closed by {who} on",
+        "revoked": "Access revoked by {who} on"
+      },
+      "never": "A flag is a fact for the team: it is shown to no one else."
+    },
+    "row": {
+      "numbers": "{checks} checks · {orders} orders"
+    },
+    "help": {
+      "code": "Every buyer report shown to a store carries a code, recorded with the check: a screenshot going around leads back to the account that read it.",
+      "scan": "Every night, each account's checks over 30 days are compared with its orders; a gap too wide is flagged here (thresholds in the settings).",
+      "revoke": "Revoking: the store no longer sees buyer reports, keeps its other checks, is told and can appeal. A moderator can give them back.",
+      "keys": "Flags"
+    }
+  },
+  "modIdentity": {
+    "denied": "These pages are for moderators.",
+    "back": "Back to the list",
+    "cancel": "Cancel",
+    "close": "Close",
+    "copyId": "Copy the id",
+    "copied": "Id copied",
+    "system": "the system",
+    "parts": {
+      "suggestions": "Suggestions",
+      "groups": "Groups"
+    },
+    "filters": {
+      "all": "All",
+      "aria": "Filter by reason"
+    },
+    "suggestions": {
+      "search": "Search a name, a page, a masked number",
+      "searchAria": "Search the suggestions",
+      "count": "{n, plural, =0 {no suggestion} one {# suggestion waiting} other {# suggestions waiting}}",
+      "noMatch": "No suggestion matches.",
+      "listAria": "Suggested links",
+      "gone": "This suggestion was already decided.",
+      "empty": {
+        "title": "No suggestion waiting",
+        "text": "Shared photos and the numbers or links read in claimants' evidence arrive here. None merges without you."
+      }
+    },
+    "row": {
+      "fromClaim": "read in evidence",
+      "sameGroup": "already in the same group"
+    },
+    "done": {
+      "confirm": "Link confirmed: {a} and {b}",
+      "reject": "Suggestion refused: {a} and {b}",
+      "remove": "Link removed: {a} and {b}",
+      "link": "Link added: {a} and {b}",
+      "next": "The next one is open.",
+      "empty": "Nothing else waits.",
+      "split": "The group split into {n} groups."
+    },
+    "decisions": {
+      "confirm": "Confirm the link",
+      "reject": "Refuse",
+      "remove": "Remove the link",
+      "link": "Link to another identifier"
+    },
+    "dialog": {
+      "confirm": {
+        "title": "Confirm the link between {a} and {b}",
+        "effect": "The two groups become one: their facts and level are computed again together. The decision and its reason stay in the history."
+      },
+      "reject": {
+        "title": "Refuse the link between {a} and {b}",
+        "effect": "Nothing merges. The suggestion stays in the history as refused and the system never proposes it again."
+      },
+      "remove": {
+        "title": "Remove the link between {a} and {b}",
+        "effect": "The link is removed but kept in the history. If nothing else connects both sides, the group splits and the levels are computed again."
+      },
+      "link": {
+        "effect": "{a} and {b} will be in the same group: their facts and level are computed again together."
+      }
+    },
+    "reasons": {
+      "confirm": {
+        "sameNumber": "The same number shows on {a} and on {b}.",
+        "samePhotos": "The same original photos (not catalogue pictures) are posted by {a} and {b}.",
+        "sameOwner": "The verified owner of {a} says they also run {b}."
+      },
+      "reject": {
+        "stockPhoto": "A catalogue photo many stores use: it does not connect {a} and {b}.",
+        "otherPerson": "The number read in the evidence belongs to someone else, not to {a}.",
+        "courierNumber": "The number read is the courier's or the delivery company's."
+      },
+      "remove": {
+        "wrongLink": "The link between {a} and {b} came from a wrong reading.",
+        "recycledNumber": "The number changed hands: it no longer connects {a} and {b}.",
+        "courierNumber": "This number is a courier's, not {a}'s."
+      },
+      "link": {
+        "numberInBio": "The number {b} is written in the bio of {a}.",
+        "samePayment": "The payment receipts sent to {a} show the account {b}.",
+        "ownerSaid": "The verified owner of {a} confirmed they run {b}."
+      }
+    },
+    "reason": {
+      "ready": "Ready reasons",
+      "field": "Written reason",
+      "placeholder": "The facts behind the decision.",
+      "count": "{n} / {max}",
+      "tooShort": "At least {min} characters",
+      "shownTo": "Kept in the group's history and the log.",
+      "sendHint": "to confirm"
+    },
+    "keys": {
+      "move": "move",
+      "open": "open",
+      "confirm": "confirm",
+      "reject": "refuse"
+    },
+    "case": {
+      "title": "{a} and {b}",
+      "proposed": "Proposed on",
+      "sameGroup": "These two identifiers are already in the same group through other links: confirming keeps the proof of this link, without merging anything.",
+      "ends": "The two identifiers",
+      "why": "Why this link is proposed",
+      "source": "Source: {source}.",
+      "openClaim": "Open the claim",
+      "openFile": "Open the evidence",
+      "never": "A suggestion merges nothing and changes no level until a moderator confirms it."
+    },
+    "statuses": {
+      "active": "Link",
+      "suggested": "Waiting",
+      "removed": "Removed"
+    },
+    "member": {
+      "value": "Value",
+      "page": "Page",
+      "store": "Store",
+      "verified": "Verified",
+      "verifiedHere": "Verified on TrustLinkTN",
+      "noNickname": "no nickname",
+      "account": "Account",
+      "source": "First seen",
+      "groupSize": "{n, plural, one {# identifier in its group} other {# identifiers in its group}}",
+      "openGroup": "Open the group"
+    },
+    "sources": {
+      "evidence": "read in a claimant's evidence",
+      "image": "the same photo on both",
+      "moderator": "a moderator",
+      "demo": "the demo data",
+      "claim": "a claim",
+      "listing": "a listing",
+      "none": "not given"
+    },
+    "actions": {
+      "merge": "Merge",
+      "split": "Split",
+      "link": "Link added",
+      "unlink": "Link removed",
+      "confirm": "Suggestion confirmed",
+      "reject": "Suggestion refused"
+    },
+    "matchedBy": {
+      "id": "id",
+      "phone": "number",
+      "link": "link",
+      "handle": "page @handle",
+      "store": "store name",
+      "account": "account nickname"
+    },
+    "errors": {
+      "generic": "The request did not go through. Try again.",
+      "network": "No connection to the server.",
+      "edge_not_suggested": "This link is no longer a suggestion: it was already decided.",
+      "edge_not_active": "Only a live link can be removed.",
+      "already_linked": "A moderator already linked these two identifiers.",
+      "self_link": "Pick two different identifiers.",
+      "reason_required": "Write the reason (a few words at least).",
+      "invalid_identifier": "This number or link is not recognised.",
+      "invalid_phone": "This number is not valid."
+    },
+    "group": {
+      "title": "Group {id}",
+      "members": "{n, plural, one {# identifier} other {# identifiers}}",
+      "links": "{n, plural, =0 {no link} one {# link} other {# links}}",
+      "waiting": "{n, plural, one {# suggestion} other {# suggestions}}",
+      "claims": "{n, plural, =0 {no claim} one {# claim} other {# claims}}",
+      "logged": "Numbers show in full: this reading is recorded in the log.",
+      "membersTitle": "Identifiers of the group",
+      "liveTitle": "Links",
+      "liveEmpty": "No link: this identifier is alone in its group.",
+      "waitingTitle": "Suggestions waiting",
+      "waitingEmpty": "No suggestion waits on this group.",
+      "removedTitle": "Links removed or refused",
+      "historyTitle": "History",
+      "historyEmpty": "Nothing changed in this group yet.",
+      "change": "groups: {before} → {after}",
+      "claimsTitle": "Claims about this group",
+      "claimsEmpty": "No claim is about these identifiers."
+    },
+    "edge": {
+      "made": "Made by {source} on",
+      "confirmed": "Confirmed by {who} on",
+      "refused": "Refused by",
+      "removed": "Removed by",
+      "otherGroup": "Open the other group ({n, plural, one {# identifier} other {# identifiers}})"
+    },
+    "claimStatuses": {
+      "submitted": "to check",
+      "awaiting_response": "waiting for the answer",
+      "disputed": "both answered",
+      "resolved_by_agreement": "resolved",
+      "unanswered": "not answered",
+      "closed_by_moderation": "closed by a moderator",
+      "removed_by_moderation": "removed"
+    },
+    "link": {
+      "title": "Link to another identifier",
+      "text": "A number or a store link you know belongs to the same owner.",
+      "from": "From",
+      "to": "To",
+      "types": {
+        "phone": "A number",
+        "profile": "A store link"
+      },
+      "placeholders": {
+        "phone": "+216 20 123 456",
+        "profile": "instagram.com/page.name"
+      },
+      "added": "Added to the registry if it is not there yet."
+    },
+    "groups": {
+      "search": "Id, number, link, @page, store",
+      "searchAria": "Search a group",
+      "go": "Search",
+      "hint": "A full number, a store link, a page @handle, a store's name, an account's nickname or an id. The search stays out of the address.",
+      "none": "Nothing matches.",
+      "listAria": "Results",
+      "empty": {
+        "title": "Open a group",
+        "text": "Search a number, a page or a store, or open a group from a suggestion."
+      }
+    },
+    "help": {
+      "where": "Suggestions come from photos posted by two pages and from the numbers, @pages and links read in claimants' evidence (never their own number).",
+      "never": "Nothing merges without a moderator. Every decision needs a written reason and stays in the group's history and the log.",
+      "keys": "Suggestions"
     }
   }
 }

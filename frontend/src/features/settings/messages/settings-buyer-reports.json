@@ -1,0 +1,38 @@
+{
+  "fr": {
+    "settings": {
+      "restrictions": {
+        "kinds": {
+          "buyer_checks_revoked": {
+            "k": "Rapports acheteurs retirés",
+            "stops": "Quand vous vérifiez un numéro, vous ne voyez plus de rapport acheteur. Vos autres vérifications, vos commandes et votre boutique continuent. Vous pouvez faire appel."
+          }
+        }
+      }
+    }
+  },
+  "ar": {
+    "settings": {
+      "restrictions": {
+        "kinds": {
+          "buyer_checks_revoked": {
+            "k": "تقارير المشترين مسحوبة",
+            "stops": "عندما تتحقّق من رقم لا ترى بعد الآن تقرير المشتري. تستمرّ عمليات تحقّقك الأخرى وطلباتك ومتجرك. يمكنك الطعن."
+          }
+        }
+      }
+    }
+  },
+  "en": {
+    "settings": {
+      "restrictions": {
+        "kinds": {
+          "buyer_checks_revoked": {
+            "k": "Buyer reports revoked",
+            "stops": "When you check a number you no longer see a buyer report. Your other checks, your orders and your store go on. You can appeal."
+          }
+        }
+      }
+    }
+  }
+}

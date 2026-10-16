@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { SharedProduct } from "@/components/brand";
 import { Button, Icon, useDismiss } from "@/components/ui";
+import { FactLinks } from "@/features/info";
 import { AppPage } from "@/features/shell";
 import { Link, useRouter } from "@/i18n";
 import { ApiError } from "@/lib/api";
@@ -1026,6 +1027,9 @@ function Aside({
           </ul>
         </section>
       ) : null}
+
+      {/* the drawing's footer line (post-desktop) */}
+      <FactLinks withHow withCopy as="p" className="mx-1 text-[12px] leading-[1.8] text-faint" />
     </div>
   );
 }

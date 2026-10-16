@@ -30,6 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.system import OutboxJob
 from app.services.account_data.events import OUTBOX as _ACCOUNT_DATA_OUTBOX
 from app.services.ai.events import OUTBOX as _AI_OUTBOX
+from app.services.buyer_reports.events import OUTBOX as _BUYER_REPORTS_OUTBOX
 from app.services.catalogue.events import OUTBOX as _CATALOGUE_OUTBOX
 from app.services.community.events import OUTBOX as _COMMUNITY_OUTBOX
 from app.services.email_verification import OUTBOX as _EMAIL_OUTBOX
@@ -61,6 +62,7 @@ HANDLERS: dict[str, tuple[str, Callable[[dict], dict[str, Any]]]] = {
 # Module events (each module owns its job types).
 HANDLERS.update(_COMMUNITY_OUTBOX)
 HANDLERS.update(_AI_OUTBOX)
+HANDLERS.update(_BUYER_REPORTS_OUTBOX)
 HANDLERS.update(_CATALOGUE_OUTBOX)
 HANDLERS.update(_EMAIL_OUTBOX)
 HANDLERS.update(_NOTIFICATION_OUTBOX)

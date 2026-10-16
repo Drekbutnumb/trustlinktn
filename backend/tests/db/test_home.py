@@ -829,6 +829,8 @@ async def test_an_unknown_store_and_a_store_with_only_a_private_claim_answer_ali
         "tier": "no_reports",
         "facts": {"public_disputes": 0, "resolved": 0, "unanswered": 0},
         "link_unresolved": False,
+        "unresolved": None,
+        "resolved_from": None,
     }
     # A private claim (filed, not published) must not reveal that the store is in our files.
     private = "https://www.instagram.com/only.private.shop/"

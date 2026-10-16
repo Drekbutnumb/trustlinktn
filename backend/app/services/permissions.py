@@ -2,14 +2,17 @@
 
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.ownership import OwnershipPeriod
-from app.models.users import User
+from app.models.users import User, UserSanction
 from app.services.settings import get_setting
 
 STAFF_ROLES = {"moderator", "admin"}
+# A store whose buyer reports were revoked by staff (a leaked report, checks far above its orders:
+# services/buyer_reports): no buyer report any more, its other lookups stay.
+BUYER_CHECKS_REVOKED = "buyer_checks_revoked"
 
 
 def is_staff(user: User) -> bool:
@@ -40,9 +43,30 @@ async def can_report_buyers(session: AsyncSession, user: User) -> bool:
 
 
 async def can_check_buyers(session: AsyncSession, user: User) -> bool:
-    """Verified for a minimum time: no fresh store created just to peek at buyers."""
+    """Verified for a minimum time: no fresh store created just to peek at buyers. Never while
+    staff revoked the account's buyer reports (an active `buyer_checks_revoked` sanction)."""
     started = await _active_period_started(session, user)
     if started is None:
         return False
     min_days = int(await get_setting(session, "buyer_check_min_ownership_days"))
-    return started <= datetime.now(UTC) - timedelta(days=min_days)
+    if started > datetime.now(UTC) - timedelta(days=min_days):
+        return False
+    return not await buyer_checks_revoked(session, user.id)
+
+
+async def buyer_checks_revoked(session: AsyncSession, user_id) -> bool:
+    """An active `buyer_checks_revoked` sanction on the account (the sanctions' own rule of
+    "active": not lifted, started, not ended)."""
+    now = datetime.now(UTC)
+    found = await session.scalar(
+        select(UserSanction.id)
+        .where(
+            UserSanction.user_id == user_id,
+            UserSanction.kind == BUYER_CHECKS_REVOKED,
+            UserSanction.lifted_at.is_(None),
+            UserSanction.starts_at <= now,
+            or_(UserSanction.ends_at.is_(None), UserSanction.ends_at > now),
+        )
+        .limit(1)
+    )
+    return found is not None

@@ -1,0 +1,245 @@
+{
+  "fr": {
+    "directory": {
+      "title": "Boutiques vérifiées",
+      "intro": "L'annuaire des boutiques vérifiées qui ont choisi d'y figurer : celles qui ont une page ailleurs et celles nées sur TrustLinkTN, côte à côte, avec les mêmes règles. Chaque carte montre des faits, jamais un classement.",
+      "loading": "Chargement…",
+      "error": "L'annuaire ne répond pas pour l'instant.",
+      "retry": "Réessayer",
+      "more": "Voir plus",
+      "end": "C'est toute la liste.",
+      "moreError": "La suite n'a pas pu être chargée.",
+      "sortAria": "Ordre de la liste",
+      "sortNote": "Ordre neutre · rien n'est payé ni recommandé",
+      "sorts": {
+        "name": "Par nom",
+        "followers": "Par abonnés",
+        "active": "Activité récente"
+      },
+      "empty": {
+        "filtered": "Aucune boutique de l'annuaire ne correspond à ces filtres.",
+        "none": "L'annuaire est vide pour l'instant.",
+        "text": "Une boutique absente d'ici n'a simplement pas choisi d'y figurer. Vérifiez-la par son lien dans Vérifier.",
+        "check": "Aller à Vérifier"
+      },
+      "filters": {
+        "clear": "Effacer les filtres",
+        "searchLabel": "Chercher une boutique",
+        "search": "Nom ou lien de la boutique",
+        "platformLabel": "Plateforme",
+        "allPlatforms": "Toutes les plateformes",
+        "native": "Née sur TrustLinkTN",
+        "communityLabel": "Communauté",
+        "allCommunities": "Toutes les communautés"
+      },
+      "card": {
+        "bornHere": "née sur TrustLinkTN",
+        "since": "vérifiée depuis {date}",
+        "mine": "Votre boutique",
+        "following": "Suivie",
+        "claimsK": "Litiges des acheteurs",
+        "claims": "{reviewed, plural, =0 {aucun litige examiné} one {# litige examiné} other {# litiges examinés}}",
+        "underReview": "{n} en examen",
+        "ordersK": "Commandes confirmées",
+        "orders": "{n, plural, =0 {aucune pour l'instant} one {# reçue et confirmée} other {# reçues et confirmées}}",
+        "ratingsK": "Avis avec preuve d'achat",
+        "ratings": "{average} / 5 · {n, plural, one {# avis} other {# avis}}",
+        "noRatings": "aucun pour l'instant",
+        "followersK": "Abonnés",
+        "followers": "{n, plural, =0 {aucun} one {# abonné} other {# abonnés}}",
+        "postsK": "Publications",
+        "posts": "{n, plural, =0 {aucune} one {# publication} other {# publications}}",
+        "postsIn": "Publie dans",
+        "open": "Voir la boutique",
+        "openReport": "Voir son rapport dans Vérifier"
+      },
+      "kinds": {
+        "social": {
+          "tag": "Vérifiée",
+          "text": "Sa page Facebook, Instagram, TikTok ou Tayara porte le code que TrustLinkTN lui a donné : la page est bien à elle."
+        },
+        "native": {
+          "tag": "Vérifiée sur TrustLinkTN",
+          "text": "Née sur TrustLinkTN : son numéro (par SMS) et son e-mail sont confirmés. Elle peut aussi prouver ses pages ailleurs, avec le même code."
+        }
+      },
+      "side": {
+        "howK": "Comment cet annuaire est fait",
+        "how": {
+          "optIn": "Seules les boutiques vérifiées qui ont publié leur carte y figurent : elles l'ont choisi, et peuvent en sortir.",
+          "neutral": "L'ordre est neutre : par nom, par abonnés ou par activité récente. Rien n'est payé, rien n'est recommandé.",
+          "noClaims": "Jamais classé par les litiges : chaque carte montre l'état des preuves tel qu'il est.",
+          "facts": "Les faits viennent de TrustLinkTN : commandes, litiges, avis. La boutique ne peut ni les modifier ni les cacher.",
+          "people": "Les personnes, les acheteurs et les livreurs ne sont jamais listés."
+        },
+        "kindsK": "Les deux badges",
+        "same": "Les deux sortes de boutique ont les mêmes outils et le même poids de faits.",
+        "absentK": "Une boutique n'est pas ici ?",
+        "absent": "Ça ne dit rien d'elle : elle n'a pas publié sa carte. Collez son lien dans Vérifier pour voir ses faits.",
+        "check": "Vérifier une boutique"
+      }
+    }
+  },
+  "ar": {
+    "directory": {
+      "title": "المتاجر الموثَّقة",
+      "intro": "دليل المتاجر الموثَّقة التي اختارت الظهور فيه: المتاجر التي لها صفحة في مكان آخر والمتاجر التي وُلدت على TrustLinkTN، جنبًا إلى جنب وبالقواعد نفسها. كل بطاقة تعرض وقائع، لا ترتيبًا.",
+      "loading": "جارٍ التحميل…",
+      "error": "الدليل لا يستجيب حاليًا.",
+      "retry": "أعد المحاولة",
+      "more": "عرض المزيد",
+      "end": "هذه هي القائمة كاملة.",
+      "moreError": "تعذّر تحميل البقية.",
+      "sortAria": "ترتيب القائمة",
+      "sortNote": "ترتيب محايد · لا شيء مدفوع ولا شيء موصى به",
+      "sorts": {
+        "name": "حسب الاسم",
+        "followers": "حسب المتابعين",
+        "active": "النشاط الأخير"
+      },
+      "empty": {
+        "filtered": "لا يوجد في الدليل متجر يطابق هذه المرشّحات.",
+        "none": "الدليل فارغ حاليًا.",
+        "text": "المتجر الغائب من هنا لم يختر الظهور فيه فحسب. تحقّق منه برابطه في «تحقّق».",
+        "check": "الذهاب إلى «تحقّق»"
+      },
+      "filters": {
+        "clear": "مسح المرشّحات",
+        "searchLabel": "البحث عن متجر",
+        "search": "اسم المتجر أو رابطه",
+        "platformLabel": "المنصّة",
+        "allPlatforms": "كل المنصّات",
+        "native": "وُلد على TrustLinkTN",
+        "communityLabel": "المجتمع",
+        "allCommunities": "كل المجتمعات"
+      },
+      "card": {
+        "bornHere": "وُلد على TrustLinkTN",
+        "since": "موثَّق منذ {date}",
+        "mine": "متجرك",
+        "following": "تتابعه",
+        "claimsK": "نزاعات المشترين",
+        "claims": "{reviewed, plural, =0 {لا نزاع مُراجَع} one {نزاع واحد مُراجَع} two {نزاعان مُراجَعان} few {# نزاعات مُراجَعة} many {# نزاعًا مُراجَعًا} other {# نزاع مُراجَع}}",
+        "underReview": "{n} قيد المراجعة",
+        "ordersK": "طلبيات مؤكَّدة",
+        "orders": "{n, plural, =0 {لا شيء حاليًا} one {طلبية واحدة استُلمت وأُكّدت} two {طلبيتان استُلمتا وأُكّدتا} few {# طلبيات استُلمت وأُكّدت} many {# طلبية استُلمت وأُكّدت} other {# طلبية استُلمت وأُكّدت}}",
+        "ratingsK": "تقييمات بإثبات شراء",
+        "ratings": "{average} / 5 · {n, plural, one {تقييم واحد} two {تقييمان} few {# تقييمات} many {# تقييمًا} other {# تقييم}}",
+        "noRatings": "لا شيء حاليًا",
+        "followersK": "المتابعون",
+        "followers": "{n, plural, =0 {لا أحد} one {متابع واحد} two {متابعان} few {# متابعين} many {# متابعًا} other {# متابع}}",
+        "postsK": "المنشورات",
+        "posts": "{n, plural, =0 {لا شيء} one {منشور واحد} two {منشوران} few {# منشورات} many {# منشورًا} other {# منشور}}",
+        "postsIn": "ينشر في",
+        "open": "عرض المتجر",
+        "openReport": "عرض تقريره في «تحقّق»"
+      },
+      "kinds": {
+        "social": {
+          "tag": "موثَّق",
+          "text": "صفحته على فيسبوك أو إنستغرام أو تيك توك أو تيارا تحمل الرمز الذي أعطاه إياه TrustLinkTN: الصفحة له فعلًا."
+        },
+        "native": {
+          "tag": "موثَّق على TrustLinkTN",
+          "text": "وُلد على TrustLinkTN: رقمه (عبر رسالة قصيرة) وبريده الإلكتروني مؤكَّدان. ويمكنه أيضًا إثبات صفحاته في أماكن أخرى بالرمز نفسه."
+        }
+      },
+      "side": {
+        "howK": "كيف صُنع هذا الدليل",
+        "how": {
+          "optIn": "لا يظهر فيه إلا المتاجر الموثَّقة التي نشرت بطاقتها: اختارت ذلك، ويمكنها الخروج منه.",
+          "neutral": "الترتيب محايد: حسب الاسم أو المتابعين أو النشاط الأخير. لا شيء مدفوع، ولا شيء موصى به.",
+          "noClaims": "لا ترتيب حسب النزاعات أبدًا: كل بطاقة تعرض حالة الأدلة كما هي.",
+          "facts": "الوقائع يحفظها TrustLinkTN: الطلبيات والنزاعات والتقييمات. لا يستطيع المتجر تعديلها ولا إخفاءها.",
+          "people": "الأشخاص والمشترون وأعوان التوصيل لا يُدرَجون أبدًا."
+        },
+        "kindsK": "الشارتان",
+        "same": "لنوعَي المتاجر الأدوات نفسها والوزن نفسه للوقائع.",
+        "absentK": "متجر غير موجود هنا؟",
+        "absent": "هذا لا يقول عنه شيئًا: لم ينشر بطاقته. الصق رابطه في «تحقّق» لترى وقائعه.",
+        "check": "التحقّق من متجر"
+      }
+    }
+  },
+  "en": {
+    "directory": {
+      "title": "Verified stores",
+      "intro": "The directory of verified stores that chose to be listed: stores with a page elsewhere and stores born on TrustLinkTN, side by side, under the same rules. Each card shows facts, never a ranking.",
+      "loading": "Loading…",
+      "error": "The directory is not answering right now.",
+      "retry": "Try again",
+      "more": "See more",
+      "end": "That is the whole list.",
+      "moreError": "The rest could not be loaded.",
+      "sortAria": "Order of the list",
+      "sortNote": "Neutral order · nothing is paid or recommended",
+      "sorts": {
+        "name": "By name",
+        "followers": "By followers",
+        "active": "Recent activity"
+      },
+      "empty": {
+        "filtered": "No store in the directory matches these filters.",
+        "none": "The directory is empty for now.",
+        "text": "A store missing here simply did not choose to be listed. Check it by its link in Check.",
+        "check": "Go to Check"
+      },
+      "filters": {
+        "clear": "Clear filters",
+        "searchLabel": "Search for a store",
+        "search": "Store name or link",
+        "platformLabel": "Platform",
+        "allPlatforms": "All platforms",
+        "native": "Born on TrustLinkTN",
+        "communityLabel": "Community",
+        "allCommunities": "All communities"
+      },
+      "card": {
+        "bornHere": "born on TrustLinkTN",
+        "since": "verified since {date}",
+        "mine": "Your store",
+        "following": "Following",
+        "claimsK": "Buyers' disputes",
+        "claims": "{reviewed, plural, =0 {no reviewed dispute} one {# reviewed dispute} other {# reviewed disputes}}",
+        "underReview": "{n} under review",
+        "ordersK": "Confirmed orders",
+        "orders": "{n, plural, =0 {none yet} one {# received and confirmed} other {# received and confirmed}}",
+        "ratingsK": "Reviews with proof of purchase",
+        "ratings": "{average} / 5 · {n, plural, one {# review} other {# reviews}}",
+        "noRatings": "none yet",
+        "followersK": "Followers",
+        "followers": "{n, plural, =0 {none} one {# follower} other {# followers}}",
+        "postsK": "Posts",
+        "posts": "{n, plural, =0 {none} one {# post} other {# posts}}",
+        "postsIn": "Posts in",
+        "open": "See the store",
+        "openReport": "See its report in Check"
+      },
+      "kinds": {
+        "social": {
+          "tag": "Verified",
+          "text": "Its Facebook, Instagram, TikTok or Tayara page carries the code TrustLinkTN gave it: the page really is theirs."
+        },
+        "native": {
+          "tag": "Verified on TrustLinkTN",
+          "text": "Born on TrustLinkTN: its number (by SMS) and its e-mail are confirmed. It can also prove its pages elsewhere, with the same code."
+        }
+      },
+      "side": {
+        "howK": "How this directory is made",
+        "how": {
+          "optIn": "Only verified stores that published their card are listed: they chose to be, and can leave.",
+          "neutral": "The order is neutral: by name, by followers or by recent activity. Nothing is paid, nothing is recommended.",
+          "noClaims": "Never ranked by disputes: each card shows the state of the evidence as it is.",
+          "facts": "The facts come from TrustLinkTN: orders, disputes, reviews. The store can neither edit nor hide them.",
+          "people": "People, buyers and delivery agents are never listed."
+        },
+        "kindsK": "The two badges",
+        "same": "Both kinds of store get the same tools and the same weight of facts.",
+        "absentK": "A store is not here?",
+        "absent": "That says nothing about it: it has not published its card. Paste its link in Check to see its facts.",
+        "check": "Check a store"
+      }
+    }
+  }
+}

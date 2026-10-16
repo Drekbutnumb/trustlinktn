@@ -43,8 +43,10 @@ from app.api.v1 import (
     market_moderation,
     market_orders,
     me,
+    moderation_buyer_reports,
     moderation_claims,
     moderation_evidence,
+    moderation_identity,
     moderation_scores,
     moderation_users,
     my_products,
@@ -53,6 +55,7 @@ from app.api.v1 import (
     outcomes,
     preferences,
     profiles,
+    proofs,
     public,
     public_disputes,
     push_devices,
@@ -222,6 +225,14 @@ OPENAPI_TAGS = [
         "in the app. The phones of the app register their Expo push token here.",
     },
     {
+        "name": "proofs",
+        "description": "The proof locker 'Mes preuves': the proofs of a purchase kept before any "
+        "problem (order confirmation, payment receipt, store link and day, an unboxing video "
+        "filmed in the app with the server's time and SHA-256), per purchase (a Marché order, an "
+        "order-book order or a purchase outside), and a store's packing video kept with its "
+        "order. Private to the account; attached to a claim in one tap; a video is never public.",
+    },
+    {
         "name": "saved",
         "description": "The saved page 'Enregistrés': everything a member kept (products, posts, "
         "public disputes, followed stores, searches) in one list with what changed since "
@@ -285,6 +296,17 @@ OPENAPI_TAGS = [
     {
         "name": "moderation: users",
         "description": "Staff: a user's profile as reporter / reported party, sanctions.",
+    },
+    {
+        "name": "moderation: identity",
+        "description": "Staff: linked identities. Find a group of identifiers, read it (numbers "
+        "in full, links live and removed, history), decide suggested links (shared photos, "
+        "numbers and store links read in evidence), link or unlink, each with a written reason.",
+    },
+    {
+        "name": "moderation: buyer reports",
+        "description": "Staff: leaked buyer reports. Trace a report's watermark code, revoke "
+        "or give back a store's buyer reports, the accounts whose checks far exceed their orders.",
     },
     {
         "name": "moderation: trust score",
@@ -427,6 +449,8 @@ app.include_router(market_comments.router)
 app.include_router(market_moderation.router)
 app.include_router(market_orders.router)
 app.include_router(moderation_users.router)
+app.include_router(moderation_identity.router)
+app.include_router(moderation_buyer_reports.router)
 app.include_router(moderation_claims.router)
 app.include_router(admin.router)
 app.include_router(admin_lookups.router)
@@ -450,6 +474,7 @@ app.include_router(store_market.router)
 app.include_router(store_inbox.router)
 app.include_router(public_disputes.router)
 app.include_router(dispute_follows.router)
+app.include_router(proofs.router)
 app.include_router(saved.router)
 app.include_router(saved_alerts.router)
 app.include_router(home.router)

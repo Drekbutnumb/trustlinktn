@@ -3264,7 +3264,7 @@
      "lookup"
     ],
     "summary": "Look up a store",
-    "description": "Public, no sign-in (rate-limited per IP). Paste a store link (Facebook,\nInstagram, TikTok, Tayara, Marketplace, share links). Returns the facts on buyers'\nclaims (`claims_by_buyers`: under review / under final review as count + type,\nreviewed claims by type, status and outcome, the evidence tier), the store's fact\nsheet (with its `profile_id` and `name` once it has something public), the reports as\nrows (`reports`), the dated facts (`timeline`), photo facts and confirmed orders. Never a\nverdict, never linked numbers; an unknown store is all zeros (`link_unresolved` = a share\nlink we couldn't match: ask for the page address). Logged.\n\nSigned in (send the token): the check is kept as your last result for that store (private to\nyou: `GET /me/checks`) and `since_last_check` says what changed since the one before.\n\nErrors: `401 auth_required` (a WhatsApp / phone link: use `lookupPhone`), `422\ninvalid_identifier` (not a supported store link), `429 rate_limited`.",
+    "description": "Public, no sign-in (rate-limited per IP). Paste a store link (Facebook,\nInstagram, TikTok, Tayara, Marketplace, share links). A marketplace listing (Facebook\nMarketplace, a Tayara annonce) or a share link: TrustLinkTN reads its public view (no login,\nrobots.txt obeyed, a few seconds at most, cached) and, when it names the seller's own page,\nanswers for that page (`resolved_from`); otherwise `link_unresolved` with why\n(`unresolved`: Facebook does not allow automatic reading, so its listings stay unresolved:\npaste the seller's profile link). Returns the facts on buyers'\nclaims (`claims_by_buyers`: under review / under final review as count + type,\nreviewed claims by type, status and outcome, the evidence tier), the store's fact\nsheet (with its `profile_id` and `name` once it has something public), the reports as\nrows (`reports`), the dated facts (`timeline`), photo facts and confirmed orders. Never a\nverdict, never linked numbers; an unknown store is all zeros (`link_unresolved` = a share\nlink we couldn't match: ask for the page address). Logged.\n\nSigned in (send the token): the check is kept as your last result for that store (private to\nyou: `GET /me/checks`) and `since_last_check` says what changed since the one before.\n\nErrors: `401 auth_required` (a WhatsApp / phone link: use `lookupPhone`), `422\ninvalid_identifier` (not a supported store link), `429 rate_limited`.",
     "operationId": "lookupStore",
     "requestBody": {
      "content": {
@@ -13290,6 +13290,825 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/FreePhoneOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/moderation/identity/search": {
+   "post": {
+    "tags": [
+     "moderation: identity"
+    ],
+    "summary": "Find a group of identifiers",
+    "description": "Moderator or admin. Matches by an id, a full phone number (staff only), a store link or\na @handle, a store's name, a nickname; each with its group. A search by number is logged.\n\nErrors: `403 forbidden`.",
+    "operationId": "searchIdentity",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/IdentitySearchIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IdentitySearchOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/moderation/identity/clusters/{cluster_id}": {
+   "get": {
+    "tags": [
+     "moderation: identity"
+    ],
+    "summary": "A group of identifiers",
+    "description": "Moderator or admin. Its identifiers (numbers in full), every link touching them (live and\nremoved), the identifiers of other groups they point to, its history, the claims about it.\nA group merged into another answers that one. The view is logged.\n\nErrors: `403 forbidden`, `404 not_found`.",
+    "operationId": "getIdentityCluster",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "cluster_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Cluster Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IdentityClusterOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/moderation/identity/suggestions": {
+   "get": {
+    "tags": [
+     "moderation: identity"
+    ],
+    "summary": "Suggested links to decide",
+    "description": "Moderator or admin. The suggested links (shared photos, numbers and store links read in\na claimant's evidence...), newest first, with both ends (masked) and their groups.\n\nErrors: `403 forbidden`.",
+    "operationId": "listIdentitySuggestions",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "reason",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 32
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "an edge reason code",
+       "title": "Reason"
+      },
+      "description": "an edge reason code"
+     },
+     {
+      "name": "before",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date-time"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "older than this (next page)",
+       "title": "Before"
+      },
+      "description": "older than this (next page)"
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 30,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IdentitySuggestionsOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/moderation/identity/edges/{edge_id}/confirm": {
+   "post": {
+    "tags": [
+     "moderation: identity"
+    ],
+    "summary": "Confirm a suggestion",
+    "description": "Moderator or admin, with a written reason. The suggestion becomes a link: the two groups\nmerge (their scores are computed again). Kept in the history and the audit log.\n\nErrors: `403 forbidden`, `404 not_found`, `409 edge_not_suggested`, `422 reason_required`.",
+    "operationId": "confirmIdentityEdge",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "edge_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Edge Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/IdentityReasonIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IdentityDecisionOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/moderation/identity/edges/{edge_id}/reject": {
+   "post": {
+    "tags": [
+     "moderation: identity"
+    ],
+    "summary": "Refuse a suggestion",
+    "description": "Moderator or admin, with a written reason. The suggestion is refused: kept as a removed\nlink, never proposed again by the system. Kept in the history and the audit log.\n\nErrors: `403 forbidden`, `404 not_found`, `409 edge_not_suggested`, `422 reason_required`.",
+    "operationId": "rejectIdentityEdge",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "edge_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Edge Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/IdentityReasonIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IdentityDecisionOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/moderation/identity/edges/{edge_id}/remove": {
+   "post": {
+    "tags": [
+     "moderation: identity"
+    ],
+    "summary": "Remove a link",
+    "description": "Moderator or admin, with a written reason. The live link is removed (kept in history,\nnever re-created by an automatic source); the group splits when it falls apart\n(`cluster_ids` lists the parts). Kept in the history and the audit log.\n\nErrors: `403 forbidden`, `404 not_found`, `409 edge_not_active`, `422 reason_required`.",
+    "operationId": "removeIdentityEdge",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "edge_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Edge Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/IdentityReasonIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IdentityDecisionOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/moderation/identity/links": {
+   "post": {
+    "tags": [
+     "moderation: identity"
+    ],
+    "summary": "Link two identifiers",
+    "description": "Moderator or admin, with a written reason. Each end is an identifier's id or a typed\nnumber / store link (added if new); a moderator's link merges their groups (it may re-create\na link removed earlier: an explicit decision). Kept in the history and the audit log.\n\nErrors: `403 forbidden`, `404 not_found`, `409 already_linked`, `422 self_link`,\n`422 invalid_identifier`, `422 reason_required`.",
+    "operationId": "linkIdentifiers",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/IdentityLinkIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IdentityDecisionOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/moderation/buyer-reports/trace": {
+   "post": {
+    "tags": [
+     "moderation: buyer reports"
+    ],
+    "summary": "Trace a buyer report's code",
+    "description": "Moderator or admin. The code printed on a buyer report -> the account and store that read\nit, when, which number (masked; its group opens in Identités), how many checks the account\nmade against its orders, and whether its buyer reports are revoked now. Every trace is in\nthe audit log; an unknown code answers `found: false`.\n\nErrors: `403 forbidden`.",
+    "operationId": "traceCode",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BuyerReportTraceIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BuyerReportTraceOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/moderation/buyer-reports/flags": {
+   "get": {
+    "tags": [
+     "moderation: buyer reports"
+    ],
+    "summary": "Accounts whose checks exceed their orders",
+    "description": "Moderator or admin. What the nightly scan found: accounts whose buyer checks of the last\ndays far exceed their orders (the thresholds come with the list), newest first.\n\nErrors: `403 forbidden`.",
+    "operationId": "listBuyerCheckFlags",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "open",
+        "cleared",
+        "revoked"
+       ],
+       "type": "string",
+       "default": "open",
+       "title": "Status"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 1,
+       "default": 50,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BuyerCheckFlagsOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/moderation/buyer-reports/flags/{flag_id}/clear": {
+   "post": {
+    "tags": [
+     "moderation: buyer reports"
+    ],
+    "summary": "Clear a flag",
+    "description": "Moderator or admin, with a written reason (the checks were explained). The flag closes\n(kept); the scan does not raise it again for a while.\n\nErrors: `403 forbidden`, `404 not_found`, `409 flag_decided`, `422 reason_required`.",
+    "operationId": "clearBuyerCheckFlag",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "flag_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Flag Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BuyerReportReasonIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BuyerCheckFlagOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/moderation/buyer-reports/accounts/{user_id}/revoke": {
+   "post": {
+    "tags": [
+     "moderation: buyer reports"
+    ],
+    "summary": "Revoke buyer reports",
+    "description": "Moderator (regular accounts) or admin, with a written reason shown to the store. Its\nchecks of a number show the store side only, never a buyer report, until staff give them back\nor `days` run out; the store is told and can appeal. An open flag of the account closes.\n\nErrors: `403 forbidden`, `403 admin_only`, `403 self_sanction`, `404 not_found`,\n`409 already_revoked`, `409 flag_decided`, `422 reason_required`.",
+    "operationId": "revokeBuyerReports",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "user_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "User Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BuyerReportRevokeIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BuyerReportRevokeOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/moderation/buyer-reports/accounts/{user_id}/restore": {
+   "post": {
+    "tags": [
+     "moderation: buyer reports"
+    ],
+    "summary": "Give buyer reports back",
+    "description": "Moderator or admin, with a written reason (audit log). Lifts the active revocation: the\nstore's checks show buyer reports again. Returns the lifted revocation.\n\nErrors: `403 forbidden`, `403 admin_only`, `409 not_revoked`, `422 reason_required`.",
+    "operationId": "restoreBuyerReports",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "user_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "User Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BuyerReportReasonIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BuyerReportRevocationOut"
         }
        }
       }
@@ -23823,6 +24642,879 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/DisputeSeenOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/proofs/reference": {
+   "get": {
+    "tags": [
+     "proofs"
+    ],
+    "summary": "The locker's limits",
+    "description": "Signed in. The kinds a kept file may be, the recorder's limits (longest recording, slack,\nsession time, video types), the files per purchase and the lengths of the words (settings\nrows: build the page from this, never from a hard-coded list).",
+    "operationId": "getProofsReference",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProofReferenceOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/me/proofs/recordings": {
+   "post": {
+    "tags": [
+     "proofs"
+    ],
+    "summary": "Open an in-app recording",
+    "description": "Signed in. The server opens a capture session with its own time (`started_at`) and a\none-time `nonce`: start the camera now, stop at `max_seconds` at the latest. `unboxing`: your\nparcel, for one of your orders (`order_id`) or a purchase of your locker (`purchase_id`);\n`packing`: an order of your verified store (`order_id`) while it is packed.\n\nErrors: `422 invalid_purpose`, `422 target_required`, `404 order_not_found`, `404\npurchase_not_found`, `404 no_store` / `403 store_not_verified` (packing), `409\norder_state_invalid`, `409 proof_files_full`, `429 rate_limited`.",
+    "operationId": "openRecording",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CaptureSessionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CaptureSessionOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/me/proofs/recordings/{session_id}/upload": {
+   "post": {
+    "tags": [
+     "proofs"
+    ],
+    "summary": "Send the recording",
+    "description": "The recording stopped: the server's time now is its end (`stopped_at`). Returns the\nevidence record and a presigned URL: PUT the bytes to it with the given headers (no\nAuthorization header), then call `completeRecording`. Once per session.\n\nErrors: `404 recording_not_found` (unknown, another account's, wrong nonce), `409\nrecording_used`, `409 recording_too_late` (asked after max_seconds + grace_seconds), `409\nrecording_expired`, `422 invalid_file_type`, `422 file_too_large`, `429 rate_limited`.",
+    "operationId": "uploadRecording",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "session_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Session Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RecordingUploadIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RecordingUploadOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/proofs/recordings/{session_id}/complete": {
+   "post": {
+    "tags": [
+     "proofs"
+    ],
+    "summary": "Finish the recording",
+    "description": "After the PUT. The server checks the bytes, keeps their SHA-256 with its two times, marks\nthe file as filmed in the app (evidence level 2 at least while nothing makes it suspect) and\nkeeps it in the locker: the order's purchase, or the purchase the recording was opened for.\nThe file is private (a video is never public). Asked again once done: the same answer.\n\nErrors: `404 recording_not_found`, `409 recording_not_uploaded`, `409 recording_expired`,\n`400 upload_missing` (redo the PUT, then ask again), `422 upload_mismatch`, `422\ninvalid_file_type`.",
+    "operationId": "completeRecording",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "session_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Session Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RecordingCompleteIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RecordingDoneOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/proofs/files": {
+   "get": {
+    "tags": [
+     "proofs"
+    ],
+    "summary": "My kept files (to attach)",
+    "description": "Signed in. Every file of your locker (your purchases and your store's orders), the newest\npurchases first, each with the purchase it is kept in: \"Depuis mes preuves\" in the claim\nwindow, a reply and Vérifier's proof of purchase. Attach one by its `evidence.id` (the same\nfile, no re-upload); once part of a claim it is no longer `usable`.",
+    "operationId": "listKeptFiles",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "usable",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "description": "only the files a claim may still take",
+       "default": true,
+       "title": "Usable"
+      },
+      "description": "only the files a claim may still take"
+     },
+     {
+      "name": "kinds",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "only these evidence kinds (repeat the key)",
+       "title": "Kinds"
+      },
+      "description": "only these evidence kinds (repeat the key)"
+     },
+     {
+      "name": "images",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "description": "only pictures",
+       "default": false,
+       "title": "Images"
+      },
+      "description": "only pictures"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/PickableFileOut"
+         },
+         "title": "Response Listkeptfiles"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/proofs/orders/{order_id}": {
+   "get": {
+    "tags": [
+     "proofs"
+    ],
+    "summary": "What I keep for one order",
+    "description": "Signed in. The purchase of your locker for this order (null when nothing is kept yet):\n`buyer` for an order of yours (Marché or order book), `store` for an order of your verified\nstore (its packing videos). Only you see it.\n\nErrors: `404 order_not_found`, `404 no_store` / `403 store_not_verified` (side store).",
+    "operationId": "getOrderProofs",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Order Id"
+      }
+     },
+     {
+      "name": "side",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "buyer",
+        "store"
+       ],
+       "type": "string",
+       "default": "buyer",
+       "title": "Side"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OrderProofsOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/proofs": {
+   "get": {
+    "tags": [
+     "proofs"
+    ],
+    "summary": "Mes preuves",
+    "description": "Signed in. Your purchases and their kept files, the newest first (`side=store`: your\nstore's orders). Includes the proofs of purchase sent from Vérifier. Private to you.\n\nErrors: `422 invalid_cursor`.",
+    "operationId": "listProofPurchases",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "side",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "buyer",
+        "store"
+       ],
+       "type": "string",
+       "default": "buyer",
+       "title": "Side"
+      }
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Cursor"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 50,
+       "minimum": 1,
+       "default": 20,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProofPurchasePageOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "proofs"
+    ],
+    "summary": "Keep a purchase",
+    "description": "Signed in. \"Garder une preuve\": an order of yours (`order_id`: the same purchase again\nwhen it exists), or a purchase outside the platform (`store_url` and / or `label`, the day:\ntoday by default). Files you already uploaded can be kept at once (`evidence_ids`).\n\nErrors: `404 order_not_found`, `422 order_required` (side store), `422\nstore_or_label_required`, `422 not_a_store`, `422 invalid_date`, `422 evidence_invalid`, `422\nkind_not_kept`, `409 proof_files_full`.",
+    "operationId": "createProofPurchase",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProofPurchaseIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProofPurchaseOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/proofs/{purchase_id}": {
+   "get": {
+    "tags": [
+     "proofs"
+    ],
+    "summary": "One purchase",
+    "description": "Signed in, your own purchase. Errors: `404 purchase_not_found`.",
+    "operationId": "getProofPurchase",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "purchase_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Purchase Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProofPurchaseOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   },
+   "patch": {
+    "tags": [
+     "proofs"
+    ],
+    "summary": "Change a purchase",
+    "description": "Only the fields sent change (null clears one). The store and the day of an order's\npurchase come from the order.\n\nErrors: `404 purchase_not_found`, `422 fixed_by_order`, `422 store_or_label_required`, `422\nnot_a_store`, `422 invalid_date`.",
+    "operationId": "patchProofPurchase",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "purchase_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Purchase Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProofPurchasePatchIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProofPurchaseOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "proofs"
+    ],
+    "summary": "Take a purchase out of the locker",
+    "description": "The purchase and its files leave the locker. The files stay your evidence: a claim they\njoined keeps them. Errors: `404 purchase_not_found`.",
+    "operationId": "deleteProofPurchase",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "purchase_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Purchase Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/proofs/{purchase_id}/files": {
+   "post": {
+    "tags": [
+     "proofs"
+    ],
+    "summary": "Keep files in a purchase",
+    "description": "Your uploads (`POST /evidence/uploads`, then complete). A file kept in another purchase\nmoves here.\n\nErrors: `404 purchase_not_found`, `422 evidence_invalid`, `422 kind_not_kept`, `409\nproof_files_full`.",
+    "operationId": "addProofFiles",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "purchase_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Purchase Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProofFilesIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProofPurchaseOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/proofs/{purchase_id}/files/{file_id}": {
+   "delete": {
+    "tags": [
+     "proofs"
+    ],
+    "summary": "Take a file out of a purchase",
+    "description": "The file leaves the locker (it stays your evidence). Errors: `404 purchase_not_found`,\n`404 file_not_found`.",
+    "operationId": "removeProofFile",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "purchase_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Purchase Id"
+      }
+     },
+     {
+      "name": "file_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "File Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProofPurchaseOut"
         }
        }
       }
@@ -39628,6 +41320,257 @@
     ],
     "title": "BusinessPhoneVerifyIn"
    },
+   "BuyerCheckFlagOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "open",
+       "cleared",
+       "revoked"
+      ],
+      "title": "Status"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "last_scan_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Last Scan At"
+     },
+     "account": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BuyerReportAccountOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "store": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BuyerReportStoreOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "numbers": {
+      "$ref": "#/components/schemas/BuyerCheckNumbersOut"
+     },
+     "revocation": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BuyerReportRevocationOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the account's active revocation"
+     },
+     "decided_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided At"
+     },
+     "decided_by": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BuyerReportAccountOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "decision_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decision Reason"
+     },
+     "sanction_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sanction Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "status",
+     "created_at",
+     "last_scan_at",
+     "account",
+     "store",
+     "numbers",
+     "revocation",
+     "decided_at",
+     "decided_by",
+     "decision_reason",
+     "sanction_id"
+    ],
+    "title": "BuyerCheckFlagOut"
+   },
+   "BuyerCheckFlagsOut": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/BuyerCheckFlagOut"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "open": {
+      "type": "integer",
+      "title": "Open",
+      "description": "flags waiting for a moderator"
+     },
+     "thresholds": {
+      "$ref": "#/components/schemas/BuyerCheckThresholdsOut"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "open",
+     "thresholds"
+    ],
+    "title": "BuyerCheckFlagsOut"
+   },
+   "BuyerCheckNumbersOut": {
+    "properties": {
+     "window_days": {
+      "type": "integer",
+      "title": "Window Days"
+     },
+     "checks": {
+      "type": "integer",
+      "title": "Checks",
+      "description": "buyer reports shown in the window"
+     },
+     "numbers": {
+      "type": "integer",
+      "title": "Numbers",
+      "description": "different numbers among them"
+     },
+     "orders": {
+      "type": "integer",
+      "title": "Orders",
+      "description": "the account's orders in the window (order book + Marché)"
+     },
+     "ratio": {
+      "type": "number",
+      "title": "Ratio",
+      "description": "checks / orders (at least 1 order)"
+     },
+     "checks_total": {
+      "type": "integer",
+      "title": "Checks Total",
+      "description": "buyer reports shown since the account exists"
+     }
+    },
+    "type": "object",
+    "required": [
+     "window_days",
+     "checks",
+     "numbers",
+     "orders",
+     "ratio",
+     "checks_total"
+    ],
+    "title": "BuyerCheckNumbersOut"
+   },
+   "BuyerCheckThresholdsOut": {
+    "properties": {
+     "days": {
+      "type": "integer",
+      "title": "Days"
+     },
+     "min_checks": {
+      "type": "integer",
+      "title": "Min Checks"
+     },
+     "ratio": {
+      "type": "number",
+      "title": "Ratio"
+     }
+    },
+    "type": "object",
+    "required": [
+     "days",
+     "min_checks",
+     "ratio"
+    ],
+    "title": "BuyerCheckThresholdsOut"
+   },
+   "BuyerReportAccountOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "nickname": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nickname"
+     },
+     "role": {
+      "type": "string",
+      "title": "Role"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "nickname",
+     "role",
+     "status"
+    ],
+    "title": "BuyerReportAccountOut"
+   },
    "BuyerReportItemOut": {
     "properties": {
      "month": {
@@ -39667,6 +41610,54 @@
      "buyer_replied"
     ],
     "title": "BuyerReportItemOut"
+   },
+   "BuyerReportNumberOut": {
+    "properties": {
+     "masked": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Masked",
+      "description": "null: the number is not on file any more"
+     },
+     "identifier_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Identifier Id"
+     },
+     "cluster_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cluster Id",
+      "description": "its group (Modération > Identités)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "masked",
+     "identifier_id",
+     "cluster_id"
+    ],
+    "title": "BuyerReportNumberOut"
    },
    "BuyerReportOut": {
     "properties": {
@@ -39719,6 +41710,324 @@
     ],
     "title": "BuyerReportOut"
    },
+   "BuyerReportReasonIn": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "maxLength": 1000,
+      "minLength": 5,
+      "title": "Reason",
+      "description": "kept in the audit log"
+     }
+    },
+    "type": "object",
+    "required": [
+     "reason"
+    ],
+    "title": "BuyerReportReasonIn"
+   },
+   "BuyerReportRevocationOut": {
+    "properties": {
+     "sanction_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Sanction Id"
+     },
+     "reason": {
+      "type": "string",
+      "title": "Reason"
+     },
+     "since": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Since"
+     },
+     "until": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Until",
+      "description": "null: until staff give the reports back"
+     },
+     "lifted_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lifted At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "sanction_id",
+     "reason",
+     "since",
+     "until"
+    ],
+    "title": "BuyerReportRevocationOut"
+   },
+   "BuyerReportRevokeIn": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "maxLength": 1000,
+      "minLength": 5,
+      "title": "Reason",
+      "description": "shown to the store (it can appeal)"
+     },
+     "days": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 3650.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Days",
+      "description": "empty = until given back"
+     },
+     "flag_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Flag Id",
+      "description": "the flag this decides"
+     }
+    },
+    "type": "object",
+    "required": [
+     "reason"
+    ],
+    "title": "BuyerReportRevokeIn"
+   },
+   "BuyerReportRevokeOut": {
+    "properties": {
+     "revocation": {
+      "$ref": "#/components/schemas/BuyerReportRevocationOut"
+     },
+     "flag_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Flag Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "revocation",
+     "flag_id"
+    ],
+    "title": "BuyerReportRevokeOut"
+   },
+   "BuyerReportStoreOut": {
+    "properties": {
+     "profile_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Profile Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "slug": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slug"
+     },
+     "verification_kind": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verification Kind"
+     }
+    },
+    "type": "object",
+    "required": [
+     "profile_id",
+     "name",
+     "slug",
+     "verification_kind"
+    ],
+    "title": "BuyerReportStoreOut"
+   },
+   "BuyerReportTraceIn": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Code",
+      "description": "the code printed on the report",
+      "examples": [
+       "7F3A9C21"
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "code"
+    ],
+    "title": "BuyerReportTraceIn"
+   },
+   "BuyerReportTraceOut": {
+    "properties": {
+     "found": {
+      "type": "boolean",
+      "title": "Found"
+     },
+     "code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Code",
+      "description": "the code as stored (upper case, no spaces)"
+     },
+     "lookup_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lookup Id"
+     },
+     "checked_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checked At"
+     },
+     "account": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BuyerReportAccountOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "store": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BuyerReportStoreOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the store it ran then"
+     },
+     "number": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BuyerReportNumberOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "same_number_checks": {
+      "type": "integer",
+      "title": "Same Number Checks",
+      "description": "its buyer reports on this number",
+      "default": 0
+     },
+     "numbers": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BuyerCheckNumbersOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "revocation": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BuyerReportRevocationOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "active now"
+     },
+     "flag_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Flag Id",
+      "description": "an open flag of the scan"
+     }
+    },
+    "type": "object",
+    "required": [
+     "found",
+     "code"
+    ],
+    "title": "BuyerReportTraceOut"
+   },
    "CameBackOut": {
     "properties": {
      "order_id": {
@@ -39758,6 +42067,138 @@
      "stock_back"
     ],
     "title": "CameBackOut"
+   },
+   "CaptureSessionIn": {
+    "properties": {
+     "purpose": {
+      "type": "string",
+      "maxLength": 16,
+      "title": "Purpose",
+      "description": "a key of GET /proofs/reference recording_kinds: unboxing (your parcel) or packing (an order of your verified store)",
+      "examples": [
+       "unboxing"
+      ]
+     },
+     "order_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Order Id",
+      "description": "the order filmed (yours, or your store's for packing)"
+     },
+     "purchase_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Purchase Id",
+      "description": "a purchase of your locker (a purchase outside)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "purpose"
+    ],
+    "title": "CaptureSessionIn"
+   },
+   "CaptureSessionOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "purpose": {
+      "type": "string",
+      "title": "Purpose"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind",
+      "description": "the evidence kind the recording is kept as"
+     },
+     "nonce": {
+      "type": "string",
+      "title": "Nonce",
+      "description": "send it back with the upload and the completion (once)"
+     },
+     "started_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Started At",
+      "description": "the server's time: the recording starts now"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Expires At"
+     },
+     "max_seconds": {
+      "type": "integer",
+      "title": "Max Seconds"
+     },
+     "grace_seconds": {
+      "type": "integer",
+      "title": "Grace Seconds"
+     },
+     "mimes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Mimes"
+     },
+     "order_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Order Id"
+     },
+     "purchase_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Purchase Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "purpose",
+     "kind",
+     "nonce",
+     "started_at",
+     "expires_at",
+     "max_seconds",
+     "grace_seconds",
+     "mimes",
+     "order_id",
+     "purchase_id"
+    ],
+    "title": "CaptureSessionOut"
    },
    "CardIn": {
     "properties": {
@@ -48374,6 +50815,814 @@
     ],
     "title": "IdentifierOut"
    },
+   "IdentityActionOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "action": {
+      "type": "string",
+      "title": "Action",
+      "description": "merge | split | link | unlink | confirm | reject"
+     },
+     "at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "At"
+     },
+     "cluster_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Cluster Id"
+     },
+     "actor": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/IdentityPersonOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "null: done by the system"
+     },
+     "reason": {
+      "type": "string",
+      "title": "Reason"
+     },
+     "before": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Before"
+     },
+     "after": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "After"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "action",
+     "at",
+     "cluster_id",
+     "actor",
+     "reason",
+     "before",
+     "after"
+    ],
+    "title": "IdentityActionOut"
+   },
+   "IdentityClaimOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "direction": {
+      "type": "string",
+      "title": "Direction"
+     },
+     "target_identifier_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Target Identifier Id"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "title",
+     "status",
+     "direction",
+     "target_identifier_id",
+     "created_at"
+    ],
+    "title": "IdentityClaimOut"
+   },
+   "IdentityClusterOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "members": {
+      "items": {
+       "$ref": "#/components/schemas/IdentityMemberOut"
+      },
+      "type": "array",
+      "title": "Members"
+     },
+     "edges": {
+      "items": {
+       "$ref": "#/components/schemas/IdentityEdgeOut"
+      },
+      "type": "array",
+      "title": "Edges",
+      "description": "every link touching a member, removed ones too"
+     },
+     "neighbours": {
+      "items": {
+       "$ref": "#/components/schemas/IdentityMemberOut"
+      },
+      "type": "array",
+      "title": "Neighbours",
+      "description": "identifiers of other groups at the far end of a link (suggestions, removed)"
+     },
+     "actions": {
+      "items": {
+       "$ref": "#/components/schemas/IdentityActionOut"
+      },
+      "type": "array",
+      "title": "Actions",
+      "description": "the group's history, newest first"
+     },
+     "claims": {
+      "items": {
+       "$ref": "#/components/schemas/IdentityClaimOut"
+      },
+      "type": "array",
+      "title": "Claims",
+      "description": "the newest claims about its members"
+     },
+     "claims_total": {
+      "type": "integer",
+      "title": "Claims Total"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "status",
+     "members",
+     "edges",
+     "neighbours",
+     "actions",
+     "claims",
+     "claims_total"
+    ],
+    "title": "IdentityClusterOut"
+   },
+   "IdentityDecisionOut": {
+    "properties": {
+     "edge": {
+      "$ref": "#/components/schemas/IdentityEdgeOut"
+     },
+     "cluster_ids": {
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "type": "array",
+      "title": "Cluster Ids",
+      "description": "the groups after it (a split gives several)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "edge",
+     "cluster_ids"
+    ],
+    "title": "IdentityDecisionOut"
+   },
+   "IdentityEdgeOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "a": {
+      "type": "string",
+      "format": "uuid",
+      "title": "A"
+     },
+     "b": {
+      "type": "string",
+      "format": "uuid",
+      "title": "B"
+     },
+     "reason": {
+      "type": "string",
+      "title": "Reason",
+      "description": "a code of edge_reasons (words: GET /reference)"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "active",
+       "suggested",
+       "removed"
+      ],
+      "title": "Status"
+     },
+     "weight": {
+      "type": "number",
+      "title": "Weight"
+     },
+     "source_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Type",
+      "description": "what produced it: evidence, image, moderator..."
+     },
+     "source_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Id"
+     },
+     "claim_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Claim Id",
+      "description": "the claim of the evidence file it was read in"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "created_by": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/IdentityPersonOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "confirmed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confirmed At"
+     },
+     "confirmed_by": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/IdentityPersonOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "confirm_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confirm Reason"
+     },
+     "removed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Removed At"
+     },
+     "removed_by": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/IdentityPersonOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "removed_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Removed Reason"
+     },
+     "removed_from": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Removed From",
+      "description": "active: a link taken away | suggested: a suggestion refused"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "a",
+     "b",
+     "reason",
+     "status",
+     "weight",
+     "source_type",
+     "source_id",
+     "claim_id",
+     "created_at",
+     "created_by",
+     "confirmed_at",
+     "confirmed_by",
+     "confirm_reason",
+     "removed_at",
+     "removed_by",
+     "removed_reason",
+     "removed_from"
+    ],
+    "title": "IdentityEdgeOut"
+   },
+   "IdentityLinkIn": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "maxLength": 1000,
+      "minLength": 5,
+      "title": "Reason",
+      "description": "why (kept in the history)"
+     },
+     "a": {
+      "$ref": "#/components/schemas/IdentityRefIn"
+     },
+     "b": {
+      "$ref": "#/components/schemas/IdentityRefIn"
+     }
+    },
+    "type": "object",
+    "required": [
+     "reason",
+     "a",
+     "b"
+    ],
+    "title": "IdentityLinkIn"
+   },
+   "IdentityMemberOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "type": {
+      "type": "string",
+      "title": "Type",
+      "description": "a code of identifier_types: phone, profile, payment_handle..."
+     },
+     "display": {
+      "type": "string",
+      "title": "Display",
+      "description": "the masked hint (a number shows its last three digits)"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value",
+      "description": "the clear value (a phone number in full): only in a group's view, for staff"
+     },
+     "first_source": {
+      "type": "string",
+      "title": "First Source"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "cluster_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Cluster Id"
+     },
+     "cluster_size": {
+      "type": "integer",
+      "title": "Cluster Size"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/IdentityPageOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "store": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/IdentityStoreOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "account": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/IdentityPersonOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the account whose sign-in number this is"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "type",
+     "display",
+     "value",
+     "first_source",
+     "created_at",
+     "cluster_id",
+     "cluster_size",
+     "page",
+     "store",
+     "account"
+    ],
+    "title": "IdentityMemberOut"
+   },
+   "IdentityPageOut": {
+    "properties": {
+     "platform": {
+      "type": "string",
+      "title": "Platform"
+     },
+     "handle": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Handle"
+     },
+     "url": {
+      "type": "string",
+      "title": "Url"
+     }
+    },
+    "type": "object",
+    "required": [
+     "platform",
+     "handle",
+     "url"
+    ],
+    "title": "IdentityPageOut"
+   },
+   "IdentityPersonOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "nickname": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nickname"
+     },
+     "role": {
+      "type": "string",
+      "title": "Role"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "nickname",
+     "role"
+    ],
+    "title": "IdentityPersonOut",
+    "description": "An account as staff see it in these pages."
+   },
+   "IdentityReasonIn": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "maxLength": 1000,
+      "minLength": 5,
+      "title": "Reason",
+      "description": "why (kept in the history)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "reason"
+    ],
+    "title": "IdentityReasonIn"
+   },
+   "IdentityRefIn": {
+    "properties": {
+     "id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Id"
+     },
+     "type": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "phone",
+         "profile"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Type"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 512
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "type": "object",
+    "title": "IdentityRefIn",
+    "description": "An identifier by its id, or a typed value (a number, a store link) added if new."
+   },
+   "IdentitySearchIn": {
+    "properties": {
+     "query": {
+      "type": "string",
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Query",
+      "description": "an id (group, identifier, account, store page), a full phone number, a store link, a @handle, a store's name, an account's nickname",
+      "examples": [
+       "+216 20 123 456"
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "query"
+    ],
+    "title": "IdentitySearchIn"
+   },
+   "IdentitySearchMatchOut": {
+    "properties": {
+     "identifier": {
+      "$ref": "#/components/schemas/IdentityMemberOut"
+     },
+     "matched_by": {
+      "type": "string",
+      "enum": [
+       "id",
+       "phone",
+       "link",
+       "handle",
+       "store",
+       "account"
+      ],
+      "title": "Matched By"
+     }
+    },
+    "type": "object",
+    "required": [
+     "identifier",
+     "matched_by"
+    ],
+    "title": "IdentitySearchMatchOut"
+   },
+   "IdentitySearchOut": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/IdentitySearchMatchOut"
+      },
+      "type": "array",
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items"
+    ],
+    "title": "IdentitySearchOut"
+   },
+   "IdentityStoreOut": {
+    "properties": {
+     "profile_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Profile Id"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "slug": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slug"
+     },
+     "verification_kind": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verification Kind",
+      "description": "social | native: verified now; else null"
+     },
+     "owner": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/IdentityPersonOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the account that verified it, now"
+     }
+    },
+    "type": "object",
+    "required": [
+     "profile_id",
+     "name",
+     "slug",
+     "verification_kind",
+     "owner"
+    ],
+    "title": "IdentityStoreOut"
+   },
+   "IdentitySuggestionOut": {
+    "properties": {
+     "edge": {
+      "$ref": "#/components/schemas/IdentityEdgeOut"
+     },
+     "a": {
+      "$ref": "#/components/schemas/IdentityMemberOut"
+     },
+     "b": {
+      "$ref": "#/components/schemas/IdentityMemberOut"
+     },
+     "same_group": {
+      "type": "boolean",
+      "title": "Same Group",
+      "description": "both ends are already in one group (linked since by other links)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "edge",
+     "a",
+     "b",
+     "same_group"
+    ],
+    "title": "IdentitySuggestionOut"
+   },
+   "IdentitySuggestionsOut": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/IdentitySuggestionOut"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total",
+      "description": "suggestions waiting (with the reason filter)"
+     },
+     "next_before": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Before",
+      "description": "pass as `before` for the next page"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total",
+     "next_before"
+    ],
+    "title": "IdentitySuggestionsOut"
+   },
    "ImageOut": {
     "properties": {
      "image_id": {
@@ -49310,6 +52559,105 @@
     ],
     "title": "JobOut"
    },
+   "KeptFileOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id",
+      "description": "the file's place in the locker (remove with it)"
+     },
+     "purchase_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Purchase Id"
+     },
+     "side": {
+      "type": "string",
+      "enum": [
+       "buyer",
+       "store"
+      ],
+      "title": "Side"
+     },
+     "evidence": {
+      "$ref": "#/components/schemas/EvidenceOut"
+     },
+     "view_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "View Url",
+      "description": "a short-lived link to the original (you only; GET /evidence/{id}/view gives a fresh one)"
+     },
+     "kept_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Kept At"
+     },
+     "captured_in_app": {
+      "type": "boolean",
+      "title": "Captured In App",
+      "description": "filmed in the app with the server's time (evidence level 2 at least while nothing makes it suspect)"
+     },
+     "usable": {
+      "type": "boolean",
+      "title": "Usable",
+      "description": "can be attached to a claim now (not part of a claim yet, not a ticket's)"
+     },
+     "in_claim": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ProofClaimRefOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "rating": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ProofRatingRefOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the Vérifier proof of purchase it backs"
+     },
+     "recording": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ProofRecordingOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "purchase_id",
+     "side",
+     "evidence",
+     "view_url",
+     "kept_at",
+     "captured_in_app",
+     "usable",
+     "in_claim",
+     "rating",
+     "recording"
+    ],
+    "title": "KeptFileOut"
+   },
    "KeyframeFaceDecisionIn": {
     "properties": {
      "status": {
@@ -49990,6 +53338,26 @@
       "type": "boolean",
       "title": "Link Unresolved",
       "default": false
+     },
+     "unresolved": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/UnresolvedLinkOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "resolved_from": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ResolvedFromOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "reports": {
       "items": {
@@ -59432,6 +62800,35 @@
     ],
     "title": "OrderPhotoOut"
    },
+   "OrderProofsOut": {
+    "properties": {
+     "side": {
+      "type": "string",
+      "enum": [
+       "buyer",
+       "store"
+      ],
+      "title": "Side"
+     },
+     "purchase": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ProofPurchaseOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "null: nothing kept for this order yet"
+     }
+    },
+    "type": "object",
+    "required": [
+     "side",
+     "purchase"
+    ],
+    "title": "OrderProofsOut"
+   },
    "OrdersMonthOut": {
     "properties": {
      "month": {
@@ -61234,6 +64631,109 @@
      "originals_registered"
     ],
     "title": "PhotosOut"
+   },
+   "PickableFileOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id",
+      "description": "the file's place in the locker (remove with it)"
+     },
+     "purchase_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Purchase Id"
+     },
+     "side": {
+      "type": "string",
+      "enum": [
+       "buyer",
+       "store"
+      ],
+      "title": "Side"
+     },
+     "evidence": {
+      "$ref": "#/components/schemas/EvidenceOut"
+     },
+     "view_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "View Url",
+      "description": "a short-lived link to the original (you only; GET /evidence/{id}/view gives a fresh one)"
+     },
+     "kept_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Kept At"
+     },
+     "captured_in_app": {
+      "type": "boolean",
+      "title": "Captured In App",
+      "description": "filmed in the app with the server's time (evidence level 2 at least while nothing makes it suspect)"
+     },
+     "usable": {
+      "type": "boolean",
+      "title": "Usable",
+      "description": "can be attached to a claim now (not part of a claim yet, not a ticket's)"
+     },
+     "in_claim": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ProofClaimRefOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "rating": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ProofRatingRefOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the Vérifier proof of purchase it backs"
+     },
+     "recording": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ProofRecordingOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "purchase": {
+      "$ref": "#/components/schemas/ProofPurchaseRefOut"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "purchase_id",
+     "side",
+     "evidence",
+     "view_url",
+     "kept_at",
+     "captured_in_app",
+     "usable",
+     "in_claim",
+     "rating",
+     "recording",
+     "purchase"
+    ],
+    "title": "PickableFileOut"
    },
    "PictureOut": {
     "properties": {
@@ -65010,6 +68510,709 @@
     ],
     "title": "ProfileViewerOut"
    },
+   "ProofClaimRefOut": {
+    "properties": {
+     "claim_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Claim Id",
+      "description": "the dispute this file is part of (/disputes/<id>)"
+     },
+     "case_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Case Number",
+      "description": "its public code when it is a public dispute"
+     }
+    },
+    "type": "object",
+    "required": [
+     "claim_id",
+     "case_number"
+    ],
+    "title": "ProofClaimRefOut"
+   },
+   "ProofFilesIn": {
+    "properties": {
+     "evidence_ids": {
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "type": "array",
+      "maxItems": 20,
+      "minItems": 1,
+      "title": "Evidence Ids",
+      "description": "your uploads (POST /evidence/uploads, complete)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "evidence_ids"
+    ],
+    "title": "ProofFilesIn"
+   },
+   "ProofOrderOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "reference": {
+      "type": "string",
+      "title": "Reference"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "book",
+       "market"
+      ],
+      "title": "Source",
+      "description": "market: placed on the Marché; book: typed in the store's order book"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "reference",
+     "source",
+     "status"
+    ],
+    "title": "ProofOrderOut"
+   },
+   "ProofPurchaseIn": {
+    "properties": {
+     "order_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Order Id"
+     },
+     "side": {
+      "type": "string",
+      "enum": [
+       "buyer",
+       "store"
+      ],
+      "title": "Side",
+      "description": "store: an order of your verified store",
+      "default": "buyer"
+     },
+     "store_url": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Store Url",
+      "examples": [
+       "instagram.com/chic"
+      ]
+     },
+     "purchased_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Purchased On"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Label",
+      "examples": [
+       "Robe noire, taille M"
+      ]
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 5000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "evidence_ids": {
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "type": "array",
+      "maxItems": 20,
+      "title": "Evidence Ids",
+      "description": "files you already uploaded (POST /evidence/uploads) to keep at once"
+     }
+    },
+    "type": "object",
+    "title": "ProofPurchaseIn",
+    "description": "An order of yours (`order_id`, its store and day come from the order), or a purchase\noutside: the store link and/or a few words, the day (today when not given)."
+   },
+   "ProofPurchaseOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "side": {
+      "type": "string",
+      "enum": [
+       "buyer",
+       "store"
+      ],
+      "title": "Side",
+      "description": "buyer: a purchase of yours; store: an order of your store"
+     },
+     "order": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ProofOrderOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "null: a purchase outside the platform"
+     },
+     "store": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ProofStoreOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "store_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Store Url",
+      "description": "the store link you gave (a purchase outside)"
+     },
+     "purchased_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Purchased On"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Label"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note",
+      "description": "your private note"
+     },
+     "files": {
+      "items": {
+       "$ref": "#/components/schemas/KeptFileOut"
+      },
+      "type": "array",
+      "title": "Files"
+     },
+     "files_max": {
+      "type": "integer",
+      "title": "Files Max"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updated At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "side",
+     "order",
+     "store",
+     "store_url",
+     "purchased_on",
+     "label",
+     "note",
+     "files",
+     "files_max",
+     "created_at",
+     "updated_at"
+    ],
+    "title": "ProofPurchaseOut"
+   },
+   "ProofPurchasePageOut": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ProofPurchaseOut"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Cursor",
+      "description": "pass back as ?cursor= (null: no more)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "next_cursor"
+    ],
+    "title": "ProofPurchasePageOut"
+   },
+   "ProofPurchasePatchIn": {
+    "properties": {
+     "store_url": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Store Url"
+     },
+     "purchased_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Purchased On"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Label"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 5000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "title": "ProofPurchasePatchIn",
+    "description": "Only the fields sent change; null clears one (a purchase of an order keeps its order)."
+   },
+   "ProofPurchaseRefOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "side": {
+      "type": "string",
+      "enum": [
+       "buyer",
+       "store"
+      ],
+      "title": "Side"
+     },
+     "order": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ProofOrderOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "store": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ProofStoreOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "store_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Store Url"
+     },
+     "purchased_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Purchased On"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Label"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "side",
+     "order",
+     "store",
+     "store_url",
+     "purchased_on",
+     "label"
+    ],
+    "title": "ProofPurchaseRefOut",
+    "description": "Which purchase a file is kept in (the picker groups files by it)."
+   },
+   "ProofRatingRefOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status",
+      "description": "pending (a moderator checks it) | published | rejected"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "status"
+    ],
+    "title": "ProofRatingRefOut"
+   },
+   "ProofRecordingOut": {
+    "properties": {
+     "purpose": {
+      "type": "string",
+      "title": "Purpose",
+      "description": "unboxing | packing"
+     },
+     "started_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Started At",
+      "description": "the server's time when the recording opened"
+     },
+     "stopped_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stopped At",
+      "description": "the server's time when the upload was asked"
+     },
+     "seconds": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seconds",
+      "description": "stopped_at - started_at"
+     },
+     "sha256": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sha256",
+      "description": "the file's SHA-256 (hex), computed by the server"
+     },
+     "fits": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fits",
+      "description": "the video is no longer than the server's window (plus the slack); null while its length is not read yet"
+     }
+    },
+    "type": "object",
+    "required": [
+     "purpose",
+     "started_at",
+     "stopped_at",
+     "seconds",
+     "sha256",
+     "fits"
+    ],
+    "title": "ProofRecordingOut",
+    "description": "A file filmed in the app: the server's own times and the file's fingerprint."
+   },
+   "ProofReferenceOut": {
+    "properties": {
+     "kinds": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Kinds",
+      "description": "evidence kinds a kept file may be (`proof_kinds`; their names: GET /reference evidence_kinds)"
+     },
+     "recording_kinds": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/RecordingKindOut"
+      },
+      "type": "object",
+      "title": "Recording Kinds",
+      "description": "purpose -> what a recording is kept as and who films it (`proof_recording_kinds`): unboxing (a buyer), packing (a store)"
+     },
+     "packing_order_states": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Packing Order States",
+      "description": "the order states a store films its packing in"
+     },
+     "video_max_seconds": {
+      "type": "integer",
+      "title": "Video Max Seconds",
+      "description": "the recorder stops by itself after this"
+     },
+     "grace_seconds": {
+      "type": "integer",
+      "title": "Grace Seconds",
+      "description": "slack between the server's start and the camera's (the upload must be asked within video_max_seconds + grace_seconds)"
+     },
+     "session_ttl_seconds": {
+      "type": "integer",
+      "title": "Session Ttl Seconds",
+      "description": "an opened recording must be uploaded by then"
+     },
+     "recording_mimes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Recording Mimes",
+      "description": "the containers a recording may be sent as"
+     },
+     "files_per_purchase": {
+      "type": "integer",
+      "title": "Files Per Purchase"
+     },
+     "label_max_chars": {
+      "type": "integer",
+      "title": "Label Max Chars"
+     },
+     "note_max_chars": {
+      "type": "integer",
+      "title": "Note Max Chars"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kinds",
+     "recording_kinds",
+     "packing_order_states",
+     "video_max_seconds",
+     "grace_seconds",
+     "session_ttl_seconds",
+     "recording_mimes",
+     "files_per_purchase",
+     "label_max_chars",
+     "note_max_chars"
+    ],
+    "title": "ProofReferenceOut",
+    "description": "The locker's limits and lists (settings rows): build the page from this."
+   },
+   "ProofStoreOut": {
+    "properties": {
+     "profile_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Profile Id",
+      "description": "null: a store TrustLinkTN has no record of"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "slug": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slug",
+      "description": "its store page /stores/<slug>, when it has one"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url",
+      "description": "its page elsewhere (Facebook, Instagram...)"
+     },
+     "platform": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Platform"
+     }
+    },
+    "type": "object",
+    "required": [
+     "profile_id",
+     "name",
+     "slug",
+     "url",
+     "platform"
+    ],
+    "title": "ProofStoreOut"
+   },
    "ProposalDecisionIn": {
     "properties": {
      "decision": {
@@ -67625,6 +71828,133 @@
     ],
     "title": "RecordViewStoreOut"
    },
+   "RecordingCompleteIn": {
+    "properties": {
+     "nonce": {
+      "type": "string",
+      "maxLength": 64,
+      "minLength": 16,
+      "title": "Nonce"
+     }
+    },
+    "type": "object",
+    "required": [
+     "nonce"
+    ],
+    "title": "RecordingCompleteIn"
+   },
+   "RecordingDoneOut": {
+    "properties": {
+     "purchase": {
+      "$ref": "#/components/schemas/ProofPurchaseOut"
+     },
+     "file": {
+      "$ref": "#/components/schemas/KeptFileOut"
+     }
+    },
+    "type": "object",
+    "required": [
+     "purchase",
+     "file"
+    ],
+    "title": "RecordingDoneOut"
+   },
+   "RecordingKindOut": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "title": "Kind",
+      "description": "the evidence kind the recording is kept as"
+     },
+     "side": {
+      "type": "string",
+      "enum": [
+       "buyer",
+       "store"
+      ],
+      "title": "Side",
+      "description": "buyer: her parcel; store: an order of the verified store"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "side"
+    ],
+    "title": "RecordingKindOut"
+   },
+   "RecordingUploadIn": {
+    "properties": {
+     "nonce": {
+      "type": "string",
+      "maxLength": 64,
+      "minLength": 16,
+      "title": "Nonce"
+     },
+     "mime": {
+      "type": "string",
+      "maxLength": 64,
+      "title": "Mime",
+      "examples": [
+       "video/webm"
+      ]
+     },
+     "size_bytes": {
+      "type": "integer",
+      "exclusiveMinimum": 0.0,
+      "title": "Size Bytes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "nonce",
+     "mime",
+     "size_bytes"
+    ],
+    "title": "RecordingUploadIn"
+   },
+   "RecordingUploadOut": {
+    "properties": {
+     "evidence": {
+      "$ref": "#/components/schemas/EvidenceOut"
+     },
+     "upload_url": {
+      "type": "string",
+      "title": "Upload Url"
+     },
+     "method": {
+      "type": "string",
+      "title": "Method",
+      "default": "PUT"
+     },
+     "headers": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Headers"
+     },
+     "expires_in": {
+      "type": "integer",
+      "title": "Expires In"
+     },
+     "stopped_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Stopped At",
+      "description": "the server's end time of the recording"
+     }
+    },
+    "type": "object",
+    "required": [
+     "evidence",
+     "upload_url",
+     "headers",
+     "expires_in",
+     "stopped_at"
+    ],
+    "title": "RecordingUploadOut"
+   },
    "RedactionDecisionIn": {
     "properties": {
      "status": {
@@ -69057,6 +73387,52 @@
      "created_at"
     ],
     "title": "ResolutionOut"
+   },
+   "ResolvedFromOut": {
+    "properties": {
+     "platform": {
+      "type": "string",
+      "title": "Platform"
+     },
+     "listing_url": {
+      "type": "string",
+      "title": "Listing Url",
+      "description": "the listing as TrustLinkTN opened it"
+     },
+     "seller_url": {
+      "type": "string",
+      "title": "Seller Url",
+      "description": "the seller's own page the listing's public view names: the report is about it (share it, file a claim or add a receipt with this link)"
+     },
+     "seller_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seller Name",
+      "description": "the business name the listing shows (a Tayara shop, a Facebook Page); null for a person's profile (never kept)"
+     },
+     "found_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Found At",
+      "description": "when TrustLinkTN read the listing (kept a while)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "platform",
+     "listing_url",
+     "seller_url",
+     "seller_name",
+     "found_at"
+    ],
+    "title": "ResolvedFromOut",
+    "description": "The pasted link was a marketplace listing (or a share link): its public view (no login)\nnames the seller's own page, and the report is that page's, the same facts as its link."
    },
    "ReturnPolicyRef": {
     "properties": {
@@ -74826,7 +79202,29 @@
      "link_unresolved": {
       "type": "boolean",
       "title": "Link Unresolved",
-      "description": "a share / short link we could not match: ask for the page address (known: false does not mean 'nothing on record')"
+      "description": "a share / short link or a listing we could not match: ask for the page address (known: false does not mean 'nothing on record')"
+     },
+     "unresolved": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/UnresolvedLinkOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "with link_unresolved: why (as in `lookupStore`)"
+     },
+     "resolved_from": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ResolvedFromOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "a listing / share link whose public view named its seller: this line is about that seller's page (as in `lookupStore`)"
      }
     },
     "type": "object",
@@ -74958,6 +79356,28 @@
        }
       ],
       "title": "Trust Card Url"
+     },
+     "page_slug": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page Slug"
+     },
+     "page_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page Name"
      },
      "facts": {
       "$ref": "#/components/schemas/StoreCardFactsOut"
@@ -81658,6 +86078,40 @@
     "title": "TurnOut",
     "description": "Whose turn it is in the thread, until when, and what the viewer can write now.\nThe page shows exactly this: it decides nothing itself (services/turns.py)."
    },
+   "UnresolvedLinkOut": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "enum": [
+       "short_link",
+       "not_allowed",
+       "not_read",
+       "seller_hidden",
+       "no_shop",
+       "gone"
+      ],
+      "title": "Reason",
+      "description": "short_link: a short link of a platform TrustLinkTN does not open; not_allowed: the platform's robots.txt does not allow automatic reading (Facebook); not_read: the public page could not be read just now; seller_hidden: the listing's public view does not show its seller; no_shop: the listing is not a shop's (Tayara: a private seller, check the number instead); gone: the listing no longer exists"
+     },
+     "platform": {
+      "type": "string",
+      "title": "Platform"
+     },
+     "listing": {
+      "type": "boolean",
+      "title": "Listing",
+      "description": "a marketplace listing (false: a share / short link)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "reason",
+     "platform",
+     "listing"
+    ],
+    "title": "UnresolvedLinkOut",
+    "description": "Why a listing or a share link was not matched to a store (facts; the app says what to\npaste instead)."
+   },
    "UploadIn": {
     "properties": {
      "kind": {
@@ -81673,7 +86127,7 @@
       "type": "string",
       "maxLength": 64,
       "title": "Mime",
-      "description": "image/jpeg, image/png, image/webp, image/heic, video/mp4, video/quicktime or application/pdf",
+      "description": "image/jpeg, image/png, image/webp, image/heic, video/mp4, video/quicktime, video/webm or application/pdf",
       "examples": [
        "image/jpeg"
       ]
@@ -82846,6 +87300,10 @@
    "description": "What the account is told and where (the bell, WhatsApp, e-mail, the phone app's push), by group of events, and its quiet hours. A dispute is always shown in the app. The phones of the app register their Expo push token here."
   },
   {
+   "name": "proofs",
+   "description": "The proof locker 'Mes preuves': the proofs of a purchase kept before any problem (order confirmation, payment receipt, store link and day, an unboxing video filmed in the app with the server's time and SHA-256), per purchase (a Marché order, an order-book order or a purchase outside), and a store's packing video kept with its order. Private to the account; attached to a claim in one tap; a video is never public."
+  },
+  {
    "name": "saved",
    "description": "The saved page 'Enregistrés': everything a member kept (products, posts, public disputes, followed stores, searches) in one list with what changed since ('Depuis votre dernière visite'), lists and private notes. Private to the member: nobody sees another's saves. Never a person; facts only."
   },
@@ -82892,6 +87350,14 @@
   {
    "name": "moderation: users",
    "description": "Staff: a user's profile as reporter / reported party, sanctions."
+  },
+  {
+   "name": "moderation: identity",
+   "description": "Staff: linked identities. Find a group of identifiers, read it (numbers in full, links live and removed, history), decide suggested links (shared photos, numbers and store links read in evidence), link or unlink, each with a written reason."
+  },
+  {
+   "name": "moderation: buyer reports",
+   "description": "Staff: leaked buyer reports. Trace a report's watermark code, revoke or give back a store's buyer reports, the accounts whose checks far exceed their orders."
   },
   {
    "name": "moderation: trust score",

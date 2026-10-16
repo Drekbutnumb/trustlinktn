@@ -34,7 +34,7 @@ class UploadIn(BaseModel):
     mime: str = Field(
         max_length=64,
         description="image/jpeg, image/png, image/webp, image/heic, video/mp4, "
-        "video/quicktime or application/pdf",
+        "video/quicktime, video/webm or application/pdf",
         examples=["image/jpeg"],
     )
     size_bytes: int = Field(

@@ -88,6 +88,22 @@ async def test_every_staff_queue_holds_items(api, signup, sms, session, redis, t
             short.append(f"{what} ({path} {params}): {n}")
     assert not short, "queues with fewer than 2 items:\n" + "\n".join(short)
 
+    # Staff tools: links read in a claimant's chat wait in Identités; a store whose checks far
+    # exceed its orders is flagged; the code of a report it read traces back to it.
+    found = await get(
+        "moderator", "/moderation/identity/suggestions", reason="found_in_evidence", limit=50
+    )
+    assert found["total"] >= 3, found
+    flags = await get("moderator", "/moderation/buyer-reports/flags")
+    assert flags["open"] >= 1
+    assert any(f["account"]["nickname"] == "sami.v" for f in flags["items"])
+    code = next(v for k, v in seeder.cheat if k.startswith("Moderator scene M20: trace"))
+    r = await api.post(
+        f"{API}/moderation/buyer-reports/trace", json={"code": code}, headers=heads["moderator"]
+    )
+    assert r.status_code == 200 and r.json()["found"], r.text
+    assert r.json()["account"]["nickname"] == "sami.v" and r.json()["flag_id"]
+
     # Claims: the ones assigned to the moderator are hers; a reused receipt is flagged.
     mine = await get("moderator", "/moderation/claims", stage="submitted", mine="true")
     assert all(i["assigned_to_me"] for i in mine)

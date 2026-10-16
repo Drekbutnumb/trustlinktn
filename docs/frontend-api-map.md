@@ -257,7 +257,19 @@ appeal_window_days}`. Load once per session; admins can change it any time. The 
 | `POST /lookup/store` | `{url}`: FB page, IG, TikTok, Tayara, Marketplace, share links (fb.me, vm.tiktok.com) | `LookupOut` (below) |
 
 `LookupOut` for a store: `kind, display, claims_by_buyers (SideOut), store (StoreFactsOut), photos
-(PhotosOut), commerce (CommerceOut), link_unresolved`; other fields null.
+(PhotosOut), commerce (CommerceOut), link_unresolved, unresolved, resolved_from`; other fields null.
+- `resolved_from` (a marketplace listing or a share link whose public view names its seller, built
+  2026-10-16, `services/listing_seller`): `platform, listing_url, seller_url, seller_name (a shop's /
+  Page's name, null for a person), found_at`. Everything else in the answer is the seller's page, the
+  same facts as pasting `seller_url`: show "Annonce de <seller>" above the report and use `seller_url`
+  for "Partager", the receipt and the claim. Read from the public view only (no login, robots.txt
+  obeyed, a few seconds, cached a day): Tayara shop listings resolve; Facebook's robots.txt forbids
+  automatic reading, so its listings stay unresolved.
+- `unresolved` (with `link_unresolved`): `reason, platform, listing`. `reason`: `short_link` (a platform
+  not read), `not_allowed` (robots.txt says no: Facebook), `not_read` (not readable just now),
+  `seller_hidden` (the public view does not show the seller), `no_shop` (a Tayara listing by a private
+  seller: check the number instead), `gone` (the listing no longer exists). Word it as a fact and say
+  what to paste: the seller's profile or page (on the listing, tap the seller's name).
 - `SideOut`: `under_review, under_review_by_type{type: n}, under_final_review,
   under_final_review_by_type{type: n}, reviewed_total, by_type, by_status, by_outcome, tier`.
   `under_final_review*` = claims published by the AI fast-track that a moderator hasn't confirmed yet:
@@ -277,9 +289,9 @@ UX:
 - Unknown store = all zeros, same as a store with only private claims (the API never confirms existence).
   Say "No reports on record", not "clean".
 - `link_unresolved = true`: nothing matched this link, and it is a kind the backend cannot match offline
-  (a share link: fb.me, vm.tiktok.com, tiktok.com/t/…; or a Tayara listing `tayara.tn/item/…`, not tied
-  to a seller). Ask for the store / seller-profile address or a screenshot. Never say "private" or
-  "unreachable": the API does not state that.
+  (a share link: fb.me, vm.tiktok.com, tiktok.com/t/…; or a listing whose public view did not name a
+  shop, see `unresolved.reason`). Ask for the store / seller-profile address or a screenshot. Never say
+  "private" or "unreachable": the API does not state that.
 - Show facts as cards: tier, under-review counts (count + type only), outcomes, name-change history
   ("renaming doesn't erase history"), "X of Y photos also on other stores" with side-by-side examples,
   owner verified since, response record, buyer-confirmed orders, ratings (link to 3.4).
