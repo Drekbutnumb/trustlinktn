@@ -165,6 +165,18 @@ dashboard tabs, moderator screens, phone versions.
 
 ## 9. Progress (update at every stop)
 
+**2026-10-16 night — rehearsal, the guide, motion (pushed 9bca032).** A rehearsal of the whole demo script by six
+helpers (Sonnet) in a real browser found 4 blockers, 34 visible and 66 small problems and 20 out-of-date script lines;
+all were fixed or answered (the review on an order-book order, the late answer and a store-filed claim's roles, photo
+facts on posts, the product window's order bar, a label word on Vérifier, proxy 500s, profiles with a dot, right-to-left
+isolation, counts, wordings, real photos instead of drawn ones, masked spans in public disputes, ready files for a live
+claim in `data/demo-live/`) and `docs/demo-script.md` was brought up to date. Built at the user's request: the guide
+"Premiers pas" on backend, website and app (`docs/contracts/guide.md`, decision "The guide 'Premiers pas'", migrations
+0055-0056; demo personas see it, `guide_auto_start` turns it off) and one motion language for every page change and
+every window on the website and in the app; the website's fonts are served by the site (no internet needed to build).
+Checks: backend 3420, website 2411 + e2e 422, app 911 + flows 28. **Left for the user:** as before (Android SDK licence,
+WhatsApp / gateway credentials, EAS + Firebase), a Gemini key when there is one.
+
 **2026-10-16 — the phone app and every hole, done and pushed (fbfd5ca).** The phone app `mobile/` (Expo SDK 57,
 rules in `mobile/CLAUDE.md`, choices in `docs/phone-app-choices.md`) has every website feature. The holes found that
 day were decided (`docs/decisions.md` "The holes' product decisions": stores born here and stores with pages
