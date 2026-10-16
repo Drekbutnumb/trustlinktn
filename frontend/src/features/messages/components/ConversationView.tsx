@@ -509,12 +509,16 @@ function Composer({
         })
       : null,
   };
-  const ready = store ? (conv.ready_replies ?? []).slice(0, 3) : [];
+  // every ready reply of the store (they scroll when there are many), and "Gérer" to change them
+  const ready = store ? (conv.ready_replies ?? []) : [];
 
   return (
     <div className="border-t border-line2 bg-panel px-4 py-3" data-testid="composer">
       {ready.length ? (
-        <div className="mb-2.5 flex flex-wrap items-center gap-[7px]">
+        <div
+          className="mb-2.5 flex max-h-[76px] flex-wrap items-center gap-[7px] overflow-y-auto"
+          data-testid="ready-replies"
+        >
           <span className="font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
             {t("composer.ready")}
           </span>
@@ -532,6 +536,13 @@ function Composer({
               {r.title}
             </button>
           ))}
+          <Link
+            href={`${dashboardHref("settings")}?sub=replies`}
+            className="text-[12px] font-bold text-text underline-offset-2 hover:underline"
+            data-testid="ready-replies-manage"
+          >
+            {t("composer.manage")}
+          </Link>
         </div>
       ) : null}
       {guards.map((g) => (
@@ -650,7 +661,7 @@ function Closed({ conv }: { conv: ConversationStream["conversation"] }) {
         {t("composer.closedV")}
       </span>
       <Link
-        href={`${ROUTES.newClaim}?about=${conv.side === "store" ? "buyer" : "store"}`}
+        href={`${ROUTES.newClaim}?${conv.order ? `order=${encodeURIComponent(conv.order.id)}&` : ""}about=${conv.side === "store" ? "buyer" : "store"}`}
         className="inline-flex h-[34px] items-center rounded-sm border border-line px-3 text-[13px] font-bold text-text no-underline"
       >
         {t("composer.openDispute")}

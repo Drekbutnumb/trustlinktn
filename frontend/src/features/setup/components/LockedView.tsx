@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import type { StoreSetup } from "../api";
 import { CANS, heroStateOf, HOW, isTakenPage, LOCKS, MODERATOR_HREF } from "../data";
 import styles from "../setup.module.css";
+import { RefusalAppeal } from "./RefusalAppeal";
 import { ShopFront } from "./ShopFront";
 
 export interface LockedViewProps {
@@ -89,6 +90,9 @@ export function LockedView({ store, name, onVerify }: LockedViewProps) {
               >
                 {t("hero.refused.go")}
               </Link>
+            ) : null}
+            {state === "refused" && store.verification.state === "refused" ? (
+              <RefusalAppeal challengeId={store.verification.challenge_id} place="hero" />
             ) : null}
             {state !== "locked" ? (
               <button

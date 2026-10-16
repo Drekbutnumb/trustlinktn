@@ -12,6 +12,7 @@ export type SectionKey =
   | "delivery"
   | "selling"
   | "security"
+  | "restrictions"
   | "tickets"
   | "help";
 export type Audience = "buyer" | "store";
@@ -24,6 +25,7 @@ const ICONS: Record<SectionKey, IconName> = {
   delivery: "truck",
   selling: "truck",
   security: "shield",
+  restrictions: "scale",
   tickets: "clipboard",
   help: "info",
 };
@@ -37,6 +39,7 @@ const COLORS: Record<SectionKey, string> = {
   delivery: "var(--step-amber)",
   selling: "var(--step-amber)",
   security: "var(--step-mint)",
+  restrictions: "var(--step-review)",
   tickets: "var(--step-blue)",
   help: "var(--step-review)",
 };
@@ -44,10 +47,30 @@ const COLORS: Record<SectionKey, string> = {
 /**
  * The sections, in order (numbered 01, 02… on the left), per audience: a buyer and a store do not
  * have the same settings (a store gets "Boutique" and "Vente et livraison"). URL: `/settings/<key>`.
+ * "Restrictions et recours" (frontend-api-map 5.5) sits with the moderators' sections.
  */
 const ORDER: Record<Audience, readonly SectionKey[]> = {
-  buyer: ["account", "privacy", "notifications", "delivery", "security", "tickets", "help"],
-  store: ["account", "shop", "privacy", "notifications", "selling", "security", "tickets", "help"],
+  buyer: [
+    "account",
+    "privacy",
+    "notifications",
+    "delivery",
+    "security",
+    "restrictions",
+    "tickets",
+    "help",
+  ],
+  store: [
+    "account",
+    "shop",
+    "privacy",
+    "notifications",
+    "selling",
+    "security",
+    "restrictions",
+    "tickets",
+    "help",
+  ],
 };
 export function sectionsFor(
   audience: Audience,
@@ -65,26 +88,34 @@ export const SEARCH_LINES: Record<Audience, Partial<Record<SectionKey, readonly 
     notifications: ["groups", "quiet"],
     delivery: ["addresses", "phone2", "note"],
     security: ["devices", "alert", "lastSignIn"],
+    restrictions: ["sanctions", "appeals"],
     tickets: ["tickets", "newTicket"],
     help: ["help"],
   },
   store: {
     account: ["nickname", "fullName", "email", "phone", "password", "language", "look"],
-    shop: ["proNumber", "name", "sells", "pause", "page"],
+    shop: ["proNumber", "name", "sells", "pause", "page", "accounts"],
     privacy: ["showNumber", "questions", "hidden", "data", "close"],
     notifications: ["groups", "quiet", "daily"],
     selling: ["pickup", "ownDelivery", "dashboard"],
     security: ["devices", "alert", "lastSignIn"],
+    restrictions: ["sanctions", "appeals"],
     tickets: ["tickets", "newTicket"],
     help: ["help"],
   },
 };
 
-/** The notification channels, as columns (the "mixing desk"). */
-export const CHANNELS: { key: "app" | "whatsapp" | "email"; icon: IconName; color: string }[] = [
+export type Channel = "app" | "whatsapp" | "email" | "push";
+
+/**
+ * The notification channels, as columns (the "mixing desk"): the bell, WhatsApp, e-mail and the
+ * phone app's notifications (`push`, decisions "Phone app — push notifications").
+ */
+export const CHANNELS: { key: Channel; icon: IconName; color: string }[] = [
   { key: "app", icon: "bell", color: "var(--step-blue)" },
   { key: "whatsapp", icon: "chat", color: "var(--step-mint)" },
   { key: "email", icon: "mail", color: "var(--step-amber)" },
+  { key: "push", icon: "phone", color: "var(--step-review)" },
 ];
 
 /** Quiet hours' ready choices [start, end]. */
@@ -102,6 +133,49 @@ export const LANGUAGES = ["fr", "ar", "en"] as const;
 
 /** Ticket filters. */
 export const TICKET_FILTERS = ["all", "open", "handled"] as const;
+
+/** How long "Annuler" stays after a change that saved itself (drawing: five seconds). */
+export const UNDO_MS = 5000;
+
+/** The kinds of restriction the page has words for (a new kind shows its code). */
+export const SANCTION_KINDS = [
+  "filing_suspended",
+  "lookups_suspended",
+  "account_suspended",
+] as const;
+
+/** The shortest appeal the API takes (`AppealIn.text`). */
+export const APPEAL_MIN_CHARS = 20;
+export const APPEAL_MAX_CHARS = 3000;
+
+/** The answers of an automatic page check the page has words for (`last_check_result`). */
+export const CHECK_RESULTS = [
+  "code_found",
+  "code_not_found",
+  "blocked",
+  "not_found",
+  "error",
+  "other_account",
+  "store_already_verified",
+] as const;
+
+/** The states of one of her verification attempts the page has words for. */
+export const VERIFICATION_STATES = [
+  "pending",
+  "checking",
+  "pending_review",
+  "verified",
+  "failed",
+  "expired",
+  "rejected",
+] as const;
+
+/** The appeal states (`open`, `upheld`, `overturned`) and what was appealed. */
+export const APPEAL_STATES = ["open", "upheld", "overturned"] as const;
+export const APPEAL_TARGETS = ["claim_outcome", "ownership_rejection", "sanction"] as const;
+
+/** The days before a social verification's end when "Revérifier" is offered (it lasts 90 days). */
+export const REVERIFY_DAYS = 14;
 
 /** The notification groups the page has words for (the API's codes; a new one shows its code). */
 export const NOTIFICATION_GROUPS = {

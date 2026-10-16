@@ -103,7 +103,9 @@ auth, i18n, tests), the **landing page**, **`/sign-up`** and **`/sign-in`**. Not
 - **Moderator and admin screens** for the new parts: ownership review, ticket queue, public-dispute review
   (masking check), product and store reports. The old moderation API exists; no screen is drawn.
 - **Phone versions** of every signed-in screen (only the landing has one).
-- The public pages `/c/{slug}`, `/r/{number}`, `/o/{token}` (backend-linked, see frontend-architecture 15).
+- The public pages `/c/{slug}`, `/r/{number}`, `/o/{token}` (backend-linked, see frontend-architecture 15):
+  not drawn; **built 2026-10-16** in the look of the store's facts record (`src/features/public-links`,
+  with `/check/s/{code}` and `/verify-email`).
 
 ### 3d. Open from the first backend
 - AI: the full LLM reasoning brief; redaction labels on OCR words.

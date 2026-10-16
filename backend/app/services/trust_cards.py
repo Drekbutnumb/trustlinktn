@@ -7,7 +7,8 @@ learns match / no match (the store's links, its business number, numbers linked 
 it), never which one. This counters scammers who send a real store's card while
 chatting from another number. The card shows the store's business number (published
 by the owner, SMS-confirmed) in full; the owner's own phone never appears.
-The card also exists as an Instagram-story image (1080x1920 PNG, QR to the live card).
+The card also exists as an Instagram-story image (1080x1920 PNG, QR to the live card) and as a
+square post image (1080x1080 PNG, the same facts and QR).
 """
 
 import io
@@ -284,6 +285,66 @@ def render_story(v: CardView) -> bytes:
     center(1600, "Scan to see the live card", 42, bold=True)
     center(1660, "and check it's really this store's number", 34, _MUTED)
     center(1800, f"Generated {v.generated_at:%d/%m/%Y}", 28, _MUTED)
+
+    buf = io.BytesIO()
+    img.save(buf, format="PNG", optimize=True)
+    return buf.getvalue()
+
+
+def _facts_of(v: CardView) -> list[str]:
+    """The card's facts as the images word them (the same everywhere): the evidence-state tier,
+    confirmed deliveries, ratings with a proof of purchase, name changes."""
+    facts = [TIER_WORDS.get(v.claims.tier, v.claims.tier.replace("_", " ").capitalize())]
+    delivered = v.commerce.orders_delivered_confirmed
+    if delivered:
+        facts.append(f"{_n(delivered, 'order')} delivered, confirmed by buyers")
+    ratings = v.commerce.ratings
+    if ratings.count and ratings.average is not None:
+        facts.append(
+            f"{_n(ratings.count, 'rating')} with proof of purchase, {ratings.average:.1f}/5"
+        )
+    if v.name_changes:
+        facts.append(_n(v.name_changes, "name change"))
+    return facts
+
+
+def render_post(v: CardView) -> bytes:
+    """1080x1080 PNG for a square post on the store's page (holes 2026-10-16): the same store,
+    badge and facts as the story, and the QR to the live card. Facts, never a verdict."""
+    img = Image.new("RGB", (1080, 1080), _BG)
+    d = ImageDraw.Draw(img)
+
+    def left(x: int, y: int, text: str, size: int, fill=_INK, bold: bool = False) -> None:
+        d.text(
+            (x, y),
+            text,
+            font=_font(size),
+            fill=fill,
+            stroke_width=1 if bold else 0,
+            stroke_fill=fill,
+        )
+
+    d.rectangle((0, 0, 14, 1080), fill=_ACCENT)  # the card's edge
+    left(80, 80, "TrustLinkTN", 40, _ACCENT, bold=True)
+    handle = f"@{v.store.current_handle}" if v.store.current_handle else v.store.url
+    left(80, 150, handle[:24], 72, bold=True)
+    left(80, 245, v.store.platform_code.capitalize(), 36, _MUTED)
+
+    d.rounded_rectangle((80, 320, 500, 392), radius=36, fill=_ACCENT)
+    left(118, 334, "Owner verified", 40, (255, 255, 255), bold=True)
+    left(80, 410, f"since {v.verified_since:%m/%Y}", 32, _MUTED)
+
+    y = 500
+    for fact in _facts_of(v)[:4]:
+        left(80, y, fact[:46], 34)
+        y += 62
+
+    qr = Image.open(io.BytesIO(qr_png(card_url(v.card.slug)))).convert("RGB")
+    qr = qr.resize((300, 300), Image.NEAREST)
+    img.paste(qr, (700, 700))
+    left(80, 860, "Scan to see the live card", 34, bold=True)
+    left(80, 910, "and check it's really this store's number", 28, _MUTED)
+    left(80, 990, f"Generated {v.generated_at:%d/%m/%Y}", 24, _MUTED)
 
     buf = io.BytesIO()
     img.save(buf, format="PNG", optimize=True)

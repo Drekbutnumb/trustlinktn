@@ -1,0 +1,50 @@
+{
+  "fr": {
+    "checkout": {
+      "storePage": "Voir la page de la boutique (nouvel onglet)",
+      "addOther": "Ajouter un autre produit de {store}",
+      "addNone": "Pas d'autre produit de {store} à ajouter pour l'instant.",
+      "pickup": {
+        "at": "Retrait à {address}",
+        "atShop": "Retrait à la boutique {store}",
+        "hours": "Horaires : {hours}",
+        "appointment": "sur rendez-vous",
+        "ready": "La boutique vous écrit quand c'est prêt. Vous payez sur place, au retrait : rien avant.",
+        "map": "Voir sur la carte",
+        "recipient": "Le nom de la personne qui vient"
+      }
+    }
+  },
+  "ar": {
+    "checkout": {
+      "storePage": "عرض صفحة المتجر (علامة تبويب جديدة)",
+      "addOther": "إضافة منتج آخر من {store}",
+      "addNone": "لا منتج آخر من {store} يمكن إضافته حاليًا.",
+      "pickup": {
+        "at": "الاستلام في {address}",
+        "atShop": "الاستلام من متجر {store}",
+        "hours": "الأوقات: {hours}",
+        "appointment": "بموعد",
+        "ready": "يراسلك المتجر عندما تكون الطلبية جاهزة. تدفع في عين المكان عند الاستلام: لا شيء قبل ذلك.",
+        "map": "عرض على الخريطة",
+        "recipient": "اسم الشخص الذي سيأتي"
+      }
+    }
+  },
+  "en": {
+    "checkout": {
+      "storePage": "See the store's page (new tab)",
+      "addOther": "Add another product from {store}",
+      "addNone": "No other product from {store} to add for now.",
+      "pickup": {
+        "at": "Pick-up at {address}",
+        "atShop": "Pick-up at the store {store}",
+        "hours": "Hours: {hours}",
+        "appointment": "by appointment",
+        "ready": "The store writes to you when it is ready. You pay on the spot, at pick-up: nothing before.",
+        "map": "See on the map",
+        "recipient": "The name of the person who comes"
+      }
+    }
+  }
+}

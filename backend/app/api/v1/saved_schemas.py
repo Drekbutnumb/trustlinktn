@@ -144,6 +144,9 @@ class SavedItemSearchOut(_SavedItemBase):
     type: Literal["search"]
     item: SavedLineSearchOut | None
     changes: SavedItemSearchChangesOut
+    alert_new: bool = Field(
+        description='"alerte nouveautés" is on (`PATCH /me/saved/searches/{id}` switches it)'
+    )
 
 
 SavedItemAnyOut = Annotated[

@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 
 import { Icon } from "@/components/ui";
 import { Link } from "@/i18n";
@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 
 import { EDGE, STATE_LOOK, STEPS, stepOf } from "../data";
 import styles from "../home.module.css";
+import litiges from "../litiges.module.css";
 import { agoOf } from "../rules";
 import type { FeedCard as Card } from "../types";
 import { Masked } from "./Masked";
@@ -21,30 +22,43 @@ export interface CardActions {
   follow: ((profileId: string, follow: boolean) => Promise<void>) | null;
   notInterested: ((caseNumber: string, on: boolean) => Promise<void>) | null;
   why: ((caseNumber: string) => Promise<string>) | null;
+  /** "Dans une communauté": the page where the community composer opens with this dispute. */
+  shareTo?: ((caseNumber: string) => string) | null;
+  /** "Signaler": the ticket window, with this dispute as what is reported. */
+  report?: ((card: Card) => void) | null;
 }
 
 /**
  * One public dispute in the feed (drawing "public disputes" card): its case strip, the reported store,
  * its state, the claim (masked), the store's voice, where it stands, then share / see more / open.
+ * `current`: the card in the viewfinder (J / K); `expanded` / `onExpand`: "Voir plus" held by the
+ * feed (O opens it), else by the card.
  */
 export function FeedCard({
   card,
   now,
   followed,
   actions,
+  current = false,
+  expanded,
+  onExpand,
 }: {
   card: Card;
   now: Date;
   followed: boolean;
   actions: CardActions;
+  current?: boolean;
+  expanded?: boolean;
+  onExpand?: (open: boolean) => void;
 }) {
   const t = useTranslations("home.card");
   const format = useFormatter();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = expanded ?? ownOpen;
+  const setOpen = (next: boolean) => (onExpand ? onExpand(next) : setOwnOpen(next));
   const [gone, setGone] = useState(false);
   const [why, setWhy] = useState<string | null>(null);
-  const [isFollowed, setFollowed] = useState(followed);
   const [copied, setCopied] = useState(false);
 
   const look = STATE_LOOK[card.state];
@@ -78,12 +92,28 @@ export function FeedCard({
     );
   }
 
+  const edge = EDGE[card.status];
+  const lit = current || open;
   return (
     <article
+      id={`d-${card.caseNumber}`}
       aria-label={t("aria", { case: card.caseNumber })}
+      aria-current={current ? "true" : undefined}
       data-testid="feed-card"
-      className={cn(styles.card, card.state === "unverified" && styles.cardDashed)}
-      style={{ boxShadow: `inset 3px 0 0 ${EDGE[card.status]}` }}
+      className={cn(
+        styles.card,
+        card.state === "unverified" && styles.cardDashed,
+        lit && litiges.current,
+        "scroll-mt-[90px]",
+      )}
+      style={
+        {
+          "--st": edge,
+          boxShadow: lit
+            ? `var(--shadow-md), inset 3px 0 0 ${edge}, 0 0 0 1px color-mix(in srgb, ${edge} 45%, transparent)`
+            : `inset 3px 0 0 ${edge}`,
+        } as CSSProperties
+      }
     >
       {/* the case strip: its number, when, what kind, how much */}
       <div className={styles.strip}>
@@ -179,15 +209,12 @@ export function FeedCard({
               ) : null}
               {actions.follow && card.target.profileId ? (
                 <MenuItem
-                  icon={isFollowed ? "check" : "plus"}
-                  label={isFollowed ? t("menu.unfollow") : t("menu.follow")}
-                  onClick={async () => {
+                  icon={followed ? "check" : "plus"}
+                  label={followed ? t("menu.unfollow") : t("menu.follow")}
+                  onClick={() => {
                     setMenuOpen(false);
-                    const next = !isFollowed;
-                    setFollowed(next);
-                    await actions.follow!(card.target.profileId!, next).catch(() =>
-                      setFollowed(!next),
-                    );
+                    // the home's list of follows changes at once, and comes back on a failure
+                    void actions.follow!(card.target.profileId!, !followed).catch(() => undefined);
                   }}
                 />
               ) : null}
@@ -200,6 +227,25 @@ export function FeedCard({
                     setGone(true);
                     void actions.notInterested!(card.caseNumber, true);
                   }}
+                />
+              ) : null}
+              {actions.report ? (
+                <MenuItem
+                  icon="flag"
+                  label={t("menu.report")}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    actions.report!(card);
+                  }}
+                />
+              ) : null}
+              {actions.shareTo ? (
+                <MenuItem
+                  icon="users"
+                  label={t("menu.community")}
+                  sub={card.mine ? t("menu.communityMine") : t("menu.communityNote")}
+                  onClick={() => setMenuOpen(false)}
+                  asLink={actions.shareTo(card.caseNumber)}
                 />
               ) : null}
               <MenuItem
@@ -390,7 +436,7 @@ export function FeedCard({
             type="button"
             className={styles.flat}
             aria-expanded={open}
-            onClick={() => setOpen((o) => !o)}
+            onClick={() => setOpen(!open)}
           >
             {open ? t("less") : t("more")}
             <Icon
@@ -413,15 +459,26 @@ export function FeedCard({
 function MenuItem({
   icon,
   label,
+  sub,
   onClick,
   asLink,
 }: {
-  icon: "info" | "check" | "plus" | "eyeOff" | "share";
+  icon: "info" | "check" | "plus" | "eyeOff" | "share" | "flag" | "users";
   label: string;
+  /** A second line under the label (drawing: "Dans une communauté" says under which name). */
+  sub?: string;
   onClick: () => void;
   asLink?: string;
 }) {
-  const inner = (
+  const inner = sub ? (
+    <>
+      <Icon name={icon} size={15} strokeWidth={2.2} className="shrink-0 text-red-text" />
+      <span className="flex min-w-0 flex-col py-1.5">
+        <span className="font-bold">{label}</span>
+        <span className="text-[12px] font-medium text-muted">{sub}</span>
+      </span>
+    </>
+  ) : (
     <>
       <Icon name={icon} size={15} strokeWidth={2.2} />
       {label}

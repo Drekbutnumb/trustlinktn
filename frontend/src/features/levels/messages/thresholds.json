@@ -1,0 +1,44 @@
+{
+  "fr": {
+    "levels": {
+      "tiers": {
+        "multiple_reports": {
+          "count": "≥ {minReporters} indépendants",
+          "text": "≥ {minReporters} signalements indépendants, sous le seuil"
+        },
+        "corroborated": {
+          "count": "≥ {minReporters} · confirmés",
+          "text": "≥ {minReporters} signalements indépendants, confirmés par un modérateur"
+        }
+      }
+    }
+  },
+  "ar": {
+    "levels": {
+      "tiers": {
+        "multiple_reports": {
+          "count": "{minReporters} أو أكثر · مستقلّة",
+          "text": "{minReporters, plural, two {تبليغان مستقلّان أو أكثر، دون العتبة} few {# تبليغات مستقلّة أو أكثر، دون العتبة} other {# تبليغًا مستقلًّا أو أكثر، دون العتبة}}"
+        },
+        "corroborated": {
+          "count": "{minReporters} أو أكثر · مؤكَّدة",
+          "text": "{minReporters, plural, two {تبليغان مستقلّان أو أكثر، أكّدها مشرف} few {# تبليغات مستقلّة أو أكثر، أكّدها مشرف} other {# تبليغًا مستقلًّا أو أكثر، أكّدها مشرف}}"
+        }
+      }
+    }
+  },
+  "en": {
+    "levels": {
+      "tiers": {
+        "multiple_reports": {
+          "count": "≥ {minReporters} independent",
+          "text": "≥ {minReporters} independent reports, below the threshold"
+        },
+        "corroborated": {
+          "count": "≥ {minReporters} · confirmed",
+          "text": "≥ {minReporters} independent reports, confirmed by a moderator"
+        }
+      }
+    }
+  }
+}

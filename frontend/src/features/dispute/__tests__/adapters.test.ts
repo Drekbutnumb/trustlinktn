@@ -153,6 +153,36 @@ describe("fromPublic", () => {
     expect(view.claimantSince).toBe(2025);
     expect(view.target?.link).toBe("instagram.com/chic.store.demo");
     expect(view.counts).toEqual({ entries: 2, proofs: 3 });
+    expect(view.typeCode).toBe("wrong_variant");
+    expect(view.timeline).toEqual([]);
+  });
+
+  it("keeps the storyline masked, a step with a label word withheld", () => {
+    const view = fromPublic(
+      {
+        ...PUBLIC,
+        timeline: [
+          {
+            at: "2026-09-12T10:02",
+            text: text("Appel au ••• sans réponse", [{ start: 9, end: 12, kind: "phone" }]),
+          },
+          { at: "2026-09-13T09:00", text: { text: null, masks: [], withheld: true } },
+        ],
+      } as unknown as PublicThread,
+      { labels, proofUrl: (n) => `/p/${n}` },
+    );
+    expect(view.timeline).toEqual([
+      {
+        at: "2026-09-12T10:02",
+        text: [
+          { kind: "text", text: "Appel au " },
+          { kind: "mask", what: "phone" },
+          { kind: "text", text: " sans réponse" },
+        ],
+        withheld: false,
+      },
+      { at: "2026-09-13T09:00", text: [], withheld: true },
+    ]);
   });
 });
 
@@ -220,13 +250,38 @@ describe("fromClaim", () => {
     ).toBe(true);
   });
 
+  it("gives the parties the storyline as written and the type's code", () => {
+    const view = fromClaim(
+      {
+        ...CLAIM,
+        type: "paid_not_received",
+        timeline: [{ at: "2026-09-01T10:02", event: "Payé 85 DT par D17" }],
+      } as unknown as ClaimDetail,
+      { labels, proofUrls: {}, target: null },
+    );
+    expect(view.typeCode).toBe("paid_not_received");
+    expect(view.timeline).toEqual([
+      {
+        at: "2026-09-01T10:02",
+        text: [{ kind: "text", text: "Payé 85 DT par D17" }],
+        withheld: false,
+      },
+    ]);
+  });
+
   it("shows nothing of a hidden claim", () => {
     const view = fromClaim(
-      { ...CLAIM, content_hidden: true, public_state: null } as unknown as ClaimDetail,
+      {
+        ...CLAIM,
+        content_hidden: true,
+        public_state: null,
+        timeline: null,
+      } as unknown as ClaimDetail,
       { labels, proofUrls: {}, target: null },
     );
     expect(view.state).toBe("private");
     expect(view.title).toEqual([]);
     expect(view.blocks.some((b) => b.type === "entry")).toBe(false);
+    expect(view.timeline).toEqual([]);
   });
 });

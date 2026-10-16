@@ -1,0 +1,125 @@
+{
+  "fr": {
+    "shell": {
+      "notifications": {
+        "accountNewSignIn": "Nouvelle connexion à votre compte depuis un appareil que nous ne connaissions pas.",
+        "dataExportReady": "La copie de vos données est prête à télécharger.",
+        "animateurNamed": "Vous êtes maintenant animateur d'une communauté.",
+        "animateurRemoved": "Vous n'êtes plus animateur d'une communauté.",
+        "proposalDecided": "Une décision a été prise sur votre proposition de communauté.",
+        "closeCheaper": "Un produit proche d'un des vôtres coûte maintenant moins cher.",
+        "orderAnotherDay": "L'acheteur propose un autre jour de livraison pour une commande.",
+        "orderCancelledByStore": "La boutique a annulé une de vos commandes avant de l'envoyer.",
+        "orderExpectedChanged": "La boutique a fixé un nouveau jour de livraison prévu pour une commande.",
+        "orderRefused": "La boutique indique que le colis a été refusé à la livraison.",
+        "reviewPhotoHidden": "Un modérateur a masqué une photo de votre avis.",
+        "storeDailySummary": "Votre résumé du matin est prêt.",
+        "storeNewProduct": "Une boutique que vous suivez a mis un nouveau produit en ligne.",
+        "storeWeeklySummary": "Le résumé de votre semaine est prêt.",
+        "productLowStock": "Un de vos produits arrive bientôt au bout de son stock.",
+        "storeCashWaiting": "L'argent de colis livrés attend toujours le reversement du livreur.",
+        "storeVerificationEnding": "La vérification de votre boutique arrive à son terme : vérifiez-la de nouveau pour la garder.",
+        "storeVerificationLapsed": "La vérification de votre boutique a pris fin : vérifiez-la de nouveau."
+      },
+      "notificationsPage": {
+        "title": "Notifications",
+        "unread": "{count, plural, one {# notification non lue} other {# notifications non lues}}",
+        "allRead": "Tout est lu.",
+        "markAll": "Tout marquer comme lu",
+        "markAllError": "Les notifications n'ont pas pu être marquées comme lues. Réessayez.",
+        "choose": "Choisir ce que je reçois",
+        "loading": "Chargement des notifications",
+        "error": "Les notifications n'ont pas pu être chargées.",
+        "retry": "Réessayer",
+        "empty": "Aucune notification pour l'instant.",
+        "emptyText": "Les réponses à vos litiges, vos commandes et vos messages arriveront ici.",
+        "more": "Charger plus",
+        "moreError": "Les notifications plus anciennes n'ont pas pu être chargées.",
+        "end": "Vous avez tout vu.",
+        "unreadOne": "non lue"
+      }
+    }
+  },
+  "ar": {
+    "shell": {
+      "notifications": {
+        "accountNewSignIn": "تسجيل دخول جديد إلى حسابك من جهاز لم نعرفه من قبل.",
+        "dataExportReady": "نسخة بياناتك جاهزة للتنزيل.",
+        "animateurNamed": "أصبحت الآن منشّطًا في مجتمع.",
+        "animateurRemoved": "لم تعد منشّطًا في مجتمع.",
+        "proposalDecided": "صدر قرار بشأن اقتراح المجتمع الذي قدّمته.",
+        "closeCheaper": "منتج قريب من أحد منتجاتك أصبح سعره أقل الآن.",
+        "orderAnotherDay": "يقترح المشتري يومًا آخر لتسليم طلب.",
+        "orderCancelledByStore": "ألغى المتجر أحد طلباتك قبل إرساله.",
+        "orderExpectedChanged": "حدّد المتجر يوم تسليم متوقعًا جديدًا لطلب.",
+        "orderRefused": "يقول المتجر إن الطرد رُفض عند التسليم.",
+        "reviewPhotoHidden": "أخفى مشرف صورة من تقييمك.",
+        "storeDailySummary": "ملخص صباحك جاهز.",
+        "storeNewProduct": "متجر تتابعه نشر منتجًا جديدًا.",
+        "storeWeeklySummary": "ملخص أسبوعك جاهز.",
+        "productLowStock": "أحد منتجاتك يقترب من نفاد مخزونه.",
+        "storeCashWaiting": "مال طرود مُسلَّمة ما زال ينتظر تحويل شركة التوصيل.",
+        "storeVerificationEnding": "يقترب انتهاء التحقق من متجرك: تحقّق منه من جديد للاحتفاظ به.",
+        "storeVerificationLapsed": "انتهى التحقق من متجرك: تحقّق منه من جديد."
+      },
+      "notificationsPage": {
+        "title": "الإشعارات",
+        "unread": "{count, plural, one {إشعار واحد غير مقروء} two {إشعاران غير مقروءين} few {# إشعارات غير مقروءة} many {# إشعارًا غير مقروء} other {# إشعار غير مقروء}}",
+        "allRead": "كلّ شيء مقروء.",
+        "markAll": "تعليم الكلّ كمقروء",
+        "markAllError": "تعذّر تعليم الإشعارات كمقروءة. أعد المحاولة.",
+        "choose": "اختيار ما أتلقّاه",
+        "loading": "جارٍ تحميل الإشعارات",
+        "error": "تعذّر تحميل الإشعارات.",
+        "retry": "إعادة المحاولة",
+        "empty": "لا توجد إشعارات حاليًا.",
+        "emptyText": "ستصلك هنا الردود على نزاعاتك وطلباتك ورسائلك.",
+        "more": "تحميل المزيد",
+        "moreError": "تعذّر تحميل الإشعارات الأقدم.",
+        "end": "لقد رأيت كلّ شيء.",
+        "unreadOne": "غير مقروء"
+      }
+    }
+  },
+  "en": {
+    "shell": {
+      "notifications": {
+        "accountNewSignIn": "New sign-in to your account from a device we had not seen.",
+        "dataExportReady": "The copy of your data is ready to download.",
+        "animateurNamed": "You are now a host of a community.",
+        "animateurRemoved": "You are no longer a host of a community.",
+        "proposalDecided": "A decision was made on your community proposal.",
+        "closeCheaper": "A product close to one of yours now costs less.",
+        "orderAnotherDay": "The buyer suggests another delivery day for an order.",
+        "orderCancelledByStore": "The store cancelled one of your orders before shipping it.",
+        "orderExpectedChanged": "The store set a new expected delivery day for an order.",
+        "orderRefused": "The store says the parcel was refused at delivery.",
+        "reviewPhotoHidden": "A moderator hid a photo of your review.",
+        "storeDailySummary": "Your morning summary is ready.",
+        "storeNewProduct": "A store you follow put a new product online.",
+        "storeWeeklySummary": "Your summary of the week is ready.",
+        "productLowStock": "One of your products is nearly out of stock.",
+        "storeCashWaiting": "The cash of delivered parcels still waits for the carrier to pay it back.",
+        "storeVerificationEnding": "Your store's verification is about to end: verify it again to keep it.",
+        "storeVerificationLapsed": "Your store's verification has ended: verify it again."
+      },
+      "notificationsPage": {
+        "title": "Notifications",
+        "unread": "{count, plural, one {# unread notification} other {# unread notifications}}",
+        "allRead": "Everything is read.",
+        "markAll": "Mark all as read",
+        "markAllError": "The notifications could not be marked as read. Try again.",
+        "choose": "Choose what I receive",
+        "loading": "Loading the notifications",
+        "error": "The notifications could not be loaded.",
+        "retry": "Try again",
+        "empty": "No notifications yet.",
+        "emptyText": "Replies in your disputes, your orders and your messages will arrive here.",
+        "more": "Load more",
+        "moreError": "The older notifications could not be loaded.",
+        "end": "You have seen everything.",
+        "unreadOne": "unread"
+      }
+    }
+  }
+}

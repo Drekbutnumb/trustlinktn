@@ -1217,6 +1217,8 @@ export interface paths {
          * @description Signed-in user (a suspended account too). The numbers of the "Mes litiges" tiles:
          *     `to_answer` + `open` + `finished` cover every claim you filed or answer for; `drafts` counts
          *     your saved drafts; `moved_since_visit` is what "Depuis votre dernière visite" shows.
+         *     `filed_today` / `claims_per_user_per_day`: the daily filing limit (the claim window disables
+         *     sending once it is reached; `POST /claims` answers `429 rate_limited` past it).
          *
          *     Errors: `401 unauthorized`.
          */
@@ -3600,8 +3602,9 @@ export interface paths {
          *     subject: products of its orders, basket and comments; stores of its orders, follows and checks;
          *     buyers (a verified store's: nicknames of its orders; anyone's: accounts that commented under its
          *     posts); posts and comments around it; reviews on its store and its own; the last message of its
-         *     order conversations; delivery companies of its orders. Empty for "account" and "idea". A
-         *     pasted link stays possible (`target_url`).
+         *     order conversations; delivery companies of its orders; public disputes it filed or follows
+         *     (`personal_info`, by case number). Empty for "account" and "idea". A pasted link stays
+         *     possible (`target_url`): a public dispute's page names that dispute.
          *
          *     Errors: `422 invalid_subject`.
          */
@@ -3636,11 +3639,14 @@ export interface paths {
          *     `ticket_body_min_chars` = 20 characters, no label words: describe facts), and proof files
          *     (`evidence_ids`, uploaded with `POST /evidence/uploads`: yours, attached to nothing else).
          *     A ticket about a post, a comment or a product's comment also files a content report. Phone
-         *     numbers are allowed in the text: only the moderators read a ticket.
+         *     numbers are allowed in the text: only the moderators read a ticket. "Une info personnelle
+         *     visible" (`personal_info`) names a public dispute by its id or by its public link
+         *     (`target_url` = `.../disputes/TL-2026-0143`: no claim id is public).
          *
          *     Errors: `422 invalid_subject`, `422 invalid_reason`, `422 reason_mismatch` (the reason is of
          *     another subject), `422 target_required` (which one? pick it or paste its link),
-         *     `422 invalid_target` (it does not exist, is yours, or this subject points at nothing),
+         *     `422 invalid_target` (it does not exist, is yours, this subject points at nothing, or the
+         *     dispute or its link is not a public dispute),
          *     `422 invalid_target_url`, `404 not_found` (a message you are not a side of),
          *     `403 own_content` (your own post or comment), `422 body_too_short`, `422 body_too_long`,
          *     `422 accusation_not_allowed` (a label word: `suggest: file_claim`), `422 proof_required`,
@@ -3908,16 +3914,22 @@ export interface paths {
          *     characters, cut at a word). Filters: `category`, `type`, `condition`, `price_min`,
          *     `price_max` (the price now, the promotion price while it lasts), `size` and `colour` (in stock
          *     in that size / colour; both = one cell with both), `in_stock`, `store` (a profile id),
-         *     `store_type`, `hashtag` (any spelling: "kattan" and "lin" are the same one). A page ends with
-         *     `next_cursor` ("Voir plus"), never endless.
+         *     `store_type`, `hashtag` (any spelling: "kattan" and "lin" are the same one), `option`
+         *     (`storage:128`: in stock in it) and `fact` (`brand:Samsung`: a line of the sheet, any case;
+         *     both from `GET /market/facets`). A page ends with `next_cursor` ("Voir plus"), never endless.
          *
          *     With a governorate (`governorate`, else the reader's saved one, `PUT /me/market/governorate`)
          *     each card carries what delivery there costs and the total given to the delivery person;
          *     without one, `delivery` is null. A product the store does not deliver there says so and is
-         *     still listed.
+         *     still listed, unless `delivers` ("livré chez moi": only what is delivered there) or `fast`
+         *     ("livraison en 48 h": delivered there within `market_fast_delivery_days`) is asked. Each card
+         *     also carries `as_pictured` ("reçu comme sur la photo", from `market_as_pictured_min_answers`
+         *     shown answers), `originals` (its photos are originals the store registered) and
+         *     `first_words` (the first comment of someone who ordered it and received it).
          *
          *     Errors: `401` (`sort=followed` without signing in), `422 unknown_governorate`,
-         *     `invalid_cursor`.
+         *     `governorate_required` (`delivers` / `fast` without a governorate), `invalid_filter`,
+         *     `unknown_option`, `unknown_field`, `invalid_cursor`.
          */
         get: operations["listMarketProducts"];
         put?: never;
@@ -3950,6 +3962,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/market/facets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The filter rows of a category
+         * @description Public. What the filter panel can offer for a category, from what is on sale now:
+         *     `options` (the list options of the stock grid, "Stockage", with the values some product has in
+         *     stock; filter with `option=<code>:<value>`) and `facts` (the sheet lines of the setting
+         *     `market_filter_fields` that belong to the category, "Marque", "Matière", with the values stores
+         *     wrote, the most common ones in alphabetical order; filter with `fact=<code>:<value>`). Colours
+         *     and sizes have their own filters. Without a category: empty lists.
+         */
+        get: operations["getMarketFacets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/market/search": {
         parameters: {
             query?: never;
@@ -3971,9 +4008,11 @@ export interface paths {
          *     A phone number is never searched: `422 phone_number_not_allowed` (a number is checked with
          *     Vérifier, signed in). At most `search_per_minute` searches a minute per reader. The first page
          *     of a search is logged for the stores' "La demande" (the words, how many products it found, the
-         *     category and the governorate; never an account, a device or an address).
+         *     category and the governorate; never an account, a device or an address), except the answers
+         *     while typing (`typeahead`).
          *
-         *     Errors: `422 unknown_governorate`, `invalid_cursor`, `phone_number_not_allowed`;
+         *     Errors: `422 unknown_governorate`, `governorate_required`, `invalid_filter`,
+         *     `unknown_option`, `unknown_field`, `invalid_cursor`, `phone_number_not_allowed`;
          *     `429 rate_limited`.
          */
         get: operations["searchMarket"];
@@ -4027,7 +4066,10 @@ export interface paths {
          *     page, how it was verified, its evidence tier, its numbers), the number of comments and six
          *     other products of the store. `terms`: the preparation delay, free delivery, exchange (and its
          *     days) and whether the store's own delivery and pick-up apply to this product. `as_pictured`
-         *     ("reçu comme sur la photo") is not available until orders exist. Comments:
+         *     ("reçu comme sur la photo"): the shown answers of the buyers who received it, from
+         *     `market_as_pictured_min_answers` answers (`available` false and no numbers before).
+         *     `buyer_photos` ("Les acheteurs"): photos of buyers' reviews a moderator checked, with the
+         *     reviewer's nickname, the day she received it and her "comme annoncé ?". Comments:
          *     `GET /market/products/{id}/comments`.
          *
          *     Errors: `404 product_not_found` (a draft, a paused or removed product, a store that is not
@@ -6043,7 +6085,10 @@ export interface paths {
          *     number of lines, the state's name in three languages, the expected day, the total (the lines
          *     plus the delivery fee: given to the delivery person), the tracking number, the last event and
          *     `next_action`: `answer_received` (it says delivered: did you get it?), `answer_as_pictured`
-         *     ("comme sur la photo ?"), `cancel_possible` (the store has not confirmed yet), or null.
+         *     ("comme sur la photo ?"), `confirm` (a store typed this order for your number: confirm it with
+         *     `POST /me/orders/{id}/confirm`), `cancel_possible` (the store has not confirmed yet), or null.
+         *     `confirm_by` is when an unconfirmed Marché order cancels itself; `receipt_number` is set once
+         *     the store issued the receipt.
          *
          *     The groups (`tab`): `to_do` is what waits for you, `done` is closed orders and delivered ones
          *     with nothing left to answer, `on_the_way` is the rest. `q` finds a product, a store's name or
@@ -6098,6 +6143,30 @@ export interface paths {
          *     Errors: `404 not_found`.
          */
         get: operations["getMyOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/orders/{order_id}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The receipt of my order
+         * @description The buyer. "Mon reçu": the receipt the store issued for this order (its number, a
+         *     short-lived link to the PDF, the public check of the number). `pdf_url` is null when the
+         *     number exists without a rendered file.
+         *
+         *     Errors: `404 not_found`, `404 no_receipt` (the store has not issued it).
+         */
+        get: operations["getMyOrderReceipt"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6898,6 +6967,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/cards/{slug}/post.png": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Trust card as a square post image
+         * @description Anyone, no sign-in. The card as a square post (1080x1080 PNG) for the store's page: store,
+         *     badge, facts, QR to the card. The same facts as the card and the story.
+         *
+         *     Errors: `404 not_found`.
+         */
+        get: operations["getTrustCardPost"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/cards/{slug}/check": {
         parameters: {
             query?: never;
@@ -6983,8 +7075,9 @@ export interface paths {
          *     the real shop with hours (`open_now`), returns, delivery by governorate, the counts (the
          *     followers' number only), its **facts record** (kept by TrustLinkTN: the store can neither edit
          *     nor hide it, and it carries no trust score) and the Vitrine (`showcase`: pinned, new, most
-         *     ordered, latest posts, in the store's block order). A paused store is shown with its `status`
-         *     and its products (no new order); a closed one with its `status`, its facts, reviews and
+         *     ordered, latest posts, in the store's block order) and "Quand elle répond" (`reply_week`: the
+         *     reply time day by day, null under the minimum of answers). A paused store is shown with its
+         *     `status` and its products (no new order); a closed one with its `status`, its facts, reviews and
          *     disputes, no shop and no products. `business_phone` carries the store's business number only
          *     when it switched "show the number without a click" on. The owner's view is this page with
          *     `viewer.is_owner`. A store still in preparation has no page for anyone but its signed-in owner,
@@ -7143,7 +7236,9 @@ export interface paths {
          *
          *     Errors: `404 no_store`, `403 store_not_verified`, `422 unknown_code` (`field`: layout_code,
          *     tint_code, showcase_blocks), `422 too_many_pins`, `422 pin_invalid`, `422 duplicate_pin`,
-         *     `422 duplicate_block`, `422 media_not_found`.
+         *     `422 duplicate_block`, `422 media_not_found`, `422 media_flagged` (a phone number is visible
+         *     on the cover or the logo, as on a product photo: mask it, `POST /media/{id}/mask`, or send
+         *     another one).
          */
         patch: operations["patchMyStorePage"];
         trace?: never;
@@ -7331,6 +7426,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/store/holidays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Plan my store's holidays
+         * @description The verified store owner. "Congés prévus": from `first_day` to `last_day` (Tunis days, both
+         *     included) the store pauses itself (`paused_by: holiday`): it stays visible, nobody can place a
+         *     new order, the orders already placed go on; it reopens by itself the day after. A range that
+         *     holds today pauses an open store at once. A store the owner paused herself stays paused when
+         *     the holidays end. Replaces the planned holidays; logged. Returns the settings.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`, `409 store_not_open` (in preparation or
+         *     closed), `422 holidays_invalid` (the last day before the first or already over, more than
+         *     `store_holiday_max_days` days, a first day in the past).
+         */
+        put: operations["planMyStoreHolidays"];
+        post?: never;
+        /**
+         * Cancel my store's holidays
+         * @description The verified store owner. No holidays any more; a store they paused reopens now. Returns
+         *     the settings.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`.
+         */
+        delete: operations["cancelMyStoreHolidays"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/store/today": {
         parameters: {
             query?: never;
@@ -7461,6 +7591,79 @@ export interface paths {
          *     Errors: `404 no_store`, `403 store_not_verified`.
          */
         get: operations["getMyStoreTabCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/today/tasks/{task_key}/snooze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put a task off until tomorrow
+         * @description The verified store owner. "Rappeler demain": the task leaves the queue of the day until
+         *     tomorrow morning (`store_task_snooze_hour`, Tunis time), then comes back by itself. Only the
+         *     kinds without a hard deadline (`store_task_snooze_kinds`: a question, a review, low stock); the
+         *     tiles still count it. Nothing public changes. Put off again: the same answer.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`, `422 task_not_snoozable`, `404
+         *     task_not_found` (not in the queue now).
+         */
+        post: operations["snoozeMyStoreTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/today/snoozes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Bring the put-off tasks back
+         * @description The verified store owner. "Les remettre": every task put off comes back in the queue now
+         *     (the rows stay, with `cleared_at`).
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`.
+         */
+        delete: operations["restoreMyStoreTasks"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/weekly-summary/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What my Monday summary says
+         * @description The verified store owner. "Ce que vous recevrez lundi à 9 h": the Monday summary with the
+         *     numbers of the last whole week (Monday to Sunday, Tunis days), when the next one goes out,
+         *     whether the switch is on and whether there would be anything to send. Numbers, ids and names.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`.
+         */
+        get: operations["previewMyWeeklySummary"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8580,8 +8783,11 @@ export interface paths {
          * My next days' deadlines
          * @description Signed in. The next `days` Tunis days with what is due in the reader's open disputes:
          *     the reported side's first answer (`dispute_first_answer`) and every later turn
-         *     (`dispute_turn`). `mine`: the reader must write; otherwise they wait for the other side. A turn
-         *     already late shows today. Orders join later.
+         *     (`dispute_turn`); and in the reader's Marché orders, on their own timers: the store's
+         *     confirmation (`order_confirm`), the buyer's pickup (`order_pickup`), "received?"
+         *     (`order_received`) and "how it went" (`order_how_it_went`), plus the store's parcels to hand
+         *     over today (`orders_to_hand_over`, a count). `mine`: the reader must act; otherwise they wait
+         *     for the other side. Something already late shows today. `link` is the page where it is done.
          *
          *     Errors: `422 invalid_input` (`days` not between 1 and 14).
          */
@@ -8625,10 +8831,12 @@ export interface paths {
         };
         /**
          * What changed at the stores I follow
-         * @description Signed in. The last `days` days on the public disputes of the stores the reader follows,
-         *     newest first: a dispute went public, the store answered, both sides settled, a moderator
-         *     decided. Public disputes only (a private, pulled-back or dismissed claim never shows).
-         *     Products join later.
+         * @description Signed in. The last `days` days at the stores the reader follows, newest first, at most
+         *     `home_news_max_items`: their public disputes (a dispute went public, the store answered,
+         *     both sides settled, a moderator decided; a private, pulled-back or dismissed claim never
+         *     shows), their Marché products (put online, a new price or a promotion, back in stock; public
+         *     products only) and their finished orders (one line per store: the count it reached). Facts
+         *     only: never a buyer, a number or a mark.
          *
          *     Errors: `422 invalid_input` (`days` not between 1 and 60).
          */
@@ -8818,8 +9026,8 @@ export interface paths {
          * Form reference data
          * @description Anyone, no sign-in. Active claim types (with required evidence), evidence kinds,
          *     platforms, delivery companies, claim outcomes, payment methods, order channels (where an
-         *     order of the order book was taken), label words and form limits. Build forms from this, never
-         *     from hardcoded lists.
+         *     order of the order book was taken), label words, form limits and the evidence kinds a proof
+         *     of purchase may be (`rating_proof_kinds`). Build forms from this, never from hardcoded lists.
          *
          *     Claim types, outcomes and evidence kinds carry their words in fr / ar / en (`name`,
          *     `descriptions`; `description` is the English one); platforms and payment methods their name
@@ -14178,6 +14386,21 @@ export interface components {
              * @description the public disputes you follow (GET /me/followed-disputes): Suivis
              */
             followed: number;
+            /**
+             * Filed Today
+             * @description claims you filed in the current window of the daily limit (24 hours from the first one): the claim window's 'Limite du jour atteinte' when it reaches `claims_per_user_per_day`
+             */
+            filed_today: number;
+            /**
+             * Claims Per User Per Day
+             * @description the daily limit (setting claims_per_user_per_day)
+             */
+            claims_per_user_per_day: number;
+            /**
+             * Limit Resets In Seconds
+             * @description seconds before the window ends and the count starts again; null when nothing was filed in it
+             */
+            limit_resets_in_seconds: number | null;
         };
         /** ClaimDetailOut */
         ClaimDetailOut: {
@@ -15674,12 +15897,19 @@ export interface components {
         DeadlineItemOut: {
             /**
              * Kind
+             * @description dispute_first_answer: the reported side's first answer; dispute_turn: a later turn; order_confirm: the store confirms a placed order before it cancels itself; orders_to_hand_over: the store's confirmed orders not shipped yet (count, today); order_pickup: the buyer collects a pickup order before it counts as not picked up; order_received: the buyer says a delivered order arrived (or not) before it counts as received; order_how_it_went: each side says how it went before the silent side counts as 'went well'
              * @enum {string}
              */
-            kind: "dispute_first_answer" | "dispute_turn";
+            kind: "dispute_first_answer" | "dispute_turn" | "order_confirm" | "orders_to_hand_over" | "order_pickup" | "order_received" | "order_how_it_went";
+            /**
+             * Side
+             * @description your side: of the dispute (claimant, respondent) or of the order
+             * @enum {string}
+             */
+            side: "claimant" | "respondent" | "buyer" | "store";
             /**
              * Mine
-             * @description you must write (à vous); false: you wait for the other side
+             * @description you must act (à vous); false: you wait for the other side
              */
             mine: boolean;
             /**
@@ -15688,14 +15918,38 @@ export interface components {
              */
             deadline: string;
             /**
-             * Claim Id
-             * Format: uuid
+             * All Day
+             * @description due that day, no hour (the parcels to hand over today)
              */
-            claim_id: string;
+            all_day: boolean;
+            /**
+             * Link
+             * @description the website path of the page where it is done
+             */
+            link: string;
+            /**
+             * Claim Id
+             * @description a dispute's (null for an order)
+             */
+            claim_id: string | null;
             /** Case Number */
             case_number: string | null;
-            /** Title */
+            /**
+             * Title
+             * @description a dispute's title, an order's first item
+             */
             title: string | null;
+            /** Order Id */
+            order_id: string | null;
+            /** Order Reference */
+            order_reference: string | null;
+            /** @description the order's store (null for a dispute) */
+            store: components["schemas"]["HomeStoreOut"] | null;
+            /**
+             * Count
+             * @description orders_to_hand_over: how many
+             */
+            count: number | null;
         };
         /** DeadlinesOut */
         DeadlinesOut: {
@@ -17908,8 +18162,11 @@ export interface components {
         };
         /**
          * MarketAsPicturedOut
-         * @description "Reçu comme sur la photo": what buyers who received it answered. Not available until orders
-         *     exist; shown from 3 answers, and the store can't change it.
+         * @description "Reçu comme sur la photo": the answers of the buyers who received this product (shown
+         *     answers only: both sides answered, or the 7-day timer). The numbers show from `minimum`
+         *     answers (setting `market_as_pictured_min_answers`); below it `available` is false and the
+         *     numbers are null ("pas encore assez de commandes"). The store can neither change it nor take
+         *     an answer back.
          */
         MarketAsPicturedOut: {
             /**
@@ -17917,6 +18174,15 @@ export interface components {
              * @default false
              */
             available: boolean;
+            /** Yes */
+            yes?: number | null;
+            /** Answered */
+            answered?: number | null;
+            /**
+             * Minimum
+             * @default 3
+             */
+            minimum: number;
         };
         /**
          * MarketAxisOut
@@ -18004,6 +18270,23 @@ export interface components {
              */
             under_five: boolean;
         };
+        /**
+         * MarketBuyerPhotoOut
+         * @description "Les acheteurs": a photo a buyer took of what she received (a photo of her review, shown
+         *     only once a moderator checked its masking), next to what was announced.
+         */
+        MarketBuyerPhotoOut: {
+            /** Url */
+            url: string;
+            /** Thumb Url */
+            thumb_url: string | null;
+            /** Author */
+            author: string | null;
+            /** Received On */
+            received_on: string | null;
+            /** As Described */
+            as_described: boolean | null;
+        };
         /** MarketCardOut */
         MarketCardOut: {
             /**
@@ -18044,6 +18327,10 @@ export interface components {
             terms: components["schemas"]["MarketTermsOut"];
             /** Excerpt */
             excerpt: string;
+            /** Originals */
+            originals?: boolean;
+            as_pictured?: components["schemas"]["MarketAsPicturedOut"];
+            first_words?: components["schemas"]["MarketFirstWordsOut"] | null;
         };
         /**
          * MarketCardViewerOut
@@ -18088,6 +18375,8 @@ export interface components {
             display_name: string;
             /** User Id */
             user_id?: string | null;
+            /** Nickname */
+            nickname?: string | null;
             /** Store Profile Id */
             store_profile_id?: string | null;
             /** Store Slug */
@@ -18286,6 +18575,50 @@ export interface components {
             value: string;
         };
         /**
+         * MarketFacetFactOut
+         * @description A line of the product sheet ("Marque", "Matière"): the values stores wrote on public products
+         *     of the category (the most common ones, then in alphabetical order; any case). Filter with
+         *     `fact=<code>:<value>`.
+         */
+        MarketFacetFactOut: {
+            /** Code */
+            code: string;
+            name: components["schemas"]["Labels"];
+            /** Values */
+            values: string[];
+        };
+        /**
+         * MarketFacetOptionOut
+         * @description An option of the stock grid a category's products are sold in ("Stockage": 64 Go, 128 Go):
+         *     the values some public product of the category has in stock. Filter with
+         *     `option=<code>:<value>`.
+         */
+        MarketFacetOptionOut: {
+            /** Code */
+            code: string;
+            name: components["schemas"]["Labels"];
+            /** Values */
+            values: components["schemas"]["MarketFacetValueOut"][];
+        };
+        /** MarketFacetValueOut */
+        MarketFacetValueOut: {
+            /** Code */
+            code: string;
+            name: components["schemas"]["Labels"];
+        };
+        /**
+         * MarketFacetsOut
+         * @description The filter rows of one category, from what is on sale now (facts, nothing ranked).
+         */
+        MarketFacetsOut: {
+            /** Category */
+            category: string | null;
+            /** Options */
+            options: components["schemas"]["MarketFacetOptionOut"][];
+            /** Facts */
+            facts: components["schemas"]["MarketFacetFactOut"][];
+        };
+        /**
          * MarketFactOut
          * @description One line of the product sheet: a ready field ("material") or the store's own line (null).
          */
@@ -18296,6 +18629,24 @@ export interface components {
             label: string;
             /** Value */
             value: string;
+        };
+        /**
+         * MarketFirstWordsOut
+         * @description The first words of someone who ordered this product and received it: the earliest visible
+         *     comment under it by such a buyer (a fact, "a commandé", never a rating).
+         */
+        MarketFirstWordsOut: {
+            /**
+             * Comment Id
+             * Format: uuid
+             */
+            comment_id: string;
+            /** Author */
+            author: string;
+            /** Received On */
+            received_on: string | null;
+            /** Text */
+            text: string;
         };
         /**
          * MarketFreeOptionOut
@@ -18530,9 +18881,19 @@ export interface components {
             expected_on: string | null;
             /**
              * Next Action
-             * @description what waits for the buyer now: answer 'received?', answer 'comme sur la photo ?', or cancel (still possible until the store confirms)
+             * @description what waits for the buyer now: answer 'received?', answer 'comme sur la photo ?', confirm an order a store typed for your number (POST /me/orders/{id}/confirm), or cancel (still possible until the store confirms)
              */
-            next_action: ("answer_received" | "answer_as_pictured" | "cancel_possible") | null;
+            next_action: ("answer_received" | "answer_as_pictured" | "confirm" | "cancel_possible") | null;
+            /**
+             * Confirm By
+             * @description a Marché order not confirmed by the store yet: it cancels itself after this
+             */
+            confirm_by?: string | null;
+            /**
+             * Receipt Number
+             * @description the receipt the store issued: its number (GET /me/orders/{id}/receipt)
+             */
+            receipt_number?: string | null;
             last_event: components["schemas"]["OrderLastEventOut"] | null;
             /** @description the order's conversation: its last message; null when none */
             last_message?: components["schemas"]["OrderLastMessageOut"] | null;
@@ -18580,7 +18941,8 @@ export interface components {
         };
         /**
          * MarketOrderedOut
-         * @description "A commandé · reçue le 21/09": a fact next to a buyer's comment. Null until orders exist.
+         * @description "A commandé · reçue le 21/09": a fact next to the comment of someone who ordered this
+         *     product and received it (a finished order); null on everyone else's.
          */
         MarketOrderedOut: {
             /** Received At */
@@ -18773,6 +19135,13 @@ export interface components {
             terms: components["schemas"]["MarketTermsOut"];
             store: components["schemas"]["MarketProductStoreOut"];
             as_pictured: components["schemas"]["MarketAsPicturedOut"];
+            /** Buyer Photos */
+            buyer_photos?: components["schemas"]["MarketBuyerPhotoOut"][];
+            /**
+             * Originals
+             * @default false
+             */
+            originals: boolean;
             /** Comments */
             comments: number;
             /** Others */
@@ -20160,9 +20529,19 @@ export interface components {
             expected_on: string | null;
             /**
              * Next Action
-             * @description what waits for the buyer now: answer 'received?', answer 'comme sur la photo ?', or cancel (still possible until the store confirms)
+             * @description what waits for the buyer now: answer 'received?', answer 'comme sur la photo ?', confirm an order a store typed for your number (POST /me/orders/{id}/confirm), or cancel (still possible until the store confirms)
              */
-            next_action: ("answer_received" | "answer_as_pictured" | "cancel_possible") | null;
+            next_action: ("answer_received" | "answer_as_pictured" | "confirm" | "cancel_possible") | null;
+            /**
+             * Confirm By
+             * @description a Marché order not confirmed by the store yet: it cancels itself after this
+             */
+            confirm_by?: string | null;
+            /**
+             * Receipt Number
+             * @description the receipt the store issued: its number (GET /me/orders/{id}/receipt)
+             */
+            receipt_number?: string | null;
             last_event: components["schemas"]["OrderLastEventOut"] | null;
             /** @description the order's conversation: its last message; null when none */
             last_message?: components["schemas"]["OrderLastMessageOut"] | null;
@@ -20254,9 +20633,19 @@ export interface components {
             expected_on: string | null;
             /**
              * Next Action
-             * @description what waits for the buyer now: answer 'received?', answer 'comme sur la photo ?', or cancel (still possible until the store confirms)
+             * @description what waits for the buyer now: answer 'received?', answer 'comme sur la photo ?', confirm an order a store typed for your number (POST /me/orders/{id}/confirm), or cancel (still possible until the store confirms)
              */
-            next_action: ("answer_received" | "answer_as_pictured" | "cancel_possible") | null;
+            next_action: ("answer_received" | "answer_as_pictured" | "confirm" | "cancel_possible") | null;
+            /**
+             * Confirm By
+             * @description a Marché order not confirmed by the store yet: it cancels itself after this
+             */
+            confirm_by?: string | null;
+            /**
+             * Receipt Number
+             * @description the receipt the store issued: its number (GET /me/orders/{id}/receipt)
+             */
+            receipt_number?: string | null;
             last_event: components["schemas"]["OrderLastEventOut"] | null;
             /** @description the order's conversation: its last message; null when none */
             last_message?: components["schemas"]["OrderLastMessageOut"] | null;
@@ -20382,6 +20771,24 @@ export interface components {
              * @enum {string}
              */
             public_kind: "buyer" | "store";
+        };
+        /**
+         * MyReceiptOut
+         * @description "Mon reçu": the receipt the store issued for the order.
+         */
+        MyReceiptOut: {
+            /** Receipt Number */
+            receipt_number: string;
+            /**
+             * Pdf Url
+             * @description short-lived link to the PDF; null when the store issued the number without rendering the file
+             */
+            pdf_url: string | null;
+            /**
+             * Verify Url
+             * @description the public check of the receipt (/r/{number})
+             */
+            verify_url: string;
         };
         /**
          * MyReviewOut
@@ -20571,6 +20978,46 @@ export interface components {
              * @enum {string}
              */
             sort: "newest" | "price_asc" | "price_desc";
+            /**
+             * Condition
+             * @description a condition code
+             */
+            condition?: string | null;
+            /**
+             * Type
+             * @description a product type code
+             */
+            type?: string | null;
+            /**
+             * Size
+             * @description a size code, in stock
+             */
+            size?: string | null;
+            /**
+             * Colour
+             * @description a colour code, in stock
+             */
+            colour?: string | null;
+            /**
+             * Store Type
+             * @description a store type code
+             */
+            store_type?: string | null;
+            /**
+             * In Stock
+             * @default false
+             */
+            in_stock: boolean;
+            /**
+             * Option
+             * @description `axis:value`, as on the search
+             */
+            option?: string[];
+            /**
+             * Fact
+             * @description `field:value`, as on the search
+             */
+            fact?: string[];
         };
         /** MySavedSearchQueryOut */
         MySavedSearchQueryOut: {
@@ -20589,6 +21036,25 @@ export interface components {
              * @enum {string}
              */
             sort: "newest" | "price_asc" | "price_desc";
+            /** Condition */
+            condition?: string | null;
+            /** Type */
+            type?: string | null;
+            /** Size */
+            size?: string | null;
+            /** Colour */
+            colour?: string | null;
+            /** Store Type */
+            store_type?: string | null;
+            /**
+             * In Stock
+             * @default false
+             */
+            in_stock: boolean;
+            /** Option */
+            option?: string[];
+            /** Fact */
+            fact?: string[];
         };
         /**
          * MySavedSearchesOut
@@ -20763,6 +21229,19 @@ export interface components {
             unanswered: number;
             /** Communities */
             communities: components["schemas"]["CommunityNewOut"][];
+        };
+        /** NewsProductOut */
+        NewsProductOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Name
+             * @description as the store wrote it
+             */
+            name: string;
         };
         /** NicknameAvailableOut */
         NicknameAvailableOut: {
@@ -20954,6 +21433,16 @@ export interface components {
              * @description its public code when it is a public dispute (GET /public/disputes/{case})
              */
             case_number: string | null;
+            /**
+             * Title
+             * @description its title (your own words: it is your claim)
+             */
+            title: string;
+            /**
+             * Status
+             * @description where it stands (submitted, awaiting_response, disputed...): the notice words it, with a link to the thread (GET /claims/{claim_id})
+             */
+            status: string;
         };
         /**
          * OpenResolutionOut
@@ -23351,6 +23840,11 @@ export interface components {
             url: string;
             /** Story Url */
             story_url: string;
+            /**
+             * Post Url
+             * @default
+             */
+            post_url: string;
         };
         /** PublicEntryOut */
         PublicEntryOut: {
@@ -23674,6 +24168,8 @@ export interface components {
             facts: components["schemas"]["FactsRecordOut"];
             showcase: components["schemas"]["ShowcaseOut"];
             viewer: components["schemas"]["PageViewerOut"];
+            /** Reply Week */
+            reply_week?: components["schemas"]["ReplyDayOut"][] | null;
         };
         /** PublicTextOut */
         PublicTextOut: {
@@ -24312,6 +24808,11 @@ export interface components {
             limits: {
                 [key: string]: number;
             };
+            /**
+             * Rating Proof Kinds
+             * @default []
+             */
+            rating_proof_kinds: string[];
             names: components["schemas"]["LookupNamesOut"];
             descriptions: components["schemas"]["LookupDescriptionsOut"];
         };
@@ -24436,6 +24937,28 @@ export interface components {
              * @description why the link is wrong
              */
             reason: string;
+        };
+        /**
+         * ReplyDayOut
+         * @description One day of "Quand elle répond" (Infos tab): how fast the store answered the buyers who
+         *     wrote that day of the week (Tunis time), over the same window as `facts.reply_hours`.
+         */
+        ReplyDayOut: {
+            /**
+             * Day
+             * @enum {string}
+             */
+            day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+            /**
+             * Hours
+             * @description median reply time in hours of the buyers who wrote that day; null: nobody waited for an answer that day
+             */
+            hours: number | null;
+            /**
+             * Answers
+             * @description how many answers the median is over
+             */
+            answers: number;
         };
         /** ReplyIn */
         ReplyIn: {
@@ -25671,6 +26194,11 @@ export interface components {
             type: "search";
             item: components["schemas"]["SavedLineSearchOut"] | null;
             changes: components["schemas"]["SavedItemSearchChangesOut"];
+            /**
+             * Alert New
+             * @description "alerte nouveautés" is on (`PATCH /me/saved/searches/{id}` switches it)
+             */
+            alert_new: boolean;
         };
         /**
          * SavedItemStateChangeOut
@@ -27263,6 +27791,12 @@ export interface components {
             channel: components["schemas"]["CodeNameOut"] | null;
             /** Parcel Photo */
             parcel_photo: boolean;
+            /**
+             * Has Note
+             * @description the store wrote its private note on the order
+             * @default false
+             */
+            has_note: boolean;
             /** @description a Marché order the buyer received: the two answers; null otherwise */
             went_well: components["schemas"]["StoreBoardWentWellOut"] | null;
             /**
@@ -27629,6 +28163,39 @@ export interface components {
              */
             tier: string;
         };
+        /** StoreHolidaysIn */
+        StoreHolidaysIn: {
+            /**
+             * First Day
+             * Format: date
+             * @description today or later (or the planned first day, unchanged)
+             */
+            first_day: string;
+            /**
+             * Last Day
+             * Format: date
+             * @description not before the first day; `store_holiday_max_days` at most
+             */
+            last_day: string;
+        };
+        /**
+         * StoreHolidaysOut
+         * @description 'Congés prévus' (Ma boutique > Réglages): Tunis days, both included.
+         */
+        StoreHolidaysOut: {
+            /**
+             * First Day
+             * Format: date
+             * @description the store pauses itself that day
+             */
+            first_day: string;
+            /**
+             * Last Day
+             * Format: date
+             * @description it reopens by itself the day after
+             */
+            last_day: string;
+        };
         /** StoreLookupIn */
         StoreLookupIn: {
             /** Url */
@@ -27650,17 +28217,44 @@ export interface components {
             store: components["schemas"]["HomeStoreOut"];
             /**
              * Kind
-             * @description a dispute went public | the store answered | both sides settled | a moderator decided
+             * @description dispute_new: a dispute went public | dispute_answered: the store answered | dispute_resolved: both sides settled | dispute_decided: a moderator decided | product_new: products put online that day (count, the newest in product) | product_price: a new price or a promotion (price_old -> price_new) | product_back: a product back in stock | order_milestone: the store's finished orders reached `count` (delivered and received, its facts record's count)
              * @enum {string}
              */
-            kind: "dispute_new" | "dispute_answered" | "dispute_resolved" | "dispute_decided";
-            /** Case Number */
-            case_number: string;
+            kind: "dispute_new" | "dispute_answered" | "dispute_resolved" | "dispute_decided" | "product_new" | "product_price" | "product_back" | "order_milestone";
             /**
              * At
              * Format: date-time
              */
             at: string;
+            /**
+             * Link
+             * @description the website path it opens (a dispute, a product, the store's page); null: a store without a page on TrustLinkTN
+             */
+            link: string | null;
+            /**
+             * Case Number
+             * @description dispute_*: the public code
+             */
+            case_number: string | null;
+            /** @description product_* */
+            product: components["schemas"]["NewsProductOut"] | null;
+            /**
+             * Count
+             * @description product_new: how many products that day; order_milestone: the Nth
+             */
+            count: number | null;
+            /**
+             * Price Old
+             * @description product_price: from
+             */
+            price_old: string | null;
+            /**
+             * Price New
+             * @description product_price: to
+             */
+            price_new: string | null;
+            /** Currency */
+            currency: string | null;
         };
         /** StoreNewsOut */
         StoreNewsOut: {
@@ -27831,6 +28425,11 @@ export interface components {
              * @description the store's private note
              */
             note: string | null;
+            /**
+             * Receipt Number
+             * @description the receipt issued for the order (POST /orders/{id}/receipt); null before
+             */
+            receipt_number?: string | null;
             tracking: components["schemas"]["StoreOrderTrackingOut"] | null;
             /** @description the store's photo of the packed parcel, if it took one */
             parcel_photo?: components["schemas"]["StoreOrderParcelPhotoOut"] | null;
@@ -28387,6 +28986,8 @@ export interface components {
             weekly_summary?: boolean | null;
             /** Preparation Default */
             preparation_default?: string | null;
+            /** Night Reply */
+            night_reply?: boolean | null;
         };
         /**
          * StoreRulesOut
@@ -28424,6 +29025,12 @@ export interface components {
              * @description the Monday summary
              */
             weekly_summary: boolean;
+            /**
+             * Night Reply
+             * @description a buyer who writes during the quiet window (22 h to 8 h, settings) gets one automatic answer per conversation and night; it never counts as the store's answer
+             * @default false
+             */
+            night_reply: boolean;
         };
         /**
          * StoreSavesWeekOut
@@ -28438,6 +29045,12 @@ export interface components {
             week_start: string;
             /** Saves */
             saves: number;
+            /**
+             * Saves Previous Week
+             * @description the same count over the 7 days before `week_start` (the band's change)
+             * @default 0
+             */
+            saves_previous_week: number;
             /**
              * By Product
              * @description most saved first
@@ -28576,6 +29189,13 @@ export interface components {
              * @description its own SMS-confirmed business number, E.164 (never the owner's phone)
              */
             business_phone: string | null;
+            /**
+             * Paused By
+             * @description status `paused`: by the owner's switch, or by its planned holidays
+             */
+            paused_by?: ("owner" | "holiday") | null;
+            /** @description its planned holidays (null: none planned) */
+            holidays?: components["schemas"]["StoreHolidaysOut"] | null;
         };
         /**
          * StoreSettingsPatchIn
@@ -28869,6 +29489,28 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /**
+         * TaskSnoozeOut
+         * @description A task put off ("Rappeler demain").
+         */
+        TaskSnoozeOut: {
+            /** Key */
+            key: string;
+            /**
+             * Until
+             * Format: date-time
+             * @description when it comes back in the queue
+             */
+            until: string;
+        };
+        /**
+         * TaskSnoozesClearedOut
+         * @description 'Les remettre': how many put-off tasks came back.
+         */
+        TaskSnoozesClearedOut: {
+            /** Restored */
+            restored: number;
+        };
         /** TextCheckIn */
         TextCheckIn: {
             /** Text */
@@ -28949,7 +29591,7 @@ export interface components {
             target_id?: string | null;
             /**
              * Target Url
-             * @description a pasted link, instead of `target_id`
+             * @description a pasted link, instead of `target_id`; a public dispute's page (`.../disputes/TL-2026-0143`) names that dispute
              */
             target_url?: string | null;
             /**
@@ -29121,7 +29763,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "product" | "store" | "user" | "post" | "comment" | "rating" | "message" | "delivery_company";
+            type: "product" | "store" | "user" | "post" | "comment" | "rating" | "message" | "delivery_company" | "dispute";
             /**
              * Id
              * Format: uuid
@@ -29342,6 +29984,17 @@ export interface components {
              */
             groups: components["schemas"]["TodayGroupOut"][];
             tiles: components["schemas"]["TodayTilesOut"];
+            /**
+             * Snoozed
+             * @description tasks the owner put off, out of the groups until they come back
+             * @default 0
+             */
+            snoozed: number;
+            /**
+             * Snoozed Until
+             * @description when the first put-off task comes back
+             */
+            snoozed_until?: string | null;
         };
         /** TodayProductRefOut */
         TodayProductRefOut: {
@@ -29479,6 +30132,12 @@ export interface components {
             question?: components["schemas"]["TodayQuestionOut"] | null;
             review?: components["schemas"]["TodayReviewOut"] | null;
             product?: components["schemas"]["TodayStockOut"] | null;
+            /**
+             * Snoozable
+             * @description 'Rappeler demain' is offered (kinds of `store_task_snooze_kinds`)
+             * @default false
+             */
+            snoozable: boolean;
         };
         /** TodayTilesOut */
         TodayTilesOut: {
@@ -30079,6 +30738,80 @@ export interface components {
             resolved: number;
             /** Days */
             days: components["schemas"]["PlatformWeekDayOut"][];
+        };
+        /** WeeklyProductOut */
+        WeeklyProductOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * WeeklySummaryPreviewOut
+         * @description 'Ce que vous recevrez lundi à 9 h': the Monday summary as it reads now, with the numbers of
+         *     the last whole week (Monday to Sunday, Tunis days). Numbers, ids and names only.
+         */
+        WeeklySummaryPreviewOut: {
+            /**
+             * On
+             * @description the owner kept the Monday summary on
+             */
+            on: boolean;
+            /**
+             * Next At
+             * Format: date-time
+             * @description the next Monday at `store_weekly_summary_hour`, Tunis
+             */
+            next_at: string;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+            /**
+             * Week End
+             * Format: date
+             * @description the Sunday of that week
+             */
+            week_end: string;
+            /**
+             * Would Send
+             * @description false when nothing happened or waits: no summary is sent then
+             */
+            would_send: boolean;
+            /** Orders */
+            orders: number;
+            /**
+             * Orders Before
+             * @description orders the week before
+             */
+            orders_before: number;
+            /**
+             * Returned
+             * @description parcels that came back that week
+             */
+            returned: number;
+            returned_top_governorate: components["schemas"]["CodeNameOut"] | null;
+            /** @description the most units sold that week */
+            best_product: components["schemas"]["WeeklyProductOut"] | null;
+            /**
+             * Answer Hours Avg
+             * @description average wait of a buyer's message before the store's next one, in hours
+             */
+            answer_hours_avg: number | null;
+            /**
+             * Cash Waiting
+             * @description what carriers still owe for delivered parcels
+             */
+            cash_waiting: string;
+            /**
+             * Currency
+             * @default TND
+             */
+            currency: string;
         };
         /** WhatsAppMessageOut */
         WhatsAppMessageOut: {
@@ -37117,6 +37850,14 @@ export interface operations {
                 store_type?: string | null;
                 /** @description a hashtag: any spelling of it */
                 hashtag?: string | null;
+                /** @description an option of the stock grid in stock, `axis:value` (`storage:128`, GET /market/facets); repeat for more */
+                option?: string[] | null;
+                /** @description a line of the product sheet, `field:value` (`brand:Samsung`, any case; GET /market/facets); repeat for more */
+                fact?: string[] | null;
+                /** @description "livré chez moi": only what the store delivers to the governorate */
+                delivers?: boolean;
+                /** @description "livraison en 48 h": delivered to the governorate within `market_fast_delivery_days` */
+                fast?: boolean;
             };
             header?: never;
             path?: never;
@@ -37194,6 +37935,47 @@ export interface operations {
             };
         };
     };
+    getMarketFacets: {
+        parameters: {
+            query?: {
+                /** @description a category code */
+                category?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketFacetsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     searchMarket: {
         parameters: {
             query: {
@@ -37205,6 +37987,8 @@ export interface operations {
                 cursor?: string | null;
                 /** @description items per page (default: the setting market_page_size) */
                 limit?: number | null;
+                /** @description the answers while typing: not logged for the stores' "La demande" */
+                typeahead?: boolean;
                 category?: string | null;
                 /** @description a product type */
                 type?: string | null;
@@ -37221,6 +38005,14 @@ export interface operations {
                 store_type?: string | null;
                 /** @description a hashtag: any spelling of it */
                 hashtag?: string | null;
+                /** @description an option of the stock grid in stock, `axis:value` (`storage:128`, GET /market/facets); repeat for more */
+                option?: string[] | null;
+                /** @description a line of the product sheet, `field:value` (`brand:Samsung`, any case; GET /market/facets); repeat for more */
+                fact?: string[] | null;
+                /** @description "livré chez moi": only what the store delivers to the governorate */
+                delivers?: boolean;
+                /** @description "livraison en 48 h": delivered to the governorate within `market_fast_delivery_days` */
+                fast?: boolean;
             };
             header?: never;
             path?: never;
@@ -41197,6 +41989,46 @@ export interface operations {
             };
         };
     };
+    getMyOrderReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyReceiptOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     confirmMyOrder: {
         parameters: {
             query?: never;
@@ -42722,6 +43554,46 @@ export interface operations {
             };
         };
     };
+    getTrustCardPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     checkTrustCard: {
         parameters: {
             query?: never;
@@ -43439,6 +44311,86 @@ export interface operations {
             };
         };
     };
+    planMyStoreHolidays: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreHolidaysIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSettingsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    cancelMyStoreHolidays: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSettingsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     getMyStoreToday: {
         parameters: {
             query?: never;
@@ -43652,6 +44604,123 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoreTabCountsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    snoozeMyStoreTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description a task's `key` (`<kind>:<id>`) */
+                task_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskSnoozeOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    restoreMyStoreTasks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskSnoozesClearedOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    previewMyWeeklySummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklySummaryPreviewOut"];
                 };
             };
             /** @description Error: see `error.code` */

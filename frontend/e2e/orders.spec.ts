@@ -92,6 +92,99 @@ test("a buyer orders from the basket, the store confirms and ships, the buyer fo
   await expect(page.getByTestId("store-returned")).toBeHidden();
 });
 
+test("a store types an order for a number, reads the reviewed claims, and the buyer confirms it", async ({
+  page,
+  request,
+}, testInfo) => {
+  // one typed order per run is enough: desktop only
+  test.skip(testInfo.project.name !== "chromium", "types one order, on desktop");
+  await requireDevTools(request);
+  // the WhatsApp link opens in a new tab: never leave the demo for it
+  await page.context().route(/wa\.me|whatsapp\.com/, (route) => route.fulfill({ body: "" }));
+  await signInAs(page, demo.personas.verifiedStoreOwner);
+  await page.goto("/dashboard/orders?new=1");
+  const drawer = page.getByTestId("new-order");
+  await expect(drawer).toBeVisible();
+  await drawer.getByTestId("new-order-phone").fill(demo.numbers.buyerWithRefusals);
+  await drawer.getByRole("button", { name: "Vérifier", exact: true }).click();
+  // the reviewed claims as rows (month, type, where it stands, outcome, the buyer's answer)
+  const check = drawer.getByTestId("new-order-check");
+  await expect(check).toBeVisible();
+  await expect(check.getByTestId("new-order-report").getByRole("listitem").first()).toBeVisible();
+  await expect(check).toContainText("consultation enregistrée");
+  expect((await check.innerText()).toLowerCase()).not.toMatch(/arnaqu|escroc|fraude/);
+  await drawer.getByTestId("new-order-send").click();
+  await expect(drawer.getByTestId("new-order-sent")).toBeVisible();
+
+  // the buyer of that number confirms it from "Mes commandes": it waits for her ("À vous")
+  await signInAs(page, "buyer_problem");
+  await page.goto("/orders");
+  await expect(page.getByTestId("orders")).toBeVisible();
+  const confirm = page.getByTestId("quick-confirm").first();
+  await expect(confirm).toBeVisible();
+  const before = Number(await page.getByTestId("fact-toYou").innerText());
+  await confirm.click();
+  await expect
+    .poll(async () => Number(await page.getByTestId("fact-toYou").innerText()))
+    .toBe(before - 1);
+});
+
+test("the store's order page: its note, its receipt, the buyer's record inside the order", async ({
+  page,
+  request,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium", "writes once, on desktop");
+  await requireDevTools(request);
+  await signInAs(page, demo.personas.verifiedStoreOwner);
+  await page.goto("/dashboard/orders");
+  const card = page.getByTestId("board-col-to_prepare").getByTestId("store-order-row").first();
+  await expect(card).toBeVisible();
+  await card.getByRole("link").first().click();
+  await expect(page.getByTestId("order")).toBeVisible();
+  const side = page.locator('[data-testid="buyer-side"]:visible');
+
+  // "Note pour vous": saved when the box is left, seen by the store only
+  const note = side.getByTestId("order-note-input");
+  await note.fill("Appeler avant 17 h");
+  await note.blur();
+  await expect(side.getByTestId("order-note")).toContainText("Note enregistrée");
+  await page.reload();
+  await expect(page.locator('[data-testid="order-note-input"]:visible')).toHaveValue(
+    "Appeler avant 17 h",
+  );
+
+  // "Reçu PDF": the numbered receipt opens in a new tab, the number stays on the page
+  const [pdf] = await Promise.all([
+    page.context().waitForEvent("page"),
+    page.locator('[data-testid="receipt-issue"]:visible').click(),
+  ]);
+  await pdf.close();
+  await expect(page.locator('[data-testid="receipt-number"]:visible')).toContainText(/R-/);
+
+  // a Marché buyer's nickname opens her record inside this order
+  const link = page.locator('[data-testid="buyer-profile-link"]:visible');
+  if (await link.count())
+    await expect(link).toHaveAttribute("href", /\/profile\/[^?]+\?order=[0-9a-f-]{36}$/);
+});
+
+test("Mes commandes: the facts come from every order, the search asks the server", async ({
+  page,
+  request,
+}) => {
+  await requireDevTools(request);
+  await signInAs(page, demo.personas.buyer);
+  await page.goto("/orders");
+  await expect(page.getByTestId("orders")).toBeVisible();
+  await expect(page.getByTestId("fact-toYou")).toHaveText(/^\d+$/);
+  await expect(page.getByTestId("fact-done")).toHaveText(/^\d+$/);
+  const first = page.getByTestId("order-row").first();
+  await expect(first).toBeVisible();
+  await page.getByTestId("orders-search").fill("zzzz-aucune-commande");
+  await expect(page.getByTestId("orders-empty")).toBeVisible();
+  await page.getByTestId("orders-search").fill("");
+  await expect(page.getByTestId("order-row").first()).toBeVisible();
+});
+
 test("Mes commandes groups the orders and opens one", async ({ page, request }) => {
   await requireDevTools(request);
   await signInAs(page, demo.personas.buyer);

@@ -1,28 +1,39 @@
 "use client";
 
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { PriceTag, ProductPhoto } from "@/components/brand";
-import { Icon } from "@/components/ui";
+import { Icon, LoadMore } from "@/components/ui";
 import { AppPage } from "@/features/shell";
 import { Link } from "@/i18n";
+import { ApiError } from "@/lib/api";
 import { RequireAuth } from "@/lib/auth/guard";
 import { formatDinars } from "@/lib/money";
 import { orderHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-import { listMine, received, type MyOrderRow } from "../api";
+import {
+  confirmMine,
+  listMine,
+  mySummary,
+  received,
+  type MyOrderRow,
+  type MySummary,
+} from "../api";
+import { LIST_TABS, ORDERS_PAGE, type ListTab } from "../data";
 import { groupOf, owes, sentenceOf, type Group } from "../rules";
 import { DayStub, RouteLine } from "./parts";
 
-const TABS = ["all", "toYou", "onTheWay", "done"] as const;
+const TABS = Object.keys(LIST_TABS) as ListTab[];
 const GROUPS: readonly Group[] = ["toYou", "onTheWay", "done"];
 
 /**
  * "Mes commandes" (docs/design/orders-desktop.dc.html, view list; build map ORD-7): four facts, tabs,
  * the orders grouped (à vous, en route, terminées) as parcel labels: one plain sentence, the route
- * line, the day, the amount for the delivery person; a red button only when something waits.
+ * line, the day, the amount for the delivery person; a red button only when something waits. The
+ * facts and the counts are the API's (`/me/orders/summary`), the tab and the search are asked of
+ * the API, "Voir plus" reads the older orders.
  */
 export function OrdersScreen() {
   const t = useTranslations("orders");
@@ -36,56 +47,104 @@ export function OrdersScreen() {
 function Orders() {
   const t = useTranslations("orders");
   const locale = useLocale();
-  const [rows, setRows] = useState<MyOrderRow[] | null>(null);
-  const [tab, setTab] = useState<(typeof TABS)[number]>("all");
+  const [tab, setTab] = useState<ListTab>("all");
+  const [typed, setTyped] = useState("");
   const [q, setQ] = useState("");
+  const [round, setRound] = useState(0);
+  const key = `${tab}|${q}|${round}`;
+  const [list, setList] = useState<{ key: string; rows: MyOrderRow[]; more: boolean } | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [summary, setSummary] = useState<MySummary | null>(null);
 
-  const [reload, setReload] = useState(0);
+  // the search follows what is typed, after a short pause
+  useEffect(() => {
+    const timer = window.setTimeout(() => setQ(typed.trim()), 250);
+    return () => window.clearTimeout(timer);
+  }, [typed]);
+
   useEffect(() => {
     const c = new AbortController();
-    listMine(c.signal).then(setRows, () => setRows((r) => r ?? []));
+    listMine({ tab: LIST_TABS[tab], q, limit: ORDERS_PAGE }, c.signal).then(
+      (rows) => setList({ key, rows, more: rows.length === ORDERS_PAGE }),
+      () => {
+        if (!c.signal.aborted) setList((l) => l ?? { key, rows: [], more: false });
+      },
+    );
     return () => c.abort();
-  }, [reload]);
+  }, [tab, q, key]);
+
+  useEffect(() => {
+    const c = new AbortController();
+    mySummary(c.signal).then(setSummary, () => undefined);
+    return () => c.abort();
+  }, [round]);
+
+  const rows = list?.rows ?? null;
+  const loadMore = async () => {
+    const last = list?.rows[list.rows.length - 1];
+    if (!list || !last || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const next = await listMine({
+        tab: LIST_TABS[tab],
+        q,
+        before: last.created_at,
+        limit: ORDERS_PAGE,
+      });
+      setList((l) =>
+        l && l.key === list.key
+          ? {
+              key: l.key,
+              rows: [...l.rows, ...next.filter((n) => !l.rows.some((r) => r.id === n.id))],
+              more: next.length === ORDERS_PAGE,
+            }
+          : l,
+      );
+    } catch {
+      // the button stays: one more click tries again
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const like = (o: MyOrderRow) => ({
     status: o.status,
     received: o.buyer_answer === "received",
     nextAction: o.next_action ?? null,
   });
-  const filtered = useMemo(
-    () =>
-      (rows ?? []).filter(
-        (o) =>
-          (tab === "all" || groupOf(like(o)) === tab) &&
-          (!q.trim() ||
-            `${o.reference} ${o.store?.name ?? ""} ${o.lines_summary?.first_name ?? ""}`
-              .toLowerCase()
-              .includes(q.trim().toLowerCase())),
-      ),
-    [rows, tab, q],
-  );
-  const counts = (g: Group) => (rows ?? []).filter((o) => groupOf(like(o)) === g).length;
-  const cash = (rows ?? [])
-    .filter((o) => groupOf(like(o)) === "onTheWay")
-    .reduce((sum, o) => sum + Number(o.total ?? 0), 0);
+  const count = (k: ListTab): number | null => (summary ? summary[LIST_TABS[k]] : null);
+  // on the "Toutes" tab the orders are grouped; a group's tab shows its own orders only
+  const sections = (rows ?? []).length
+    ? tab === "all"
+      ? GROUPS.map((g) => [g, (rows ?? []).filter((o) => groupOf(like(o)) === g)] as const)
+      : [[tab as Group, rows ?? []] as const]
+    : [];
 
   return (
     <AppPage title={t("title")}>
       <div className="flex flex-col gap-4" data-testid="orders">
-        <dl className="m-0 grid grid-cols-4 overflow-hidden rounded-xl border border-line bg-panel max-[760px]:grid-cols-2">
+        <dl
+          className="m-0 grid grid-cols-4 overflow-hidden rounded-xl border border-line bg-panel max-[760px]:grid-cols-2"
+          data-testid="orders-facts"
+        >
           {(
             [
-              ["toYou", counts("toYou")],
-              ["onTheWay", counts("onTheWay")],
-              ["cash", `${formatDinars(cash, locale)} ${t("dt")}`],
-              ["done", counts("done")],
+              ["toYou", summary?.to_do ?? "—"],
+              ["onTheWay", summary?.on_the_way ?? "—"],
+              [
+                "cash",
+                summary ? `${formatDinars(summary.to_pay_on_delivery, locale)} ${t("dt")}` : "—",
+              ],
+              ["done", summary?.done ?? "—"],
             ] as const
           ).map(([k, v]) => (
             <div key={k} className="border-e border-line px-4 py-3 last:border-e-0">
               <dt className="font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
                 {t(`facts.${k}.k`)}
               </dt>
-              <dd className="m-0 font-display text-[22px] font-bold">{v}</dd>
+              <dd className="m-0 font-display text-[22px] font-bold" data-testid={`fact-${k}`}>
+                {v}
+              </dd>
               <span className="text-[11.5px] text-muted">{t(`facts.${k}.text`)}</span>
             </div>
           ))}
@@ -107,10 +166,8 @@ function Orders() {
                 )}
               >
                 {t(`tabs.${k}`)}
-                {rows ? (
-                  <span className="ms-1.5 font-mono text-[11px] opacity-70">
-                    {k === "all" ? rows.length : counts(k)}
-                  </span>
+                {count(k) !== null ? (
+                  <span className="ms-1.5 font-mono text-[11px] opacity-70">{count(k)}</span>
                 ) : null}
               </button>
             ))}
@@ -119,16 +176,18 @@ function Orders() {
           <label className="flex h-9 min-w-56 items-center gap-2 rounded-md border border-line bg-panel px-3">
             <Icon name="search" size={14} className="text-muted" />
             <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              maxLength={80}
               placeholder={t("searchPh")}
               aria-label={t("searchPh")}
               className="h-full flex-1 border-0 bg-transparent text-[13.5px] text-text outline-none"
+              data-testid="orders-search"
             />
           </label>
         </div>
 
-        {rows === null ? null : filtered.length === 0 ? (
+        {rows === null ? null : rows.length === 0 ? (
           <div
             className="rounded-lg border border-dashed border-line p-6 text-center"
             data-testid="orders-empty"
@@ -137,8 +196,7 @@ function Orders() {
             <p className="m-0 mt-1 text-[13.5px] text-muted">{t("empty.text")}</p>
           </div>
         ) : (
-          GROUPS.map((g) => {
-            const list = filtered.filter((o) => groupOf(like(o)) === g);
+          sections.map(([g, list]) => {
             if (list.length === 0) return null;
             return (
               <section key={g} aria-labelledby={`g-${g}`}>
@@ -162,7 +220,7 @@ function Orders() {
                         o={o}
                         group={g}
                         like={like(o)}
-                        onChanged={() => setReload((n) => n + 1)}
+                        onChanged={() => setRound((n) => n + 1)}
                       />
                     </li>
                   ))}
@@ -171,6 +229,19 @@ function Orders() {
             );
           })
         )}
+        {list && list.rows.length ? (
+          <LoadMore
+            pagination={{
+              hasMore: list.more,
+              loadingMore,
+              error: null,
+              status: "ready",
+              loadMore,
+            }}
+            label={t("more")}
+            data-testid="orders-more"
+          />
+        ) : null}
       </div>
     </AppPage>
   );
@@ -189,15 +260,34 @@ function OrderLabel({
   onChanged: () => void;
 }) {
   const t = useTranslations("orders");
+  const errors = useTranslations("errors.codes");
   const locale = useLocale();
   const format = useFormatter();
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const sentence = sentenceOf(like);
   const answerReceived = async () => {
     setBusy(true);
     await received(o.id).catch(() => undefined);
     setBusy(false);
     onChanged();
+  };
+  // "Confirmer ma commande": an order a store typed for this number
+  const confirm = async () => {
+    setBusy(true);
+    setFailed(null);
+    try {
+      await confirmMine(o.id);
+      onChanged();
+    } catch (e) {
+      setFailed(
+        e instanceof ApiError && errors.has(e.code as never)
+          ? errors(e.code as never)
+          : t("quick.failed"),
+      );
+    } finally {
+      setBusy(false);
+    }
   };
   const status = o.last_event ? (o.status_name as Record<string, string>)[locale] : null;
   if (group === "done")
@@ -313,8 +403,21 @@ function OrderLabel({
             </span>
           </div>
         ) : null}
+        {o.next_action === "confirm" ? (
+          <p className="m-0 text-[12.5px] leading-normal text-muted">{t("quick.confirmNote")}</p>
+        ) : null}
         <div className="flex flex-wrap items-center gap-2">
-          {o.next_action === "answer_received" ? (
+          {o.next_action === "confirm" ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void confirm()}
+              className="inline-flex h-9 items-center rounded-md border-0 bg-red px-3 text-[13px] font-bold text-on-red disabled:opacity-60"
+              data-testid="quick-confirm"
+            >
+              {t("quick.confirm")}
+            </button>
+          ) : o.next_action === "answer_received" ? (
             <>
               <button
                 type="button"
@@ -346,6 +449,11 @@ function OrderLabel({
             {t("open")} ›
           </Link>
         </div>
+        {failed ? (
+          <p className="m-0 text-[12.5px] text-red-text" role="alert">
+            {failed}
+          </p>
+        ) : null}
       </div>
       <div className="flex flex-col gap-3 border-s border-dashed border-line-hi p-4 max-[640px]:border-s-0 max-[640px]:border-t">
         <DayStub

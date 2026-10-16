@@ -47,10 +47,12 @@ from app.services.push.links import notification_path
 #   order.contested        (to the store) the buyer contests a returned / refused / not picked
 #                          up order: the reason is on the order (payload order_id)
 #   rating.new             a rating of your store was published (payload rating_id)
-#   rating.replied         the store replied to your rating (payload rating_id)
-#   rating.decided         your rating was published or refused (payload rating_id, status)
-#   review.photo_hidden    a moderator hid a photo of your review (payload rating_id, media_id; the
-#                          reason is on GET /me/orders/{order_id}/review)
+#   rating.replied         the store replied to your rating (payload rating_id, order_id when the
+#                          review has an order: the notice opens it)
+#   rating.decided         your rating was published or refused (payload rating_id, order_id as
+#                          above, status)
+#   review.photo_hidden    a moderator hid a photo of your review (payload rating_id, media_id,
+#                          order_id as above; the reason is on GET /me/orders/{order_id}/review)
 #   sanction.imposed       a restriction on your account (payload sanction_id, kind):
 #                          GET /me/sanctions, appeal it with POST /appeals
 #   store.verified         your store is verified: a moderator approved the screenshot, or
@@ -167,6 +169,21 @@ from app.services.push.links import notification_path
 #   account.data_export_ready  her copy of "Mes données" is ready to download (payload export_id,
 #                          expires_at: ISO time; `GET /me/data-export` gives the link). A "fixed"
 #                          kind of the groups file: bell + e-mail, no group.
+# A store's stock, cash and verification (services/store_notices; ids and numbers only):
+#   product.low_stock      (to the store's owner) a cell of a published product went down into the
+#                          few-left band (`product_low_stock`, the morning summary's rule), not to
+#                          0 (payload product_id, options, left: how many are left); once per
+#                          crossing; in the group `stock`, its own sentence outside the app (left)
+#   store.cash_waiting     (to the store's owner) the cash of delivered parcels waits for its
+#                          carrier longer than `cash_waiting_days` (payload profile_id, parcels,
+#                          days, amount: three-decimal text); once per parcel, at most once per
+#                          store and Tunis day; in the group `cash`, its own sentence outside the
+#                          app (parcels, days)
+#   store.verification_ending  (to the owner) the verification by a page elsewhere ends within
+#                          `ownership_ending_notice_days` (payload profile_id, valid_until: ISO
+#                          time, days_left); once per ownership period and end. A "fixed" kind.
+#   store.verification_lapsed  (to the owner) that verification ended (payload profile_id,
+#                          valid_until); once per ownership period and end. A "fixed" kind.
 #
 # Which kinds each notification group covers (what she can switch in Settings > Notifications, and
 # the neutral sentence sent outside the app) is data: services/preferences/data/
@@ -206,7 +223,7 @@ async def notify_user(
         kind,
         plan,
         numbers=sentence_numbers(plan, kind, payload),
-        url=notification_path(payload) if "push" in plan.external else None,
+        url=notification_path(payload, kind) if "push" in plan.external else None,
     )
 
 

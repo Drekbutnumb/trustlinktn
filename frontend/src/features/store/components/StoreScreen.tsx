@@ -5,22 +5,24 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 
 import { CATEGORY_ICONS } from "@/components/brand";
 import { Button, Icon, useDismiss, type IconName } from "@/components/ui";
-import { AppPage } from "@/features/shell";
+import { AppPage, useTicketWindow } from "@/features/shell";
 import { Link, useRouter } from "@/i18n";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { ROUTES, scanReportHref } from "@/lib/routes";
+import { dashboardHref, ROUTES, scanReportHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import { follow, storePage, unfollow, type StorePage, showBusinessPhone } from "../api";
-import { TABS, type Tab } from "../data";
-import { label } from "../rules";
+import { LAYOUT_FIRST_NAME, LAYOUT_TABS, type OwnerMode, type Tab } from "../data";
+import { label, layoutOf, shownTab } from "../rules";
 import { DisplayPanel } from "./DisplayPanel";
 import { FactsRecord } from "./FactsRecord";
+import { BioEdit, CoverTools, LogoChange, OwnerModes, PreviewPill } from "./OwnerTools";
 import { Showcase } from "./Showcase";
 import styles from "./Store.module.css";
 import { StoreSide } from "./StoreSide";
 import { StoreTabs } from "./StoreTabs";
+import { COMPOSE_STORE_HREF } from "./tabs/PostsTab";
 
 type Any = Record<string, unknown>;
 const obj = (v: unknown) => (v && typeof v === "object" ? (v as Any) : {});
@@ -31,7 +33,10 @@ const num = (v: unknown) => (typeof v === "number" ? v : 0);
  * A store's page (docs/design/store-desktop.dc.html; build map SPG-1…6): public, no sign-in. The
  * hero (cover, logo, name, the verified tag of its kind), the facts record kept by TrustLinkTN
  * (the store can never edit it), then the showcase and the tabs, and the side cards. Its owner
- * sees the same page with "Affichage" (layout, tint, pins, blocks).
+ * sees the same page with her three ways to look at it ("Ma vue" with her tools, "Modifier": the
+ * cover, the logo and her words in place, "Vue acheteur": what a buyer sees, with "Revenir à ma vue")
+ * and "Affichage" (layout, tint, pins, blocks). The layout sets the hero and the first tab:
+ * Vitrine (products first), Journal (posts first, like a profile), Catalogue (dense, a rail).
  */
 export function StoreScreen({ slug }: { slug: string }) {
   const t = useTranslations("store");
@@ -78,7 +83,13 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
   const p = page as unknown as Any;
   const viewer = obj(p.viewer);
   const isOwner = viewer.is_owner === true;
-  const [tab, setTab] = useState<Tab>("showcase");
+  const [mode, setMode] = useState<OwnerMode>("mine");
+  const ownTools = isOwner && mode !== "buyer";
+  const editing = isOwner && mode === "edit";
+  const layout = layoutOf(str(p.layout_code));
+  const [picked, setTab] = useState<Tab | null>(null);
+  const tab = shownTab(picked, layout);
+  const { openTicket } = useTicketWindow();
   const [q, setQ] = useState("");
   const [display, setDisplay] = useState(false);
   const [follows, setFollows] = useState(viewer.follows === true);
@@ -93,7 +104,11 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
-      if (e.key !== "/" || /input|textarea|select/i.test(el?.tagName ?? "") || el?.isContentEditable)
+      if (
+        e.key !== "/" ||
+        /input|textarea|select/i.test(el?.tagName ?? "") ||
+        el?.isContentEditable
+      )
         return;
       e.preventDefault();
       searchRef.current?.focus();
@@ -169,15 +184,33 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
             {t(copied ? "copied" : "copyLink")}
           </button>
           {isOwner ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              aria-pressed={display}
-              onClick={() => setDisplay((d) => !d)}
-              data-testid="store-display-toggle"
-            >
-              <Icon name="sliders" size={14} /> {t("display.button")}
-            </Button>
+            <>
+              <OwnerModes
+                mode={mode}
+                onMode={(m) => {
+                  setMode(m);
+                  if (m === "buyer") setDisplay(false);
+                }}
+              />
+              <Button
+                variant="secondary"
+                size="sm"
+                aria-pressed={display && mode !== "buyer"}
+                onClick={() => {
+                  if (mode === "buyer") setMode("mine");
+                  setDisplay((d) => (mode === "buyer" ? true : !d));
+                }}
+                data-testid="store-display-toggle"
+              >
+                <Icon name="sliders" size={14} /> {t("display.button")}
+              </Button>
+              <Link
+                href={dashboardHref("today")}
+                className="text-[12.5px] font-bold whitespace-nowrap text-text"
+              >
+                {t("owner.dashboard")}
+              </Link>
+            </>
           ) : null}
         </span>
       }
@@ -189,9 +222,26 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
         }
         data-testid="store-page"
       >
-        {display && isOwner ? <DisplayPanel page={page} onSaved={onChanged} /> : null}
+        {display && ownTools ? (
+          <DisplayPanel
+            page={page}
+            onSaved={onChanged}
+            onPreview={() => {
+              setDisplay(false);
+              setMode("buyer");
+            }}
+          />
+        ) : null}
+        {isOwner && mode === "buyer" ? <PreviewPill onBack={() => setMode("mine")} /> : null}
 
-        <section aria-label={name}>
+        <section
+          aria-label={name}
+          className={cn(
+            layout === "journal" && styles.journal,
+            layout === "catalogue" && styles.catalogue,
+          )}
+          data-layout={layout}
+        >
           <div className={styles.cover}>
             <span aria-hidden className={styles.coverDots} />
             {str(obj(p.cover).url) ? (
@@ -212,7 +262,8 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
               </span>
             )}
             <span aria-hidden className={styles.coverShade} />
-            {facts.reply_hours != null ? (
+            {editing ? <CoverTools hasCover={!!str(obj(p.cover).url)} onSaved={onChanged} /> : null}
+            {facts.reply_hours != null && !editing ? (
               <span className={styles.coverChip}>
                 <i className="size-2 rounded-full bg-green" />
                 {t("repliesIn", { h: Math.max(1, Math.round(num(facts.reply_hours))) })}
@@ -220,24 +271,27 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
             ) : null}
           </div>
           <div className={styles.id}>
-            <div className={styles.logo}>
-              {str(obj(p.logo).url) ? (
-                // eslint-disable-next-line @next/next/no-img-element -- a signed storage URL
-                <img
-                  src={str(obj(p.logo).thumb_url) || str(obj(p.logo).url)}
-                  alt=""
-                  className="size-full object-cover"
-                />
-              ) : (
-                name
-                  .split(/\s+/)
-                  .slice(0, 2)
-                  .map((w) => w[0])
-                  .join("")
-                  .toUpperCase()
-              )}
+            <div className={styles.logoWrap}>
+              <div className={styles.logo}>
+                {str(obj(p.logo).url) ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- a signed storage URL
+                  <img
+                    src={str(obj(p.logo).thumb_url) || str(obj(p.logo).url)}
+                    alt=""
+                    className="size-full object-cover"
+                  />
+                ) : (
+                  name
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((w) => w[0])
+                    .join("")
+                    .toUpperCase()
+                )}
+              </div>
+              {editing ? <LogoChange onSaved={onChanged} /> : null}
             </div>
-            <div className="min-w-0 pt-[58px] max-[820px]:pt-1.5">
+            <div className={cn(styles.who, "min-w-0 pt-[58px] max-[820px]:pt-1.5")}>
               <div className="flex flex-wrap items-center gap-2.5">
                 <h1 className="m-0 font-display text-[36px] leading-[1.05] font-bold tracking-[-0.025em]">
                   {name}
@@ -302,7 +356,35 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
                 ))}
               </div>
               <div ref={menuRef} className="relative flex items-center gap-2">
-                {isOwner ? null : (
+                {ownTools ? (
+                  <>
+                    <Link
+                      href={`${dashboardHref("products")}?product=new`}
+                      className="inline-flex h-[42px] items-center gap-[7px] rounded-tile bg-red px-4 font-display text-[14.5px] font-bold text-on-red no-underline"
+                      data-testid="store-owner-add"
+                    >
+                      <Icon name="plus" size={15} strokeWidth={2.6} />
+                      {t("owner.product")}
+                    </Link>
+                    <Link
+                      href={COMPOSE_STORE_HREF}
+                      className="inline-flex h-[42px] items-center gap-[7px] rounded-tile border border-line-hi px-3.5 text-[14px] font-bold text-text no-underline hover:bg-panel2"
+                      data-testid="store-owner-write"
+                    >
+                      <Icon name="pencil" size={14} />
+                      {t("owner.write")}
+                    </Link>
+                  </>
+                ) : isOwner ? (
+                  // her page as a buyer sees it: the button is there, she cannot follow herself
+                  <Button
+                    variant="primary"
+                    disabled
+                    className="h-[42px] rounded-tile px-[22px] font-display text-[15px] font-bold"
+                  >
+                    {t("follow")}
+                  </Button>
+                ) : (
                   <>
                     <Button
                       variant={follows ? "outline" : "primary"}
@@ -361,6 +443,27 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
                       <Icon name="claims" size={15} strokeWidth={2.1} />
                       {t("menu.claim")}
                     </Link>
+                    {isOwner ? null : (
+                      // a ticket (not a dispute): the page, its words or its pictures
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenu(false);
+                          if (!viewer.signed_in) return router.push(ROUTES.signIn);
+                          openTicket({
+                            subject: "store",
+                            targetType: "store",
+                            targetId: str(p.profile_id),
+                            targetLabel: name,
+                          });
+                        }}
+                        className={cn(MENU_ROW, "w-full border-0 bg-transparent text-start")}
+                        data-testid="store-report"
+                      >
+                        <Icon name="flag" size={15} strokeWidth={2.1} />
+                        {t("menu.report")}
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
@@ -377,7 +480,9 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
               </div>
             </div>
             <div className={styles.more}>
-              {str(p.tagline) || str(p.description) ? (
+              {editing ? (
+                <BioEdit value={str(p.tagline)} onSaved={onChanged} />
+              ) : str(p.tagline) || str(p.description) ? (
                 <p className="m-0 max-w-[680px] text-[15px] leading-[1.55] [overflow-wrap:anywhere] text-muted">
                   {str(p.tagline) || str(p.description)}
                 </p>
@@ -452,9 +557,14 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
         <FactsRecord facts={facts} />
 
         <div className="sticky top-0 z-20 -mx-1 flex flex-wrap items-end gap-x-5 gap-y-2 border-b border-line bg-bg px-1 pt-2">
-          <div role="tablist" aria-label={t("tabsAria")} className="flex flex-wrap items-end gap-0.5">
-            {TABS.map((k) => {
-              const n = k === "showcase" || k === "infos" ? 0 : num(counts[k === "buyers" ? "reviews" : k]);
+          <div
+            role="tablist"
+            aria-label={t("tabsAria")}
+            className="flex flex-wrap items-end gap-0.5"
+          >
+            {LAYOUT_TABS[layout].map((k) => {
+              const n =
+                k === "showcase" || k === "infos" ? 0 : num(counts[k === "buyers" ? "reviews" : k]);
               return (
                 <button
                   key={k}
@@ -469,7 +579,9 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
                   )}
                   data-testid={`store-tab-${k}`}
                 >
-                  {t(`tabs.${k}`)}
+                  {LAYOUT_FIRST_NAME[layout] === k
+                    ? t(`layoutTab.${layout as "journal" | "catalogue"}`)
+                    : t(`tabs.${k}`)}
                   {n > 0 ? (
                     <span className="inline-flex h-[18px] items-center rounded-pill bg-panel2 px-1.5 font-mono text-[10.5px] font-semibold text-muted">
                       {n}
@@ -514,7 +626,16 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
                 onPosts={() => setTab("posts")}
               />
             ) : (
-              <StoreTabs tab={tab} page={page} q={q} owner={isOwner} />
+              <StoreTabs
+                tab={tab}
+                page={page}
+                q={q}
+                owner={ownTools}
+                editing={editing}
+                layout={layout}
+                onClearQ={() => setQ("")}
+                onSaved={onChanged}
+              />
             )}
           </div>
           <StoreSide page={page} onInfos={() => setTab("infos")} />

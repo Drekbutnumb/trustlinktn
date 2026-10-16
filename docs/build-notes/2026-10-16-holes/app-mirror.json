@@ -1,0 +1,434 @@
+[
+ {
+  "package": "disputes-thread-and-mes-litiges",
+  "need": "Dispute screen: a thread menu with Copier le lien, 'Signaler une info personnelle visible' (ticket subject personal_info, target_type dispute, target_url = public link, or target_id = claim id for a party) and Comment on vérifie."
+ },
+ {
+  "package": "disputes-thread-and-mes-litiges",
+  "need": "Dispute entries: 'Traduire' via POST /ai/translate, the translation under the original, a simple-reading note, hidden on 404."
+ },
+ {
+  "package": "disputes-thread-and-mes-litiges",
+  "need": "Claim entry: the dated storyline (claims.timeline for parties, public timeline masked, withheld steps marked)."
+ },
+ {
+  "package": "disputes-thread-and-mes-litiges",
+  "need": "Party of a parcel-problem dispute against a store: 'Signaler la société de livraison' opening the claim flow about=company with related=<claim id> (same DELIVERY_PROBLEM_TYPES list)."
+ },
+ {
+  "package": "disputes-thread-and-mes-litiges",
+  "need": "Share: 'Dans une communauté' opening the community composer with the case number."
+ },
+ {
+  "package": "disputes-thread-and-mes-litiges",
+  "need": "Outside reader card: store level from GET /public/stores/{slug} facts.evidence_state (tiers words) and a store-page link."
+ },
+ {
+  "package": "disputes-thread-and-mes-litiges",
+  "need": "Composer: take a screenshot from the clipboard as a proof (the phone's paste equivalent)."
+ },
+ {
+  "package": "disputes-thread-and-mes-litiges",
+  "need": "Mes litiges: tiles that filter, tab counts, search by store name, row 'what comes next' with Accepter / Refuser, POST /claims/{id}/seen on open, draft 'CE QUI MANQUE ENCORE', the per-case empty cards (new account: Déposer une réclamation + Vérifier une boutique)."
+ },
+ {
+  "package": "disputes-thread-and-mes-litiges",
+  "need": "Suivis: rows that unfold their last events, Ne plus suivre, POST /me/followed-disputes/{case}/seen on open, load more with next_cursor."
+ },
+ {
+  "package": "disputes-thread-and-mes-litiges",
+  "need": "Ticket window: the new subject personal_info comes from GET /reference/tickets (needs a look/icon), plus a preset by link (targetUrl)."
+ },
+ {
+  "package": "disputes-thread-and-mes-litiges",
+  "need": "Words: frontend/messages/*.json changed (dispute.*, myDisputes.*), so mobile/scripts/sync-shared.mjs needs a re-run."
+ },
+ {
+  "package": "communities-and-post-page",
+  "need": "Communities composer modes: a store post for a verified store (store_profile_id from GET /me/store, price, photos, language, category communities with remaining shares from GET /me/store/post-targets, 'Rédiger la légende' via POST /ai/post-caption, hidden on 404) and 'Litige' (her public disputes from /me/claims + /me/claims-against, kind shared_dispute + case_number, the own-nickname note, not-hers block, already_shared link)."
+ },
+ {
+  "package": "communities-and-post-page",
+  "need": "Composer helpers: photos with the mask step and 'Retirer', preview, language picker (fr/ar/derja/en), debounced POST /content-check with the refusal line and 'file a claim with this text' (private claim draft + open the claim screen), similar questions from POST /community/composer-hints, posting limits from GET /me/posting-limits (pause date, left today, new-account note) in both the post composer and the reply box."
+ },
+ {
+  "package": "communities-and-post-page",
+  "need": "Feed: the 'Litiges partagés' tab (tab=shared) and the shared-dispute card inside post cards, with the poster's role chip."
+ },
+ {
+  "package": "communities-and-post-page",
+  "need": "Post card menu for signed-in readers: Signaler (reasons from GET /community/reference), Pas intéressé with undo (POST /feed/not-interested, DELETE /feed/not-interested/{id}), Pourquoi je vois ça (GET /feed/explain/{id}, the 13 reason codes worded in fr/ar/en), and the animateur's pin, hide and undo hide (DELETE /posts/{id}/animateur-hide, DELETE /comments/{id}/animateur-hide; button removed on not_hidden_by_you)."
+ },
+ {
+  "package": "communities-and-post-page",
+  "need": "Author edit and delete of posts and replies (PATCH / DELETE /posts/{id} and /comments/{id}), the 'modifié' mark from edited_at, the deleted placeholders, and the new errors.codes words."
+ },
+ {
+  "package": "communities-and-post-page",
+  "need": "Store mentions as fact cards (a verified store links to its page; unverified only to the public check), @nickname links to profiles, author names linked (a store via GET /public/stores/by-profile/{id})."
+ },
+ {
+  "package": "communities-and-post-page",
+  "need": "Reply box: remove an attachment, one PDF (limits from the community reference), '@' citing only names on the page, paste of files."
+ },
+ {
+  "package": "communities-and-post-page",
+  "need": "Search results open the community (feed filtered to it) or the post."
+ },
+ {
+  "package": "communities-and-post-page",
+  "need": "'Mes propositions' (GET /me/community-proposals) under 'Proposer une communauté': status, dates, admin's reason, link to the created community."
+ },
+ {
+  "package": "orders-and-messages",
+  "need": "Mes commandes / the order screen: handle buyer next_action 'confirm' with a 'Confirmer ma commande' button (POST /me/orders/{id}/confirm) and the line on what confirming does; count it in 'À vous'; word the order_cancelled and not_the_buyer errors."
+ },
+ {
+  "package": "orders-and-messages",
+  "need": "Countdown from the new MyOrderOut.confirm_by on the buyer's order and from StoreOrderItemOut.confirm_by on the store's order ('il reste …')."
+ },
+ {
+  "package": "orders-and-messages",
+  "need": "'Mon reçu' on the buyer's order when receipt_number is set (GET /me/orders/{id}/receipt: pdf_url, otherwise verify_url). 'Reçu PDF' on the store's confirmed, shipped or delivered order (POST /orders/{id}/receipt), showing StoreOrderDetailOut.receipt_number."
+ },
+ {
+  "package": "orders-and-messages",
+  "need": "Store order: the private note (PUT /me/store/orders/{id}/note, saved when the field is left) and a note flag from StoreBoardRowOut.has_note on board cards."
+ },
+ {
+  "package": "orders-and-messages",
+  "need": "Store buttons on a confirmed order follow actions plus delivery.mode: no 'Remis au livreur' for pickup or own delivery; 'Remis à l'acheteur' for pickup; 'Non retiré' (not-picked-up) once 'not_picked_up' is in actions; cancel only when 'cancel' is."
+ },
+ {
+  "package": "orders-and-messages",
+  "need": "Claims from an order open the claim flow with the order id and about=store|buyer|company: after 'pas reçu', 'pas comme sur la photo', the store's 'un problème', 'Ouvrir un litige', and on refused or returned orders 'Signaler cet acheteur' / 'Signaler la société de livraison'."
+ },
+ {
+  "package": "orders-and-messages",
+  "need": "Mes commandes facts and counts from GET /me/orders/summary; tab and q sent to GET /me/orders; paging with before=. The store list pages with next_cursor; board cards move to their next column with the same action as their button."
+ },
+ {
+  "package": "orders-and-messages",
+  "need": "On the store's order, the buyer's nickname opens her profile with ?order=<id>. The new-order number check shows buyer_report.items as rows (month, type, state, outcome, replied) plus the finished-orders line and the watermark."
+ },
+ {
+  "package": "orders-and-messages",
+  "need": "Messages: the conversation list pages with next_cursor; the composer offers every ready reply plus a 'Gérer' link to the store's ready-reply settings."
+ },
+ {
+  "package": "orders-and-messages",
+  "need": "New wording keys (orders.* and messages.* additions, errors.codes) exist in fr, ar and en in src/features/orders/messages/orders-more.json and src/features/messages/messages/messages-more.json."
+ },
+ {
+  "package": "settings-saved-account: Paramètres, restrictions and appeals, the store verification lifecycle, set-up links, Enregistrés",
+  "need": "A 'Restrictions et recours' screen: GET /me/sanctions and GET /me/appeals, an appeal from 20 characters (POST /appeals target_type=sanction), the band for a limited account, the window from GET /reference limits.appeal_window_days"
+ },
+ {
+  "package": "settings-saved-account: Paramètres, restrictions and appeals, the store verification lifecycle, set-up links, Enregistrés",
+  "need": "A refused store verification: 'Faire appel' (POST /appeals target_type=ownership_rejection, target_id = verification.challenge_id), then the appeal's state and the moderator's answer"
+ },
+ {
+  "package": "settings-saved-account: Paramètres, restrictions and appeals, the store verification lifecycle, set-up links, Enregistrés",
+  "need": "Confirming the sign-up e-mail in settings: POST /auth/email/verify-code when no change is pending (and POST /auth/email/resend); only a change started there uses /me/email/confirm"
+ },
+ {
+  "package": "settings-saved-account: Paramètres, restrictions and appeals, the store verification lifecycle, set-up links, Enregistrés",
+  "need": "Store settings: the verified accounts from GET /stores/mine with valid_until and 'Revérifier'; 'Ajouter un compte' through POST /stores/ownership → /check → GET /stores/ownership/{id} (screenshot when blocked); pending or refused attempts from GET /me/ownership-challenges; 'Retirer ce numéro' (DELETE /stores/{id}/business-phone)"
+ },
+ {
+  "package": "settings-saved-account: Paramètres, restrictions and appeals, the store verification lifecycle, set-up links, Enregistrés",
+  "need": "Settings: edit an address (PATCH /me/addresses/{id}); the push channel per group in the notifications; 'who looked' (GET /me/record/views with cursor); help topics with their answers (GET /ai/help/topics?lang=); undo after a change that saved itself; paging of my tickets (cursor)"
+ },
+ {
+  "package": "settings-saved-account: Paramètres, restrictions and appeals, the store verification lifecycle, set-up links, Enregistrés",
+  "need": "Set-up links: ready replies → the dashboard's settings 'replies' section; 'Publier ma première annonce' → the communities feed writing as the store"
+ },
+ {
+  "package": "settings-saved-account: Paramètres, restrictions and appeals, the store verification lifecycle, set-up links, Enregistrés",
+  "need": "Saved: opening a tab from a link (kind), cursor paging, renaming or deleting a list, a saved search's alert_new / name / note through PATCH /me/saved/searches/{id} (alert_new is now in the items answer), removing a search through DELETE /me/saved/searches/{id}, an undo after removing something (save again through each kind's route, then restore note / list / price alert), and a store's 'Chez vous' (GET /me/store/saves-week, saves and saves_previous_week)"
+ },
+ {
+  "package": "verify — Vérifier: proof of purchase, full number and store reports, share card, unresolved links, suggestions",
+  "need": "Store report: 'Ajouter une preuve d'achat' next to 'Déposer une réclamation'. It is a receipt / delivery slip / parcel label photo with the four 1-5 marks and an optional comment, sent as POST /ratings {store_url, evidence_id, matches_photos, delivery_time, communication, packaging, comment}. Kinds come from GET /reference rating_proof_kinds (active evidence kinds only). Then the 'En attente d'un modérateur' state, the errors receipt_reused / already_rated / own_store / evidence_invalid / not_found, and a notice when the store is not on record (store.profile_id null)."
+ },
+ {
+  "package": "verify — Vérifier: proof of purchase, full number and store reports, share card, unresolved links, suggestions",
+  "need": "Store report blocks: '{n} × {label}' counts from claims_by_buyers.by_type / by_status / by_outcome; RÉPONSES DE LA BOUTIQUE (answered/reviewed, settled); the photo summary line ('4 photos sur 12 vues sur d'autres boutiques', originals variant); ratings by criterion (commerce.ratings.averages); 'Voir les avis' to the store page, slug from GET /public/stores/by-profile/{profile_id}; the 'not a proof of copying' note in the photo comparison."
+ },
+ {
+  "package": "verify — Vérifier: proof of purchase, full number and store reports, share card, unresolved links, suggestions",
+  "need": "Share card: POST /lookup/store/share then WhatsApp (wa.me/?text= with name · level, facts, /check/s/<code> link) and copy link, with the note 'jamais une preuve ni un nom de personne'. Fall back to the report link on 404."
+ },
+ {
+  "package": "verify — Vérifier: proof of purchase, full number and store reports, share card, unresolved links, suggestions",
+  "need": "Number report: tier + examined/under-review line + type chips. For a verified store, the buyer report (tiles: reviewed, different stores, last month, finished orders; rows: type, status, outcome, buyer replied, month), the delivery-agent report (rows with agent replied), the watermark (code + @nickname) over the report, and the 'Signaler cet acheteur' action. Own number (is_self): the three sides' counts and a link to Mes litiges, no claim action."
+ },
+ {
+  "package": "verify — Vérifier: proof of purchase, full number and store reports, share card, unresolved links, suggestions",
+  "need": "Search: a suggestion list (check this link/number, delivery company from reference.carriers leading to the delivery page with ?company=<code>, 'not here' for words, the user's own store checks from GET /me/checks, never numbers, and a tip)."
+ },
+ {
+  "package": "verify — Vérifier: proof of purchase, full number and store reports, share card, unresolved links, suggestions",
+  "need": "Short link that can't be matched: 'Coller l'adresse de la page' and 'Envoyer une capture' (claim window about=store)."
+ },
+ {
+  "package": "verify — Vérifier: proof of purchase, full number and store reports, share card, unresolved links, suggestions",
+  "need": "'Nouveau scan' action once a report is shown."
+ },
+ {
+  "package": "verify — Vérifier: proof of purchase, full number and store reports, share card, unresolved links, suggestions",
+  "need": "Deep link /check?q=<store>&receipt=1 opens the proof-of-purchase window, used by the console's 'Ajoutez votre reçu'."
+ },
+ {
+  "package": "verify — Vérifier: proof of purchase, full number and store reports, share card, unresolved links, suggestions",
+  "need": "The app's synced schema types: Reference now has rating_proof_kinds."
+ },
+ {
+  "package": "store-page-and-profile",
+  "need": "Store page Litiges: render the masked PublicTextOut title, story and reply (bars over the hidden parts), the public state chip (Non vérifié / Revue finale / Vérifié par un modérateur), the outcome as a fact, 'Lire le fil', and the three counts from facts.disputes (resolved / answered / public − answered)."
+ },
+ {
+  "package": "store-page-and-profile",
+  "need": "Store page lists page with next_cursor ('Voir plus'): products (keep the first page's groups and categories), posts, reviews and disputes; the profile's posts, reviews, communities, 'Qui a regardé', /me/posts and /me/comments too."
+ },
+ {
+  "package": "store-page-and-profile",
+  "need": "Store layouts: layout_code vitrine / journal / catalogue decides the tabs and the first tab (Journal opens on the posts, Catalogue on the products), and the hero's look."
+ },
+ {
+  "package": "store-page-and-profile",
+  "need": "Infos: the new reply_week ('Quand elle répond', 7 bars, null = not enough answers), the delivery by region with fee and day spans and the governorates not served, Le magasin with copy address and Maps, Contact with the business number only and 'retrait possible' when delivery.modes has pickup."
+ },
+ {
+  "package": "store-page-and-profile",
+  "need": "Owner on her store page: buyer view (no tools, plus 'Revenir à ma vue'), cover and logo upload via POST /media/uploads then PATCH /me/store/page, handling 422 media_flagged and media_not_found; tagline, description and return_policy_text edited through PATCH /me/store/details (phone_number_not_allowed / accusation_not_allowed); the layout picker; under each product the waiting count (GET /me/store/products/{id}/alerts), Modifier and Publier."
+ },
+ {
+  "package": "store-page-and-profile",
+  "need": "Store '⋯' 'Signaler la page': a ticket with subject store, target_type store, the page's profile_id as target_id; review authors open the reviewer's profile."
+ },
+ {
+  "package": "store-page-and-profile",
+  "need": "Products display Grille / Fil / Liste / Lookbook with card size, plus the 'En stock' filter (in_stock) and price bands (price_min / price_max)."
+ },
+ {
+  "package": "store-page-and-profile",
+  "need": "Profile: another member's menu ('Signaler ce profil' as a ticket with subject buyer, type user and the profile link as target_url; 'Ne plus voir ses publications' via POST /me/hidden-accounts, with undo through DELETE); the nickname change from the profile editor (GET /auth/nickname-available, nickname_change_after from GET /me/settings, PATCH /me/settings, 409 nickname_too_soon); her own posts and comments with the hidden / removed stamp and the post's removal_reason; 'Relancer la visite' (DELETE /me/tours/home)."
+ },
+ {
+  "package": "claim-window",
+  "need": "Claim flow (mobile/src/features/claim): accept an order to start from. A buyer pre-fills from GET /me/orders/{id}; a store uses GET /orders/{id}/claim-draft (about buyer) or /delivery-report-draft (about company). Send order_id on POST /claims and POST /claims/open-check, and show 'La commande {ref} et ses messages seront joints'."
+ },
+ {
+  "package": "claim-window",
+  "need": "Proof kinds: list the chosen type's required_evidence groups ('requis') plus advised kinds with ticks, an 'Ajouter' per kind uploading with that kind, a kind picker per proof (re-upload with the new kind), and 'other' for free files."
+ },
+ {
+  "package": "claim-window",
+  "need": "Number targets: provider choice Numéro / D17 / Flouci sending {type: payment_handle, value, provider}. For a verified store reporting a company: 'Un de ses livreurs' (phone + carrier_code), with private wording."
+ },
+ {
+  "package": "claim-window",
+  "need": "Delivery reports: 'Les faits, jour par jour' sent as timeline; honour a related claim id (related_claim_id)."
+ },
+ {
+  "package": "claim-window",
+  "need": "Masking screen per screenshot: GET /evidence/{id}/view, proposed zones from GET /evidence/{id}/mask-suggestions as toggles, 'Tout masquer', drawn zones, then POST /evidence/{id}/reporter-masks."
+ },
+ {
+  "package": "claim-window",
+  "need": "Remove a proof; name each refused file with its reason (format / size from GET /reference limits)."
+ },
+ {
+  "package": "claim-window",
+  "need": "Private card ('SIGNALEMENT PRIVÉ · Pas de version publique' + who sees what) instead of the public preview for number, buyer and agent targets."
+ },
+ {
+  "package": "claim-window",
+  "need": "'Avant d'envoyer' step with who-sees-what / what-happens-next and the 'J'ai compris qui verra quoi' consent gating send. After 201, the sent screen (case number or privée, next steps, 'Voir le litige'). A keep / delete / continue prompt when closing with content. The daily-limit banner from GET /me/claims/counts (new filed_today, claims_per_user_per_day, limit_resets_in_seconds) that disables sending."
+ },
+ {
+  "package": "claim-window",
+  "need": "Helper keeps the original text ('Voir mon texte d'origine' / 'Reprendre mon texte'); missing fact codes as buttons focusing their field."
+ },
+ {
+  "package": "claim-window",
+  "need": "Open-dispute notice: use the new OpenDisputeOut.title / status, link to the thread, stronger line when duplicate is true."
+ },
+ {
+  "package": "claim-window",
+  "need": "Draft resume restores everything (shared draft data keys: about, provider, companyTarget, carrier, targetInput, title, text, original, incidentDate, amount, type, timeline, orderId, related, names, reviewed) plus the draft's evidence. Keep the same keys so web and app drafts open in either."
+ },
+ {
+  "package": "claim-window",
+  "need": "Typed client regeneration on the app side for OpenDisputeOut and ClaimCountsOut (new required fields)."
+ },
+ {
+  "package": "public-link-pages",
+  "need": "Deep links / universal links for the five backend-built URLs: /o/<token>, /c/<slug>, /r/<number>, /check/s/<code> and /verify-email?token=. A phone that has the app installed should open the matching screen."
+ },
+ {
+  "package": "public-link-pages",
+  "need": "Order-link screen: the same order view (never the buyer's data), the same moves and windows (confirm while pending, confirmed or shipped and not confirmed; received / not received once shipped or delivered; received still offered after not_received), sign-in with the order's number and a return that makes the clicked move once, the same error words (not_the_buyer with a switch-account action, order_cancelled, invalid_transition, already_received), opening the claim flow with order=<claim_draft.order_id>&about=store after 'not received', and the review offer after 'received'."
+ },
+ {
+  "package": "public-link-pages",
+  "need": "Trust card screen: the same facts (no score, no 'certified' wording), the verified-kind tag (Vérifiée / Vérifiée sur TrustLinkTN), the 'Vérifier que c'est bien eux' check (value in the POST body only, match / no match / unreadable / 429), QR and story image sharing, and the 'no longer active' state on 404."
+ },
+ {
+  "package": "public-link-pages",
+  "need": "Receipt check screen (valid / 'Aucun reçu avec ce numéro') and shared-report preview screen (tier, four counts, as-of date, open the full store report; gone and rate-limit states)."
+ },
+ {
+  "package": "public-link-pages",
+  "need": "E-mail confirmation screen: post the token once, show 'Vérifiée sur TrustLinkTN' plus a path to Mise en route when native_store_verified, and resend or sign-in on a dead link."
+ },
+ {
+  "package": "public-link-pages",
+  "need": "Words: copy the publicLinks namespace (fr/ar/en) from frontend/src/features/public-links/messages/public-links.json into the app's messages."
+ },
+ {
+  "package": "home-litiges-feed",
+  "need": "Agenda ('Vos échéances') in the app: handle the new deadline kinds order_confirm, orders_to_hand_over, order_pickup, order_received, order_how_it_went (words by mine/side, count for hand-over). Route each item by its `link`, show all_day items without an hour, and handle claim_id now being nullable (regenerate the shared schema types)."
+ },
+ {
+  "package": "home-litiges-feed",
+  "need": "Followed-store news in the app: handle the kinds product_new (count + product name), product_price (price_old → price_new + currency), product_back and order_milestone (ordinal count). Open the item's `link` (/products/<id>, /stores/<slug>, /disputes/<case>) or show a plain row when link is null; case_number is now nullable."
+ },
+ {
+  "package": "home-litiges-feed",
+  "need": "Dispute card menu in the app: add 'Signaler' (ticket subject personal_info, target_type 'dispute', target_url = the dispute's public link) and 'Dans une communauté' (open the community composer with share_dispute=<case>). Show the cards' follow state from GET /me/following/stores and share that list with the app's store suggestions."
+ },
+ {
+  "package": "home-litiges-feed",
+  "need": "Home welcome in the app: the 'BIENVENUE' card with the three ways to start (buyer and store variants) and the guided tour keyed 'home' (GET/PUT /me/tours, replayed by DELETE from the profile)."
+ },
+ {
+  "package": "home-litiges-feed",
+  "need": "Feed in the app: a 'N nouveaux litiges' refresh (first page fetched again, counting cases not shown that moved after the newest) and the newest claim draft as 'Reprendre le brouillon' in the claim menu (GET /me/claim-drafts, newest first)."
+ },
+ {
+  "package": "home-litiges-feed",
+  "need": "Not needed in the app: the J / K / O keys and the sticky small scan box (desktop keyboard and scroll only)."
+ },
+ {
+  "package": "frame-links-notifications",
+  "need": "mobile notifications (mobile/src/features/home/notifications.ts): add the 18 kinds (account.new_sign_in, account.data_export_ready, community.animateur_named, community.animateur_removed, community.proposal_decided, market.close_cheaper, order.another_day, order.cancelled_by_store, order.expected_changed, order.refused, review.photo_hidden, store.daily_summary, store.new_product, store.weekly_summary, product.low_stock, store.cash_waiting, store.verification_ending, store.verification_lapsed) with their fr/ar/en sentences (copy from frontend/src/features/shell/messages/notices.json)."
+ },
+ {
+  "package": "frame-links-notifications",
+  "need": "mobile notification links: the same KIND_LINKS table, then the same field order (product_id before profile_id; ticket_id, sanction_id, appeal_id, original_image_id, export_id, proposal_id), as in backend services/push/links.py and frontend shell/notifications.ts."
+ },
+ {
+  "package": "frame-links-notifications",
+  "need": "mobile router must handle the paths push notices now carry: /dashboard, /dashboard/stock, /dashboard/delivery, /dashboard/products, /dashboard/reputation?sub=reviews, /settings/tickets, /settings/restrictions, /settings/privacy, /orders, /setup, /home?feed=community(&community=<slug>), /notifications."
+ },
+ {
+  "package": "frame-links-notifications",
+  "need": "mobile full notifications list (if missing): paging on next_cursor, grouped by Tunisian day, read one, read all, link to the notification settings."
+ },
+ {
+  "package": "frame-links-notifications",
+  "need": "mobile delivery companies screen: GET /lookup/carriers in name order; one company via POST /lookup/carrier (claims_as_delivery tier and counts, delivery_stats with the 'pas assez de données' state when enough_data is false) and GET /public/companies/{code}/disputes; 'Signaler cette société' opens the claim flow on a company; never agents."
+ },
+ {
+  "package": "frame-links-notifications",
+  "need": "mobile communities entry should open the community view of the home (feed=community), like the website's /communities redirect."
+ },
+ {
+  "package": "frame-links-notifications",
+  "need": "mobile 'Profil' tab: an account without a nickname goes to account settings, never to a path built from a name or a phone."
+ },
+ {
+  "package": "frame-links-notifications",
+  "need": "mobile assistant actions: the same ACTION_ROUTES translations (/me/claims, /me/claims-against, /me/stores, /store/orders, /store/card, /help, /notifications, /moderation) and direction -> about on the claim route (to_delivery -> company, seller_to_buyer -> buyer, buyer_to_seller -> store)."
+ },
+ {
+  "package": "frame-links-notifications",
+  "need": "mobile landing or explainer words with '≥ 90 %' or '≥ 2': read ai_fast_track_threshold and corroboration_min_reporters from GET /reference limits."
+ },
+ {
+  "package": "ma-boutique-products-and-tabs",
+  "need": "Ma boutique › Réputation › Carte: the trust card with a preview in three formats (Carte, Publication, Story), Créer ma carte (POST /stores/cards) with the note about suggestions and search, Copier le lien, image downloads or sharing (GET /public/cards/{slug}/qr.png, post.png (new), story.png), and Retirer, asked first (DELETE /stores/cards/{id})."
+ },
+ {
+  "package": "ma-boutique-products-and-tabs",
+  "need": "Produits: register original photos (upload evidence of kind original_photo, retry POST /stores/originals on not_processed, show seen_on_other_stores, list with GET /stores/originals)."
+ },
+ {
+  "package": "ma-boutique-products-and-tabs",
+  "need": "Produits: select products plus bulk actions (Prix −10 % via PATCH price, Publier = publish or resume, Mettre en pause); Dupliquer (POST /me/store/products with the copied fields, then PUT variants at 0); Supprimer asked first (DELETE); the en-vente switch (pause / resume)."
+ },
+ {
+  "package": "ma-boutique-products-and-tabs",
+  "need": "Product editor: photo order and cover (PUT …/photos/order), the history (GET …/events, paged), the size-guide table, the free option for general products, the store's own lines (extra_lines), the used-item photo note, and 'Écrire un brouillon' (POST /ai/post-caption, never saved by itself)."
+ },
+ {
+  "package": "ma-boutique-products-and-tabs",
+  "need": "Ready replies: edit in place (PATCH /me/store/ready-replies/{id})."
+ },
+ {
+  "package": "ma-boutique-products-and-tabs",
+  "need": "Aujourd'hui: 'Rappeler demain' when task.snoozable (POST …/today/tasks/{key}/snooze), the 'N rappels prévus demain matin · Les remettre' line from today.snoozed (DELETE /me/store/today/snoozes), Fait aujourd'hui with a short undo before the action is sent, and the side facts (followed stores' latest events, what the public sees)."
+ },
+ {
+  "package": "ma-boutique-products-and-tabs",
+  "need": "Marché tab: Suivre une boutique (GET /directory/stores?q=, PUT /stores/{id}/follow), Ne plus suivre (DELETE), Créer ce produit from an empty search (a new draft with the words)."
+ },
+ {
+  "package": "ma-boutique-products-and-tabs",
+  "need": "Livraison: export or share the list of unpaid parcels; 'Signaler cette société' from a returned or late parcel → the claim flow about the company with that order."
+ },
+ {
+  "package": "ma-boutique-products-and-tabs",
+  "need": "Réglages: the Ouverture card (pause, night_reply in PUT /me/store/rules, Congés prévus via PUT/DELETE /me/store/holidays; show paused_by and holidays from StoreSettingsOut) and the Monday summary preview (GET /me/store/weekly-summary/preview, five lines worded like the website)."
+ },
+ {
+  "package": "ma-boutique-products-and-tabs",
+  "need": "'Voir plus' with next_cursor for the store inbox and the reputation reviews."
+ },
+ {
+  "package": "ma-boutique-products-and-tabs",
+  "need": "No change needed to show the night auto-reply: it arrives in the conversation stream as a normal store-side message."
+ },
+ {
+  "package": "marche-and-checkout",
+  "need": "Card: as_pictured ten-square meter + 'D'où vient ce chiffre' text + 'pas encore assez de commandes'; the 'originales' chip (card.originals); a buyer's first words (card.first_words); store name -> store page with tick and level dot; main action (Commander / Me prévenir quand il revient / Modifier for own); ⋯ menu (share in a community via the composer's share=<id>, copy link, follow store, report product)."
+ },
+ {
+  "package": "marche-and-checkout",
+  "need": "Product screen: share + report (POST /content-reports product, reasons from GET /content-reports/reasons); previous / next product over the shown list (swipe); 'Les acheteurs' gallery from product.buyer_photos (announced vs received); size guide table and free option; store block with level + numbers line, Suivre, 'Son rapport complet', its public disputes; photo fact line; product.originals."
+ },
+ {
+  "package": "marche-and-checkout",
+  "need": "Thread: edit / delete own comment (PATCH / DELETE /market/comments/{id}), report a comment (pcomment), 'a commandé · reçue le …' from comment.ordered, author -> profile via author.nickname, the Acheteurs filter now returns rows."
+ },
+ {
+  "package": "marche-and-checkout",
+  "need": "Filters: GET /market/facets?category= rows (option=axis:value, fact=field:value), delivers / fast (need a governorate), type, store_type, size, colour, price_min; removable active chips. Saved searches and 'Me prévenir quand ça arrive' send the new MySavedSearchQueryIn fields."
+ },
+ {
+  "package": "marche-and-checkout",
+  "need": "Search: use typeahead=true for suggestions while typing; show MarketSearchOut.stores; photo search banner with the matched store."
+ },
+ {
+  "package": "marche-and-checkout",
+  "need": "Governorate: read GET /me/market/governorate when nothing is stored locally; clearing calls DELETE."
+ },
+ {
+  "package": "marche-and-checkout",
+  "need": "Compare up to three products (facts table, nothing ranked)."
+ },
+ {
+  "package": "marche-and-checkout",
+  "need": "Basket: quantity − / + (PATCH /me/basket/lines/{id}), open product, store level."
+ },
+ {
+  "package": "marche-and-checkout",
+  "need": "Marché home side: 'Votre commande' journey (GET /me/orders?tab=on_the_way&limit=1) and a store's 'À vous' (GET /me/todo)."
+ },
+ {
+  "package": "marche-and-checkout",
+  "need": "Checkout: 'Ajouter un autre produit de {store}'; the pick-up branch with shop address / hours / map from GET /public/stores/{slug} and the recipient label 'Le nom de la personne qui vient'."
+ }
+]

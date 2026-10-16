@@ -1,7 +1,14 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useId, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useId,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type DragEvent,
+  type KeyboardEvent,
+} from "react";
 
 import { Icon, Kbd } from "@/components/ui";
 import { cn } from "@/lib/utils";
@@ -44,6 +51,14 @@ const SETTLE_OPTIONS = [
   { key: "partial", outcome: "partially_compensated" },
 ] as const;
 
+/** The files the proof picker takes (the same list for the picker, a paste and a drop). */
+const PROOF_TYPES = ["image/png", "image/jpeg", "image/webp", "application/pdf"] as const;
+
+/** The proof files among pasted or dropped ones (a screenshot pasted with Ctrl V is a PNG). */
+export function proofFiles(files: Iterable<File>): File[] {
+  return [...files].filter((file) => (PROOF_TYPES as readonly string[]).includes(file.type));
+}
+
 /** A quick hint only (the server masks for real): a Tunisian phone number in the text. */
 const PHONE_HINT = /(?:\+?216[\s.-]?)?\d{2}[\s.-]?\d{3}[\s.-]?\d{3}/g;
 
@@ -66,6 +81,31 @@ export function Composer(props: ComposerProps) {
   const [error, setError] = useState<string | null>(null);
   const [settleOpen, setSettleOpen] = useState(false);
   const [settle, setSettle] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+
+  const addFiles = (picked: File[]) => {
+    if (!picked.length) return;
+    setFiles((list) => [...list, ...picked]);
+    setPreview(null); // the preview is of the proofs as they were
+  };
+  // "ou collez une capture (Ctrl V)": a screenshot pasted anywhere in the composer is a proof;
+  // pasted text stays text
+  const onPaste = (event: ClipboardEvent<HTMLElement>) => {
+    const pasted = proofFiles(event.clipboardData?.files ?? []);
+    if (!pasted.length) return;
+    event.preventDefault();
+    addFiles(pasted);
+  };
+  const onDragOver = (event: DragEvent<HTMLElement>) => {
+    if (![...(event.dataTransfer?.types ?? [])].includes("Files")) return;
+    event.preventDefault();
+    setDragging(true);
+  };
+  const onDrop = (event: DragEvent<HTMLElement>) => {
+    event.preventDefault();
+    setDragging(false);
+    addFiles(proofFiles(event.dataTransfer?.files ?? []));
+  };
 
   const numbers = [...text.matchAll(PHONE_HINT)].map((m) => m[0].trim());
   const labels = preview?.labels ?? [];
@@ -181,7 +221,16 @@ export function Composer(props: ComposerProps) {
       </div>
       <section
         aria-label={t(`aria.${props.kind === "reply" ? props.side : props.kind}`)}
-        className="mb-1 min-w-0 flex-1 rounded-strip border border-line bg-input"
+        className={cn(
+          "mb-1 min-w-0 flex-1 rounded-strip border bg-input transition-colors duration-normal motion-reduce:transition-none",
+          dragging ? "border-dashed border-text" : "border-line",
+        )}
+        onPaste={onPaste}
+        onDragOver={onDragOver}
+        onDragLeave={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
+        }}
+        onDrop={onDrop}
         data-testid="dispute-composer"
       >
         <div className="flex flex-wrap items-center gap-2 px-3 ps-3.5 pt-2.5">
@@ -283,16 +332,13 @@ export function Composer(props: ComposerProps) {
               ref={fileInput}
               id={`${id}-file`}
               type="file"
-              accept="image/png,image/jpeg,image/webp,application/pdf"
+              accept={PROOF_TYPES.join(",")}
               multiple
               className="sr-only"
               onChange={(event) => {
                 const picked = [...(event.target.files ?? [])];
                 event.target.value = "";
-                if (picked.length) {
-                  setFiles((list) => [...list, ...picked]);
-                  setPreview(null);
-                }
+                addFiles(picked);
               }}
             />
             <button
@@ -306,6 +352,10 @@ export function Composer(props: ComposerProps) {
               <Icon name="plus" size={15} strokeWidth={2.6} />
               {t("addProof")}
             </button>
+            <span className="inline-flex items-center gap-1.5 text-[12px] text-faint">
+              {dragging ? t("drop") : t("paste")}
+              {dragging ? null : <Kbd>Ctrl V</Kbd>}
+            </span>
           </div>
           {preview && labels.length === 0 ? (
             <div

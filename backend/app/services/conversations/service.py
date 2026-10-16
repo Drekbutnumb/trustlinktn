@@ -287,6 +287,11 @@ class ConversationService:
             conv.store_read_at = now
         await self.s.flush()
         await self.s.refresh(message)
+        if side == BUYER and at is None:
+            # the store's night reply, when it asked for one (never the store's own answer)
+            from app.services.store_today.night_reply import answer_at_night
+
+            await answer_at_night(self.s, conv, now)
         if not had_unread:
             await self._tell(
                 conv.store_user_id if side == BUYER else conv.buyer_user_id, conv.id, at
@@ -520,7 +525,13 @@ class ConversationService:
                 for e in step_events(list(history))
                 if cursor is None or (e.created_at, e.id) < cursor
             ][-(limit + 1) :]
-        merged = sorted([*messages, *events], key=lambda x: (x.created_at, x.id), reverse=True)
+        # the store's automatic answers (night reply), shown as messages of the store's side
+        from app.services.store_today.night_reply import auto_replies_of
+
+        autos = await auto_replies_of(self.s, conv.id, before=cursor, limit=limit + 1)
+        merged = sorted(
+            [*messages, *events, *autos], key=lambda x: (x.created_at, x.id), reverse=True
+        )
         page, more = merged[:limit], len(merged) > limit
         next_before = encode_cursor(page[-1].created_at, page[-1].id) if more and page else None
         page.reverse()
@@ -545,6 +556,24 @@ class ConversationService:
                     await self.view.event_items([x for x in page if isinstance(x, OrderEvent)]),
                     strict=True,
                 )
+            }
+        )
+        shown.update(
+            {
+                a.id: MessageItemOut(
+                    id=a.id,
+                    side=STORE,
+                    mine=my_side == STORE,
+                    body=a.body,
+                    photo=None,
+                    at=a.created_at,
+                    masked=False,
+                    pay_first=False,
+                    seen=my_side == STORE and other_read is not None and other_read >= a.created_at,
+                    removed=False,
+                )
+                for a in autos
+                if a in page
             }
         )
         return [shown[x.id] for x in page], next_before

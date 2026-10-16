@@ -189,7 +189,7 @@ class OrderLastEventOut(BaseModel):
     at: datetime
 
 
-NextAction = Literal["answer_received", "answer_as_pictured", "cancel_possible"]
+NextAction = Literal["answer_received", "answer_as_pictured", "confirm", "cancel_possible"]
 
 
 class OrderLastMessageOut(BaseModel):
@@ -225,7 +225,16 @@ class MyOrderOut(BaseModel):
     expected_on: date | None
     next_action: NextAction | None = Field(
         description="what waits for the buyer now: answer 'received?', answer 'comme sur la "
-        "photo ?', or cancel (still possible until the store confirms)"
+        "photo ?', confirm an order a store typed for your number (POST /me/orders/{id}/confirm), "
+        "or cancel (still possible until the store confirms)"
+    )
+    confirm_by: datetime | None = Field(
+        default=None,
+        description="a Marché order not confirmed by the store yet: it cancels itself after this",
+    )
+    receipt_number: str | None = Field(
+        default=None,
+        description="the receipt the store issued: its number (GET /me/orders/{id}/receipt)",
     )
     last_event: OrderLastEventOut | None
     last_message: OrderLastMessageOut | None = Field(
@@ -321,6 +330,17 @@ class MyOrderDetailOut(MyOrderOut):
 
 class MarketOrderOut(MyOrderDetailOut):
     """The buyer's view of a Marché order (the answer of every action on it)."""
+
+
+class MyReceiptOut(BaseModel):
+    """ "Mon reçu": the receipt the store issued for the order."""
+
+    receipt_number: str
+    pdf_url: str | None = Field(
+        description="short-lived link to the PDF; null when the store issued the number without "
+        "rendering the file"
+    )
+    verify_url: str = Field(description="the public check of the receipt (/r/{number})")
 
 
 class MyNotReceivedOut(BaseModel):

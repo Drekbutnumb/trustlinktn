@@ -4,7 +4,7 @@
       "title": "Vérifier",
       "lead": "Une boutique avant de payer, un numéro avant de répondre. Des faits, jamais une étiquette.",
       "words": "Les mots ne sont pas vérifiés ici. Pour un produit ou une question, cherchez depuis l'accueil.",
-      "unresolved": "Ce lien ne mène pas à une page reconnue. Collez l'adresse de la page de la boutique (Facebook, Instagram, TikTok ou Tayara).",
+      "unresolved": "Les liens courts (fb.me, vm.tiktok.com, une annonce Tayara) ne portent pas l'identifiant du vendeur. Collez l'adresse de la page ou du profil, ou envoyez une capture d'écran de la boutique.",
       "errors": {
         "rateLimited": "Trop de vérifications d'affilée. Réessayez dans une minute.",
         "generic": "La vérification n'a pas abouti. Réessayez."
@@ -163,7 +163,7 @@
         },
         "ordersNote": "Les commandes et les notes sont des faits séparés des signalements : ils ne se mélangent jamais dans une note globale.",
         "footer": "Rapport public : il décrit l'état des preuves, il ne juge personne.",
-        "actionsLine": "Un problème avec cette boutique ? Racontez-le avec vos preuves.",
+        "actionsLine": "Une commande ici ? Un reçu, un bordereau ou l'étiquette du colis ajoute un fait au dossier. Un problème ? Racontez-le avec vos preuves.",
         "file": "Déposer une réclamation",
         "follow": "Suivre",
         "followed": "Suivie",
@@ -210,7 +210,7 @@
       "title": "تحقّق",
       "lead": "متجر قبل الدفع، رقم قبل الرد. وقائع، لا أوصاف أبدًا.",
       "words": "الكلمات لا يُتحقّق منها هنا. لمنتج أو سؤال، ابحث من الصفحة الرئيسية.",
-      "unresolved": "هذا الرابط لا يؤدي إلى صفحة معروفة. الصق عنوان صفحة المتجر (Facebook أو Instagram أو TikTok أو Tayara).",
+      "unresolved": "الروابط القصيرة (fb.me وvm.tiktok.com وإعلان Tayara) لا تحمل معرّف البائع. الصق عنوان الصفحة أو الحساب، أو أرسل لقطة شاشة للمتجر.",
       "errors": {
         "rateLimited": "تحققات كثيرة متتالية. أعد المحاولة بعد دقيقة.",
         "generic": "لم ينجح التحقق. أعد المحاولة."
@@ -369,7 +369,7 @@
         },
         "ordersNote": "الطلبيات والتقييمات وقائع منفصلة عن البلاغات: لا تختلط أبدًا في علامة إجمالية.",
         "footer": "تقرير عام: يصف حالة الأدلة، ولا يحكم على أحد.",
-        "actionsLine": "مشكلة مع هذا المتجر؟ احكِها بأدلتك.",
+        "actionsLine": "طلبية من هنا؟ إيصال أو وصل توصيل أو ملصق الطرد يضيف واقعة إلى الملف. مشكلة؟ احكِها بأدلتك.",
         "file": "إيداع شكوى",
         "follow": "متابعة",
         "followed": "متابَع",
@@ -416,7 +416,7 @@
       "title": "Check",
       "lead": "A store before you pay, a number before you answer. Facts, never a label.",
       "words": "Words are not checked here. For a product or a question, search from the home page.",
-      "unresolved": "This link doesn't lead to a page we recognise. Paste the address of the store's page (Facebook, Instagram, TikTok or Tayara).",
+      "unresolved": "Short links (fb.me, vm.tiktok.com, a Tayara ad) don't carry the seller's identifier. Paste the address of the page or the profile, or send a screenshot of the store.",
       "errors": {
         "rateLimited": "Too many checks in a row. Try again in a minute.",
         "generic": "The check didn't go through. Try again."
@@ -575,7 +575,7 @@
         },
         "ordersNote": "Orders and ratings are facts kept apart from the reports: they never blend into an overall score.",
         "footer": "Public report: it describes the state of the evidence, it judges no one.",
-        "actionsLine": "A problem with this store? Tell it with your evidence.",
+        "actionsLine": "An order here? A receipt, a delivery slip or the parcel label adds a fact to the record. A problem? Tell it with your evidence.",
         "file": "File a claim",
         "follow": "Follow",
         "followed": "Following",

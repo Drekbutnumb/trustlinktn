@@ -6,8 +6,16 @@ import { useState } from "react";
 import { Link } from "@/i18n";
 import { ANCHORS, ROUTES, settingsHref } from "@/lib/routes";
 
-import { deadlineOf, flatProofs, nextPlan, sideOf, type NextPlan } from "../rules";
-import type { Entry, ThreadView } from "../types";
+import {
+  communityShareHref,
+  deadlineOf,
+  deliveryReportHref,
+  flatProofs,
+  nextPlan,
+  sideOf,
+  type NextPlan,
+} from "../rules";
+import type { Entry, ThreadView, Translation } from "../types";
 import { Band, type NextStep } from "./Band";
 import { Composer, type ComposerKind, type PublicPreview } from "./Composer";
 import { EndingBlock, ThreadFooter } from "./Ending";
@@ -23,9 +31,12 @@ export interface DisputeActions {
   propose: ((outcome: string) => Promise<void>) | null;
   answerProposal: ((accept: boolean) => Promise<void>) | null;
   appeal: (() => void) | null;
-  translate: ((entry: Entry) => void) | null;
+  /** "Traduire" an entry: its text in the reader's language (null when the AI module is off). */
+  translate: ((entry: Entry) => Promise<Translation | null>) | null;
   follow: (() => void) | null;
   save: (() => void) | null;
+  /** "Signaler une info personnelle visible": the ticket window on this public dispute. */
+  reportPersonal?: (() => void) | null;
 }
 
 export interface DisputePageProps {
@@ -36,10 +47,23 @@ export interface DisputePageProps {
   onAsPublic: (asPublic: boolean) => void;
   actions: DisputeActions;
   shareUrl: string | null;
+  /**
+   * Where "Dans une communauté" goes (the community composer on this dispute, or signing in
+   * first); unset: the page builds it from the case number.
+   */
+  communityHref?: string | null;
+  /** The link "Copier le lien" of the thread's menu copies (unset: the share link). */
+  copyUrl?: string | null;
   followed: boolean;
   saved: boolean;
   /** A reader who is not a party: the store's other public disputes and its public level. */
-  outside: { others: OtherDispute[]; level: string | null; reportHref: string | null } | null;
+  outside: {
+    others: OtherDispute[];
+    level: string | null;
+    reportHref: string | null;
+    /** The store's page here, when it has one. */
+    storeHref?: string | null;
+  } | null;
 }
 
 const TONES = {
@@ -127,6 +151,13 @@ export function DisputePage(props: DisputePageProps) {
         onAsPublic={props.onAsPublic}
         deadline={deadlineOf(view, now)}
         shareUrl={props.shareUrl}
+        communityHref={
+          props.communityHref !== undefined
+            ? props.communityHref
+            : view.caseNumber && view.state !== "private"
+              ? communityShareHref(view.caseNumber)
+              : null
+        }
         followed={props.followed}
         onFollow={actions.follow}
         saved={props.saved}
@@ -146,6 +177,11 @@ export function DisputePage(props: DisputePageProps) {
               actions.answerProposal ? (accept) => void actions.answerProposal?.(accept) : null
             }
             onTranslate={actions.translate}
+            menu={{
+              copyUrl: props.copyUrl !== undefined ? props.copyUrl : props.shareUrl,
+              onReportPersonal: actions.reportPersonal ?? null,
+            }}
+            deliveryHref={deliveryReportHref(view, asPublic)}
             composer={
               composerKind ? (
                 <Composer
@@ -176,6 +212,7 @@ export function DisputePage(props: DisputePageProps) {
           others={props.outside.others}
           level={props.outside.level}
           reportHref={props.outside.reportHref}
+          storeHref={props.outside.storeHref ?? null}
         />
       ) : null}
 
@@ -188,7 +225,10 @@ export function DisputePage(props: DisputePageProps) {
         >
           {t("page.how")}
         </Link>
-        <Link href={settingsHref("tickets")} className="inline-flex h-[30px] items-center rounded-sm border border-transparent px-2.5 text-[13px] font-semibold text-muted no-underline hover:border-line hover:bg-panel2 hover:text-text">
+        <Link
+          href={settingsHref("tickets")}
+          className="inline-flex h-[30px] items-center rounded-sm border border-transparent px-2.5 text-[13px] font-semibold text-muted no-underline hover:border-line hover:bg-panel2 hover:text-text"
+        >
           {t("page.report")}
         </Link>
       </div>

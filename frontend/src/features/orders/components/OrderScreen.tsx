@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { PriceTag, ProductPhoto } from "@/components/brand";
 import { Button, Icon } from "@/components/ui";
@@ -12,7 +12,14 @@ import { ApiError, ApiErrorCode, useMe, type Tier } from "@/lib/api";
 import { uploadMedia } from "@/lib/api/uploads";
 import { RequireAuth } from "@/lib/auth/guard";
 import { formatDinars } from "@/lib/money";
-import { dashboardHref, orderHref, productHref, ROUTES, storeHref } from "@/lib/routes";
+import {
+  dashboardHref,
+  orderHref,
+  productHref,
+  profileHref,
+  ROUTES,
+  storeHref,
+} from "@/lib/routes";
 import { tierLook } from "@/lib/tiers";
 import { cn } from "@/lib/utils";
 
@@ -40,9 +47,18 @@ import {
   orderThread,
   type ThreadItem,
   setExpected,
+  confirmMine,
 } from "../api";
 import { ANOTHER_DAY_MAX, DECLINE_REASONS, RETURN_REASONS, STORE_CANCEL_REASONS } from "../data";
-import { dayParts, sentenceOf } from "../rules";
+import {
+  claimFromOrder,
+  confirmedMoves,
+  dayParts,
+  sentenceOf,
+  timeLeft,
+  type ClaimAbout,
+} from "../rules";
+import { Kicker, MyReceipt, OrderNote, StoreReceipt, useLeftWords, useNow } from "./extras";
 import { DayStub, RouteLine } from "./parts";
 
 type Order = MyOrder | StoreOrder;
@@ -86,6 +102,9 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
   const format = useFormatter();
   const tiers = useTranslations("tiers");
   const [today] = useState(() => new Date());
+  // the time left before an unconfirmed Marché order cancels itself (`confirm_by`), live
+  const now = useNow();
+  const leftWords = useLeftWords();
   // The store's facts kept by TrustLinkTN: its state beside its name, and the "La boutique" lines.
   const facts = useStoreFacts(!store && order ? ((order as MyOrder).store?.slug ?? null) : null);
 
@@ -124,6 +143,13 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
       setBusy(false);
     }
   };
+  // An answer that says something went wrong continues into the claim window, which reads the
+  // order and fills the claim in (the draft the answer returns is the same order's facts).
+  const toClaim = (run: () => Promise<unknown>, about: ClaimAbout) =>
+    void act(async () => {
+      await run();
+      router.push(claimFromOrder(id, about));
+    });
 
   if (failed)
     return (
@@ -204,7 +230,7 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
   const side = (
     <div className="flex flex-col gap-[18px]">
       <section
-        className="relative rounded-lg border border-line bg-panel pt-[13px] pe-3.5 pb-3 ps-[17px]"
+        className="relative rounded-lg border border-line bg-panel ps-[17px] pe-3.5 pt-[13px] pb-3"
         style={{ boxShadow: "inset 3px 0 0 var(--red)" }}
       >
         <h2 className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-red-text uppercase">
@@ -236,7 +262,18 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
       {store ? (
         <section className="px-1" data-testid="buyer-side">
           <Kicker>{t("one.buyerK")}</Kicker>
-          <strong className="mt-2.5 block text-[14px]">@{o.buyer?.nickname ?? "—"}</strong>
+          {o.buyer?.nickname ? (
+            // her record opens inside this order (the page reads `?order=`; each display logged)
+            <Link
+              href={`${profileHref(o.buyer.nickname)}?order=${encodeURIComponent(o.id)}`}
+              className="mt-2.5 block text-[14px] font-bold text-text no-underline hover:underline"
+              data-testid="buyer-profile-link"
+            >
+              @{o.buyer.nickname}
+            </Link>
+          ) : (
+            <strong className="mt-2.5 block text-[14px]">@—</strong>
+          )}
           {o.buyer_record ? (
             <dl className="m-0 mt-1 text-[13px]">
               {(
@@ -293,6 +330,14 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
           <p className="m-0 mt-[9px] text-[12px] leading-normal text-faint">
             {t("one.contactNote")}
           </p>
+          {["confirmed", "shipped", "delivered"].includes(o.status) ? (
+            <div className="mt-[18px]">
+              <StoreReceipt orderId={o.id} number={o.receipt_number ?? null} />
+            </div>
+          ) : null}
+          <div className="mt-[18px]">
+            <OrderNote key={o.id} orderId={o.id} note={o.note ?? null} />
+          </div>
         </section>
       ) : (
         <>
@@ -360,6 +405,9 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
               </ul>
             ) : null}
           </section>
+          {o.receipt_number ? (
+            <MyReceipt orderId={o.id} number={o.receipt_number} store={o.store?.name ?? ""} />
+          ) : null}
         </>
       )}
 
@@ -378,8 +426,9 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
             {t("talk.write")}
           </button>
           <Link
-            href={`${ROUTES.newClaim}?about=${store ? "buyer" : "store"}`}
+            href={claimFromOrder(o.id, store ? "buyer" : "store")}
             className="text-text hover:underline"
+            data-testid="order-open-dispute"
           >
             {t("one.openDispute")} ›
           </Link>
@@ -450,7 +499,18 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
               </p>
               <p className="m-0 mt-1 flex items-center gap-1.5 text-[13px] text-muted">
                 <strong className="text-text">
-                  {store ? `@${o.buyer?.nickname ?? ""}` : o.store?.name}
+                  {store && o.buyer?.nickname ? (
+                    <Link
+                      href={`${profileHref(o.buyer.nickname)}?order=${encodeURIComponent(o.id)}`}
+                      className="text-text no-underline hover:underline"
+                    >
+                      @{o.buyer.nickname}
+                    </Link>
+                  ) : store ? (
+                    "@"
+                  ) : (
+                    o.store?.name
+                  )}
                 </strong>
                 {!store && tierLabel ? <span>· {tierLabel}</span> : null}
               </p>
@@ -552,7 +612,7 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
               them={store ? `@${o.buyer?.nickname ?? "—"}` : (o.store?.name ?? "")}
             />
           ) : null}
-          <div className="mt-3 rounded-strip border border-line bg-panel pt-2.5 pe-2.5 pb-2 ps-3.5">
+          <div className="mt-3 rounded-strip border border-line bg-panel ps-3.5 pe-2.5 pt-2.5 pb-2">
             <p className="m-0 min-h-12 text-[14.5px] leading-[1.55] text-faint">
               {t(store ? "talk.phStore" : "talk.ph")}
             </p>
@@ -570,10 +630,36 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
   );
 
   function buyerTodo() {
+    if (o.next_action === "confirm")
+      return (
+        <div data-testid="confirm-mine-box">
+          <p className={TODO_TITLE}>{t("todo.typed.title", { store: o.store?.name ?? "" })}</p>
+          <p className={TODO_TEXT}>{t("todo.typed.text")}</p>
+          <div className="mt-3.5 flex flex-wrap items-center gap-3">
+            <Button
+              disabled={busy}
+              onClick={() => void act(() => confirmMine(o.id))}
+              data-testid="confirm-mine"
+            >
+              {t("todo.typed.button")}
+            </Button>
+            <span className="text-[13px] text-muted">{t("todo.typed.notMine")}</span>
+          </div>
+        </div>
+      );
+    const left = timeLeft(o.confirm_by, now);
     if (o.can_cancel)
       return (
         <>
           <p className={TODO_TITLE}>{t("todo.cancelTitle")}</p>
+          {left ? (
+            <p className={cn(TODO_TEXT, "flex items-center gap-1.5")} data-testid="confirm-left">
+              <Icon name="timer" size={15} className="shrink-0 text-warn-text" />
+              {left.past
+                ? t("todo.left.storePast")
+                : t("todo.left.storeHas", { left: leftWords(left) })}
+            </p>
+          ) : null}
           <p className={TODO_TEXT}>{t("todo.cancelText")}</p>
           <Button
             variant="secondary"
@@ -602,7 +688,8 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
             <Button
               variant="secondary"
               disabled={busy}
-              onClick={() => void act(() => notReceived(o.id))}
+              onClick={() => toClaim(() => notReceived(o.id), "store")}
+              data-testid="received-no"
             >
               {t("todo.notReceived")}
             </Button>
@@ -624,7 +711,8 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
             <Button
               variant="secondary"
               disabled={busy}
-              onClick={() => void act(() => asPictured(o.id, false))}
+              onClick={() => toClaim(() => asPictured(o.id, false), "store")}
+              data-testid="as-pictured-no"
             >
               {t("todo.no")}
             </Button>
@@ -736,11 +824,22 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
           </div>
         </>
       );
-    if (o.status === "pending_confirmation")
+    if (o.status === "pending_confirmation") {
+      const left = timeLeft(o.confirm_by, now);
       return (
         <>
           <p className="m-0 mt-1 font-bold">{t("todo.confirmTitle")}</p>
-          <p className="m-0 text-[13px] text-muted">{t("todo.confirmText")}</p>
+          <p
+            className="m-0 flex items-center gap-1.5 text-[13px] text-muted"
+            data-testid={left ? "confirm-left" : undefined}
+          >
+            {left ? <Icon name="timer" size={14} className="shrink-0 text-warn-text" /> : null}
+            {left
+              ? left.past
+                ? t("todo.left.youPast")
+                : t("todo.left.youHave", { left: leftWords(left) })
+              : t("todo.confirmText")}
+          </p>
           <div className="mt-2 flex gap-2">
             <Button
               disabled={busy}
@@ -771,64 +870,100 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
           </div>
         </>
       );
-    if (o.status === "confirmed")
+    }
+    if (o.status === "confirmed") {
+      // the buttons follow the moves the API allows and the delivery mode (open question 26):
+      // "Remis au livreur" only when a carrier takes the parcel
+      const mode = o.delivery?.mode ?? null;
+      const moves = confirmedMoves(o.actions ?? [], mode);
+      const kind = mode === "pickup" ? "pickup" : mode === "own" ? "own" : null;
       return (
         <>
-          <p className="m-0 mt-1 font-bold">{t("todo.shipTitle")}</p>
-          <p className="m-0 text-[13px] text-muted">{t("todo.shipText")}</p>
+          <p className="m-0 mt-1 font-bold">
+            {kind ? t(`todo.mode.${kind}.title`) : t("todo.shipTitle")}
+          </p>
+          <p className="m-0 text-[13px] text-muted">
+            {kind ? t(`todo.mode.${kind}.text`) : t("todo.shipText")}
+          </p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <input
-              value={tracking}
-              onChange={(e) => setTracking(e.target.value)}
-              placeholder={t("todo.trackingPh")}
-              aria-label={t("todo.trackingPh")}
-              className="h-10 min-w-56 flex-1 rounded-md border border-line bg-input px-3 font-mono text-[13px] text-text"
-              data-testid="tracking-input"
-            />
-            <Button
-              disabled={busy}
-              onClick={() =>
-                void act(() => storeAction(o.id, "ship", { tracking_number: tracking || null }))
-              }
-              data-testid="store-ship"
-            >
-              {t("todo.ship")}
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={busy}
-              onClick={() => void act(() => storeAction(o.id, "delivered"))}
-            >
-              {t("todo.handedOver")}
-            </Button>
+            {moves.ship ? (
+              <>
+                <input
+                  value={tracking}
+                  onChange={(e) => setTracking(e.target.value)}
+                  placeholder={t("todo.trackingPh")}
+                  aria-label={t("todo.trackingPh")}
+                  className="h-10 min-w-56 flex-1 rounded-md border border-line bg-input px-3 font-mono text-[13px] text-text"
+                  data-testid="tracking-input"
+                />
+                <Button
+                  disabled={busy}
+                  onClick={() =>
+                    void act(() => storeAction(o.id, "ship", { tracking_number: tracking || null }))
+                  }
+                  data-testid="store-ship"
+                >
+                  {t("todo.ship")}
+                </Button>
+              </>
+            ) : null}
+            {moves.handOver ? (
+              <Button
+                variant={moves.ship ? "secondary" : "primary"}
+                disabled={busy}
+                onClick={() => void act(() => storeAction(o.id, "delivered"))}
+                data-testid="store-handed-over"
+              >
+                {moves.handOver === "to_buyer" ? t("todo.handedToBuyer") : t("todo.handedOver")}
+              </Button>
+            ) : null}
+            {moves.notPickedUp ? (
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => void act(() => storeAction(o.id, "not-picked-up"))}
+                data-testid="store-not-picked-up"
+              >
+                {t("todo.notPickedUp")}
+              </Button>
+            ) : null}
           </div>
-          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line2 pt-3">
-            <select
-              value={cancelReason}
-              onChange={(e) =>
-                setCancelReason(e.target.value as (typeof STORE_CANCEL_REASONS)[number])
-              }
-              aria-label={t("todo.cancelWhy")}
-              className="h-9 rounded-md border border-line bg-input px-2 text-[13px] text-text"
-            >
-              {STORE_CANCEL_REASONS.map((r) => (
-                <option key={r} value={r}>
-                  {t(`storeCancel.${r}`)}
-                </option>
-              ))}
-            </select>
-            <Button
-              variant="secondary"
-              disabled={busy}
-              onClick={() => void act(() => storeCancel(o.id, cancelReason))}
-              data-testid="store-cancel"
-            >
-              {t("todo.storeCancel")}
-            </Button>
-          </div>
+          {moves.pickupWaits ? (
+            <p className="m-0 mt-2 text-[12.5px] text-muted" data-testid="pickup-waits">
+              {t("todo.mode.pickup.wait")}
+            </p>
+          ) : null}
+          {moves.cancel ? (
+            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line2 pt-3">
+              <select
+                value={cancelReason}
+                onChange={(e) =>
+                  setCancelReason(e.target.value as (typeof STORE_CANCEL_REASONS)[number])
+                }
+                aria-label={t("todo.cancelWhy")}
+                className="h-9 rounded-md border border-line bg-input px-2 text-[13px] text-text"
+              >
+                {STORE_CANCEL_REASONS.map((r) => (
+                  <option key={r} value={r}>
+                    {t(`storeCancel.${r}`)}
+                  </option>
+                ))}
+              </select>
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => void act(() => storeCancel(o.id, cancelReason))}
+                data-testid="store-cancel"
+              >
+                {t("todo.storeCancel")}
+              </Button>
+            </div>
+          ) : null}
         </>
       );
-    if (o.next_action === "answer_how_it_went")
+    }
+    // the store's view: its own next actions (the buyer's and the store's codes differ)
+    if ((o.next_action as string | null | undefined) === "answer_how_it_went")
       return (
         <>
           <p className="m-0 mt-1 font-bold">{t("todo.wentTitle")}</p>
@@ -843,10 +978,38 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
             <Button
               variant="secondary"
               disabled={busy}
-              onClick={() => void act(() => wentWell(o.id, false))}
+              onClick={() => toClaim(() => wentWell(o.id, false), "buyer")}
+              data-testid="went-well-no"
             >
               {t("todo.aProblem")}
             </Button>
+          </div>
+        </>
+      );
+    if (o.status === "refused" || o.status === "returned")
+      // the parcel came back: a claim about the buyer, or about the delivery company that carried
+      // it, starts from this order (the claim window fills it in)
+      return (
+        <>
+          <p className="m-0 mt-1 text-[13.5px]">{t(`todo.waitStore.${sentence}`)}</p>
+          <p className="m-0 mt-1 text-[12.5px] leading-normal text-muted">{t("todo.reportNote")}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Link
+              href={claimFromOrder(o.id, "buyer")}
+              className="inline-flex h-9 items-center rounded-md border border-line-hi px-3 text-[13px] font-bold text-text no-underline hover:bg-panel2"
+              data-testid="report-buyer"
+            >
+              {t("todo.reportBuyer")}
+            </Link>
+            {o.tracking?.carrier_code ? (
+              <Link
+                href={claimFromOrder(o.id, "company")}
+                className="inline-flex h-9 items-center rounded-md border border-line-hi px-3 text-[13px] font-bold text-text no-underline hover:bg-panel2"
+                data-testid="report-company"
+              >
+                {t("todo.reportCompany")}
+              </Link>
+            ) : null}
           </div>
         </>
       );
@@ -857,18 +1020,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
 /** The title and the text of "what to do now" (drawing orders-desktop: 19px title, 14px text). */
 const TODO_TITLE = "m-0 mt-1.5 font-display text-[19px] font-bold tracking-[-0.01em]";
 const TODO_TEXT = "m-0 mt-1 text-[14px] leading-[1.55] text-muted";
-
-/** A side section's kicker with its fading rule (drawing: `.dp-k` + `.dp-rule`). */
-function Kicker({ children }: { children: ReactNode }) {
-  return (
-    <div className="flex items-center gap-2.5">
-      <h2 className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase">
-        {children}
-      </h2>
-      <span aria-hidden className="h-px flex-1 bg-[linear-gradient(90deg,var(--line),transparent)]" />
-    </div>
-  );
-}
 
 /** Two letters for a name's avatar ("Atelier Bois Sousse" → "AB"). */
 function initials(name: string): string {
@@ -1231,10 +1382,16 @@ function OrderTalk({ orderId, them, store }: { orderId: string; them: string; st
             key={`e${i}`}
             className="flex items-center gap-2.5 pt-2.5 pb-0.5 text-[12px] text-faint"
           >
-            <span aria-hidden className="h-px flex-1 bg-[linear-gradient(90deg,transparent,var(--line))]" />
+            <span
+              aria-hidden
+              className="h-px flex-1 bg-[linear-gradient(90deg,transparent,var(--line))]"
+            />
             {(it.status_name as Record<string, string> | null)?.[locale] ?? it.status} ·{" "}
             {when(it.at, true)}
-            <span aria-hidden className="h-px flex-1 bg-[linear-gradient(90deg,var(--line),transparent)]" />
+            <span
+              aria-hidden
+              className="h-px flex-1 bg-[linear-gradient(90deg,var(--line),transparent)]"
+            />
           </li>
         ) : (
           <li key={it.id} className="flex gap-[11px] pt-3 pb-1">

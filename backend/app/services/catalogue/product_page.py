@@ -7,8 +7,9 @@ under `product_low_stock`), the price history, the promotion, what delivery to t
 governorate costs and the total given to the delivery person, the store (name, page, how verified,
 evidence tier, its numbers), the number of comments, six other products of the store.
 
-`as_pictured` ("reçu comme sur la photo") is not available until orders exist (the answers of buyers
-who received it); the store can never change it.
+`as_pictured` ("reçu comme sur la photo"): the shown answers of the buyers who received it, from
+`market_as_pictured_min_answers` answers; the store can never change it. `buyer_photos` ("Les
+acheteurs"): the photos of buyers' reviews a moderator checked, next to what was announced.
 """
 
 import uuid
@@ -20,7 +21,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.market_schemas import (
-    MarketAsPicturedOut,
     MarketAxisOut,
     MarketAxisValueOut,
     MarketExtraLineOut,
@@ -40,12 +40,19 @@ from app.models.catalogue import Product, ProductEvent, ProductVariant
 from app.models.community import Reaction
 from app.models.identity import IdentifierLink, Profile
 from app.models.users import User
+from app.services.catalogue.card_facts import (
+    as_pictured_counts,
+    as_pictured_minimum,
+    as_pictured_out,
+    buyer_photos,
+    originals_of,
+)
 from app.services.catalogue.cards import MarketCards, OptionVocabulary, money, reader_governorate
 from app.services.catalogue.terms import terms_of
 from app.services.catalogue.visibility import get_public_product, promo_is_live, public_clause
 from app.services.commerce_facts import store_commerce
 from app.services.community import limits
-from app.services.community.present import media_facts
+from app.services.community.present import Presenter, media_facts
 from app.services.saved.details import record_price_at_save
 from app.services.settings import get_setting
 from app.services.store_settings.common import store_states, takes_public_questions
@@ -89,6 +96,10 @@ class MarketProductService:
         state = (await store_states(self.s, [product.profile_id])).get(product.profile_id)
         viewer = (await self.cards.viewer_state([product]))[product.id]
         counts = await self.cards.comment_counts([product.id])
+        pictured = (await as_pictured_counts(self.s, [product.id])).get(product.id)
+        presenter = Presenter(
+            self.s, self.viewer, s3_public=self.cards.s3_public, bucket=self.cards.bucket
+        )
         return MarketProductOut(
             id=product.id,
             name=product.name,
@@ -135,7 +146,9 @@ class MarketProductService:
             delivery=await self.cards.delivery(product, money(price_now)),  # type: ignore[arg-type]
             terms=(await terms_of(self.s, [product]))[product.id],
             store=await self.store_with_numbers(store, product.profile_id),
-            as_pictured=MarketAsPicturedOut(available=False),
+            as_pictured=as_pictured_out(pictured, await as_pictured_minimum(self.s)),
+            buyer_photos=await buyer_photos(self.s, product.id, presenter),
+            originals=product.id in await originals_of(self.s, [product], {product.id: media}),
             comments=counts.get(product.id, 0),
             others=await self.others(product),
             viewer=viewer,

@@ -1,0 +1,29 @@
+{
+  "fr": {
+    "journey": {
+      "steps": {
+        "review": {
+          "text": "Le modérateur confirme que la boutique ou le numéro apparaît dans les preuves. Voie rapide ≥ {fastTrack} % : « en examen final », toujours confirmé."
+        }
+      }
+    }
+  },
+  "ar": {
+    "journey": {
+      "steps": {
+        "review": {
+          "text": "المشرف يتأكّد أنّ المتجر أو الرقم يظهر في الأدلّة. المسار السريع ≥ {fastTrack} %: «قيد المراجعة النهائية»، مؤكَّد دائمًا."
+        }
+      }
+    }
+  },
+  "en": {
+    "journey": {
+      "steps": {
+        "review": {
+          "text": "The moderator confirms that the store or the number appears in the evidence. Fast track ≥ {fastTrack} %: “under final review”, always confirmed."
+        }
+      }
+    }
+  }
+}

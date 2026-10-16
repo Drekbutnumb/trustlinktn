@@ -32,8 +32,8 @@
         "about": "Sur moi",
         "followed": "Suivis"
       },
-      "search": "Un titre, un numéro de litige…",
-      "empty": "Aucun litige pour l'instant.",
+      "search": "Une boutique, un titre…",
+      "empty": "Rien pour l'instant",
       "file": "Déposer une réclamation",
       "groups": {
         "due": "À VOUS · {n}",
@@ -69,7 +69,7 @@
         "closed": "Terminé"
       },
       "followed": {
-        "empty": "Vous ne suivez aucun litige. Sur la page d'un litige public, « Suivre » vous prévient quand il bouge.",
+        "empty": "Sur un litige public, « Suivre » vous prévient à chaque nouvelle entrée.",
         "moved": "a bougé depuis votre dernière visite",
         "withheld": "Titre retenu",
         "state": {
@@ -141,8 +141,8 @@
         "about": "تخصني",
         "followed": "متابَعة"
       },
-      "search": "عنوان، رقم نزاع…",
-      "empty": "لا نزاع حاليًا.",
+      "search": "متجر، عنوان…",
+      "empty": "لا شيء حاليًا",
       "file": "إيداع شكوى",
       "groups": {
         "due": "دورك · {n}",
@@ -178,7 +178,7 @@
         "closed": "منتهٍ"
       },
       "followed": {
-        "empty": "لا تتابع أي نزاع. في صفحة نزاع عام، « متابعة » تُعلمك عندما يتغيّر.",
+        "empty": "في نزاع عام، « متابعة » تُعلمك بكل مدخل جديد.",
         "moved": "تغيّر منذ زيارتك الأخيرة",
         "withheld": "العنوان محجوب",
         "state": {
@@ -250,8 +250,8 @@
         "about": "About me",
         "followed": "Followed"
       },
-      "search": "A title, a dispute number…",
-      "empty": "No dispute yet.",
+      "search": "A store, a title…",
+      "empty": "Nothing yet",
       "file": "File a claim",
       "groups": {
         "due": "YOUR TURN · {n}",
@@ -287,7 +287,7 @@
         "closed": "Finished"
       },
       "followed": {
-        "empty": "You don't follow any dispute. On a public dispute's page, “Follow” tells you when it moves.",
+        "empty": "On a public dispute, “Follow” tells you of every new entry.",
         "moved": "moved since your last visit",
         "withheld": "Title withheld",
         "state": {

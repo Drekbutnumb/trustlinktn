@@ -262,7 +262,7 @@ describe("AssistantBubble", () => {
     ]);
     // A page that is not built yet would open the 404 page: no button.
     expect(screen.queryByRole("link", { name: "Se connecter" })).toBeNull();
-    // No route in the app at all: no button either.
+    // Not built in this test's list either (Paramètres > Aide, the moderator pages): no button.
     expect(screen.queryByRole("link", { name: "Centre d'aide" })).toBeNull();
     expect(screen.queryByRole("link", { name: "File de modération" })).toBeNull();
   });

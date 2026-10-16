@@ -104,6 +104,21 @@ class ConversationMessage(UUIDPk, CreatedAt, Base):
     removed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
 
 
+class ConversationAutoReply(UUIDPk, CreatedAt, Base):
+    """A store's automatic answer in a conversation (Réglages, "Réponse automatique la nuit"):
+    written by the platform for the store, at most once per conversation and quiet window. Kept
+    apart from the messages on purpose: it is no answer of the store's, so it never counts in the
+    store's reply time and never marks a buyer's message read or answered. The stream shows it as
+    a message of the store's side (services/store_today/night_reply.py)."""
+
+    __tablename__ = "conversation_auto_replies"
+    __table_args__ = (Index("ix_conversation_auto_replies_conv", "conversation_id", "created_at"),)
+
+    conversation_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("conversations.id"))
+    kind: Mapped[str] = mapped_column(String(16))  # `night`
+    body: Mapped[str] = mapped_column(Text)
+
+
 class ReadyReply(UUIDPk, Timestamps, Base):
     """A store's ready reply (MSG-5), with variables like {prenom}, {commande}, {jour}."""
 

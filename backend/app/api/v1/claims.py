@@ -243,10 +243,20 @@ class OpenDisputeOut(BaseModel):
     case_number: str | None = Field(
         description="its public code when it is a public dispute (GET /public/disputes/{case})"
     )
+    title: str = Field(description="its title (your own words: it is your claim)")
+    status: str = Field(
+        description="where it stands (submitted, awaiting_response, disputed...): the notice "
+        "words it, with a link to the thread (GET /claims/{claim_id})"
+    )
 
     @classmethod
     def of(cls, c: Claim) -> "OpenDisputeOut":
-        return cls(claim_id=c.id, case_number=c.case_number if public_state(c) else None)
+        return cls(
+            claim_id=c.id,
+            case_number=c.case_number if public_state(c) else None,
+            title=c.title,
+            status=c.status,
+        )
 
 
 class EntryOut(BaseModel):
@@ -654,6 +664,18 @@ class ClaimCountsOut(BaseModel):
     followed: int = Field(
         description="the public disputes you follow (GET /me/followed-disputes): Suivis"
     )
+    filed_today: int = Field(
+        description="claims you filed in the current window of the daily limit (24 hours from "
+        "the first one): the claim window's 'Limite du jour atteinte' when it reaches "
+        "`claims_per_user_per_day`",
+    )
+    claims_per_user_per_day: int = Field(
+        description="the daily limit (setting claims_per_user_per_day)"
+    )
+    limit_resets_in_seconds: int | None = Field(
+        description="seconds before the window ends and the count starts again; null when "
+        "nothing was filed in it",
+    )
 
 
 @router.get("/me/claims/counts", response_model=ClaimCountsOut, summary="My dispute numbers")
@@ -661,10 +683,18 @@ async def my_claim_counts(user: CurrentUserAllowSuspended, svc: Service) -> Clai
     """Signed-in user (a suspended account too). The numbers of the "Mes litiges" tiles:
     `to_answer` + `open` + `finished` cover every claim you filed or answer for; `drafts` counts
     your saved drafts; `moved_since_visit` is what "Depuis votre dernière visite" shows.
+    `filed_today` / `claims_per_user_per_day`: the daily filing limit (the claim window disables
+    sending once it is reached; `POST /claims` answers `429 rate_limited` past it).
 
     Errors: `401 unauthorized`."""
     c = await claim_views.counts(svc.s, user)
-    return ClaimCountsOut(**vars(c))
+    daily = await svc.daily_filing(user)
+    return ClaimCountsOut(
+        **vars(c),
+        filed_today=daily.filed_today,
+        claims_per_user_per_day=daily.per_day,
+        limit_resets_in_seconds=daily.resets_in_seconds,
+    )
 
 
 class SeenAllOut(BaseModel):

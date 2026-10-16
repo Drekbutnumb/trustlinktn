@@ -86,6 +86,17 @@ export const CHECK_CODES: readonly string[] = [
   "type_confident",
 ];
 
+/**
+ * Claim types (lookup codes) that are about a parcel on its way: a party of such a dispute against
+ * a store is offered "Signaler la société de livraison" (a delivery company answers for its own
+ * part in a claim of its own). A new type is one item.
+ */
+export const DELIVERY_PROBLEM_TYPES: readonly string[] = [
+  "paid_not_received",
+  "refused_on_delivery",
+  "return_manipulation",
+];
+
 /** Platform codes → their own spelling (brand names, the same in every language). */
 const PLATFORM_NAMES: Record<string, string> = {
   instagram: "Instagram",

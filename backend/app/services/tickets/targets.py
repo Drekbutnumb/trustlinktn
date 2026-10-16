@@ -4,20 +4,27 @@
   products of its orders, its basket and its comments; stores of its orders, follows and checks;
   buyers of a verified store's orders and accounts that commented under its posts; posts and
   comments around the account; reviews on its store and its own; the last message of its order
-  conversations; delivery companies of its orders. Nothing for "my account" or "a bug or an idea".
+  conversations; delivery companies of its orders; public disputes it filed or follows (subject
+  "personal_info"). Nothing for "my account" or "a bug or an idea".
 - `check_target`: a named thing must exist and be fair game (not yours; a message only by a side of
-  its conversation).
+  its conversation; a dispute only while it is public).
+- `resolve_target_url`: a pasted link that names a known thing (a public dispute's page,
+  `/disputes/TL-2026-0143`) becomes that thing, so a reader who is not a party (no claim id is
+  ever public) reports the dispute by its public link.
 - `describe_many`: the name and the app path of things, in batch (one query per kind).
 
 A delivery company is a lookup row with a text code, but a ticket keeps a UUID: its id here is
-derived from the code (`carrier_ref_id`), the same everywhere.
+derived from the code (`carrier_ref_id`), the same everywhere. A public dispute is its claim
+(`target_type` "dispute", the claim id), shown by its case number.
 """
 
+import re
 import uuid
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from urllib.parse import unquote, urlsplit
 
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,6 +33,7 @@ from app.api.v1.ticket_schemas import TicketTargetOut
 from app.core.errors import NotFoundError, ValidationFailedError
 from app.models.catalogue import Product, ProductComment
 from app.models.checks import StoreCheck
+from app.models.claims import Claim, DisputeFollow
 from app.models.commerce import BasketLine, Carrier, Order, OrderLine, StoreRating
 from app.models.community import Comment, Community, Post, PostFollow, StoreFollow
 from app.models.identity import Profile
@@ -36,6 +44,7 @@ from app.services.auth import ForbiddenError
 from app.services.community.present import member_name
 from app.services.market_orders.common import mine, store_lines
 from app.services.permissions import has_verified_store
+from app.services.public_disputes import listed_sql
 from app.services.settings import get_setting
 
 # The kinds of thing a ticket can name.
@@ -170,6 +179,18 @@ async def _check_carrier(s: AsyncSession, user: User, target_id: uuid.UUID) -> N
         raise _invalid()
 
 
+async def _public_claim(s: AsyncSession, *where) -> Claim | None:
+    """The public dispute matching `where` (a case number, public, not removed), or None."""
+    return await s.scalar(select(Claim).where(listed_sql(), *where))
+
+
+async def _check_dispute(s: AsyncSession, user: User, target_id: uuid.UUID) -> None:
+    """A public dispute. Anyone may say it shows something personal, its parties too (their own
+    number or face in the public version): there is no "yours" here."""
+    if await _public_claim(s, Claim.id == target_id) is None:
+        raise _invalid("this dispute is not public")
+
+
 _CHECKS = {
     "product": _check_product,
     "store": _check_store,
@@ -180,6 +201,7 @@ _CHECKS = {
     "rating": _check_rating,
     "message": _check_message,
     "delivery_company": _check_carrier,
+    "dispute": _check_dispute,
 }
 
 
@@ -190,6 +212,38 @@ async def check_target(s: AsyncSession, user: User, kind: str, target_id: uuid.U
     if check is None:
         raise _invalid("this kind of thing is not on offer here")
     await check(s, user, target_id)
+
+
+# ---------- a pasted link that names a known thing ----------
+
+# A dispute's page on the site, with or without the locale ("/ar/disputes/TL-2026-0143"): the
+# public case number, or a party's own link (the claim id).
+_DISPUTE_PATH = re.compile(r"/disputes/([^/?#\s]+)/?$")
+
+
+async def _dispute_of_link(s: AsyncSession, url: str) -> uuid.UUID:
+    match = _DISPUTE_PATH.search(urlsplit(url).path)
+    key = unquote(match.group(1)).strip() if match else ""
+    claim = None
+    if key:
+        try:
+            claim = await _public_claim(s, Claim.id == uuid.UUID(key))
+        except ValueError:
+            claim = await _public_claim(s, Claim.case_number == key.upper())
+    if claim is None:
+        raise _invalid("this link is not a public dispute")
+    return claim.id
+
+
+_LINKS = {"dispute": _dispute_of_link}
+
+
+async def resolve_target_url(s: AsyncSession, kind: str | None, url: str) -> uuid.UUID | None:
+    """The id of the thing a pasted link names, for the kinds a link can name (a public dispute);
+    None for the other kinds (the link stays as it is). `422 invalid_target` when the link should
+    name one and does not (not a dispute's page, or a dispute that is not public)."""
+    resolve = _LINKS.get(kind or "")
+    return await resolve(s, url) if resolve is not None else None
 
 
 # ---------- naming targets (batch) ----------
@@ -273,6 +327,15 @@ async def _d_carriers(s: AsyncSession, ids: list[uuid.UUID]) -> dict[Key, Descri
     return out
 
 
+async def _d_disputes(s: AsyncSession, ids: list[uuid.UUID]) -> dict[Key, Described]:
+    """A dispute by its public case number (never its title: that is what may show something
+    personal), linked to its public page."""
+    rows = await s.execute(
+        select(Claim.id, Claim.case_number).where(Claim.id.in_(ids), Claim.case_number.is_not(None))
+    )
+    return {("dispute", cid): Described(case_no, f"/disputes/{case_no}") for cid, case_no in rows}
+
+
 _DESCRIBERS = {
     "product": _d_products,
     "store": _d_stores,
@@ -283,6 +346,7 @@ _DESCRIBERS = {
     "rating": _d_ratings,
     "message": _d_messages,
     "delivery_company": _d_carriers,
+    "dispute": _d_disputes,
 }
 
 
@@ -670,6 +734,44 @@ async def _delivery(s: AsyncSession, user: User, limit: int) -> list[TicketTarge
     ]
 
 
+async def _disputes(s: AsyncSession, user: User, limit: int) -> list[TicketTargetOut]:
+    """Public disputes the account filed or follows, by case number (the store or company named
+    below it, never the buyer)."""
+    seen = _Seen.of(
+        (
+            "mine",
+            await _rows(
+                s,
+                select(Claim.id, Claim.created_at).where(
+                    Claim.claimant_user_id == user.id, listed_sql()
+                ),
+            ),
+        ),
+        (
+            "follow",
+            await _rows(
+                s,
+                select(DisputeFollow.claim_id, DisputeFollow.created_at).where(
+                    DisputeFollow.user_id == user.id, DisputeFollow.removed_at.is_(None)
+                ),
+            ),
+        ),
+    )
+    ids = seen.newest()
+    if not ids:
+        return []
+    public = select(Claim.id, Claim.case_number).where(Claim.id.in_(ids), listed_sql())
+    cases: dict[uuid.UUID, str] = {cid: case_no for cid, case_no in await s.execute(public)}
+    out = []
+    for cid in ids:
+        if cid in cases:
+            at, via = seen.best[cid]
+            out.append(
+                TicketTargetOut(type="dispute", id=cid, name=cases[cid], sub=None, at=at, via=via)
+            )
+    return out[:limit]
+
+
 _SUGGESTERS = {
     "product": _products,
     "store": _stores,
@@ -678,6 +780,7 @@ _SUGGESTERS = {
     "review": _reviews,
     "message": _messages,
     "delivery": _delivery,
+    "personal_info": _disputes,
 }
 
 

@@ -1,0 +1,311 @@
+{
+  "fr": {
+    "orders": {
+      "more": "Voir plus",
+      "quick": {
+        "confirm": "Confirmer ma commande",
+        "confirmNote": "Une boutique a noté cette commande pour votre numéro. Confirmez-la si c'est bien la vôtre.",
+        "failed": "Ça n'a pas marché. Réessayez."
+      },
+      "left": {
+        "hm": "{h} h {m} min",
+        "h": "{h} h",
+        "m": "{m} min"
+      },
+      "todo": {
+        "typed": {
+          "title": "{store} a noté cette commande pour votre numéro.",
+          "text": "Confirmez seulement si c'est bien votre commande. Votre confirmation est gardée avec elle : une commande confirmée des deux côtés sert de preuve, pour vous comme pour la boutique.",
+          "button": "Confirmer ma commande",
+          "notMine": "Ce n'est pas la vôtre ? Ne confirmez pas."
+        },
+        "left": {
+          "storeHas": "La boutique a encore {left} pour confirmer. Sans réponse, la commande s'annule toute seule.",
+          "storePast": "Le délai de la boutique est passé : la commande va s'annuler toute seule.",
+          "youHave": "Il vous reste {left}. Sans réponse, elle s'annule toute seule et l'acheteur est prévenu.",
+          "youPast": "Le délai est passé : la commande va s'annuler toute seule."
+        },
+        "mode": {
+          "own": {
+            "title": "Préparez le colis et livrez-le vous-même.",
+            "text": "Quand l'acheteur l'a reçu de vos mains, dites-le ici : il confirme ensuite la réception."
+          },
+          "pickup": {
+            "title": "Préparez la commande : l'acheteur vient la retirer.",
+            "text": "Quand l'acheteur l'a retirée, dites-le ici.",
+            "wait": "S'il ne vient pas, « Non retiré » devient possible à la fin du délai de retrait."
+          }
+        },
+        "handedToBuyer": "Remis à l'acheteur",
+        "notPickedUp": "Non retiré",
+        "reportBuyer": "Signaler cet acheteur",
+        "reportCompany": "Signaler la société de livraison",
+        "reportNote": "Le litige part avec la commande et son suivi déjà joints ; ajoutez vos preuves."
+      },
+      "receipt": {
+        "k": "Reçu",
+        "issue": "Reçu PDF",
+        "again": "Ouvrir le PDF",
+        "number": "Reçu n° {n}",
+        "storeText": "Un reçu numéroté, avec un code QR pour le vérifier. L'acheteur le retrouve dans sa commande.",
+        "mineK": "Mon reçu",
+        "mineText": "Émis par {store}. Son numéro se vérifie sur TrustLinkTN.",
+        "open": "Ouvrir mon reçu",
+        "failed": "Le reçu n'a pas pu s'ouvrir."
+      },
+      "note": {
+        "k": "Note pour vous",
+        "ph": "Vue par vous seulement. Ex. : appeler avant 17 h, emballage cadeau.",
+        "aria": "Note privée sur la commande",
+        "saved": "Note enregistrée.",
+        "failed": "La note n'a pas été enregistrée."
+      },
+      "store": {
+        "more": "Voir plus"
+      },
+      "board": {
+        "card": {
+          "handOver": "Remis en main propre",
+          "note": "Note privée sur la commande",
+          "dragHint": "Ou glissez la carte vers « {col} »."
+        },
+        "new": {
+          "report": {
+            "count": "{n, plural, one {# signalement revu} other {# signalements revus}} · {stores, plural, one {# boutique} other {# boutiques différentes}}",
+            "aria": "Les signalements revus, du plus récent au plus ancien",
+            "orders": "Commandes reçues et confirmées : {n} · {stores, plural, one {# boutique} other {# boutiques}}",
+            "unclassified": "type à classer",
+            "outcome": "issue : {name}",
+            "replied": "l'acheteur a répondu",
+            "notReplied": "sans réponse de l'acheteur",
+            "watermark": "Copie n° {code} · consultation enregistrée à votre nom",
+            "status": {
+              "submitted": "en examen",
+              "awaiting_response": "attend la réponse de l'acheteur",
+              "disputed": "l'acheteur a répondu avec d'autres preuves",
+              "resolved_by_agreement": "réglé entre les deux parties",
+              "unanswered": "resté sans réponse",
+              "closed_by_moderation": "clos par un modérateur"
+            }
+          }
+        }
+      }
+    },
+    "errors": {
+      "codes": {
+        "order_cancelled": "Cette commande a été annulée par la boutique.",
+        "not_the_buyer": "Cette commande a été notée pour un autre numéro.",
+        "order_not_confirmed": "Le reçu s'émet une fois la commande confirmée.",
+        "pickup_hold_not_over": "La commande reste à retirer jusqu'à la fin du délai de retrait.",
+        "no_receipt": "La boutique n'a pas encore émis de reçu.",
+        "invalid_transition": "Cette étape n'est plus possible : la commande a changé entre-temps."
+      }
+    }
+  },
+  "ar": {
+    "orders": {
+      "more": "عرض المزيد",
+      "quick": {
+        "confirm": "أكّد طلبي",
+        "confirmNote": "سجّل متجر هذا الطلب برقمك. أكّده إن كان طلبك فعلاً.",
+        "failed": "لم ينجح ذلك. حاول مرة أخرى."
+      },
+      "left": {
+        "hm": "{h} س {m} د",
+        "h": "{h} س",
+        "m": "{m} د"
+      },
+      "todo": {
+        "typed": {
+          "title": "سجّل {store} هذا الطلب برقمك.",
+          "text": "أكّد فقط إن كان هذا طلبك فعلاً. يُحفظ تأكيدك مع الطلب: الطلب المؤكَّد من الطرفين دليل لك وللمتجر.",
+          "button": "أكّد طلبي",
+          "notMine": "ليس طلبك؟ لا تؤكّده."
+        },
+        "left": {
+          "storeHas": "بقي للمتجر {left} للتأكيد. دون ردّ، يُلغى الطلب تلقائياً.",
+          "storePast": "انتهت مهلة المتجر: سيُلغى الطلب تلقائياً.",
+          "youHave": "بقي لك {left}. دون ردّ، يُلغى الطلب تلقائياً ويُبلَّغ المشتري.",
+          "youPast": "انتهت المهلة: سيُلغى الطلب تلقائياً."
+        },
+        "mode": {
+          "own": {
+            "title": "جهّز الطرد وسلّمه بنفسك.",
+            "text": "عندما يستلمه المشتري من يدك، قل ذلك هنا: يؤكّد بعدها الاستلام."
+          },
+          "pickup": {
+            "title": "جهّز الطلب: المشتري سيأتي لاستلامه.",
+            "text": "عندما يستلمه المشتري، قل ذلك هنا.",
+            "wait": "إن لم يأتِ، يصبح «لم يُستلم» ممكناً عند نهاية مهلة الاستلام."
+          }
+        },
+        "handedToBuyer": "سُلّم للمشتري",
+        "notPickedUp": "لم يُستلم",
+        "reportBuyer": "الإبلاغ عن هذا المشتري",
+        "reportCompany": "الإبلاغ عن شركة التوصيل",
+        "reportNote": "يُرفَق النزاع بالطلب وتتبّعه مسبقاً؛ أضف أدلّتك."
+      },
+      "receipt": {
+        "k": "الوصل",
+        "issue": "وصل PDF",
+        "again": "فتح ملف PDF",
+        "number": "وصل رقم {n}",
+        "storeText": "وصل مرقّم مع رمز QR للتحقق منه. يجده المشتري في طلبه.",
+        "mineK": "وصلي",
+        "mineText": "صادر عن {store}. يمكن التحقق من رقمه على TrustLinkTN.",
+        "open": "فتح وصلي",
+        "failed": "تعذّر فتح الوصل."
+      },
+      "note": {
+        "k": "ملاحظة لك",
+        "ph": "تراها أنت فقط. مثال: الاتصال قبل الساعة 17، تغليف هدية.",
+        "aria": "ملاحظة خاصة على الطلب",
+        "saved": "حُفظت الملاحظة.",
+        "failed": "لم تُحفظ الملاحظة."
+      },
+      "store": {
+        "more": "عرض المزيد"
+      },
+      "board": {
+        "card": {
+          "handOver": "سُلّم يداً بيد",
+          "note": "ملاحظة خاصة على الطلب",
+          "dragHint": "أو اسحب البطاقة إلى «{col}»."
+        },
+        "new": {
+          "report": {
+            "count": "{n, plural, one {بلاغ مُراجَع واحد} two {بلاغان مُراجَعان} few {# بلاغات مُراجَعة} many {# بلاغاً مُراجَعاً} other {# بلاغ مُراجَع}} · {stores, plural, one {متجر واحد} two {متجران مختلفان} few {# متاجر مختلفة} many {# متجراً مختلفاً} other {# متجر مختلف}}",
+            "aria": "البلاغات المُراجَعة، من الأحدث إلى الأقدم",
+            "orders": "طلبات مستلَمة ومؤكَّدة: {n} · {stores, plural, one {متجر واحد} two {متجران} few {# متاجر} many {# متجراً} other {# متجر}}",
+            "unclassified": "نوع لم يُصنَّف بعد",
+            "outcome": "النتيجة: {name}",
+            "replied": "ردّ المشتري",
+            "notReplied": "دون ردّ من المشتري",
+            "watermark": "نسخة رقم {code} · الاطلاع مسجَّل باسمك",
+            "status": {
+              "submitted": "قيد المراجعة",
+              "awaiting_response": "في انتظار ردّ المشتري",
+              "disputed": "ردّ المشتري بأدلّة أخرى",
+              "resolved_by_agreement": "سُوّي بين الطرفين",
+              "unanswered": "بقي دون ردّ",
+              "closed_by_moderation": "أغلقه مشرف"
+            }
+          }
+        }
+      }
+    },
+    "errors": {
+      "codes": {
+        "order_cancelled": "ألغى المتجر هذا الطلب.",
+        "not_the_buyer": "سُجّل هذا الطلب لرقم آخر.",
+        "order_not_confirmed": "يصدر الوصل بعد تأكيد الطلب.",
+        "pickup_hold_not_over": "يبقى الطلب في انتظار الاستلام حتى نهاية مهلة الاستلام.",
+        "no_receipt": "لم يُصدر المتجر وصلاً بعد.",
+        "invalid_transition": "لم تعد هذه الخطوة ممكنة: تغيّر الطلب في الأثناء."
+      }
+    }
+  },
+  "en": {
+    "orders": {
+      "more": "See more",
+      "quick": {
+        "confirm": "Confirm my order",
+        "confirmNote": "A store recorded this order for your number. Confirm it if it really is yours.",
+        "failed": "That didn't work. Try again."
+      },
+      "left": {
+        "hm": "{h} h {m} min",
+        "h": "{h} h",
+        "m": "{m} min"
+      },
+      "todo": {
+        "typed": {
+          "title": "{store} recorded this order for your number.",
+          "text": "Confirm only if this really is your order. Your confirmation is kept with it: an order confirmed on both sides is proof, for you and for the store.",
+          "button": "Confirm my order",
+          "notMine": "Not yours? Don't confirm it."
+        },
+        "left": {
+          "storeHas": "The store has {left} left to confirm. Without an answer, the order cancels itself.",
+          "storePast": "The store's time is up: the order will cancel itself.",
+          "youHave": "You have {left} left. Without an answer, it cancels itself and the buyer is told.",
+          "youPast": "Time is up: the order will cancel itself."
+        },
+        "mode": {
+          "own": {
+            "title": "Pack the parcel and deliver it yourself.",
+            "text": "Once the buyer has it from your hands, say so here: they then confirm they received it."
+          },
+          "pickup": {
+            "title": "Get the order ready: the buyer comes to pick it up.",
+            "text": "Once the buyer has picked it up, say so here.",
+            "wait": "If they don't come, “Not picked up” becomes possible at the end of the pickup period."
+          }
+        },
+        "handedToBuyer": "Handed to the buyer",
+        "notPickedUp": "Not picked up",
+        "reportBuyer": "Report this buyer",
+        "reportCompany": "Report the delivery company",
+        "reportNote": "The dispute starts with the order and its tracking attached; add your proof."
+      },
+      "receipt": {
+        "k": "Receipt",
+        "issue": "PDF receipt",
+        "again": "Open the PDF",
+        "number": "Receipt no. {n}",
+        "storeText": "A numbered receipt, with a QR code to check it. The buyer finds it in their order.",
+        "mineK": "My receipt",
+        "mineText": "Issued by {store}. Its number can be checked on TrustLinkTN.",
+        "open": "Open my receipt",
+        "failed": "The receipt could not open."
+      },
+      "note": {
+        "k": "Note for you",
+        "ph": "Seen by you only. E.g. call before 5 pm, gift wrap.",
+        "aria": "Private note on the order",
+        "saved": "Note saved.",
+        "failed": "The note was not saved."
+      },
+      "store": {
+        "more": "See more"
+      },
+      "board": {
+        "card": {
+          "handOver": "Handed over in person",
+          "note": "Private note on the order",
+          "dragHint": "Or drag the card to “{col}”."
+        },
+        "new": {
+          "report": {
+            "count": "{n, plural, one {# reviewed report} other {# reviewed reports}} · {stores, plural, one {# store} other {# different stores}}",
+            "aria": "The reviewed reports, newest first",
+            "orders": "Orders received and confirmed: {n} · {stores, plural, one {# store} other {# stores}}",
+            "unclassified": "type not classified yet",
+            "outcome": "outcome: {name}",
+            "replied": "the buyer replied",
+            "notReplied": "no reply from the buyer",
+            "watermark": "Copy no. {code} · this check is logged in your name",
+            "status": {
+              "submitted": "under review",
+              "awaiting_response": "waiting for the buyer's reply",
+              "disputed": "the buyer replied with other proof",
+              "resolved_by_agreement": "settled between both sides",
+              "unanswered": "left unanswered",
+              "closed_by_moderation": "closed by a moderator"
+            }
+          }
+        }
+      }
+    },
+    "errors": {
+      "codes": {
+        "order_cancelled": "The store cancelled this order.",
+        "not_the_buyer": "This order was recorded for another number.",
+        "order_not_confirmed": "The receipt is issued once the order is confirmed.",
+        "pickup_hold_not_over": "The order stays ready for pickup until the end of the pickup period.",
+        "no_receipt": "The store has not issued a receipt yet.",
+        "invalid_transition": "This step is no longer possible: the order changed in the meantime."
+      }
+    }
+  }
+}

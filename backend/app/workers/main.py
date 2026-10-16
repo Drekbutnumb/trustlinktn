@@ -28,6 +28,7 @@ from app.services.saved_alerts import jobs as saved_alerts_jobs
 from app.services.store_analysis import jobs as store_analysis_jobs
 from app.services.store_check import StoreCheckService
 from app.services.store_market import jobs as store_market_jobs
+from app.services.store_notices import jobs as store_notices_jobs
 from app.services.store_settings import jobs as store_settings_jobs
 from app.services.store_today import jobs as store_today_jobs
 from app.services.trust_score import TrustScoreService
@@ -248,6 +249,7 @@ class WorkerSettings:
         *store_today_jobs.FUNCTIONS,
         *store_market_jobs.FUNCTIONS,
         *store_analysis_jobs.FUNCTIONS,
+        *store_notices_jobs.FUNCTIONS,
     ]
     cron_jobs: ClassVar = [
         cron(dispatch_outbox, second=set(range(0, 60, 3)), run_at_startup=True),
@@ -266,6 +268,7 @@ class WorkerSettings:
         *store_settings_jobs.CRONS,
         *store_today_jobs.CRONS,
         *store_analysis_jobs.CRONS,
+        *store_notices_jobs.CRONS,
         *ai_jobs.CRONS,
     ]
     on_startup = startup

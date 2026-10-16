@@ -1,0 +1,353 @@
+{
+  "fr": {
+    "myDisputes": {
+      "tilesAria": "Filtrer par état",
+      "tabs": {
+        "aboutStore": "Sur ma boutique"
+      },
+      "check": "Vérifier une boutique",
+      "emptyStates": {
+        "newAccount": {
+          "k": "AUCUN LITIGE",
+          "text": "Si une commande tourne mal, racontez les faits avec vos preuves : l'autre partie pourra répondre. Vous retrouverez ici tous vos litiges, avec ce qui vous attend."
+        },
+        "query": {
+          "k": "AUCUN RÉSULTAT",
+          "title": "Rien pour « {q} »",
+          "text": "Essayez le nom de la boutique ou un mot du titre."
+        },
+        "drafts": {
+          "k": "AUCUN BROUILLON",
+          "title": "Pas de brouillon en attente",
+          "text": "Une réclamation commencée puis fermée est gardée ici, sur votre compte."
+        },
+        "about": {
+          "k": "RIEN SUR VOUS",
+          "title": "Aucune réclamation ne vous concerne",
+          "text": "C'est une bonne nouvelle. Si une boutique vérifiée signale votre numéro, vous le verrez ici et vous pourrez répondre avec vos preuves."
+        },
+        "aboutStore": {
+          "k": "AUCUN LITIGE",
+          "title": "Aucune réclamation sur votre boutique",
+          "text": "Quand un acheteur en dépose une, elle arrive ici avec votre délai pour répondre."
+        },
+        "followed": {
+          "k": "AUCUN SUIVI",
+          "title": "Vous ne suivez aucun litige"
+        },
+        "filed": {
+          "k": "AUCUNE RÉCLAMATION",
+          "title": "Vous n'avez rien déposé",
+          "text": "Si une commande tourne mal, racontez les faits avec vos preuves : l'autre partie pourra répondre."
+        },
+        "due": {
+          "k": "RIEN À FAIRE",
+          "title": "Rien ne vous attend",
+          "text": "Vous serez prévenu dès qu'une réponse, une proposition ou une décision arrive."
+        },
+        "other": {
+          "k": "RIEN ICI",
+          "title": "Aucun litige pour ce choix",
+          "text": "Changez le filtre, la portée ou la recherche."
+        }
+      },
+      "draft": {
+        "missing": "CE QUI MANQUE ENCORE",
+        "ready": "Tout y est : il reste à l'envoyer.",
+        "untitledOf": "{target} · sans titre",
+        "checks": {
+          "target": {
+            "store": "La boutique est indiquée",
+            "number": "Le numéro est indiqué",
+            "company": "La société de livraison est choisie",
+            "buyer": "L'acheteur est indiqué"
+          },
+          "story": "Un titre et un récit",
+          "date": "La date de l'incident",
+          "photo": "{n, plural, one {Une photo ou une capture} other {# photos ou captures}}"
+        }
+      },
+      "row": {
+        "next": {
+          "k": {
+            "waiting": "En attente",
+            "ending": "Issue"
+          },
+          "resolved": "Résolu : {outcome}",
+          "decided": "Décidé par un modérateur : {outcome}",
+          "removed": "Retiré par un modérateur",
+          "deal": "L'autre partie propose un accord : {outcome}. N'acceptez qu'après l'avoir reçu : accepter clôt le litige.",
+          "dealMine": "Vous avez proposé un accord : {outcome}. L'autre partie l'accepte ou le refuse.",
+          "proof": "Un modérateur demande une preuve de plus. Sans elle, la réclamation reste privée.",
+          "late": "Le délai est passé. Une réponse reste possible : elle rouvre le litige.",
+          "yourAnswer": "Répondez avec vos preuves avant {date}. Passé ce délai, une réponse reste possible : elle rouvre le litige.",
+          "yourAnswerOpen": "Répondez avec vos preuves : votre réponse se lit avec la réclamation.",
+          "yourReplyOpen": "Répliquez avec vos preuves. Sans réplique, un modérateur tranche.",
+          "review": "Un modérateur examine cette réclamation. Rien n'est public d'ici là.",
+          "limit": "Les deux parties ont utilisé leurs tours : un modérateur décide.",
+          "unanswered": "L'autre partie n'a pas répondu dans le délai. Elle peut encore répondre : le litige serait rouvert.",
+          "awaitOther": "L'autre partie a jusqu'au {date} pour répondre avec ses preuves.",
+          "waiting": "En attente de l'autre partie ou d'un modérateur."
+        },
+        "cta": {
+          "answer": "Répondre",
+          "proof": "Ajouter la preuve"
+        },
+        "accept": "Accepter",
+        "decline": "Refuser",
+        "failed": "Ça n'a pas marché. Réessayez."
+      },
+      "followed": {
+        "unfollow": "Ne plus suivre",
+        "more": "Voir plus",
+        "status": {
+          "awaiting_response": "Réponse attendue",
+          "disputed": "Contesté",
+          "unanswered": "Sans réponse dans le délai",
+          "resolved_by_agreement": "Résolu à l'amiable",
+          "closed_by_moderation": "Décidé par un modérateur"
+        },
+        "event": {
+          "outcome": "Issue : {outcome}",
+          "respondent": "{who, select, store {La boutique a répondu} company {La société de livraison a répondu} other {L'autre partie a répondu}} · {entries, plural, one {# entrée} other {# entrées}}, {proofs, plural, =0 {sans preuve} one {# preuve} other {# preuves}}",
+          "claimant": "{who, select, store {La boutique qui signale a écrit} other {L'acheteur a écrit}} · {entries, plural, one {# entrée} other {# entrées}}, {proofs, plural, =0 {sans preuve} one {# preuve} other {# preuves}}",
+          "published": "Publié"
+        }
+      }
+    }
+  },
+  "ar": {
+    "myDisputes": {
+      "tilesAria": "التصفية حسب الحالة",
+      "tabs": {
+        "aboutStore": "عن متجري"
+      },
+      "check": "التحقق من متجر",
+      "emptyStates": {
+        "newAccount": {
+          "k": "لا نزاع",
+          "text": "إذا ساءت طلبية، اروِ الوقائع مع أدلتك: سيتمكن الطرف الآخر من الردّ. ستجد هنا كل نزاعاتك، مع ما ينتظرك."
+        },
+        "query": {
+          "k": "لا نتيجة",
+          "title": "لا شيء لـ « {q} »",
+          "text": "جرّب اسم المتجر أو كلمة من العنوان."
+        },
+        "drafts": {
+          "k": "لا مسودة",
+          "title": "لا مسودة في الانتظار",
+          "text": "الشكوى التي بدأتها ثم أغلقتها تُحفظ هنا، في حسابك."
+        },
+        "about": {
+          "k": "لا شيء عنك",
+          "title": "لا شكوى تخصّك",
+          "text": "هذا خبر جيد. إذا أبلغ متجر موثَّق عن رقمك، ستراه هنا ويمكنك الردّ بأدلتك."
+        },
+        "aboutStore": {
+          "k": "لا نزاع",
+          "title": "لا شكوى عن متجرك",
+          "text": "عندما يودع مشترٍ شكوى، تصل إلى هنا مع مهلتك للردّ."
+        },
+        "followed": {
+          "k": "لا متابعة",
+          "title": "لا تتابع أي نزاع"
+        },
+        "filed": {
+          "k": "لا شكوى",
+          "title": "لم تودع شيئًا",
+          "text": "إذا ساءت طلبية، اروِ الوقائع مع أدلتك: سيتمكن الطرف الآخر من الردّ."
+        },
+        "due": {
+          "k": "لا شيء لتفعله",
+          "title": "لا شيء ينتظرك",
+          "text": "ستُعلَم فور وصول ردّ أو اقتراح أو قرار."
+        },
+        "other": {
+          "k": "لا شيء هنا",
+          "title": "لا نزاع لهذا الاختيار",
+          "text": "غيّر التصفية أو النطاق أو البحث."
+        }
+      },
+      "draft": {
+        "missing": "ما الذي ينقص بعد",
+        "ready": "كل شيء جاهز: يبقى إرسالها.",
+        "untitledOf": "{target} · دون عنوان",
+        "checks": {
+          "target": {
+            "store": "المتجر محدَّد",
+            "number": "الرقم محدَّد",
+            "company": "شركة التوصيل مختارة",
+            "buyer": "المشتري محدَّد"
+          },
+          "story": "عنوان وسرد",
+          "date": "تاريخ الحادثة",
+          "photo": "{n, plural, one {صورة أو لقطة شاشة} other {# صور أو لقطات شاشة}}"
+        }
+      },
+      "row": {
+        "next": {
+          "k": {
+            "waiting": "في الانتظار",
+            "ending": "النتيجة"
+          },
+          "resolved": "تمّت التسوية: {outcome}",
+          "decided": "قرار مشرف: {outcome}",
+          "removed": "سحبه مشرف",
+          "deal": "يقترح الطرف الآخر اتفاقًا: {outcome}. لا تقبل إلا بعد الاستلام: القبول يُغلق النزاع.",
+          "dealMine": "اقترحتَ اتفاقًا: {outcome}. يقبله الطرف الآخر أو يرفضه.",
+          "proof": "يطلب مشرف دليلًا إضافيًا. دونه تبقى الشكوى خاصة.",
+          "late": "انقضت المهلة. يبقى الردّ ممكنًا: يعيد فتح النزاع.",
+          "yourAnswer": "ردّ بأدلتك قبل {date}. بعد هذه المهلة يبقى الردّ ممكنًا: يعيد فتح النزاع.",
+          "yourAnswerOpen": "ردّ بأدلتك: يُقرأ ردّك مع الشكوى.",
+          "yourReplyOpen": "عقّب بأدلتك. دون تعقيب، يحسم مشرف.",
+          "review": "يفحص مشرف هذه الشكوى. لا شيء علني حتى ذلك الحين.",
+          "limit": "استعمل الطرفان أدوارهما: يقرّر مشرف.",
+          "unanswered": "لم يردّ الطرف الآخر في المهلة. ما زال بإمكانه الردّ: سيُعاد فتح النزاع.",
+          "awaitOther": "أمام الطرف الآخر حتى {date} للردّ بأدلته.",
+          "waiting": "في انتظار الطرف الآخر أو مشرف."
+        },
+        "cta": {
+          "answer": "ردّ",
+          "proof": "إضافة الدليل"
+        },
+        "accept": "قبول",
+        "decline": "رفض",
+        "failed": "لم ينجح ذلك. أعد المحاولة."
+      },
+      "followed": {
+        "unfollow": "إلغاء المتابعة",
+        "more": "عرض المزيد",
+        "status": {
+          "awaiting_response": "في انتظار الردّ",
+          "disputed": "متنازع عليه",
+          "unanswered": "دون ردّ في المهلة",
+          "resolved_by_agreement": "تمّت التسوية وديًا",
+          "closed_by_moderation": "قرّر فيه مشرف"
+        },
+        "event": {
+          "outcome": "النتيجة: {outcome}",
+          "respondent": "{who, select, store {ردّ المتجر} company {ردّت شركة التوصيل} other {ردّ الطرف الآخر}} · {entries, plural, one {مدخل واحد} other {# مدخلات}}، {proofs, plural, =0 {دون دليل} one {دليل واحد} other {# أدلة}}",
+          "claimant": "{who, select, store {كتب المتجر المُبلِّغ} other {كتب المشتري}} · {entries, plural, one {مدخل واحد} other {# مدخلات}}، {proofs, plural, =0 {دون دليل} one {دليل واحد} other {# أدلة}}",
+          "published": "نُشر"
+        }
+      }
+    }
+  },
+  "en": {
+    "myDisputes": {
+      "tilesAria": "Filter by state",
+      "tabs": {
+        "aboutStore": "About my store"
+      },
+      "check": "Check a store",
+      "emptyStates": {
+        "newAccount": {
+          "k": "NO DISPUTE",
+          "text": "If an order goes wrong, tell the facts with your proofs: the other side can answer. All your disputes will be here, with what waits for you."
+        },
+        "query": {
+          "k": "NO RESULT",
+          "title": "Nothing for “{q}”",
+          "text": "Try the store's name or a word of the title."
+        },
+        "drafts": {
+          "k": "NO DRAFT",
+          "title": "No draft waiting",
+          "text": "A claim started then closed is kept here, on your account."
+        },
+        "about": {
+          "k": "NOTHING ABOUT YOU",
+          "title": "No claim is about you",
+          "text": "That is good news. If a verified store reports your number, you will see it here and you can answer with your proofs."
+        },
+        "aboutStore": {
+          "k": "NO DISPUTE",
+          "title": "No claim about your store",
+          "text": "When a buyer files one, it comes here with your time to answer."
+        },
+        "followed": {
+          "k": "NOTHING FOLLOWED",
+          "title": "You don't follow any dispute"
+        },
+        "filed": {
+          "k": "NO CLAIM",
+          "title": "You have filed nothing",
+          "text": "If an order goes wrong, tell the facts with your proofs: the other side can answer."
+        },
+        "due": {
+          "k": "NOTHING TO DO",
+          "title": "Nothing waits for you",
+          "text": "You will be told as soon as an answer, a proposal or a decision comes."
+        },
+        "other": {
+          "k": "NOTHING HERE",
+          "title": "No dispute for this choice",
+          "text": "Change the filter, the scope or the search."
+        }
+      },
+      "draft": {
+        "missing": "WHAT IS STILL MISSING",
+        "ready": "Everything is there: it only needs sending.",
+        "untitledOf": "{target} · untitled",
+        "checks": {
+          "target": {
+            "store": "The store is given",
+            "number": "The number is given",
+            "company": "The delivery company is chosen",
+            "buyer": "The buyer is given"
+          },
+          "story": "A title and a story",
+          "date": "The date of the incident",
+          "photo": "{n, plural, one {A photo or a screenshot} other {# photos or screenshots}}"
+        }
+      },
+      "row": {
+        "next": {
+          "k": {
+            "waiting": "Waiting",
+            "ending": "Outcome"
+          },
+          "resolved": "Resolved: {outcome}",
+          "decided": "Decided by a moderator: {outcome}",
+          "removed": "Removed by a moderator",
+          "deal": "The other side proposes a settlement: {outcome}. Accept only once you have received it: accepting closes the dispute.",
+          "dealMine": "You proposed a settlement: {outcome}. The other side accepts or declines it.",
+          "proof": "A moderator asks for one more proof. Without it, the claim stays private.",
+          "late": "The deadline has passed. An answer is still possible: it reopens the dispute.",
+          "yourAnswer": "Answer with your proofs before {date}. After that, an answer is still possible: it reopens the dispute.",
+          "yourAnswerOpen": "Answer with your proofs: your answer is read with the claim.",
+          "yourReplyOpen": "Reply with your proofs. Without a reply, a moderator decides.",
+          "review": "A moderator is reviewing this claim. Nothing is public until then.",
+          "limit": "Both sides have used their turns: a moderator decides.",
+          "unanswered": "The other side did not answer in time. It can still answer: the dispute would reopen.",
+          "awaitOther": "The other side has until {date} to answer with its proofs.",
+          "waiting": "Waiting for the other side or a moderator."
+        },
+        "cta": {
+          "answer": "Answer",
+          "proof": "Add the proof"
+        },
+        "accept": "Accept",
+        "decline": "Decline",
+        "failed": "That did not work. Try again."
+      },
+      "followed": {
+        "unfollow": "Stop following",
+        "more": "See more",
+        "status": {
+          "awaiting_response": "Answer awaited",
+          "disputed": "Contested",
+          "unanswered": "Not answered in time",
+          "resolved_by_agreement": "Resolved by agreement",
+          "closed_by_moderation": "Decided by a moderator"
+        },
+        "event": {
+          "outcome": "Outcome: {outcome}",
+          "respondent": "{who, select, store {The store answered} company {The delivery company answered} other {The other side answered}} · {entries, plural, one {# entry} other {# entries}}, {proofs, plural, =0 {no proof} one {# proof} other {# proofs}}",
+          "claimant": "{who, select, store {The reporting store wrote} other {The buyer wrote}} · {entries, plural, one {# entry} other {# entries}}, {proofs, plural, =0 {no proof} one {# proof} other {# proofs}}",
+          "published": "Published"
+        }
+      }
+    }
+  }
+}

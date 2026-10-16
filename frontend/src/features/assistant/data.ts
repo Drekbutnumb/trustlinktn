@@ -1,4 +1,4 @@
-import { ANCHORS, isBuiltRoute, ROUTES } from "@/lib/routes";
+import { ANCHORS, dashboardHref, isBuiltRoute, ROUTES, settingsHref } from "@/lib/routes";
 
 import type { AssistantEngine } from "./types";
 
@@ -37,19 +37,20 @@ export interface ActionHref {
  * table translates one into the other.
  *
  * Key = the route exactly as the backend sends it. Value = the app page it means (from
- * `ROUTES`, never a spelled path), or `null` when the app has no route for it yet. A route
- * absent from the table has no page either (`actionRoutes.test.ts` checks the help base
- * against this table).
+ * `ROUTES` or its helpers `dashboardHref()` / `settingsHref()`, never a spelled path), or
+ * `null` when the app has no page for it yet. A route absent from the table has no page
+ * either (`actionRoutes.test.ts` checks the help base against this table).
  *
  * The table only translates. Whether the button is shown is decided by `actionHref()`:
- * a page that is not built yet (`BUILT_ROUTES` in `@/lib/routes`: today everything but the
- * landing page) would open the 404 page, so its button is hidden. Nothing changes here when
- * such a page lands: its route is added to `BUILT_ROUTES` and the button appears. A line goes
- * from `null` to `{ pathname: ROUTES.<name> }` only when a new route is added to `ROUTES`.
+ * a page that is not built yet (`isBuiltRoute()` in `@/lib/routes`: `BUILT_ROUTES`, a tab of
+ * Ma boutique, a section of Paramètres) would open the 404 page, so its button is hidden.
+ * Nothing changes here when such a page lands: its route is added to `BUILT_ROUTES` and the
+ * button appears. A line goes from `null` to a page only when the app gets one for it.
  *
  * A route is first looked up whole, then by its path with the query string kept: so
- * `/claims/new?direction=to_delivery` follows the `/claims/new` line and the claim form
- * still receives `direction=to_delivery`.
+ * `/claims/new?helper=1` follows the `/claims/new` line and the claim form still receives
+ * `helper=1`; the help base's `direction` becomes the claim window's `about`
+ * (`DIRECTION_ABOUT`: `to_delivery` -> `about=company`).
  */
 export const ACTION_ROUTES: Readonly<Record<string, ActionHref | null>> = {
   // The scanner is the landing page; a number is checked on its own page (api map 5.8),
@@ -69,17 +70,32 @@ export const ACTION_ROUTES: Readonly<Record<string, ActionHref | null>> = {
   // "Les niveaux expliqués": the level map sits in the landing's "Comment on vérifie"
   // section, the same anchor the header's nav item links to (`ANCHORS` in `@/lib/routes`).
   "/help/tiers": { pathname: ROUTES.landing, hash: ANCHORS.verify },
-  // No route in the app yet (docs/frontend-architecture.md, section 15): always hidden.
-  "/help": null,
-  "/me/claims": null,
-  "/me/claims-against": null,
-  "/me/stores": null,
+  // "Aide" of Paramètres.
+  "/help": { pathname: settingsHref("help") },
+  // "Mes litiges" holds both sides: the claims she filed and the ones about her.
+  "/me/claims": { pathname: ROUTES.disputes },
+  "/me/claims-against": { pathname: ROUTES.disputes },
+  // "Ma boutique" (a store not verified yet is sent on to the new-store page there).
+  "/me/stores": { pathname: ROUTES.dashboard },
+  "/notifications": { pathname: ROUTES.notifications },
+  "/store/orders": { pathname: dashboardHref("orders") },
+  "/store/card": { pathname: dashboardHref("reputation"), query: { sub: "card" } },
+  // The moderator pages guard themselves (staff only).
+  "/moderation": { pathname: ROUTES.moderation },
+  // No page in the app for these yet (docs/frontend-architecture.md, section 15): hidden.
   "/me/appeals": null,
-  "/notifications": null,
-  "/store/orders": null,
   "/store/photos": null,
-  "/store/card": null,
-  "/moderation": null,
+};
+
+/**
+ * The claim form of the help base names who a claim is about by the claim type's direction
+ * (`/claims/new?direction=to_delivery`); the claim window reads `?about=` (store, number,
+ * company, buyer). Adding a direction = one entry.
+ */
+export const DIRECTION_ABOUT: Readonly<Record<string, string>> = {
+  buyer_to_seller: "store",
+  seller_to_buyer: "buyer",
+  to_delivery: "company",
 };
 
 const ROUTE_TABLE = new Map(Object.entries(ACTION_ROUTES));
@@ -121,10 +137,15 @@ function normalizePathname(pathname: string): string {
   return trimmed || "/";
 }
 
-function queryOf(search: string): Record<string, string> | undefined {
+function queryOf(search: string, pathname: string): Record<string, string> | undefined {
   if (!search) return undefined;
   const query: Record<string, string> = {};
-  for (const [key, value] of new URLSearchParams(search)) query[key] = value;
+  for (const [key, value] of new URLSearchParams(search)) {
+    // The claim window: the help base's `direction` becomes the window's `about`.
+    const about = DIRECTION_ABOUT[value];
+    if (key === "direction" && pathname === ROUTES.newClaim && about) query.about = about;
+    else query[key] = value;
+  }
   return Object.keys(query).length > 0 ? query : undefined;
 }
 
@@ -136,13 +157,18 @@ export function actionTarget(route: string): ActionHref | null {
   const trimmed = route.trim();
   if (ROUTE_TABLE.has(trimmed)) {
     const target = ROUTE_TABLE.get(trimmed);
-    return target ? { ...target } : null;
+    return target ? copyOf(target) : null;
   }
   const [pathname, search] = splitRoute(trimmed);
   const target = ROUTE_TABLE.get(normalizePathname(pathname));
   if (!target) return null;
-  const query = queryOf(search);
-  return query ? { ...target, query: { ...target.query, ...query } } : { ...target };
+  const query = queryOf(search, target.pathname);
+  return query ? { ...target, query: { ...target.query, ...query } } : copyOf(target);
+}
+
+/** A copy a caller may change without changing the table (its query too). */
+function copyOf(target: ActionHref): ActionHref {
+  return target.query ? { ...target, query: { ...target.query } } : { ...target };
 }
 
 /**

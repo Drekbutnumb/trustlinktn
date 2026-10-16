@@ -163,7 +163,7 @@ uv run python -c "import secrets,base64;print(base64.b64encode(secrets.token_byt
 | Mode | `APP_ENV=dev` | needed for service auto-start and demo tools |
 | PostgreSQL | `POSTGRES_HOST=127.0.0.1`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | |
 | Redis | `REDIS_HOST=127.0.0.1`, `REDIS_PORT`, `REDIS_PASSWORD` | `REDIS_DB` (default 0) also exists |
-| Storage | `S3_ENDPOINT_URL=http://127.0.0.1:8333`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` (8+ chars), `S3_REGION`, `S3_BUCKET_EVIDENCE=evidence`, `S3_PUBLIC_ENDPOINT_URL`, `S3_ADMIN_PASSWORD` | public URL empty = endpoint URL; set a LAN address for uploads from a phone |
+| Storage | `S3_ENDPOINT_URL=http://127.0.0.1:8333`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` (8+ chars), `S3_REGION`, `S3_BUCKET_EVIDENCE=evidence`, `S3_PUBLIC_ENDPOINT_URL`, `S3_ADMIN_PASSWORD` | public URL empty = endpoint URL (127.0.0.1, this PC only); for a phone `http://<PC IP>:8333` + firewall + portproxy (section 12) |
 | Backend | `BACKEND_PORT=8000`, `HEALTH_CHECK_TIMEOUT_SECONDS` | |
 | Evidence | `IMAGE_EMBEDDINGS_ENABLED`, `IMAGE_EMBEDDING_MODEL`, `FASTEMBED_CACHE_PATH` (optional), `FACE_DETECTION`, `OCR_ENGINE` | `OCR_ENGINE=rapid` (default; `none` turns OCR off, and the AI checks need OCR text). `OCR_ENGINE=paddle` uses PaddleOCR after `uv sync --extra ocr-paddle` (about 460 MB; models download on first use); comparison in `docs/ocr-benchmark.md` |
 | Identity keys | `IDENTIFIER_HMAC_KEY`, `IDENTIFIER_HMAC_KEY_VERSION`, `ENCRYPTION_KEYS` (`1:<base64>`), `ENCRYPTION_ACTIVE_KEY_ID` | never change the HMAC key on existing data; to rotate encryption add a key and keep the old ones |
@@ -271,6 +271,21 @@ uv run arq app.workers.main.WorkerSettings      # worker: outbox, evidence, AI, 
 For a phone on the same Wi-Fi: `uv run fastapi dev app/main.py --host 0.0.0.0` and
 `PUBLIC_BASE_URL=http://<LAN IP>:3000` (see `docs/demo-script.md`).
 
+**Phones (the app, the jury APK, the website on a phone)**: full steps in `mobile/README.md`
+"Phone on the network". In short, with the PC's address (`192.168.137.1` with the Windows Mobile Hotspot,
+the address the jury APK of `mobile/eas.json` is built for):
+- `.env`: `S3_PUBLIC_ENDPOINT_URL=http://<PC IP>:8333` (presigned uploads, proof and photos; empty =
+  `127.0.0.1`, which on a phone is the phone itself) and `PUBLIC_BASE_URL=http://<PC IP>:3000`.
+- Firewall (administrator): inbound TCP 8000 (API), 3000 (website), 8081 (Expo), 8333 (storage).
+- Storage: WSL passes its ports to `127.0.0.1` only, so 8333 needs a portproxy rule (administrator):
+  `netsh interface portproxy add v4tov4 listenaddress=<PC IP> listenport=8333 connectaddress=127.0.0.1 connectport=8333`
+  (listen on the PC's address, not `0.0.0.0`: that also covers `127.0.0.1:8333`, where WSL already listens.
+  `networkingMode=mirrored` alone does not help: `docker-compose.yml` binds storage to `127.0.0.1`).
+- The app finds the API (:8000) and the website (:3000) on the PC of Expo's QR code
+  (`mobile/src/lib/config.ts`); `EXPO_PUBLIC_API_ORIGIN` / `EXPO_PUBLIC_WEB_ORIGIN` override it.
+- `demo-start.cmd` ends with a phone check (`[ok]` / `[fix]` + the command); alone:
+  `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\demo.ps1 phone-check`.
+
 Sign in by hand: `POST /api/v1/auth/otp/request`, the code is in the API log (`[DEV SMS]`). Faster in dev:
 `GET /api/v1/dev/personas` + `POST /api/v1/dev/login-as`.
 
@@ -310,7 +325,8 @@ PowerShell `$LASTEXITCODE`, Git Bash `echo $?` (0 = passed).
 - `pnpm dev`, open http://127.0.0.1:3000 (not `localhost:3000`: without rewrites, `localhost` ->
   `127.0.0.1` is cross-site and the `SameSite=Strict` refresh cookie is not sent).
 - Phones: `pnpm dev -H 0.0.0.0`, allow Node/Python on private networks when Windows Firewall asks.
-- Uploads go straight from the browser to storage (`:8333`, presigned URLs): test one upload early.
+- Uploads go straight from the browser to storage (`:8333`, presigned URLs): test one upload early. From a
+  phone this needs `S3_PUBLIC_ENDPOINT_URL`, the firewall and the portproxy rule of section 12.
 
 ---
 

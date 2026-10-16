@@ -17,7 +17,11 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.store_page_schemas import CodeNameOut
-from app.api.v1.store_settings_schemas import StoreSettingsOut, StoreSettingsPatchIn
+from app.api.v1.store_settings_schemas import (
+    StoreHolidaysOut,
+    StoreSettingsOut,
+    StoreSettingsPatchIn,
+)
 from app.core.crypto import IdentifierCrypto
 from app.models.catalogue import Product
 from app.models.identity import Identifier
@@ -100,6 +104,12 @@ async def present(
         name: getattr(details, name) if details is not None else DEFAULT_SWITCHES[name]
         for name in SWITCHES
     }
+    paused_by = None
+    if details is not None and status == "paused":
+        paused_by = details.pause_source or "owner"  # a pause made before it had a source
+    holidays = None
+    if details is not None and details.holiday_from and details.holiday_until:
+        holidays = StoreHolidaysOut(first_day=details.holiday_from, last_day=details.holiday_until)
     return StoreSettingsOut(
         profile_id=profile.id,
         slug=details.slug if details is not None else None,
@@ -115,6 +125,8 @@ async def present(
         pickup=PICKUP in modes,
         own_delivery=OWN in modes,
         business_phone=business_phone,
+        paused_by=paused_by,  # type: ignore[arg-type]
+        holidays=holidays,
         **switches,
     )
 

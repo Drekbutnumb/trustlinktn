@@ -1,0 +1,635 @@
+{
+  "fr": {
+    "verify": {
+      "strip": {
+        "scan": "SCAN",
+        "private": "RAPPORT PRIVÉ",
+        "buyer": "RAPPORT ACHETEUR",
+        "new": "Nouveau scan"
+      },
+      "company": {
+        "line": "« {name} » est une société de livraison.",
+        "open": "Voir ses litiges publics"
+      },
+      "unresolvedTitle": "Ce lien de partage n'a pas pu être relié à une boutique.",
+      "pastePage": "Coller l'adresse de la page",
+      "sendShot": "Envoyer une capture",
+      "suggest": {
+        "aria": "Suggestions",
+        "groups": {
+          "check": "VÉRIFIER",
+          "company": "SOCIÉTÉ DE LIVRAISON",
+          "notHere": "PAS ICI",
+          "recent": "VOS VÉRIFICATIONS RÉCENTES · privées",
+          "tip": "ASTUCE"
+        },
+        "store": {
+          "sub": "{platform} · scanner maintenant",
+          "kind": "boutique"
+        },
+        "phone": {
+          "sub": "Rapport privé, lié à votre compte · jamais public",
+          "subStore": "Rapport acheteur privé : filigrané, journalisé, jamais public",
+          "kind": "numéro · privé",
+          "kindStore": "acheteur · rapport privé"
+        },
+        "company": {
+          "sub": "Société de livraison · ses litiges publics et ses chiffres",
+          "kind": "livraison"
+        },
+        "notHere": {
+          "text": "« {q} » n'est ni un lien ni un numéro",
+          "sub": "Pour un produit ou une question : les communautés"
+        },
+        "tip": {
+          "text": "Collez un lien de partage : fb.me, vm.tiktok.com, une annonce Tayara…",
+          "sub": "Le lien est résolu vers la vraie page quand c'est possible"
+        },
+        "keys": {
+          "move": "naviguer",
+          "run": "lancer",
+          "close": "fermer",
+          "enterKey": "Entrée",
+          "escKey": "Échap"
+        },
+        "platforms": {
+          "instagram": "Boutique Instagram",
+          "tiktok": "Boutique TikTok",
+          "tiktokShare": "Lien de partage TikTok",
+          "facebook": "Boutique Facebook",
+          "facebookShare": "Lien de partage Facebook",
+          "tayara": "Boutique ou annonce Tayara",
+          "link": "Page d'une boutique"
+        }
+      },
+      "share": {
+        "aria": "Partager le rapport",
+        "message": "{name} · {level}\n{facts}\nLes faits, sur TrustLinkTN : {link}",
+        "meta": "{link} · faits seulement",
+        "making": "lien en préparation…",
+        "whatsapp": "WhatsApp",
+        "copy": "Copier le lien",
+        "note": "La carte partagée montre les faits et le niveau, jamais une preuve ni un nom de personne."
+      },
+      "statuses": {
+        "submitted": "sous examen",
+        "awaiting_response": "en attente d'une réponse",
+        "disputed": "les deux parties ont répondu",
+        "resolved_by_agreement": "réglé à l'amiable",
+        "unanswered": "sans réponse",
+        "closed_by_moderation": "issue enregistrée par un modérateur"
+      },
+      "criteria": {
+        "matches_photos": "Conforme à l'annonce",
+        "delivery_time": "Délai de livraison",
+        "communication": "Communication",
+        "packaging": "Emballage"
+      },
+      "report": {
+        "shareFacts": {
+          "reviewed": "{n, plural, =0 {aucun signalement examiné} one {# signalement examiné} other {# signalements examinés}}",
+          "answers": "{answered}/{n} réponses de la boutique",
+          "photos": "{n, plural, one {# photo vue ailleurs} other {# photos vues ailleurs}}",
+          "orders": "{n, plural, one {# commande confirmée} other {# commandes confirmées}}"
+        },
+        "countsAria": "Signalements par type, par état et par issue",
+        "countLine": "{n} × {label}",
+        "answersK": "RÉPONSES DE LA BOUTIQUE",
+        "answersNote": "Une réponse compte quand elle apporte des preuves ; un règlement à l'amiable est confirmé par les deux parties.",
+        "seeReviews": "Voir les avis",
+        "addReceipt": "Ajouter une preuve d'achat",
+        "photos": {
+          "line": {
+            "elsewhere": "{n, plural, one {# photo} other {# photos}} sur {of} {n, plural, one {vue} other {vues}} sur d'autres boutiques",
+            "originals": "0 photo sur {of} vue ailleurs · {originals, plural, one {# originale enregistrée} other {# originales enregistrées}}",
+            "indexed": "{n, plural, one {# photo indexée} other {# photos indexées}}",
+            "none": "Aucune photo indexée pour l'instant"
+          },
+          "sub": {
+            "elsewhere": "identiques ou même photo · d'abord vues ailleurs",
+            "originals": "les copies de ces photos chez d'autres boutiques apparaîtront ici",
+            "indexed": "comparées avec l'index à chaque vérification : si l'une apparaît ailleurs, ce rapport le dira"
+          },
+          "note": {
+            "originals": "originales enregistrées par la boutique",
+            "index": "comparées avec l'index des boutiques"
+          },
+          "notCopy": "Une photo vue d'abord ailleurs n'est pas une preuve de copie : elle peut venir d'un fournisseur commun. C'est un fait à mettre à côté des autres."
+        }
+      },
+      "receipt": {
+        "k": "PREUVE D'ACHAT",
+        "title": "Ajouter une preuve d'achat",
+        "lead": "Une commande chez {store} en dehors du Marché ? Une photo du reçu, du bordereau ou de l'étiquette du colis ajoute un fait au dossier.",
+        "close": "Fermer",
+        "proofK": "1 · LA PREUVE",
+        "kindAria": "Ce que montre le fichier",
+        "kinds": {
+          "purchase_receipt": "Reçu d'achat",
+          "delivery_slip": "Bordereau de livraison",
+          "parcel_label": "Étiquette du colis",
+          "payment_receipt": "Reçu de paiement"
+        },
+        "drop": {
+          "title": "Choisir une photo ou un PDF",
+          "text": "Glissez le fichier ici · une photo ou un PDF",
+          "size": "{size} Mo",
+          "change": "Changer",
+          "choose": "Parcourir"
+        },
+        "private": "Le fichier reste privé : seuls vous et les modérateurs le voient. Un même fichier ne sert qu'une fois.",
+        "marksK": "2 · COMMENT ÇA S'EST PASSÉ",
+        "markAria": "{n} sur 5",
+        "marksHint": "1 = pas du tout, 5 = tout à fait. Des notes sur la commande, jamais sur une personne.",
+        "commentK": "EN QUELQUES MOTS (FACULTATIF)",
+        "commentPlaceholder": "Des faits sur la commande : ce qui est arrivé, quand, dans quel état.",
+        "send": "Envoyer la preuve",
+        "sending": "Envoi…",
+        "pending": {
+          "title": "En attente d'un modérateur",
+          "text": "Un modérateur vérifie que la boutique, le montant et la date de votre preuve correspondent. Votre note compte ensuite dans « Commandes et notes » ; le fichier reste privé."
+        },
+        "published": "Votre note est publiée.",
+        "unknownStore": "Cette boutique n'est pas encore au dossier : une preuve d'achat s'ajoute à une boutique déjà connue de TrustLinkTN. Un problème avec elle ? Déposez une réclamation, preuves à l'appui.",
+        "fileInstead": "Déposer une réclamation",
+        "errors": {
+          "receipt_reused": "Ce fichier a déjà servi pour une note. Un même reçu ne compte qu'une fois : choisissez un autre fichier.",
+          "already_rated": "Cette preuve a déjà servi pour une note.",
+          "own_store": "Vous ne pouvez pas noter votre propre boutique.",
+          "evidence_invalid": "Le fichier n'a pas été reçu comme preuve d'achat. Choisissez-le à nouveau.",
+          "not_found": "Cette boutique n'est pas encore au dossier.",
+          "store_required": "Indiquez la boutique de cette commande.",
+          "not_a_store": "Ce lien n'est pas celui d'une boutique.",
+          "generic": "L'envoi n'a pas abouti. Réessayez."
+        }
+      },
+      "phone": {
+        "typesAria": "Signalements examinés par type",
+        "countLine": "{n} × {label}",
+        "untyped": "Type pas encore classé",
+        "tiles": {
+          "reviewed": "signalements examinés",
+          "reviewedMeaning": "par un modérateur",
+          "stores": "boutiques différentes",
+          "storesMeaning": "qui ont signalé ce numéro",
+          "lastMonth": "dernier mois",
+          "lastMonthMeaning": "du dernier signalement",
+          "finished": "commandes finies",
+          "finishedMeaning": "{stores, plural, =0 {aucune boutique} one {chez # boutique} other {chez # boutiques}}",
+          "sources": "sources différentes",
+          "sourcesMeaning": "qui ont signalé ce numéro"
+        },
+        "reviewedOnly": "signalements examinés seulement · jamais les preuves ni leurs auteurs",
+        "rows": {
+          "buyerReplied": "l'acheteur a répondu",
+          "buyerSilent": "pas de réponse de l'acheteur",
+          "agentReplied": "le livreur a répondu",
+          "agentSilent": "pas de réponse du livreur",
+          "all": "Tout afficher ({n})",
+          "less": "Réduire"
+        },
+        "agentK": "RAPPORT LIVREUR",
+        "agentText": "{n, plural, one {# signalement examiné} other {# signalements examinés}} sur ce numéro comme livreur, {sources, plural, one {d'une source} other {de # sources différentes}}.",
+        "footer": "Rapport privé : visible par vous seulement, consultation journalisée.",
+        "footerWatermarked": "Rapport privé : visible par vous seulement, filigrané à votre nom, consultation journalisée.",
+        "actions": {
+          "line": "Un problème avec ce numéro ? Racontez les faits, preuves à l'appui.",
+          "lineStore": "Un problème avec cet acheteur ? Racontez les faits, preuves à l'appui.",
+          "file": "Déposer une réclamation",
+          "reportBuyer": "Signaler cet acheteur"
+        },
+        "self": {
+          "k": "VOTRE NUMÉRO",
+          "asSeller": "Signalé par des acheteurs",
+          "asBuyer": "Signalé par des boutiques",
+          "asDelivery": "Signalé comme livreur",
+          "counts": "{reviewed} examinés · {under} sous examen",
+          "text": "C'est votre numéro : vous voyez ce qui est au dossier, de chaque côté. Les autres ne voient que les signalements examinés, jamais qui les a déposés. Vérifier votre propre numéro ne compte pas dans votre limite du jour.",
+          "answer": "Répondre dans Mes litiges"
+        }
+      }
+    }
+  },
+  "ar": {
+    "verify": {
+      "strip": {
+        "scan": "فحص",
+        "private": "تقرير خاص",
+        "buyer": "تقرير المشتري",
+        "new": "فحص جديد"
+      },
+      "company": {
+        "line": "«{name}» شركة توصيل.",
+        "open": "عرض نزاعاتها العامة"
+      },
+      "unresolvedTitle": "تعذّر ربط رابط المشاركة هذا بمتجر.",
+      "pastePage": "الصق عنوان الصفحة",
+      "sendShot": "أرسل لقطة شاشة",
+      "suggest": {
+        "aria": "اقتراحات",
+        "groups": {
+          "check": "تحقّق",
+          "company": "شركة توصيل",
+          "notHere": "ليس هنا",
+          "recent": "تحققاتك الأخيرة · خاصة",
+          "tip": "نصيحة"
+        },
+        "store": {
+          "sub": "{platform} · افحص الآن",
+          "kind": "متجر"
+        },
+        "phone": {
+          "sub": "تقرير خاص مرتبط بحسابك · لا يُنشر أبدًا",
+          "subStore": "تقرير مشترٍ خاص: بعلامة مائية، مسجَّل، لا يُنشر أبدًا",
+          "kind": "رقم · خاص",
+          "kindStore": "مشترٍ · تقرير خاص"
+        },
+        "company": {
+          "sub": "شركة توصيل · نزاعاتها العامة وأرقامها",
+          "kind": "توصيل"
+        },
+        "notHere": {
+          "text": "«{q}» ليس رابطًا ولا رقمًا",
+          "sub": "لمنتج أو سؤال: المجتمعات"
+        },
+        "tip": {
+          "text": "الصق رابط مشاركة: fb.me أو vm.tiktok.com أو إعلان Tayara…",
+          "sub": "يُحلّ الرابط إلى الصفحة الحقيقية عندما يكون ذلك ممكنًا"
+        },
+        "keys": {
+          "move": "تنقّل",
+          "run": "تشغيل",
+          "close": "إغلاق",
+          "enterKey": "Enter",
+          "escKey": "Esc"
+        },
+        "platforms": {
+          "instagram": "متجر Instagram",
+          "tiktok": "متجر TikTok",
+          "tiktokShare": "رابط مشاركة TikTok",
+          "facebook": "متجر Facebook",
+          "facebookShare": "رابط مشاركة Facebook",
+          "tayara": "متجر أو إعلان Tayara",
+          "link": "صفحة متجر"
+        }
+      },
+      "share": {
+        "aria": "مشاركة التقرير",
+        "message": "{name} · {level}\n{facts}\nالوقائع على TrustLinkTN: {link}",
+        "meta": "{link} · وقائع فقط",
+        "making": "الرابط قيد الإعداد…",
+        "whatsapp": "WhatsApp",
+        "copy": "نسخ الرابط",
+        "note": "البطاقة المشاركة تُظهر الوقائع والمستوى، ولا تُظهر أبدًا دليلًا ولا اسم شخص."
+      },
+      "statuses": {
+        "submitted": "قيد الفحص",
+        "awaiting_response": "في انتظار رد",
+        "disputed": "ردّ الطرفان",
+        "resolved_by_agreement": "سُوّي وديًا",
+        "unanswered": "دون رد",
+        "closed_by_moderation": "نتيجة سجّلها مشرف"
+      },
+      "criteria": {
+        "matches_photos": "مطابق للإعلان",
+        "delivery_time": "مدة التوصيل",
+        "communication": "التواصل",
+        "packaging": "التغليف"
+      },
+      "report": {
+        "shareFacts": {
+          "reviewed": "{n, plural, =0 {لا بلاغ مفحوص} one {بلاغ مفحوص واحد} two {بلاغان مفحوصان} few {# بلاغات مفحوصة} many {# بلاغًا مفحوصًا} other {# بلاغ مفحوص}}",
+          "answers": "{answered}/{n} ردود من المتجر",
+          "photos": "{n, plural, one {صورة واحدة ظهرت في مكان آخر} two {صورتان ظهرتا في مكان آخر} few {# صور ظهرت في مكان آخر} many {# صورة ظهرت في مكان آخر} other {# صورة ظهرت في مكان آخر}}",
+          "orders": "{n, plural, one {طلبية واحدة مؤكدة} two {طلبيتان مؤكدتان} few {# طلبيات مؤكدة} many {# طلبية مؤكدة} other {# طلبية مؤكدة}}"
+        },
+        "countsAria": "البلاغات حسب النوع والحالة والنتيجة",
+        "countLine": "{n} × {label}",
+        "answersK": "ردود المتجر",
+        "answersNote": "الرد يُحتسب عندما يأتي بأدلة؛ والتسوية الودية يؤكدها الطرفان.",
+        "seeReviews": "عرض التقييمات",
+        "addReceipt": "إضافة إثبات شراء",
+        "photos": {
+          "line": {
+            "elsewhere": "{n, plural, one {صورة واحدة} two {صورتان} few {# صور} many {# صورة} other {# صورة}} من {of} ظهرت في متاجر أخرى",
+            "originals": "0 صورة من {of} ظهرت في مكان آخر · {originals, plural, one {صورة أصلية واحدة مسجّلة} two {صورتان أصليتان مسجّلتان} few {# صور أصلية مسجّلة} many {# صورة أصلية مسجّلة} other {# صورة أصلية مسجّلة}}",
+            "indexed": "{n, plural, one {صورة واحدة مفهرسة} two {صورتان مفهرستان} few {# صور مفهرسة} many {# صورة مفهرسة} other {# صورة مفهرسة}}",
+            "none": "لا صورة مفهرسة حتى الآن"
+          },
+          "sub": {
+            "elsewhere": "مطابقة أو الصورة نفسها · رُصدت أولًا في مكان آخر",
+            "originals": "نسخ هذه الصور لدى متاجر أخرى ستظهر هنا",
+            "indexed": "تُقارن بالفهرس في كل تحقق: إن ظهرت إحداها في مكان آخر، سيذكر هذا التقرير ذلك"
+          },
+          "note": {
+            "originals": "صور أصلية سجّلها المتجر",
+            "index": "تُقارن بفهرس المتاجر"
+          },
+          "notCopy": "صورة رُصدت أولًا في مكان آخر ليست دليلًا على النسخ: قد تأتي من مورّد مشترك. إنها واقعة توضع بجانب الوقائع الأخرى."
+        }
+      },
+      "receipt": {
+        "k": "إثبات الشراء",
+        "title": "إضافة إثبات شراء",
+        "lead": "طلبية من {store} خارج السوق؟ صورة الإيصال أو وصل التوصيل أو ملصق الطرد تضيف واقعة إلى الملف.",
+        "close": "إغلاق",
+        "proofK": "1 · الإثبات",
+        "kindAria": "ما يُظهره الملف",
+        "kinds": {
+          "purchase_receipt": "إيصال شراء",
+          "delivery_slip": "وصل توصيل",
+          "parcel_label": "ملصق الطرد",
+          "payment_receipt": "إيصال دفع"
+        },
+        "drop": {
+          "title": "اختر صورة أو ملف PDF",
+          "text": "اسحب الملف إلى هنا · صورة أو PDF",
+          "size": "{size} م.ب",
+          "change": "تغيير",
+          "choose": "تصفّح"
+        },
+        "private": "يبقى الملف خاصًا: لا يراه إلا أنت والمشرفون. الملف الواحد لا يُستعمل إلا مرة واحدة.",
+        "marksK": "2 · كيف جرت الأمور",
+        "markAria": "{n} من 5",
+        "marksHint": "1 = إطلاقًا، 5 = تمامًا. تقييم للطلبية، لا لشخص أبدًا.",
+        "commentK": "في كلمات قليلة (اختياري)",
+        "commentPlaceholder": "وقائع عن الطلبية: ما الذي وصل، ومتى، وفي أي حالة.",
+        "send": "إرسال الإثبات",
+        "sending": "جارٍ الإرسال…",
+        "pending": {
+          "title": "في انتظار مشرف",
+          "text": "يتحقق مشرف من تطابق المتجر والمبلغ والتاريخ في إثباتك. بعدها يُحتسب تقييمك في «الطلبيات والتقييمات»؛ ويبقى الملف خاصًا."
+        },
+        "published": "نُشر تقييمك.",
+        "unknownStore": "هذا المتجر ليس في الملفات بعد: إثبات الشراء يُضاف إلى متجر يعرفه TrustLinkTN. مشكلة معه؟ أودع شكوى بالأدلة.",
+        "fileInstead": "إيداع شكوى",
+        "errors": {
+          "receipt_reused": "سبق استعمال هذا الملف لتقييم. الإيصال الواحد لا يُحتسب إلا مرة: اختر ملفًا آخر.",
+          "already_rated": "سبق استعمال هذا الإثبات لتقييم.",
+          "own_store": "لا يمكنك تقييم متجرك.",
+          "evidence_invalid": "لم يُستلم الملف كإثبات شراء. اختره من جديد.",
+          "not_found": "هذا المتجر ليس في الملفات بعد.",
+          "store_required": "حدّد متجر هذه الطلبية.",
+          "not_a_store": "هذا الرابط ليس رابط متجر.",
+          "generic": "لم ينجح الإرسال. أعد المحاولة."
+        }
+      },
+      "phone": {
+        "typesAria": "البلاغات المفحوصة حسب النوع",
+        "countLine": "{n} × {label}",
+        "untyped": "النوع لم يُصنّف بعد",
+        "tiles": {
+          "reviewed": "بلاغات مفحوصة",
+          "reviewedMeaning": "من مشرف",
+          "stores": "متاجر مختلفة",
+          "storesMeaning": "أبلغت عن هذا الرقم",
+          "lastMonth": "آخر شهر",
+          "lastMonthMeaning": "لآخر بلاغ",
+          "finished": "طلبيات مكتملة",
+          "finishedMeaning": "{stores, plural, =0 {لا متجر} one {لدى متجر واحد} two {لدى متجرين} few {لدى # متاجر} many {لدى # متجرًا} other {لدى # متجر}}",
+          "sources": "مصادر مختلفة",
+          "sourcesMeaning": "أبلغت عن هذا الرقم"
+        },
+        "reviewedOnly": "البلاغات المفحوصة فقط · لا الأدلة ولا أصحابها أبدًا",
+        "rows": {
+          "buyerReplied": "ردّ المشتري",
+          "buyerSilent": "لا رد من المشتري",
+          "agentReplied": "ردّ عامل التوصيل",
+          "agentSilent": "لا رد من عامل التوصيل",
+          "all": "عرض الكل ({n})",
+          "less": "تقليص"
+        },
+        "agentK": "تقرير عامل التوصيل",
+        "agentText": "{n, plural, one {بلاغ مفحوص واحد} two {بلاغان مفحوصان} few {# بلاغات مفحوصة} many {# بلاغًا مفحوصًا} other {# بلاغ مفحوص}} عن هذا الرقم كعامل توصيل، {sources, plural, one {من مصدر واحد} two {من مصدرين مختلفين} few {من # مصادر مختلفة} many {من # مصدرًا مختلفًا} other {من # مصدر مختلف}}.",
+        "footer": "تقرير خاص: لا يراه غيرك، والاطلاع عليه مسجَّل.",
+        "footerWatermarked": "تقرير خاص: لا يراه غيرك، بعلامة مائية باسمك، والاطلاع عليه مسجَّل.",
+        "actions": {
+          "line": "مشكلة مع هذا الرقم؟ احكِ الوقائع بالأدلة.",
+          "lineStore": "مشكلة مع هذا المشتري؟ احكِ الوقائع بالأدلة.",
+          "file": "إيداع شكوى",
+          "reportBuyer": "الإبلاغ عن هذا المشتري"
+        },
+        "self": {
+          "k": "رقمك",
+          "asSeller": "أبلغ عنه مشترون",
+          "asBuyer": "أبلغت عنه متاجر",
+          "asDelivery": "أُبلغ عنه كعامل توصيل",
+          "counts": "{reviewed} مفحوصة · {under} قيد الفحص",
+          "text": "هذا رقمك: ترى ما في الملف من كل جانب. الآخرون لا يرون إلا البلاغات المفحوصة، ولا يعرفون أبدًا من أودعها. التحقق من رقمك لا يُحتسب في حدّك اليومي.",
+          "answer": "الرد في نزاعاتي"
+        }
+      }
+    }
+  },
+  "en": {
+    "verify": {
+      "strip": {
+        "scan": "SCAN",
+        "private": "PRIVATE REPORT",
+        "buyer": "BUYER REPORT",
+        "new": "New scan"
+      },
+      "company": {
+        "line": "“{name}” is a delivery company.",
+        "open": "See its public disputes"
+      },
+      "unresolvedTitle": "This share link could not be matched to a store.",
+      "pastePage": "Paste the page address",
+      "sendShot": "Send a screenshot",
+      "suggest": {
+        "aria": "Suggestions",
+        "groups": {
+          "check": "CHECK",
+          "company": "DELIVERY COMPANY",
+          "notHere": "NOT HERE",
+          "recent": "YOUR RECENT CHECKS · private",
+          "tip": "TIP"
+        },
+        "store": {
+          "sub": "{platform} · scan now",
+          "kind": "store"
+        },
+        "phone": {
+          "sub": "Private report, tied to your account · never public",
+          "subStore": "Private buyer report: watermarked, logged, never public",
+          "kind": "number · private",
+          "kindStore": "buyer · private report"
+        },
+        "company": {
+          "sub": "Delivery company · its public disputes and figures",
+          "kind": "delivery"
+        },
+        "notHere": {
+          "text": "“{q}” is neither a link nor a number",
+          "sub": "For a product or a question: the communities"
+        },
+        "tip": {
+          "text": "Paste a share link: fb.me, vm.tiktok.com, a Tayara ad…",
+          "sub": "The link is resolved to the real page when possible"
+        },
+        "keys": {
+          "move": "move",
+          "run": "run",
+          "close": "close",
+          "enterKey": "Enter",
+          "escKey": "Esc"
+        },
+        "platforms": {
+          "instagram": "Instagram store",
+          "tiktok": "TikTok store",
+          "tiktokShare": "TikTok share link",
+          "facebook": "Facebook store",
+          "facebookShare": "Facebook share link",
+          "tayara": "Tayara store or ad",
+          "link": "A store's page"
+        }
+      },
+      "share": {
+        "aria": "Share the report",
+        "message": "{name} · {level}\n{facts}\nThe facts, on TrustLinkTN: {link}",
+        "meta": "{link} · facts only",
+        "making": "preparing the link…",
+        "whatsapp": "WhatsApp",
+        "copy": "Copy the link",
+        "note": "The shared card shows the facts and the level, never a piece of evidence or a person's name."
+      },
+      "statuses": {
+        "submitted": "under review",
+        "awaiting_response": "waiting for an answer",
+        "disputed": "both sides answered",
+        "resolved_by_agreement": "settled by agreement",
+        "unanswered": "no answer",
+        "closed_by_moderation": "outcome recorded by a moderator"
+      },
+      "criteria": {
+        "matches_photos": "As advertised",
+        "delivery_time": "Delivery time",
+        "communication": "Communication",
+        "packaging": "Packaging"
+      },
+      "report": {
+        "shareFacts": {
+          "reviewed": "{n, plural, =0 {no reviewed report} one {# reviewed report} other {# reviewed reports}}",
+          "answers": "{answered}/{n} answers from the store",
+          "photos": "{n, plural, one {# photo seen elsewhere} other {# photos seen elsewhere}}",
+          "orders": "{n, plural, one {# confirmed order} other {# confirmed orders}}"
+        },
+        "countsAria": "Reports by type, state and outcome",
+        "countLine": "{n} × {label}",
+        "answersK": "THE STORE'S ANSWERS",
+        "answersNote": "An answer counts when it brings evidence; a settlement by agreement is confirmed by both sides.",
+        "seeReviews": "See the reviews",
+        "addReceipt": "Add a proof of purchase",
+        "photos": {
+          "line": {
+            "elsewhere": "{n, plural, one {# photo} other {# photos}} of {of} seen on other stores",
+            "originals": "0 photos of {of} seen elsewhere · {originals, plural, one {# original registered} other {# originals registered}}",
+            "indexed": "{n, plural, one {# photo indexed} other {# photos indexed}}",
+            "none": "No photo indexed yet"
+          },
+          "sub": {
+            "elsewhere": "identical or the same photo · seen elsewhere first",
+            "originals": "copies of these photos on other stores will show here",
+            "indexed": "compared with the index at every check: if one shows up elsewhere, this report will say so"
+          },
+          "note": {
+            "originals": "originals registered by the store",
+            "index": "compared with the stores' index"
+          },
+          "notCopy": "A photo seen elsewhere first is not proof of copying: it may come from a shared supplier. It is one fact to put next to the others."
+        }
+      },
+      "receipt": {
+        "k": "PROOF OF PURCHASE",
+        "title": "Add a proof of purchase",
+        "lead": "An order from {store} outside the Marché? A photo of the receipt, the delivery slip or the parcel label adds a fact to the record.",
+        "close": "Close",
+        "proofK": "1 · THE PROOF",
+        "kindAria": "What the file shows",
+        "kinds": {
+          "purchase_receipt": "Purchase receipt",
+          "delivery_slip": "Delivery slip",
+          "parcel_label": "Parcel label",
+          "payment_receipt": "Payment receipt"
+        },
+        "drop": {
+          "title": "Choose a photo or a PDF",
+          "text": "Drop the file here · a photo or a PDF",
+          "size": "{size} MB",
+          "change": "Change",
+          "choose": "Browse"
+        },
+        "private": "The file stays private: only you and the moderators see it. One file can be used once only.",
+        "marksK": "2 · HOW IT WENT",
+        "markAria": "{n} out of 5",
+        "marksHint": "1 = not at all, 5 = completely. Marks for the order, never for a person.",
+        "commentK": "IN A FEW WORDS (OPTIONAL)",
+        "commentPlaceholder": "Facts about the order: what arrived, when, in what state.",
+        "send": "Send the proof",
+        "sending": "Sending…",
+        "pending": {
+          "title": "Waiting for a moderator",
+          "text": "A moderator checks that the store, the amount and the date of your proof match. Your marks then count in “Orders and ratings”; the file stays private."
+        },
+        "published": "Your rating is published.",
+        "unknownStore": "This store is not on record yet: a proof of purchase is added to a store TrustLinkTN already knows. A problem with it? File a claim, with your evidence.",
+        "fileInstead": "File a claim",
+        "errors": {
+          "receipt_reused": "This file was already used for a rating. One receipt counts once only: choose another file.",
+          "already_rated": "This proof was already used for a rating.",
+          "own_store": "You can't rate your own store.",
+          "evidence_invalid": "The file was not received as a proof of purchase. Choose it again.",
+          "not_found": "This store is not on record yet.",
+          "store_required": "Say which store this order is from.",
+          "not_a_store": "This link is not a store's.",
+          "generic": "Sending didn't work. Try again."
+        }
+      },
+      "phone": {
+        "typesAria": "Reviewed reports by type",
+        "countLine": "{n} × {label}",
+        "untyped": "Type not classified yet",
+        "tiles": {
+          "reviewed": "reviewed reports",
+          "reviewedMeaning": "by a moderator",
+          "stores": "different stores",
+          "storesMeaning": "that reported this number",
+          "lastMonth": "last month",
+          "lastMonthMeaning": "of the latest report",
+          "finished": "finished orders",
+          "finishedMeaning": "{stores, plural, =0 {no store} one {with # store} other {with # stores}}",
+          "sources": "different sources",
+          "sourcesMeaning": "that reported this number"
+        },
+        "reviewedOnly": "reviewed reports only · never the evidence or who filed it",
+        "rows": {
+          "buyerReplied": "the buyer answered",
+          "buyerSilent": "no answer from the buyer",
+          "agentReplied": "the delivery agent answered",
+          "agentSilent": "no answer from the delivery agent",
+          "all": "Show all ({n})",
+          "less": "Show less"
+        },
+        "agentK": "DELIVERY AGENT REPORT",
+        "agentText": "{n, plural, one {# reviewed report} other {# reviewed reports}} about this number as a delivery agent, {sources, plural, one {from one source} other {from # different sources}}.",
+        "footer": "Private report: seen by you only, every check is logged.",
+        "footerWatermarked": "Private report: seen by you only, watermarked with your name, every check is logged.",
+        "actions": {
+          "line": "A problem with this number? Tell the facts, with your evidence.",
+          "lineStore": "A problem with this buyer? Tell the facts, with your evidence.",
+          "file": "File a claim",
+          "reportBuyer": "Report this buyer"
+        },
+        "self": {
+          "k": "YOUR NUMBER",
+          "asSeller": "Reported by buyers",
+          "asBuyer": "Reported by stores",
+          "asDelivery": "Reported as a delivery agent",
+          "counts": "{reviewed} reviewed · {under} under review",
+          "text": "This is your number: you see what is on record, on every side. Others only see reviewed reports, never who filed them. Checking your own number doesn't count toward your daily limit.",
+          "answer": "Answer in My disputes"
+        }
+      }
+    }
+  }
+}

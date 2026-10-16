@@ -18,28 +18,96 @@
         "placeholder": {
           "store": "Lien de la boutique (Facebook, Instagram, TikTok, Tayara)",
           "number": "Numéro de téléphone",
-          "buyer": "Numéro de l'acheteur"
+          "buyer": "Numéro de l'acheteur",
+          "agent": "Numéro du livreur",
+          "wallet": "Numéro lié au portefeuille"
         },
+        "provider": {
+          "phone": "Numéro",
+          "d17": "D17",
+          "flouci": "Flouci"
+        },
+        "providerAria": "Le type de numéro",
+        "companyTarget": {
+          "company": "La société",
+          "agent": "Un de ses livreurs"
+        },
+        "companyTargetAria": "Qui, dans la société",
         "confirm": "Valider",
         "note": {
           "store": "Public, masqué : les noms et numéros sont cachés, vos preuves restent privées.",
           "number": "Reste privé, jamais public.",
           "company": "La société est publique, jamais le livreur.",
-          "buyer": "Privé : visible par les boutiques vérifiées et par l'acheteur seulement."
+          "buyer": "Privé : visible par les boutiques vérifiées et par l'acheteur seulement.",
+          "agent": "Un livreur n'est jamais public : ce signalement reste privé. Les boutiques vérifiées en voient un rapport ; le livreur et les modérateurs voient les faits."
         },
+        "fact": {
+          "store": "Elle pourra répondre avec ses preuves",
+          "number": "Jamais affiché en entier · signalement privé",
+          "company": "Son représentant répond · les livreurs ne sont jamais nommés publiquement",
+          "buyer": "Jamais affiché en entier · signalement privé",
+          "agent": "Un livreur de cette société · signalement privé"
+        },
+        "agentLabel": "Livreur {company} · {number}",
+        "walletLabel": "{provider} · {number}",
         "notRecognised": "Pas reconnu. Vérifiez le lien ou le numéro.",
-        "open": "Vous avez déjà un litige ouvert avec eux. Une autre commande ou un autre jour : déposez quand même.",
-        "openWithCase": "Vous avez déjà un litige ouvert avec eux ({case}). Une autre commande ou un autre jour : déposez quand même."
+        "fromOrder": "La commande {ref} et ses messages seront joints.",
+        "fromOrderNoRef": "La commande et ses messages seront joints.",
+        "fromOrderTarget": "Repris de la commande.",
+        "change": "Changer",
+        "orderFailed": "Cette commande ne peut pas être jointe ici : déposez sans elle, ou depuis la page de la commande.",
+        "related": "Liée à une autre réclamation sur le même incident.",
+        "relatedOpen": "Ouvrir",
+        "openTitle": "Vous avez déjà un litige ouvert avec eux.",
+        "openDuplicateTitle": "Même jour, même commande : ce serait un doublon.",
+        "openLine": "« {title} » · {status}.",
+        "openLineCase": "« {title} » · {status} · {case}.",
+        "openAdvice": "Même commande ? Ajoutez plutôt une entrée dans ce litige. Autre commande ou autre problème ? Continuez ici : ce sera une réclamation séparée.",
+        "openDuplicate": "Cette réclamation serait refusée : ajoutez plutôt une entrée dans ce litige, ou corrigez la date si c'est un autre incident.",
+        "openLink": "Ouvrir ce litige",
+        "openStatus": {
+          "submitted": "en examen",
+          "awaiting_response": "en attente de réponse",
+          "disputed": "contesté",
+          "unanswered": "sans réponse",
+          "other": "ouvert"
+        }
       },
       "story": {
         "title": "Ce qui s'est passé",
         "label": "Racontez avec vos mots",
         "langs": "derja, français, arabe",
+        "placeholder": "Ce que vous avez commandé, ce que vous avez reçu, ce qu'on vous a répondu. Les dates si vous les avez.",
         "helper": "Mettre en forme",
         "helperNote": "L'aide en tire un récit factuel, un titre, la date. Vous relisez tout.",
+        "helperDone": "Proposé à partir de votre récit. Corrigez ce qui est faux.",
+        "helperFailed": "L'aide n'a pas répondu. Réessayez, ou écrivez vous-même.",
+        "showOriginal": "Voir mon texte d'origine",
+        "hideOriginal": "Cacher mon texte d'origine",
+        "originalK": "VOTRE TEXTE D'ORIGINE",
+        "restore": "Reprendre mon texte",
+        "asksK": "L'aide n'a pas trouvé :",
+        "ask": {
+          "date": "Quel jour ?",
+          "date_in_future": "La date est dans le futur",
+          "amount": "Quel montant ?",
+          "payment_method": "Comment avez-vous payé ?",
+          "product": "Quel article ?",
+          "other_side_answer": "Qu'ont-ils répondu ?",
+          "returned_parcel": "Qu'est-ce qui est revenu ?",
+          "platform": "Sur quelle plateforme ?",
+          "delivery_company": "Quelle société de livraison ?",
+          "chat_confirmation": "La conversation de la commande",
+          "received_item": "Une photo de ce que vous avez reçu",
+          "tracking": "Le suivi ou le bon de livraison",
+          "call_logs": "Le journal d'appels",
+          "photo_required": "Une photo ou une capture",
+          "required_evidence": "Les preuves demandées pour ce type",
+          "other": "Un autre fait"
+        },
         "willMask": "Sera masqué au public :",
+        "staysPrivate": "Restera privé :",
         "labels": "Pas d'étiquette : {words}. Décrivez les faits.",
-        "missing": "{n, plural, one {Il manque un fait utile : l'aide l'indique.} other {Il manque # faits utiles : l'aide les indique.}}",
         "titleLabel": "Titre",
         "titleHint": "le fait, en une ligne",
         "titlePh": "Ex. : Robe reçue dans une autre couleur que la photo",
@@ -49,21 +117,140 @@
         "type": "Type",
         "typeHint": "facultatif ; il choisit les preuves demandées"
       },
+      "storyline": {
+        "k": "LES FAITS, JOUR PAR JOUR",
+        "note": "Facultatif : une ligne par étape (colis remis, appels, retour…), avec son jour.",
+        "dayAria": "Jour de l'étape {n}",
+        "timeAria": "Heure de l'étape {n}",
+        "lineAria": "Ce qui s'est passé, étape {n}",
+        "linePh": "Ex. : colis remis au livreur",
+        "removeAria": "Retirer l'étape {n}",
+        "add": "Ajouter une étape"
+      },
       "proofs": {
         "title": "Les preuves",
         "summary": "{n, plural, =0 {aucune preuve} one {# preuve} other {# preuves}}",
         "note": "{n, plural, one {Au moins une photo ou une capture d'écran.} other {Au moins # photos ou captures d'écran.}} Un PDF ou une vidéo seuls ne suffisent pas.",
-        "mask": "Masquer les zones proposées",
-        "masked": "masquée",
-        "add": "Ajouter une preuve",
-        "failed": "Le fichier n'a pas pu être envoyé."
+        "wanted": "CE QUI EST DEMANDÉ",
+        "wantedFor": "DEMANDÉ POUR « {type} »",
+        "or": " ou ",
+        "required": "requis",
+        "advised": "recommandé",
+        "addKind": "Ajouter",
+        "addKindAria": "Ajouter : {kind}",
+        "drop": "Glissez vos captures ici, ou cliquez",
+        "paste": "pour coller",
+        "sending": "Envoi en cours…",
+        "reading": "Lecture de la capture…",
+        "nothing": "Rien de sensible détecté",
+        "toMaskN": "{n, plural, one {# zone à masquer} other {# zones à masquer}}",
+        "maskedN": "{n, plural, =0 {Rien de masqué} one {# zone masquée} other {# zones masquées}}",
+        "mask": "Masquer",
+        "maskAgain": "Revoir le masquage",
+        "removeAria": "Retirer P{n}",
+        "kindAria": "Ce que montre P{n}",
+        "kindFailed": "Le type de preuve n'a pas pu être changé. Réessayez.",
+        "refusedFormat": "n'a pas été ajoutée : format non accepté. {limits}",
+        "refusedSize": "n'a pas été ajoutée : trop lourde, {mb} Mo au plus pour ce type de fichier.",
+        "refusedSizeAny": "n'a pas été ajoutée : trop lourde. {limits}",
+        "refusedOther": "n'a pas été ajoutée : l'envoi a échoué. Réessayez.",
+        "dismissAria": "Fermer ce message",
+        "limits": "Images (JPG, PNG, WEBP, HEIC) {image} Mo, vidéos (MP4, MOV) {video} Mo, PDF {pdf} Mo au plus.",
+        "toMaskSummary": "{n, plural, one {# capture à masquer} other {# captures à masquer}}",
+        "missingSummary": "il en manque une requise"
+      },
+      "mask": {
+        "back": "Retour au formulaire",
+        "k": "MASQUER · P{n}",
+        "note": "Les zones en pointillé sont proposées automatiquement. Cliquez sur une zone pour la masquer ou la laisser, ou dessinez-en une. La partie signalée (après l'accord d'un modérateur) et les modérateurs voient l'original ; le public ne voit qu'une copie masquée, vérifiée par un modérateur.",
+        "notePrivate": "Ce signalement reste privé : aucune copie n'est publiée, même masquée. Vous pouvez quand même masquer des zones.",
+        "imageAlt": "Votre capture P{n}",
+        "zoneShown": "Zone {n} ({kind}) proposée : cliquer pour la masquer",
+        "zoneHidden": "Zone {n} ({kind}) masquée : cliquer pour l'afficher",
+        "kind": {
+          "face": "un visage",
+          "phone": "un numéro",
+          "name": "un nom",
+          "address": "une adresse",
+          "rib": "un RIB",
+          "plate": "une plaque",
+          "other": "autre"
+        },
+        "drawnAria": "Zone dessinée {n} : glisser pour la déplacer, flèches pour l'ajuster, Suppr pour la retirer",
+        "removeAria": "Retirer la zone {n}",
+        "unreadable": "La capture n'a pas pu être affichée. Réessayez plus tard.",
+        "all": "Tout masquer",
+        "draw": "Dessiner une zone",
+        "drawing": "Tracez un rectangle sur la capture",
+        "none": "Aucune zone : dessinez-en une si besoin",
+        "count": "{n} sur {of} {of, plural, one {zone masquée} other {zones masquées}}",
+        "failed": "Le masquage n'a pas été enregistré. Réessayez.",
+        "done": "Terminé",
+        "reading": "La capture est encore en lecture : d'autres zones peuvent être proposées dans un instant."
       },
       "preview": {
+        "aria": "Aperçu",
         "k": "APERÇU PUBLIC · LA CARTE DU LITIGE",
+        "kPrivate": "QUI VERRA QUOI",
+        "live": "en direct",
         "noTarget": "La boutique ou la société",
         "state": "Non vérifié",
         "buyer": "Acheteur",
+        "facts": {
+          "amount": "MONTANT",
+          "date": "DATE",
+          "type": "TYPE"
+        },
+        "amountValue": "{amount} DT",
+        "maskedNumber": "Numéro masqué",
+        "proofs": "{n, plural, one {# preuve · publique seulement en copie masquée} other {# preuves · publiques seulement en copie masquée}}",
         "foot": "En attente de réponse · ne compte pas encore dans le niveau"
+      },
+      "private": {
+        "k": "SIGNALEMENT PRIVÉ",
+        "title": "Pas de version publique",
+        "number": {
+          "you": {
+            "k": "Vous et les modérateurs",
+            "v": "voyez tout, avec les originaux."
+          },
+          "party": {
+            "k": "La personne signalée",
+            "v": "voit la réclamation après l'examen d'un modérateur, et peut répondre."
+          },
+          "checkers": {
+            "k": "Ceux qui vérifient ce numéro",
+            "v": "voient un compte et un type. Jamais le détail."
+          }
+        },
+        "buyer": {
+          "you": {
+            "k": "Vous et les modérateurs",
+            "v": "voyez tout, avec les originaux."
+          },
+          "party": {
+            "k": "L'acheteur",
+            "v": "voit la réclamation après l'examen d'un modérateur, et peut répondre."
+          },
+          "stores": {
+            "k": "Les boutiques vérifiées",
+            "v": "qui vérifient ce numéro avant d'expédier voient un résumé : nombre, type, mois, issue. Jamais vos preuves ni votre nom."
+          }
+        },
+        "agent": {
+          "you": {
+            "k": "Vous et les modérateurs",
+            "v": "voyez tout, avec les originaux."
+          },
+          "party": {
+            "k": "Le livreur",
+            "v": "voit les faits après l'examen d'un modérateur, et peut répondre."
+          },
+          "stores": {
+            "k": "Les boutiques vérifiées",
+            "v": "voient un rapport privé. Jamais public, jamais dans une liste."
+          }
+        }
       },
       "checks": {
         "k": "AVANT L'ENVOI · {n} SUR {of}",
@@ -73,13 +260,142 @@
         "facts": "Des faits, pas d'étiquette",
         "required": "Les preuves requises",
         "photo": "Au moins une photo ou une capture",
-        "masking": "{n, plural, =0 {Infos personnelles masquées} one {Infos personnelles à masquer : # capture} other {Infos personnelles à masquer : # captures}}"
+        "masking": "{n, plural, =0 {Infos personnelles masquées} one {Infos personnelles à masquer : # capture} other {Infos personnelles à masquer : # captures}}",
+        "consent": "Qui verra quoi : compris"
+      },
+      "party": {
+        "store": "La boutique",
+        "company": "La société"
+      },
+      "before": {
+        "title": "Avant d'envoyer",
+        "done": "compris",
+        "todo": "qui verra quoi, et la suite",
+        "seesK": "QUI VERRA QUOI",
+        "nextK": "CE QUI SE PASSE ENSUITE",
+        "consent": "J'ai compris qui verra quoi"
+      },
+      "sees": {
+        "public": {
+          "party": {
+            "k": "{party} voit votre réclamation et vos originaux",
+            "v": "une fois qu'un modérateur l'a approuvée, pour retrouver la commande."
+          },
+          "public": {
+            "k": "Le public voit la version masquée.",
+            "v": "Les noms, les numéros, les adresses et les visages y sont cachés."
+          },
+          "forever": {
+            "k": "Une réclamation ne se supprime pas.",
+            "v": "On la clôt à deux, par un accord, ou un modérateur la clôt avec une raison écrite."
+          }
+        },
+        "private": {
+          "never": {
+            "k": "Jamais public.",
+            "v": "{who, select, buyer {Les boutiques vérifiées qui vérifient ce numéro voient un résumé : nombre, type, mois, issue.} agent {Les boutiques vérifiées en voient un rapport privé, jamais une liste.} other {Ceux qui vérifient ce numéro voient un compte, jamais le détail.}}"
+          },
+          "party": {
+            "k": "La personne signalée voit la réclamation",
+            "v": "une fois examinée par un modérateur, et peut répondre avec ses preuves."
+          },
+          "forever": {
+            "k": "Une réclamation ne se supprime pas.",
+            "v": "On la clôt à deux, par un accord, ou un modérateur la clôt avec une raison écrite."
+          }
+        }
+      },
+      "nexts": {
+        "public": {
+          "checks": {
+            "k": "Vérifications automatiques, tout de suite.",
+            "v": "Preuves non réutilisées, faits uniquement."
+          },
+          "online": {
+            "k": "En ligne, marquée « Non vérifié », si elles passent.",
+            "v": "Le texte est masqué ; vos captures n'y sont ajoutées qu'en copie masquée, vérifiée par un modérateur."
+          },
+          "answer": {
+            "k": "{party} a {days} jours pour répondre.",
+            "v": "Avec ses preuves. Vous êtes prévenu à chaque étape."
+          }
+        },
+        "private": {
+          "checks": {
+            "k": "Vérifications automatiques, tout de suite.",
+            "v": "Preuves non réutilisées, faits uniquement."
+          },
+          "review": {
+            "k": "Un modérateur l'examine.",
+            "v": "Elle reste privée : jamais de version publique."
+          },
+          "answer": {
+            "k": "La personne signalée peut répondre.",
+            "v": "Après l'examen, avec ses preuves. Vous êtes prévenu."
+          }
+        }
+      },
+      "sent": {
+        "k": "RÉCLAMATION ENVOYÉE",
+        "kCase": "RÉCLAMATION ENVOYÉE · N° {case}",
+        "kPrivate": "RÉCLAMATION ENVOYÉE · PRIVÉE",
+        "titlePrivate": "Privée : elle ne sera jamais publique",
+        "titleOnline": "En ligne, marquée « Non vérifié »",
+        "titleChecking": "Envoyée : les vérifications automatiques sont en cours",
+        "nextK": "ENSUITE",
+        "open": "Voir le litige",
+        "close": "Fermer",
+        "steps": {
+          "public": {
+            "checks": {
+              "k": "Vérifications automatiques :",
+              "v": "{online, select, yes {réussies, elle est en ligne, masquée.} other {en cours. Si elles passent, elle est mise en ligne, masquée ; sinon un modérateur l'examine.}}"
+            },
+            "files": {
+              "k": "Vos captures :",
+              "v": "publiques seulement en copie masquée, après la vérification d'un modérateur. Vos originaux restent privés."
+            },
+            "answer": {
+              "k": "{party} est prévenue :",
+              "v": "{days} jours pour répondre avec ses preuves. Vous serez prévenu à chaque étape."
+            }
+          },
+          "private": {
+            "checks": {
+              "k": "Vérifications automatiques :",
+              "v": "en cours. Un modérateur l'examine ensuite."
+            },
+            "party": {
+              "k": "Après l'examen :",
+              "v": "la personne signalée la voit et peut répondre avec ses preuves."
+            },
+            "others": {
+              "k": "Pour les autres :",
+              "v": "{who, select, buyer {un résumé, visible seulement par les boutiques vérifiées qui vérifient ce numéro.} agent {un rapport privé pour les boutiques vérifiées, jamais public.} other {un compte sur ce numéro, jamais le détail.}}"
+            }
+          }
+        }
+      },
+      "closing": {
+        "title": "Garder le brouillon ?",
+        "note": "Il reste dans « Mes litiges », sur votre compte.",
+        "keep": "Garder et fermer",
+        "drop": "Supprimer",
+        "stay": "Continuer"
+      },
+      "limit": {
+        "title": "{n, plural, one {Limite du jour atteinte : # réclamation déposée aujourd'hui.} other {Limite du jour atteinte : # réclamations déposées aujourd'hui.}}",
+        "note": "Votre brouillon est gardé ; vous pourrez l'envoyer demain.",
+        "noteHours": "{h, plural, one {Votre brouillon est gardé ; vous pourrez l'envoyer dans # heure.} other {Votre brouillon est gardé ; vous pourrez l'envoyer dans # heures.}}",
+        "short": "Limite du jour atteinte"
       },
       "send": "Envoyer la réclamation",
       "sendNote": "Un modérateur vérifiera le masquage d'abord. Vos preuves originales restent privées.",
+      "sendNotePrivate": "Restera privée : jamais de version publique.",
       "about": "à propos de {name}",
-      "close": "Fermer : le brouillon reste enregistré",
-      "ready": "{n} sur {of} prêts"
+      "close": "Fermer",
+      "ready": "{n} sur {of} prêts",
+      "allReady": "Tout est prêt"
     }
   },
   "ar": {
@@ -101,28 +417,96 @@
         "placeholder": {
           "store": "رابط المتجر (Facebook أو Instagram أو TikTok أو Tayara)",
           "number": "رقم الهاتف",
-          "buyer": "رقم المشتري"
+          "buyer": "رقم المشتري",
+          "agent": "رقم الموزّع",
+          "wallet": "الرقم المرتبط بالمحفظة"
         },
+        "provider": {
+          "phone": "رقم",
+          "d17": "D17",
+          "flouci": "Flouci"
+        },
+        "providerAria": "نوع الرقم",
+        "companyTarget": {
+          "company": "الشركة",
+          "agent": "أحد موزّعيها"
+        },
+        "companyTargetAria": "من في الشركة",
         "confirm": "تأكيد",
         "note": {
           "store": "عام، مُخفى: الأسماء والأرقام مخفية، أدلتك تبقى خاصة.",
           "number": "يبقى خاصًا، لا يُنشر أبدًا.",
           "company": "الشركة عامة، الموزّع أبدًا.",
-          "buyer": "خاص: تراه المتاجر المتحقَّق منها والمشتري فقط."
+          "buyer": "خاص: تراه المتاجر المتحقَّق منها والمشتري فقط.",
+          "agent": "الموزّع لا يُنشر أبدًا: هذا البلاغ يبقى خاصًا. ترى المتاجر المتحقَّق منها تقريرًا عنه، ويرى الموزّع والمشرفون الوقائع."
         },
+        "fact": {
+          "store": "يمكنه الرد بأدلته",
+          "number": "لا يُعرض كاملًا أبدًا · بلاغ خاص",
+          "company": "ممثّلها يرد · الموزّعون لا تُذكر أسماؤهم علنًا أبدًا",
+          "buyer": "لا يُعرض كاملًا أبدًا · بلاغ خاص",
+          "agent": "موزّع لدى هذه الشركة · بلاغ خاص"
+        },
+        "agentLabel": "موزّع {company} · {number}",
+        "walletLabel": "{provider} · {number}",
         "notRecognised": "غير معروف. تحقّق من الرابط أو الرقم.",
-        "open": "لديك نزاع مفتوح معهم. طلبية أخرى أو يوم آخر: أودِع رغم ذلك.",
-        "openWithCase": "لديك نزاع مفتوح معهم ({case}). طلبية أخرى أو يوم آخر: أودِع رغم ذلك."
+        "fromOrder": "ستُرفق الطلبية {ref} ورسائلها.",
+        "fromOrderNoRef": "ستُرفق الطلبية ورسائلها.",
+        "fromOrderTarget": "مأخوذ من الطلبية.",
+        "change": "تغيير",
+        "orderFailed": "لا يمكن إرفاق هذه الطلبية هنا: أودِع بدونها، أو من صفحة الطلبية.",
+        "related": "مرتبطة بشكوى أخرى حول نفس الواقعة.",
+        "relatedOpen": "فتح",
+        "openTitle": "لديك نزاع مفتوح معهم.",
+        "openDuplicateTitle": "نفس اليوم، نفس الطلبية: ستكون نسخة مكرّرة.",
+        "openLine": "« {title} » · {status}.",
+        "openLineCase": "« {title} » · {status} · {case}.",
+        "openAdvice": "نفس الطلبية؟ أضِف بالأحرى مداخلة في هذا النزاع. طلبية أخرى أو مشكلة أخرى؟ واصل هنا: ستكون شكوى منفصلة.",
+        "openDuplicate": "ستُرفض هذه الشكوى: أضِف بالأحرى مداخلة في هذا النزاع، أو صحّح التاريخ إن كانت واقعة أخرى.",
+        "openLink": "فتح هذا النزاع",
+        "openStatus": {
+          "submitted": "قيد المراجعة",
+          "awaiting_response": "في انتظار الرد",
+          "disputed": "مُعترَض عليه",
+          "unanswered": "بلا رد",
+          "other": "مفتوح"
+        }
       },
       "story": {
         "title": "ما الذي حدث",
         "label": "احكِ بكلماتك",
         "langs": "الدارجة، الفرنسية، العربية",
+        "placeholder": "ما طلبته، ما استلمته، بماذا رُدّ عليك. التواريخ إن كانت لديك.",
         "helper": "تنسيق",
         "helperNote": "المساعدة تستخرج رواية واقعية وعنوانًا وتاريخًا. أنت تراجع كل شيء.",
+        "helperDone": "مقترح انطلاقًا من روايتك. صحّح ما هو خاطئ.",
+        "helperFailed": "لم ترد المساعدة. أعد المحاولة، أو اكتب بنفسك.",
+        "showOriginal": "عرض نصّي الأصلي",
+        "hideOriginal": "إخفاء نصّي الأصلي",
+        "originalK": "نصّك الأصلي",
+        "restore": "استرجاع نصّي",
+        "asksK": "لم تجد المساعدة:",
+        "ask": {
+          "date": "أيّ يوم؟",
+          "date_in_future": "التاريخ في المستقبل",
+          "amount": "كم المبلغ؟",
+          "payment_method": "كيف دفعت؟",
+          "product": "أيّ منتج؟",
+          "other_side_answer": "بماذا ردّوا؟",
+          "returned_parcel": "ماذا رجع؟",
+          "platform": "على أيّ منصة؟",
+          "delivery_company": "أيّ شركة توصيل؟",
+          "chat_confirmation": "محادثة الطلبية",
+          "received_item": "صورة لما استلمته",
+          "tracking": "التتبّع أو وصل التسليم",
+          "call_logs": "سجل المكالمات",
+          "photo_required": "صورة أو لقطة شاشة",
+          "required_evidence": "الأدلة المطلوبة لهذا النوع",
+          "other": "واقعة أخرى"
+        },
         "willMask": "سيُخفى عن الجمهور:",
+        "staysPrivate": "سيبقى خاصًا:",
         "labels": "لا أوصاف: {words}. صِف الوقائع.",
-        "missing": "{n, plural, one {ينقص أمر مفيد: المساعدة تشير إليه.} other {تنقص # أمور مفيدة: المساعدة تشير إليها.}}",
         "titleLabel": "العنوان",
         "titleHint": "الواقعة في سطر",
         "titlePh": "مثال: فستان وصل بلون مختلف عن الصورة",
@@ -132,21 +516,140 @@
         "type": "النوع",
         "typeHint": "اختياري؛ يحدد الأدلة المطلوبة"
       },
+      "storyline": {
+        "k": "الوقائع، يومًا بيوم",
+        "note": "اختياري: سطر لكل مرحلة (تسليم الطرد، المكالمات، الإرجاع…)، مع يومها.",
+        "dayAria": "يوم المرحلة {n}",
+        "timeAria": "ساعة المرحلة {n}",
+        "lineAria": "ما حدث، المرحلة {n}",
+        "linePh": "مثال: سُلّم الطرد للموزّع",
+        "removeAria": "حذف المرحلة {n}",
+        "add": "إضافة مرحلة"
+      },
       "proofs": {
         "title": "الأدلة",
         "summary": "{n, plural, =0 {لا دليل} one {دليل واحد} two {دليلان} few {# أدلة} many {# دليلًا} other {# دليل}}",
         "note": "{n, plural, one {صورة أو لقطة شاشة واحدة على الأقل.} other {# صور أو لقطات على الأقل.}} ملف PDF أو فيديو وحده لا يكفي.",
-        "mask": "إخفاء المناطق المقترحة",
-        "masked": "مُخفاة",
-        "add": "إضافة دليل",
-        "failed": "تعذّر إرسال الملف."
+        "wanted": "المطلوب",
+        "wantedFor": "المطلوب لـ « {type} »",
+        "or": " أو ",
+        "required": "مطلوب",
+        "advised": "موصى به",
+        "addKind": "إضافة",
+        "addKindAria": "إضافة: {kind}",
+        "drop": "اسحب لقطاتك هنا، أو انقر",
+        "paste": "للّصق",
+        "sending": "جارٍ الإرسال…",
+        "reading": "جارٍ قراءة اللقطة…",
+        "nothing": "لم يُكتشف شيء حساس",
+        "toMaskN": "{n, plural, one {منطقة واحدة للإخفاء} two {منطقتان للإخفاء} few {# مناطق للإخفاء} many {# منطقة للإخفاء} other {# منطقة للإخفاء}}",
+        "maskedN": "{n, plural, =0 {لا شيء مُخفى} one {منطقة واحدة مُخفاة} two {منطقتان مُخفاتان} few {# مناطق مُخفاة} many {# منطقة مُخفاة} other {# منطقة مُخفاة}}",
+        "mask": "إخفاء",
+        "maskAgain": "مراجعة الإخفاء",
+        "removeAria": "حذف P{n}",
+        "kindAria": "ما يُظهره P{n}",
+        "kindFailed": "تعذّر تغيير نوع الدليل. أعد المحاولة.",
+        "refusedFormat": "لم يُضف: صيغة غير مقبولة. {limits}",
+        "refusedSize": "لم يُضف: الحجم كبير، {mb} م.ب على الأكثر لهذا النوع من الملفات.",
+        "refusedSizeAny": "لم يُضف: الحجم كبير. {limits}",
+        "refusedOther": "لم يُضف: فشل الإرسال. أعد المحاولة.",
+        "dismissAria": "إغلاق هذه الرسالة",
+        "limits": "صور (JPG، PNG، WEBP، HEIC) {image} م.ب، فيديو (MP4، MOV) {video} م.ب، PDF {pdf} م.ب على الأكثر.",
+        "toMaskSummary": "{n, plural, one {لقطة واحدة للإخفاء} two {لقطتان للإخفاء} few {# لقطات للإخفاء} many {# لقطة للإخفاء} other {# لقطة للإخفاء}}",
+        "missingSummary": "ينقص دليل مطلوب"
+      },
+      "mask": {
+        "back": "العودة إلى الاستمارة",
+        "k": "إخفاء · P{n}",
+        "note": "المناطق المنقّطة مقترحة آليًا. انقر على منطقة لإخفائها أو تركها، أو ارسم واحدة. الطرف المُبلَّغ عنه (بعد موافقة مشرف) والمشرفون يرون الأصل؛ الجمهور لا يرى إلا نسخة مُخفاة تحقّق منها مشرف.",
+        "notePrivate": "هذا البلاغ يبقى خاصًا: لا تُنشر أي نسخة، ولو مُخفاة. يمكنك مع ذلك إخفاء مناطق.",
+        "imageAlt": "لقطتك P{n}",
+        "zoneShown": "المنطقة {n} ({kind}) مقترحة: انقر لإخفائها",
+        "zoneHidden": "المنطقة {n} ({kind}) مُخفاة: انقر لإظهارها",
+        "kind": {
+          "face": "وجه",
+          "phone": "رقم",
+          "name": "اسم",
+          "address": "عنوان",
+          "rib": "رقم حساب بنكي",
+          "plate": "لوحة",
+          "other": "أخرى"
+        },
+        "drawnAria": "منطقة مرسومة {n}: اسحب لنقلها، الأسهم لضبطها، Suppr لحذفها",
+        "removeAria": "حذف المنطقة {n}",
+        "unreadable": "تعذّر عرض اللقطة. أعد المحاولة لاحقًا.",
+        "all": "إخفاء الكل",
+        "draw": "رسم منطقة",
+        "drawing": "ارسم مستطيلًا على اللقطة",
+        "none": "لا مناطق: ارسم واحدة إن لزم",
+        "count": "{n} من {of} {of, plural, one {منطقة مُخفاة} other {مناطق مُخفاة}}",
+        "failed": "لم يُحفظ الإخفاء. أعد المحاولة.",
+        "done": "تم",
+        "reading": "اللقطة ما زالت قيد القراءة: قد تُقترح مناطق أخرى بعد لحظات."
       },
       "preview": {
+        "aria": "معاينة",
         "k": "معاينة عامة · بطاقة النزاع",
+        "kPrivate": "من سيرى ماذا",
+        "live": "مباشر",
         "noTarget": "المتجر أو الشركة",
         "state": "غير متحقَّق منه",
         "buyer": "المشتري",
+        "facts": {
+          "amount": "المبلغ",
+          "date": "التاريخ",
+          "type": "النوع"
+        },
+        "amountValue": "{amount} د.ت",
+        "maskedNumber": "رقم مُخفى",
+        "proofs": "{n, plural, one {دليل واحد · عام فقط في نسخة مُخفاة} two {دليلان · عامّان فقط في نسخة مُخفاة} few {# أدلة · عامة فقط في نسخة مُخفاة} many {# دليلًا · عامة فقط في نسخة مُخفاة} other {# دليل · عامة فقط في نسخة مُخفاة}}",
         "foot": "في انتظار الرد · لا يُحتسب بعد في المستوى"
+      },
+      "private": {
+        "k": "بلاغ خاص",
+        "title": "لا نسخة عامة",
+        "number": {
+          "you": {
+            "k": "أنت والمشرفون",
+            "v": "ترون كل شيء، مع الأصول."
+          },
+          "party": {
+            "k": "الشخص المُبلَّغ عنه",
+            "v": "يرى الشكوى بعد مراجعة مشرف، ويمكنه الرد."
+          },
+          "checkers": {
+            "k": "من يتحقّق من هذا الرقم",
+            "v": "يرى عددًا ونوعًا. لا التفاصيل أبدًا."
+          }
+        },
+        "buyer": {
+          "you": {
+            "k": "أنت والمشرفون",
+            "v": "ترون كل شيء، مع الأصول."
+          },
+          "party": {
+            "k": "المشتري",
+            "v": "يرى الشكوى بعد مراجعة مشرف، ويمكنه الرد."
+          },
+          "stores": {
+            "k": "المتاجر المتحقَّق منها",
+            "v": "التي تتحقّق من هذا الرقم قبل الشحن ترى ملخّصًا: العدد، النوع، الشهر، النتيجة. لا أدلتك ولا اسمك أبدًا."
+          }
+        },
+        "agent": {
+          "you": {
+            "k": "أنت والمشرفون",
+            "v": "ترون كل شيء، مع الأصول."
+          },
+          "party": {
+            "k": "الموزّع",
+            "v": "يرى الوقائع بعد مراجعة مشرف، ويمكنه الرد."
+          },
+          "stores": {
+            "k": "المتاجر المتحقَّق منها",
+            "v": "ترى تقريرًا خاصًا. لا يُنشر أبدًا، ولا يظهر في أي قائمة."
+          }
+        }
       },
       "checks": {
         "k": "قبل الإرسال · {n} من {of}",
@@ -156,13 +659,142 @@
         "facts": "وقائع، لا أوصاف",
         "required": "الأدلة المطلوبة",
         "photo": "صورة أو لقطة واحدة على الأقل",
-        "masking": "{n, plural, =0 {المعلومات الشخصية مُخفاة} one {معلومات شخصية للإخفاء: لقطة واحدة} other {معلومات شخصية للإخفاء: # لقطات}}"
+        "masking": "{n, plural, =0 {المعلومات الشخصية مُخفاة} one {معلومات شخصية للإخفاء: لقطة واحدة} other {معلومات شخصية للإخفاء: # لقطات}}",
+        "consent": "من سيرى ماذا: مفهوم"
+      },
+      "party": {
+        "store": "المتجر",
+        "company": "الشركة"
+      },
+      "before": {
+        "title": "قبل الإرسال",
+        "done": "مفهوم",
+        "todo": "من سيرى ماذا، وما يلي",
+        "seesK": "من سيرى ماذا",
+        "nextK": "ما الذي يحدث بعد ذلك",
+        "consent": "فهمت من سيرى ماذا"
+      },
+      "sees": {
+        "public": {
+          "party": {
+            "k": "{party} يرى شكواك وأصول أدلتك",
+            "v": "بعد أن يوافق عليها مشرف، ليجد الطلبية."
+          },
+          "public": {
+            "k": "الجمهور يرى النسخة المُخفاة.",
+            "v": "الأسماء والأرقام والعناوين والوجوه مخفية فيها."
+          },
+          "forever": {
+            "k": "الشكوى لا تُحذف.",
+            "v": "تُغلق باتفاق الطرفين، أو يغلقها مشرف بسبب مكتوب."
+          }
+        },
+        "private": {
+          "never": {
+            "k": "لا يُنشر أبدًا.",
+            "v": "{who, select, buyer {المتاجر المتحقَّق منها التي تتحقّق من هذا الرقم ترى ملخّصًا: العدد، النوع، الشهر، النتيجة.} agent {المتاجر المتحقَّق منها ترى تقريرًا خاصًا، لا قائمة أبدًا.} other {من يتحقّق من هذا الرقم يرى عددًا، لا التفاصيل أبدًا.}}"
+          },
+          "party": {
+            "k": "الشخص المُبلَّغ عنه يرى الشكوى",
+            "v": "بعد مراجعتها من مشرف، ويمكنه الرد بأدلته."
+          },
+          "forever": {
+            "k": "الشكوى لا تُحذف.",
+            "v": "تُغلق باتفاق الطرفين، أو يغلقها مشرف بسبب مكتوب."
+          }
+        }
+      },
+      "nexts": {
+        "public": {
+          "checks": {
+            "k": "تحقّقات آلية، فورًا.",
+            "v": "أدلة غير مُعاد استعمالها، وقائع فقط."
+          },
+          "online": {
+            "k": "تُنشر بعلامة « غير متحقَّق منه »، إن نجحت.",
+            "v": "النص مُخفى؛ لقطاتك لا تُضاف إلا في نسخة مُخفاة تحقّق منها مشرف."
+          },
+          "answer": {
+            "k": "أمام {party} {days} يومًا للرد.",
+            "v": "بأدلته. تُبلَّغ في كل مرحلة."
+          }
+        },
+        "private": {
+          "checks": {
+            "k": "تحقّقات آلية، فورًا.",
+            "v": "أدلة غير مُعاد استعمالها، وقائع فقط."
+          },
+          "review": {
+            "k": "يراجعها مشرف.",
+            "v": "تبقى خاصة: لا نسخة عامة أبدًا."
+          },
+          "answer": {
+            "k": "يمكن للشخص المُبلَّغ عنه الرد.",
+            "v": "بعد المراجعة، بأدلته. تُبلَّغ بذلك."
+          }
+        }
+      },
+      "sent": {
+        "k": "أُرسلت الشكوى",
+        "kCase": "أُرسلت الشكوى · رقم {case}",
+        "kPrivate": "أُرسلت الشكوى · خاصة",
+        "titlePrivate": "خاصة: لن تُنشر أبدًا",
+        "titleOnline": "منشورة، بعلامة « غير متحقَّق منه »",
+        "titleChecking": "أُرسلت: التحقّقات الآلية جارية",
+        "nextK": "بعد ذلك",
+        "open": "عرض النزاع",
+        "close": "إغلاق",
+        "steps": {
+          "public": {
+            "checks": {
+              "k": "التحقّقات الآلية:",
+              "v": "{online, select, yes {نجحت، الشكوى منشورة ومُخفاة.} other {جارية. إن نجحت تُنشر مُخفاة؛ وإلا يراجعها مشرف.}}"
+            },
+            "files": {
+              "k": "لقطاتك:",
+              "v": "عامة فقط في نسخة مُخفاة، بعد تحقّق مشرف. أصولك تبقى خاصة."
+            },
+            "answer": {
+              "k": "{party} أُبلغ:",
+              "v": "{days} يومًا للرد بأدلته. ستُبلَّغ في كل مرحلة."
+            }
+          },
+          "private": {
+            "checks": {
+              "k": "التحقّقات الآلية:",
+              "v": "جارية. يراجعها مشرف بعد ذلك."
+            },
+            "party": {
+              "k": "بعد المراجعة:",
+              "v": "يراها الشخص المُبلَّغ عنه ويمكنه الرد بأدلته."
+            },
+            "others": {
+              "k": "بالنسبة للآخرين:",
+              "v": "{who, select, buyer {ملخّص، تراه فقط المتاجر المتحقَّق منها التي تتحقّق من هذا الرقم.} agent {تقرير خاص للمتاجر المتحقَّق منها، لا يُنشر أبدًا.} other {عدد على هذا الرقم، لا التفاصيل أبدًا.}}"
+            }
+          }
+        }
+      },
+      "closing": {
+        "title": "الاحتفاظ بالمسودة؟",
+        "note": "تبقى في « نزاعاتي »، على حسابك.",
+        "keep": "احتفظ وأغلق",
+        "drop": "حذف",
+        "stay": "متابعة"
+      },
+      "limit": {
+        "title": "{n, plural, one {بلغت حدّ اليوم: شكوى واحدة أُودعت اليوم.} two {بلغت حدّ اليوم: شكويان أُودعتا اليوم.} few {بلغت حدّ اليوم: # شكاوى أُودعت اليوم.} many {بلغت حدّ اليوم: # شكوى أُودعت اليوم.} other {بلغت حدّ اليوم: # شكوى أُودعت اليوم.}}",
+        "note": "مسودتك محفوظة؛ يمكنك إرسالها غدًا.",
+        "noteHours": "{h, plural, one {مسودتك محفوظة؛ يمكنك إرسالها بعد ساعة.} two {مسودتك محفوظة؛ يمكنك إرسالها بعد ساعتين.} few {مسودتك محفوظة؛ يمكنك إرسالها بعد # ساعات.} many {مسودتك محفوظة؛ يمكنك إرسالها بعد # ساعة.} other {مسودتك محفوظة؛ يمكنك إرسالها بعد # ساعة.}}",
+        "short": "بلغت حدّ اليوم"
       },
       "send": "إرسال الشكوى",
       "sendNote": "مشرف يتحقق من الإخفاء أولًا. أدلتك الأصلية تبقى خاصة.",
+      "sendNotePrivate": "ستبقى خاصة: لا نسخة عامة أبدًا.",
       "about": "بخصوص {name}",
-      "close": "إغلاق: تبقى المسودة محفوظة",
-      "ready": "{n} من {of} جاهزة"
+      "close": "إغلاق",
+      "ready": "{n} من {of} جاهزة",
+      "allReady": "كل شيء جاهز"
     }
   },
   "en": {
@@ -184,28 +816,96 @@
         "placeholder": {
           "store": "The store's link (Facebook, Instagram, TikTok, Tayara)",
           "number": "Phone number",
-          "buyer": "The buyer's number"
+          "buyer": "The buyer's number",
+          "agent": "The courier's number",
+          "wallet": "The number linked to the wallet"
         },
+        "provider": {
+          "phone": "Number",
+          "d17": "D17",
+          "flouci": "Flouci"
+        },
+        "providerAria": "The kind of number",
+        "companyTarget": {
+          "company": "The company",
+          "agent": "One of its couriers"
+        },
+        "companyTargetAria": "Who, in the company",
         "confirm": "Confirm",
         "note": {
           "store": "Public, masked: names and numbers are hidden, your evidence stays private.",
           "number": "Stays private, never public.",
           "company": "The company is public, never the courier.",
-          "buyer": "Private: seen only by verified stores and the buyer."
+          "buyer": "Private: seen only by verified stores and the buyer.",
+          "agent": "A courier is never public: this report stays private. Verified stores see a report of it; the courier and moderators see the facts."
         },
+        "fact": {
+          "store": "It can answer with its evidence",
+          "number": "Never shown in full · private report",
+          "company": "Its representative answers · couriers are never named publicly",
+          "buyer": "Never shown in full · private report",
+          "agent": "A courier of this company · private report"
+        },
+        "agentLabel": "{company} courier · {number}",
+        "walletLabel": "{provider} · {number}",
         "notRecognised": "Not recognised. Check the link or the number.",
-        "open": "You already have an open dispute with them. Another order or another day: file anyway.",
-        "openWithCase": "You already have an open dispute with them ({case}). Another order or another day: file anyway."
+        "fromOrder": "Order {ref} and its messages will be attached.",
+        "fromOrderNoRef": "The order and its messages will be attached.",
+        "fromOrderTarget": "Taken from the order.",
+        "change": "Change",
+        "orderFailed": "This order can't be attached here: file without it, or from the order's page.",
+        "related": "Linked to another claim about the same incident.",
+        "relatedOpen": "Open",
+        "openTitle": "You already have an open dispute with them.",
+        "openDuplicateTitle": "Same day, same order: this would be a double.",
+        "openLine": "“{title}” · {status}.",
+        "openLineCase": "“{title}” · {status} · {case}.",
+        "openAdvice": "Same order? Add an entry to that dispute instead. Another order or another problem? Carry on here: it will be a separate claim.",
+        "openDuplicate": "This claim would be refused: add an entry to that dispute instead, or fix the date if it is another incident.",
+        "openLink": "Open this dispute",
+        "openStatus": {
+          "submitted": "in review",
+          "awaiting_response": "awaiting an answer",
+          "disputed": "disputed",
+          "unanswered": "unanswered",
+          "other": "open"
+        }
       },
       "story": {
         "title": "What happened",
         "label": "Tell it in your words",
         "langs": "Derja, French, Arabic",
+        "placeholder": "What you ordered, what you received, what they answered. The dates if you have them.",
         "helper": "Tidy it up",
         "helperNote": "The helper draws a factual story, a title and the date from it. You read everything.",
+        "helperDone": "Proposed from your story. Fix whatever is wrong.",
+        "helperFailed": "The helper didn't answer. Try again, or write it yourself.",
+        "showOriginal": "See my original text",
+        "hideOriginal": "Hide my original text",
+        "originalK": "YOUR ORIGINAL TEXT",
+        "restore": "Use my text again",
+        "asksK": "The helper didn't find:",
+        "ask": {
+          "date": "Which day?",
+          "date_in_future": "The date is in the future",
+          "amount": "How much?",
+          "payment_method": "How did you pay?",
+          "product": "Which item?",
+          "other_side_answer": "What did they answer?",
+          "returned_parcel": "What came back?",
+          "platform": "On which platform?",
+          "delivery_company": "Which delivery company?",
+          "chat_confirmation": "The order's conversation",
+          "received_item": "A photo of what you received",
+          "tracking": "The tracking or the delivery slip",
+          "call_logs": "The call log",
+          "photo_required": "A photo or a screenshot",
+          "required_evidence": "The evidence this type asks for",
+          "other": "Another fact"
+        },
         "willMask": "Masked for the public:",
+        "staysPrivate": "Stays private:",
         "labels": "No labels: {words}. Describe the facts.",
-        "missing": "{n, plural, one {One useful fact is missing: the helper says which.} other {# useful facts are missing: the helper says which.}}",
         "titleLabel": "Title",
         "titleHint": "the fact, in one line",
         "titlePh": "E.g.: Dress received in another colour than the photo",
@@ -215,21 +915,140 @@
         "type": "Type",
         "typeHint": "optional; it picks the evidence asked for"
       },
+      "storyline": {
+        "k": "THE FACTS, DAY BY DAY",
+        "note": "Optional: one line per step (parcel handed over, calls, return…), with its day.",
+        "dayAria": "Day of step {n}",
+        "timeAria": "Time of step {n}",
+        "lineAria": "What happened, step {n}",
+        "linePh": "E.g.: parcel handed to the courier",
+        "removeAria": "Remove step {n}",
+        "add": "Add a step"
+      },
       "proofs": {
         "title": "The evidence",
         "summary": "{n, plural, =0 {no proof} one {# proof} other {# proofs}}",
         "note": "{n, plural, one {At least one photo or screenshot.} other {At least # photos or screenshots.}} A PDF or a video alone is not enough.",
-        "mask": "Mask the proposed areas",
-        "masked": "masked",
-        "add": "Add a proof",
-        "failed": "The file could not be sent."
+        "wanted": "WHAT IS ASKED FOR",
+        "wantedFor": "ASKED FOR “{type}”",
+        "or": " or ",
+        "required": "required",
+        "advised": "advised",
+        "addKind": "Add",
+        "addKindAria": "Add: {kind}",
+        "drop": "Drop your screenshots here, or click",
+        "paste": "to paste",
+        "sending": "Sending…",
+        "reading": "Reading the screenshot…",
+        "nothing": "Nothing sensitive found",
+        "toMaskN": "{n, plural, one {# area to mask} other {# areas to mask}}",
+        "maskedN": "{n, plural, =0 {Nothing masked} one {# area masked} other {# areas masked}}",
+        "mask": "Mask",
+        "maskAgain": "Review the masking",
+        "removeAria": "Remove P{n}",
+        "kindAria": "What P{n} shows",
+        "kindFailed": "The kind of proof couldn't be changed. Try again.",
+        "refusedFormat": "was not added: file type not accepted. {limits}",
+        "refusedSize": "was not added: too large, {mb} MB at most for this kind of file.",
+        "refusedSizeAny": "was not added: too large. {limits}",
+        "refusedOther": "was not added: the upload failed. Try again.",
+        "dismissAria": "Close this message",
+        "limits": "Images (JPG, PNG, WEBP, HEIC) {image} MB, videos (MP4, MOV) {video} MB, PDF {pdf} MB at most.",
+        "toMaskSummary": "{n, plural, one {# screenshot to mask} other {# screenshots to mask}}",
+        "missingSummary": "a required one is missing"
+      },
+      "mask": {
+        "back": "Back to the form",
+        "k": "MASK · P{n}",
+        "note": "The dotted areas are proposed automatically. Click an area to mask it or leave it, or draw one. The reported side (once a moderator approved) and moderators see the original; the public only sees a masked copy a moderator checked.",
+        "notePrivate": "This report stays private: no copy is published, not even masked. You can still mask areas.",
+        "imageAlt": "Your screenshot P{n}",
+        "zoneShown": "Area {n} ({kind}) proposed: click to mask it",
+        "zoneHidden": "Area {n} ({kind}) masked: click to show it",
+        "kind": {
+          "face": "a face",
+          "phone": "a number",
+          "name": "a name",
+          "address": "an address",
+          "rib": "a bank account",
+          "plate": "a plate",
+          "other": "other"
+        },
+        "drawnAria": "Drawn area {n}: drag to move it, arrows to adjust it, Delete to remove it",
+        "removeAria": "Remove area {n}",
+        "unreadable": "The screenshot couldn't be shown. Try again later.",
+        "all": "Mask everything",
+        "draw": "Draw an area",
+        "drawing": "Draw a rectangle on the screenshot",
+        "none": "No area: draw one if needed",
+        "count": "{n} of {of} {of, plural, one {area masked} other {areas masked}}",
+        "failed": "The masking wasn't saved. Try again.",
+        "done": "Done",
+        "reading": "The screenshot is still being read: more areas may be proposed in a moment."
       },
       "preview": {
+        "aria": "Preview",
         "k": "PUBLIC PREVIEW · THE DISPUTE'S CARD",
+        "kPrivate": "WHO WILL SEE WHAT",
+        "live": "live",
         "noTarget": "The store or the company",
         "state": "Not verified",
         "buyer": "Buyer",
+        "facts": {
+          "amount": "AMOUNT",
+          "date": "DATE",
+          "type": "TYPE"
+        },
+        "amountValue": "{amount} TND",
+        "maskedNumber": "Masked number",
+        "proofs": "{n, plural, one {# proof · public only as a masked copy} other {# proofs · public only as masked copies}}",
         "foot": "Awaiting an answer · doesn't count in the level yet"
+      },
+      "private": {
+        "k": "PRIVATE REPORT",
+        "title": "No public version",
+        "number": {
+          "you": {
+            "k": "You and the moderators",
+            "v": "see everything, with the originals."
+          },
+          "party": {
+            "k": "The reported person",
+            "v": "sees the claim after a moderator's review, and can answer."
+          },
+          "checkers": {
+            "k": "Those who check this number",
+            "v": "see a count and a type. Never the detail."
+          }
+        },
+        "buyer": {
+          "you": {
+            "k": "You and the moderators",
+            "v": "see everything, with the originals."
+          },
+          "party": {
+            "k": "The buyer",
+            "v": "sees the claim after a moderator's review, and can answer."
+          },
+          "stores": {
+            "k": "Verified stores",
+            "v": "that check this number before shipping see a summary: count, type, month, outcome. Never your evidence or your name."
+          }
+        },
+        "agent": {
+          "you": {
+            "k": "You and the moderators",
+            "v": "see everything, with the originals."
+          },
+          "party": {
+            "k": "The courier",
+            "v": "sees the facts after a moderator's review, and can answer."
+          },
+          "stores": {
+            "k": "Verified stores",
+            "v": "see a private report. Never public, never in a list."
+          }
+        }
       },
       "checks": {
         "k": "BEFORE SENDING · {n} OF {of}",
@@ -239,13 +1058,142 @@
         "facts": "Facts, no labels",
         "required": "The evidence asked for",
         "photo": "At least one photo or screenshot",
-        "masking": "{n, plural, =0 {Personal details masked} one {Personal details to mask: # screenshot} other {Personal details to mask: # screenshots}}"
+        "masking": "{n, plural, =0 {Personal details masked} one {Personal details to mask: # screenshot} other {Personal details to mask: # screenshots}}",
+        "consent": "Who will see what: understood"
+      },
+      "party": {
+        "store": "The store",
+        "company": "The company"
+      },
+      "before": {
+        "title": "Before sending",
+        "done": "understood",
+        "todo": "who will see what, and what comes next",
+        "seesK": "WHO WILL SEE WHAT",
+        "nextK": "WHAT HAPPENS NEXT",
+        "consent": "I understand who will see what"
+      },
+      "sees": {
+        "public": {
+          "party": {
+            "k": "{party} sees your claim and your originals",
+            "v": "once a moderator approved it, to find the order."
+          },
+          "public": {
+            "k": "The public sees the masked version.",
+            "v": "Names, numbers, addresses and faces are hidden in it."
+          },
+          "forever": {
+            "k": "A claim can't be deleted.",
+            "v": "It is closed by both sides, by an agreement, or by a moderator with a written reason."
+          }
+        },
+        "private": {
+          "never": {
+            "k": "Never public.",
+            "v": "{who, select, buyer {Verified stores that check this number see a summary: count, type, month, outcome.} agent {Verified stores see a private report of it, never a list.} other {Those who check this number see a count, never the detail.}}"
+          },
+          "party": {
+            "k": "The reported person sees the claim",
+            "v": "once a moderator reviewed it, and can answer with their evidence."
+          },
+          "forever": {
+            "k": "A claim can't be deleted.",
+            "v": "It is closed by both sides, by an agreement, or by a moderator with a written reason."
+          }
+        }
+      },
+      "nexts": {
+        "public": {
+          "checks": {
+            "k": "Automatic checks, right away.",
+            "v": "Evidence not reused, facts only."
+          },
+          "online": {
+            "k": "Online, marked “Not verified”, if they pass.",
+            "v": "The text is masked; your screenshots are added only as masked copies a moderator checked."
+          },
+          "answer": {
+            "k": "{party} has {days} days to answer.",
+            "v": "With its evidence. You are told at every step."
+          }
+        },
+        "private": {
+          "checks": {
+            "k": "Automatic checks, right away.",
+            "v": "Evidence not reused, facts only."
+          },
+          "review": {
+            "k": "A moderator reviews it.",
+            "v": "It stays private: never a public version."
+          },
+          "answer": {
+            "k": "The reported person can answer.",
+            "v": "After the review, with their evidence. You are told."
+          }
+        }
+      },
+      "sent": {
+        "k": "CLAIM SENT",
+        "kCase": "CLAIM SENT · No. {case}",
+        "kPrivate": "CLAIM SENT · PRIVATE",
+        "titlePrivate": "Private: it will never be public",
+        "titleOnline": "Online, marked “Not verified”",
+        "titleChecking": "Sent: the automatic checks are running",
+        "nextK": "NEXT",
+        "open": "See the dispute",
+        "close": "Close",
+        "steps": {
+          "public": {
+            "checks": {
+              "k": "Automatic checks:",
+              "v": "{online, select, yes {passed, it is online, masked.} other {running. If they pass, it goes online, masked; otherwise a moderator reviews it.}}"
+            },
+            "files": {
+              "k": "Your screenshots:",
+              "v": "public only as masked copies, after a moderator checked them. Your originals stay private."
+            },
+            "answer": {
+              "k": "{party} is told:",
+              "v": "{days} days to answer with its evidence. You will be told at every step."
+            }
+          },
+          "private": {
+            "checks": {
+              "k": "Automatic checks:",
+              "v": "running. A moderator reviews it next."
+            },
+            "party": {
+              "k": "After the review:",
+              "v": "the reported person sees it and can answer with their evidence."
+            },
+            "others": {
+              "k": "For everyone else:",
+              "v": "{who, select, buyer {a summary, seen only by verified stores that check this number.} agent {a private report for verified stores, never public.} other {a count on this number, never the detail.}}"
+            }
+          }
+        }
+      },
+      "closing": {
+        "title": "Keep the draft?",
+        "note": "It stays in “My disputes”, on your account.",
+        "keep": "Keep and close",
+        "drop": "Delete",
+        "stay": "Carry on"
+      },
+      "limit": {
+        "title": "{n, plural, one {Today's limit reached: # claim filed today.} other {Today's limit reached: # claims filed today.}}",
+        "note": "Your draft is kept; you can send it tomorrow.",
+        "noteHours": "{h, plural, one {Your draft is kept; you can send it in # hour.} other {Your draft is kept; you can send it in # hours.}}",
+        "short": "Today's limit reached"
       },
       "send": "Send the claim",
       "sendNote": "A moderator checks the masking first. Your original evidence stays private.",
+      "sendNotePrivate": "Stays private: never a public version.",
       "about": "about {name}",
-      "close": "Close: the draft stays saved",
-      "ready": "{n} of {of} ready"
+      "close": "Close",
+      "ready": "{n} of {of} ready",
+      "allReady": "Everything is ready"
     }
   }
 }

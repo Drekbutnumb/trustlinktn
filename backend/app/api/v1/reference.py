@@ -36,6 +36,9 @@ FORM_LIMITS = (
     "thread_turn_window_days",
     "default_response_window_days",
     "appeal_window_days",
+    # the thresholds the landing page explains ("Comment on vérifie", the level map)
+    "corroboration_min_reporters",
+    "ai_fast_track_threshold",
 )
 
 
@@ -171,6 +174,9 @@ class ReferenceOut(BaseModel):
     # Words the claim form hints against ("describe what happened, not the person").
     label_words: list[str]
     limits: dict[str, int | float]
+    # Evidence kinds a proof of purchase may be (`POST /ratings` with a receipt photo): the
+    # `rating_proof_kinds` setting, so an admin adding a kind adds it to the forms too.
+    rating_proof_kinds: list[str] = []
     # The name of every code of every worded list, inactive ones included.
     names: LookupNamesOut
     # The description of every code of the worded lists without rows here (roles...).
@@ -181,8 +187,8 @@ class ReferenceOut(BaseModel):
 async def get_reference(session: DbSession) -> ReferenceOut:
     """Anyone, no sign-in. Active claim types (with required evidence), evidence kinds,
     platforms, delivery companies, claim outcomes, payment methods, order channels (where an
-    order of the order book was taken), label words and form limits. Build forms from this, never
-    from hardcoded lists.
+    order of the order book was taken), label words, form limits and the evidence kinds a proof
+    of purchase may be (`rating_proof_kinds`). Build forms from this, never from hardcoded lists.
 
     Claim types, outcomes and evidence kinds carry their words in fr / ar / en (`name`,
     `descriptions`; `description` is the English one); platforms and payment methods their name
@@ -252,6 +258,7 @@ async def get_reference(session: DbSession) -> ReferenceOut:
         ],
         label_words=list(await get_setting(session, "label_words")),
         limits={k: await get_setting(session, k) for k in FORM_LIMITS},
+        rating_proof_kinds=list(await get_setting(session, "rating_proof_kinds")),
         names=LookupNamesOut(
             claim_types={t.code: LookupWords(**names_of(t)) for t in all_types},
             claim_outcomes={o.code: LookupWords(**names_of(o)) for o in all_outcomes},

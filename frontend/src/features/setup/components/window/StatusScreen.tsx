@@ -11,6 +11,7 @@ import { useTranslations } from "next-intl";
 import { Icon } from "@/components/ui";
 import type { CSSVarStyle } from "@/lib/css-vars";
 
+import { RefusalAppeal } from "../RefusalAppeal";
 import { STATUS_STEPS, WINDOW_ICONS } from "./data";
 
 export type StatusView = "review" | "taken" | "refused" | "renew" | "start";
@@ -19,9 +20,11 @@ export interface StatusScreenProps {
   view: StatusView;
   /** A moderator's reason (`refused_reason`). */
   reason?: string | null;
+  /** The refused verification (`challenge_id`): "Faire appel" under the reason. */
+  challengeId?: string | null;
 }
 
-export function StatusScreen({ view, reason }: StatusScreenProps) {
+export function StatusScreen({ view, reason, challengeId = null }: StatusScreenProps) {
   const t = useTranslations("setup.window");
 
   if (view === "review" || view === "taken") {
@@ -85,6 +88,11 @@ export function StatusScreen({ view, reason }: StatusScreenProps) {
           )}
         </span>
       </div>
+      {view === "refused" ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <RefusalAppeal challengeId={challengeId} place="window" />
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -344,9 +344,10 @@ describe("ScanConsole: scanning -> report", () => {
     expect(within(aside).queryByText(/vue depuis/)).not.toBeInTheDocument();
     expect(within(aside).queryByText(/enregistrée|indexées/)).not.toBeInTheDocument();
     expect(within(aside).getByText("Instagram")).toBeInTheDocument();
+    // "Ajoutez votre reçu": the store's full report with the proof-of-purchase window open.
     expect(within(aside).getByRole("link", { name: /ajoutez votre reçu/i })).toHaveAttribute(
       "href",
-      "/orders",
+      `/check?q=${encodeURIComponent("instagram.com/nouvelle.boutique.demo")}&receipt=1`,
     );
     expect(within(aside).getByRole("link", { name: /déposez une réclamation/i })).toHaveAttribute(
       "href",

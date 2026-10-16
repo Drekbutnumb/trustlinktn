@@ -176,7 +176,13 @@ function WindowContent({
       body = <DoneScreen kind={kind} name={name} details={details} limits={nativeLimits ?? null} />;
       break;
     default:
-      body = <StatusScreen view={view} reason={verification.refused_reason} />;
+      body = (
+        <StatusScreen
+          view={view}
+          reason={verification.refused_reason}
+          challengeId={verification.state === "refused" ? verification.challenge_id : null}
+        />
+      );
   }
 
   return (

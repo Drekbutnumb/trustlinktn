@@ -44,6 +44,11 @@
           "today": "AUJOURD'HUI",
           "yesterday": "HIER",
           "week": "CETTE SEMAINE"
+        },
+        "newer": "{n, plural, one {# nouveau litige} other {# nouveaux litiges}}",
+        "keys": {
+          "walk": "parcourir",
+          "open": "ouvrir"
         }
       },
       "claim": {
@@ -69,7 +74,9 @@
             "sub": "privé : boutiques vérifiées et l'acheteur"
           }
         },
-        "foot": "Quatre parties : qui, les faits, les preuves, l'envoi. Vos preuves restent privées."
+        "foot": "Quatre parties : qui, les faits, les preuves, l'envoi. Vos preuves restent privées.",
+        "draft": "{when, select, today {Reprendre le brouillon d'aujourd'hui} other {Reprendre le brouillon d'hier}}",
+        "draftOn": "Reprendre le brouillon du {date}"
       },
       "card": {
         "aria": "Litige {case}",
@@ -105,7 +112,11 @@
           "why": "Pourquoi je vois ça",
           "follow": "Suivre la boutique",
           "unfollow": "Ne plus suivre la boutique",
-          "gone": "Pas intéressé"
+          "gone": "Pas intéressé",
+          "report": "Signaler",
+          "community": "Dans une communauté",
+          "communityNote": "avec votre question, sous votre pseudo",
+          "communityMine": "avec votre pseudo : on saura que c'est le vôtre"
         },
         "whyLine": "<strong>Pourquoi ce litige :</strong> {why}. Jamais parce qu'une boutique est « mal notée » : rien n'est classé.",
         "buyer": "Acheteur",
@@ -150,7 +161,8 @@
         "less": "Voir moins",
         "open": "Ouvrir",
         "goneLine": "Ce litige ne vous sera plus proposé. Il reste public.",
-        "undo": "Annuler"
+        "undo": "Annuler",
+        "reportLabel": "Le litige {case}"
       },
       "mask": {
         "phone": "Numéro masqué",
@@ -169,6 +181,12 @@
         "proofs": "{n, plural, one {# preuve} other {# preuves}}",
         "withheld": "Texte gardé privé (il contenait une étiquette).",
         "error": "Le fil n'a pas pu être chargé."
+      },
+      "mini": {
+        "aria": "Vérifier ou chercher",
+        "placeholder": "Vérifier une boutique, un numéro…",
+        "paste": "Coller",
+        "top": "Revenir en haut"
       }
     }
   },
@@ -217,6 +235,11 @@
           "today": "اليوم",
           "yesterday": "أمس",
           "week": "هذا الأسبوع"
+        },
+        "newer": "{n, plural, zero {لا نزاعات جديدة} one {نزاع جديد واحد} two {نزاعان جديدان} few {# نزاعات جديدة} many {# نزاعًا جديدًا} other {# نزاع جديد}}",
+        "keys": {
+          "walk": "للتنقّل",
+          "open": "للفتح"
         }
       },
       "claim": {
@@ -242,7 +265,9 @@
             "sub": "خاص: المتاجر المتحقَّق منها والمشتري"
           }
         },
-        "foot": "أربعة أجزاء: من، الوقائع، الأدلة، الإرسال. أدلتك تبقى خاصة."
+        "foot": "أربعة أجزاء: من، الوقائع، الأدلة، الإرسال. أدلتك تبقى خاصة.",
+        "draft": "{when, select, today {استئناف مسودة اليوم} other {استئناف مسودة الأمس}}",
+        "draftOn": "استئناف مسودة {date}"
       },
       "card": {
         "aria": "النزاع {case}",
@@ -278,7 +303,11 @@
           "why": "لماذا أرى هذا",
           "follow": "متابعة المتجر",
           "unfollow": "إلغاء متابعة المتجر",
-          "gone": "لا يهمني"
+          "gone": "لا يهمني",
+          "report": "إبلاغ",
+          "community": "في مجتمع",
+          "communityNote": "مع سؤالك، باسمك المستعار",
+          "communityMine": "باسمك المستعار: سيُعرف أنه نزاعك"
         },
         "whyLine": "<strong>لماذا هذا النزاع:</strong> {why}. ليس أبدًا لأن متجرًا «سيئ التقييم»: لا شيء مُرتَّب.",
         "buyer": "المشتري",
@@ -323,7 +352,8 @@
         "less": "عرض أقل",
         "open": "فتح",
         "goneLine": "لن يُعرض عليك هذا النزاع بعد الآن. يبقى عامًا.",
-        "undo": "تراجع"
+        "undo": "تراجع",
+        "reportLabel": "النزاع {case}"
       },
       "mask": {
         "phone": "رقم مُخفى",
@@ -342,6 +372,12 @@
         "proofs": "{n, plural, one {دليل واحد} two {دليلان} few {# أدلة} many {# دليلًا} other {# دليل}}",
         "withheld": "نص بقي خاصًا (احتوى وصفًا).",
         "error": "تعذّر تحميل الخيط."
+      },
+      "mini": {
+        "aria": "تحقّق أو ابحث",
+        "placeholder": "تحقّق من متجر، من رقم…",
+        "paste": "لصق",
+        "top": "العودة إلى الأعلى"
       }
     }
   },
@@ -390,6 +426,11 @@
           "today": "TODAY",
           "yesterday": "YESTERDAY",
           "week": "THIS WEEK"
+        },
+        "newer": "{n, plural, one {# new dispute} other {# new disputes}}",
+        "keys": {
+          "walk": "browse",
+          "open": "open"
         }
       },
       "claim": {
@@ -415,7 +456,9 @@
             "sub": "private: verified stores and the buyer"
           }
         },
-        "foot": "Four parts: who, the facts, the evidence, sending. Your evidence stays private."
+        "foot": "Four parts: who, the facts, the evidence, sending. Your evidence stays private.",
+        "draft": "{when, select, today {Resume today's draft} other {Resume yesterday's draft}}",
+        "draftOn": "Resume the draft of {date}"
       },
       "card": {
         "aria": "Dispute {case}",
@@ -451,7 +494,11 @@
           "why": "Why am I seeing this",
           "follow": "Follow the store",
           "unfollow": "Unfollow the store",
-          "gone": "Not interested"
+          "gone": "Not interested",
+          "report": "Report",
+          "community": "In a community",
+          "communityNote": "with your question, under your nickname",
+          "communityMine": "under your nickname: people will know it is yours"
         },
         "whyLine": "<strong>Why this dispute:</strong> {why}. Never because a store is \"badly rated\": nothing is ranked.",
         "buyer": "Buyer",
@@ -496,7 +543,8 @@
         "less": "See less",
         "open": "Open",
         "goneLine": "This dispute won't be shown to you again. It stays public.",
-        "undo": "Undo"
+        "undo": "Undo",
+        "reportLabel": "Dispute {case}"
       },
       "mask": {
         "phone": "Masked number",
@@ -515,6 +563,12 @@
         "proofs": "{n, plural, one {# proof} other {# proofs}}",
         "withheld": "Text kept private (it used a label).",
         "error": "The thread could not be loaded."
+      },
+      "mini": {
+        "aria": "Check or search",
+        "placeholder": "Check a store, a number…",
+        "paste": "Paste",
+        "top": "Back to the top"
       }
     }
   }

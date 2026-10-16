@@ -14,10 +14,12 @@ import { cn } from "@/lib/utils";
 import {
   changePassword,
   confirmEmail,
+  resendSignupEmail,
   saveSettings,
   startEmailChange,
   startPhoneChange,
   verifyPhoneChange,
+  verifySignupEmail,
   type Settings,
 } from "../api";
 import { LANGUAGES } from "../data";
@@ -47,6 +49,10 @@ export function AccountSection({ s, onChanged }: { s: Settings | null; onChanged
   const [open, setOpen] = useState<"nickname" | "email" | "phone" | "password" | null>(null);
   const [showName, setShowName] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
+  // A change of address started here waits for its own code (`/me/email/confirm`); with none, the
+  // code to type is the one of the sign-up's mail (`/auth/email/verify-code`).
+  const [changePending, setChangePending] = useState(false);
+  const te = useTranslations("settings.email2");
   const [note, setNote] = useState<{ key: string; text: string; bad?: boolean } | null>(null);
   // The mail's link opens this page with ?email_token=: confirm it once.
   const params = useSearchParams();
@@ -158,6 +164,7 @@ export function AccountSection({ s, onChanged }: { s: Settings | null; onChanged
               await startEmailChange(v);
               setOpen(null);
               setEmailSent(true);
+              setChangePending(true);
               setNote({ key: "email", text: t("email.sent") });
             } catch (e) {
               fail("email", e);
@@ -171,20 +178,40 @@ export function AccountSection({ s, onChanged }: { s: Settings | null; onChanged
           hint={t("email.codeHint")}
           extra={
             a.email && !a.email_verified ? (
-              <ToolButton
-                onClick={() => {
-                  setEmailSent(false);
-                  setOpen("email");
-                }}
-              >
-                {t("email.other")}
-              </ToolButton>
+              <>
+                {changePending ? null : (
+                  <ToolButton
+                    onClick={() =>
+                      void resendSignupEmail().then(
+                        () => setNote({ key: "email", text: te("resent") }),
+                        (e: unknown) => fail("email", e),
+                      )
+                    }
+                  >
+                    {te("resend")}
+                  </ToolButton>
+                )}
+                <ToolButton
+                  onClick={() => {
+                    setEmailSent(false);
+                    setOpen("email");
+                  }}
+                >
+                  {t("email.other")}
+                </ToolButton>
+              </>
             ) : null
           }
           onSubmit={async (v) => {
+            const code = v.replace(/\s/g, "");
             try {
-              await confirmEmail({ code: v.replace(/s/g, "") });
+              if (changePending || !a.email || a.email_verified) {
+                await confirmEmail({ code });
+              } else {
+                await verifySignupEmail(code);
+              }
               setEmailSent(false);
+              setChangePending(false);
               setNote({ key: "email", text: t("email.confirmed") });
               onChanged();
             } catch (e) {
@@ -247,7 +274,7 @@ export function AccountSection({ s, onChanged }: { s: Settings | null; onChanged
         </p>
       ) : null}
 
-      <div className="pt-4 pb-[18px] ps-[26px] pe-6">
+      <div className="ps-[26px] pe-6 pt-4 pb-[18px]">
         <p className="m-0 mb-3 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-text uppercase">
           {t("language")}
         </p>
@@ -282,7 +309,7 @@ export function AccountSection({ s, onChanged }: { s: Settings | null; onChanged
           ))}
         </div>
       </div>
-      <div className="pt-4 pb-[18px] ps-[26px] pe-6">
+      <div className="ps-[26px] pe-6 pt-4 pb-[18px]">
         <p className="m-0 mb-3 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-text uppercase">
           {t("look")}
         </p>
@@ -297,9 +324,7 @@ export function AccountSection({ s, onChanged }: { s: Settings | null; onChanged
               className={cn(styles.pick, styles.pickLook)}
             >
               <LookPreview mode={m} />
-              <span className="mx-1.5 mt-[9px] block text-[14px] font-bold">
-                {t(`looks.${m}`)}
-              </span>
+              <span className="mx-1.5 mt-[9px] block text-[14px] font-bold">{t(`looks.${m}`)}</span>
               <span className="mx-1.5 mt-px block text-[12px] text-muted">
                 {t(`looksSub.${m}`)}
               </span>

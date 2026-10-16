@@ -112,3 +112,54 @@ export async function removeProduct(id: string): Promise<void> {
     }),
   );
 }
+
+/* ---- holes 2026-10-16: duplicate, photo order, history, draft help, original photos ---- */
+
+export type ProductCreate = Schemas["ProductCreateIn"];
+export type ProductEvents = Schemas["ProductEventPage"];
+export type Original = Schemas["OriginalOut"];
+export type OriginalRegistered = Schemas["RegisterOut"];
+
+/** A new draft with its fields at once ("Dupliquer"; "Créer ce produit" from the Marché tab). */
+export function createProductWith(body: ProductCreate): Promise<Product> {
+  return unwrap(api.POST("/api/v1/me/store/products", { body }));
+}
+
+/** Every photo of the product, each once, in the new order (the first one is the cover). */
+export function reorderPhotos(id: string, mediaIds: string[]): Promise<Product> {
+  return unwrap(
+    api.PUT("/api/v1/me/store/products/{product_id}/photos/order", {
+      params: { path: { product_id: id } },
+      body: { media_ids: mediaIds },
+    }),
+  );
+}
+
+/** "Historique": what happened to the product, newest first, a page at a time. */
+export function productEvents(
+  id: string,
+  cursor?: string | null,
+  signal?: AbortSignal,
+): Promise<ProductEvents> {
+  return unwrap(
+    api.GET("/api/v1/me/store/products/{product_id}/events", {
+      params: { path: { product_id: id }, query: { cursor: cursor ?? undefined } },
+      signal,
+    }),
+  );
+}
+
+/** "Écrire un brouillon": a proposed text from the name and the notes (nothing is sent by it). */
+export function draftText(title: string, notes: string | null) {
+  return unwrap(api.POST("/api/v1/ai/post-caption", { body: { title, notes } }));
+}
+
+/** "Mes photos d'origine": the photos the store registered as its own (dated). */
+export function listOriginals(signal?: AbortSignal): Promise<Original[]> {
+  return unwrap(api.GET("/api/v1/stores/originals", { signal }));
+}
+
+/** Registers an uploaded `original_photo` evidence as the store's own photo. */
+export function registerOriginal(evidenceId: string): Promise<OriginalRegistered> {
+  return unwrap(api.POST("/api/v1/stores/originals", { body: { evidence_id: evidenceId } }));
+}

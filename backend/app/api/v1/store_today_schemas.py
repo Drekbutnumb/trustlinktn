@@ -94,6 +94,10 @@ class TodayTaskOut(BaseModel):
     question: TodayQuestionOut | None = None
     review: TodayReviewOut | None = None
     product: TodayStockOut | None = None
+    snoozable: bool = Field(
+        default=False,
+        description="'Rappeler demain' is offered (kinds of `store_task_snooze_kinds`)",
+    )
 
 
 class TodayGroupOut(BaseModel):
@@ -118,6 +122,12 @@ class TodayOut(BaseModel):
         "none last"
     )
     tiles: TodayTilesOut
+    snoozed: int = Field(
+        default=0, description="tasks the owner put off, out of the groups until they come back"
+    )
+    snoozed_until: datetime | None = Field(
+        default=None, description="when the first put-off task comes back"
+    )
 
 
 class StoreSearchOrderOut(BaseModel):
@@ -161,6 +171,11 @@ class StoreRulesOut(BaseModel):
         "`preparation_delays`, GET /reference/catalogue)",
     )
     weekly_summary: bool = Field(description="the Monday summary")
+    night_reply: bool = Field(
+        default=False,
+        description="a buyer who writes during the quiet window (22 h to 8 h, settings) gets one "
+        "automatic answer per conversation and night; it never counts as the store's answer",
+    )
 
 
 class StoreRulesIn(BaseModel):
@@ -172,6 +187,48 @@ class StoreRulesIn(BaseModel):
     photo_before_ship: bool | None = None
     weekly_summary: bool | None = None
     preparation_default: str | None = Field(default=None, max_length=32)
+    night_reply: bool | None = None
+
+
+class TaskSnoozeOut(BaseModel):
+    """A task put off ("Rappeler demain")."""
+
+    key: str
+    until: datetime = Field(description="when it comes back in the queue")
+
+
+class TaskSnoozesClearedOut(BaseModel):
+    """'Les remettre': how many put-off tasks came back."""
+
+    restored: int
+
+
+class WeeklyProductOut(BaseModel):
+    id: uuid.UUID
+    name: str
+
+
+class WeeklySummaryPreviewOut(BaseModel):
+    """'Ce que vous recevrez lundi à 9 h': the Monday summary as it reads now, with the numbers of
+    the last whole week (Monday to Sunday, Tunis days). Numbers, ids and names only."""
+
+    on: bool = Field(description="the owner kept the Monday summary on")
+    next_at: datetime = Field(description="the next Monday at `store_weekly_summary_hour`, Tunis")
+    week_start: date
+    week_end: date = Field(description="the Sunday of that week")
+    would_send: bool = Field(
+        description="false when nothing happened or waits: no summary is sent then"
+    )
+    orders: int
+    orders_before: int = Field(description="orders the week before")
+    returned: int = Field(description="parcels that came back that week")
+    returned_top_governorate: CodeNameOut | None
+    best_product: WeeklyProductOut | None = Field(description="the most units sold that week")
+    answer_hours_avg: float | None = Field(
+        description="average wait of a buyer's message before the store's next one, in hours"
+    )
+    cash_waiting: Decimal = Field(description="what carriers still owe for delivered parcels")
+    currency: str = "TND"
 
 
 class TodaySinceOut(BaseModel):

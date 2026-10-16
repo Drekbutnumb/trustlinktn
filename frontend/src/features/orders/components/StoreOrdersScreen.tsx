@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { PriceTag } from "@/components/brand";
-import { Button, Icon } from "@/components/ui";
+import { Button, Icon, LoadMore } from "@/components/ui";
 import { AppPage, DashboardFrame, DashboardStoreChip } from "@/features/shell";
 import { Link } from "@/i18n";
 import { RequireAuth } from "@/lib/auth/guard";
@@ -13,7 +13,14 @@ import { formatDinars } from "@/lib/money";
 import { orderHref, ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-import { confirmMany, listStore, packing, type StoreOrders, type StoreTab } from "../api";
+import {
+  confirmMany,
+  listStore,
+  packing,
+  type StoreOrderRow,
+  type StoreOrders,
+  type StoreTab,
+} from "../api";
 import { StoreOrdersBoard } from "./StoreOrdersBoard";
 
 /** The dashboard's tabs that exist so far (drawing: nine; the others come with build map slice 9). */
@@ -64,7 +71,36 @@ function StoreOrders() {
     return () => c.abort();
   }, [tab, round, board]);
 
-  const toConfirm = (data?.items ?? []).filter((o) => o.next_action === "confirm").map((o) => o.id);
+  // "Voir plus": the next pages of the same tab, after the first one (a new tab or a reload
+  // starts again from the first page)
+  const key = `${tab}|${round}`;
+  const [more, setMore] = useState<{
+    key: string;
+    items: StoreOrderRow[];
+    cursor: string | null;
+  } | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const extra = more?.key === key ? more : null;
+  const cursor = extra ? extra.cursor : (data?.next_cursor ?? null);
+  const firstIds = new Set((data?.items ?? []).map((o) => o.id));
+  const items = [
+    ...(data?.items ?? []),
+    ...(extra?.items ?? []).filter((o) => !firstIds.has(o.id)),
+  ];
+  const loadMore = async () => {
+    if (!cursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const page = await listStore({ tab, cursor });
+      setMore({ key, items: [...(extra?.items ?? []), ...page.items], cursor: page.next_cursor });
+    } catch {
+      // the button stays: one more click tries again
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const toConfirm = items.filter((o) => o.next_action === "confirm").map((o) => o.id);
 
   if (board)
     return (
@@ -161,7 +197,7 @@ function StoreOrders() {
           </section>
         ) : null}
 
-        {data === null ? null : data.items.length === 0 ? (
+        {data === null ? null : items.length === 0 ? (
           <p
             className="m-0 rounded-lg border border-dashed border-line p-6 text-center text-muted"
             data-testid="store-orders-empty"
@@ -170,7 +206,7 @@ function StoreOrders() {
           </p>
         ) : (
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
-            {data.items.map((o) => (
+            {items.map((o) => (
               <li
                 key={o.id}
                 className="flex items-center gap-3 rounded-lg border border-line bg-panel px-4 py-3"
@@ -216,6 +252,19 @@ function StoreOrders() {
             ))}
           </ul>
         )}
+        {data && items.length ? (
+          <LoadMore
+            pagination={{
+              hasMore: !!cursor,
+              loadingMore,
+              error: null,
+              status: "ready",
+              loadMore,
+            }}
+            label={t("more")}
+            data-testid="store-orders-more"
+          />
+        ) : null}
       </div>
     </AppPage>
   );

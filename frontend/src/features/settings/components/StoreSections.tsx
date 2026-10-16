@@ -12,11 +12,14 @@ import { dashboardHref, ROUTES, storeHref } from "@/lib/routes";
 import {
   getStoreSettings,
   pauseStore,
+  removeBusinessPhone,
   resumeStore,
   saveStoreSettings,
   type StoreSettings,
 } from "../api";
 import { Locked, SettingRow, Toggle, useErrorText } from "./parts";
+import { StoreAccounts } from "./StoreAccounts";
+import { useUndo } from "./undo";
 
 type Switch =
   "show_phone_without_click" | "public_questions" | "daily_summary" | "pickup" | "own_delivery";
@@ -25,6 +28,7 @@ type Switch =
 export function useStoreSettings() {
   const [s, setS] = useState<StoreSettings | null>(null);
   const [tick, setTick] = useState(0);
+  const offerUndo = useUndo();
   useEffect(() => {
     const c = new AbortController();
     getStoreSettings(c.signal).then(setS, () => undefined);
@@ -38,11 +42,12 @@ export function useStoreSettings() {
       setS({ ...s, [k]: !s[k] });
       try {
         setS(await saveStoreSettings({ [k]: !before[k] }));
+        offerUndo(async () => setS(await saveStoreSettings({ [k]: !!before[k] })));
       } catch {
         setS(before);
       }
     },
-    [s],
+    [s, offerUndo],
   );
   return { s, reload, flip };
 }
@@ -73,6 +78,7 @@ export function ShopSection() {
         k={t("verified.k")}
         sub={t(s?.verification_kind === "native" ? "verified.here" : "verified.social")}
       />
+      <StoreAccounts />
       <SettingRow
         k={t("sells.k")}
         sub={sells.length ? sells.map((c) => nameIn(c.name, locale)).join(" · ") : t("sells.none")}
@@ -159,7 +165,20 @@ function BusinessNumberRow({ s, onChanged }: { s: StoreSettings | null; onChange
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [removing, setRemoving] = useState(false);
+  const tr = useTranslations("settings.shop.numberRemove");
   const profileId = s?.profile_id ?? null;
+  const remove = async () => {
+    if (!profileId) return;
+    setError(null);
+    try {
+      await removeBusinessPhone(profileId);
+      setRemoving(false);
+      onChanged();
+    } catch (er) {
+      setError(errorText(er));
+    }
+  };
   const submit = async () => {
     if (!profileId) return;
     setError(null);
@@ -197,7 +216,44 @@ function BusinessNumberRow({ s, onChanged }: { s: StoreSettings | null; onChange
         <Button variant="secondary" size="sm" onClick={() => setOpen(!open)} aria-expanded={open}>
           {t("change")}
         </Button>
+        {s?.business_phone ? (
+          <Button
+            variant="subtle"
+            size="sm"
+            aria-expanded={removing}
+            onClick={() => {
+              setOpen(false);
+              setRemoving((v) => !v);
+            }}
+            data-testid="business-number-remove"
+          >
+            {tr("go")}
+          </Button>
+        ) : null}
       </SettingRow>
+      {removing && s?.business_phone ? (
+        <div
+          className="flex flex-wrap items-center gap-2 bg-input px-5 py-3"
+          role="group"
+          aria-label={tr("go")}
+          data-testid="business-number-confirm"
+        >
+          <span className="min-w-56 flex-1 text-[12.5px] leading-normal">
+            {tr("confirm", { phone: s.business_phone })}
+          </span>
+          <Button size="sm" onClick={() => void remove()} data-testid="business-number-remove-yes">
+            {tr("yes")}
+          </Button>
+          <Button size="sm" variant="secondary" onClick={() => setRemoving(false)}>
+            {tr("no")}
+          </Button>
+          {error ? (
+            <span role="alert" className="basis-full text-[12.5px] text-warn-text">
+              {error}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       {open ? (
         <form
           className="flex flex-wrap items-end gap-2 bg-input px-5 py-3"

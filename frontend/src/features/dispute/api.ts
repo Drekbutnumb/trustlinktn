@@ -138,6 +138,32 @@ export async function appealOutcome(claimId: string, text: string): Promise<void
   );
 }
 
+/**
+ * "Traduire": an entry in the reader's language. Without an AI key a Derja / Arabizi text gets the
+ * word list's plain reading (`engine: internal`); nothing readable gives a null text. The AI
+ * module may be off: a 404 `ApiError` (the page then stops offering it).
+ */
+export async function translateText(
+  text: string,
+  target: string,
+): Promise<{ text: string | null; simple: boolean }> {
+  const out = await unwrap(
+    api.POST("/api/v1/ai/translate", { body: { text, target: target as "fr" | "ar" | "en" } }),
+  );
+  return { text: out.translated, simple: out.engine === "internal" };
+}
+
+/**
+ * The store's public level for the outside reader's card: the evidence state of its facts record
+ * (a tier code, never the trust score), or null (no page here, not verified, not open).
+ */
+export async function getStoreLevel(slug: string, signal?: AbortSignal): Promise<string | null> {
+  const page = await unwrap(
+    api.GET("/api/v1/public/stores/{slug}", { params: { path: { slug } }, signal }),
+  );
+  return page.facts.evidence_state || null;
+}
+
 /** "Aidez-moi à rédiger": a draft from the thread (the AI module may be off: 404). */
 export async function draftReply(claimId: string): Promise<string> {
   const out = await unwrap(api.POST("/api/v1/ai/draft-reply", { body: { claim_id: claimId } }));

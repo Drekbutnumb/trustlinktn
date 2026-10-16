@@ -4,7 +4,7 @@
  * same key). Rules here are pure functions, tested in `__tests__/data.test.ts`.
  */
 import type { IconName } from "@/components/ui";
-import { dashboardHref, ROUTES, settingsHref } from "@/lib/routes";
+import { ROUTES, settingsHref } from "@/lib/routes";
 
 import type { Labels, SetupStep, StoreReference, StoreSetup, StoreVerification } from "./api";
 import type { NativeLimits } from "./types";
@@ -171,7 +171,8 @@ export const NEXTS = [
 
 /** The open screen's two other ways on. */
 export const OPEN_LINKS = {
-  firstPost: dashboardHref("posts"),
+  // "Publier ma première annonce" (start-desktop): the communities feed, writing as the store
+  firstPost: `${ROUTES.home}?feed=community&compose=store`,
   dashboard: ROUTES.dashboard,
 } as const;
 

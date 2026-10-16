@@ -15,6 +15,7 @@ import { ROUTES } from "@/lib/routes";
 import { cn, focusRing } from "@/lib/utils";
 
 import { groupByDay, viewOf, type NotificationView } from "../notifications";
+import { NotificationRow } from "./NotificationRow";
 
 export interface BellProps {
   /** Unread notifications (from the counters); the red number on the bell. */
@@ -208,50 +209,5 @@ export function Bell({ unread, onChanged }: BellProps) {
         </div>
       ) : null}
     </div>
-  );
-}
-
-interface NotificationRowProps {
-  item: NotificationView;
-  when: string;
-  unreadLabel: string;
-  onOpen: () => void;
-}
-
-function NotificationRow({ item, when, unreadLabel, onOpen }: NotificationRowProps) {
-  const t = useTranslations("shell.notifications");
-  const body = (
-    <>
-      <span
-        aria-hidden="true"
-        className="flex size-[34px] shrink-0 items-center justify-center rounded-md border border-line2 bg-input text-muted"
-      >
-        <Icon name={item.icon} size={16} strokeWidth={2.2} />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span
-          className={cn(
-            "text-[13.5px] leading-[1.4]",
-            item.read ? "font-medium text-muted" : "font-semibold text-text",
-          )}
-        >
-          {t(item.key)}
-        </span>
-        <span className="font-mono text-[11.5px] text-faint">{when}</span>
-      </span>
-      {item.read ? null : (
-        <span role="img" aria-label={unreadLabel} className="size-2 shrink-0 rounded-full bg-red" />
-      )}
-    </>
-  );
-  const row = "flex min-h-16 w-full items-center gap-3 px-4 py-2.5 text-start hover:bg-panel2";
-  return item.href ? (
-    <Link href={item.href} onClick={onOpen} className={cn(row, focusRing)}>
-      {body}
-    </Link>
-  ) : (
-    <button type="button" onClick={onOpen} className={cn(row, "cursor-pointer", focusRing)}>
-      {body}
-    </button>
   );
 }

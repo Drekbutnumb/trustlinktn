@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import type { CSSVarStyle } from "@/components/brand";
+import { useThresholds } from "@/lib/thresholds";
 import { cn } from "@/lib/utils";
 
 import type { LevelTier } from "../data";
@@ -47,6 +48,8 @@ export function LevelNode({
   // The tier's short name is shared with the scan console (`tiers.<code>.label`).
   const tTiers = useTranslations("tiers");
   const label = tTiers(`${tier.code}.label`);
+  // "≥ {minReporters} indépendants": the setting of the moment (GET /reference)
+  const thresholds = useThresholds();
   const left = pct(tier.x);
   const style: CSSVarStyle = { left, top: tier.y, "--tier-color": `var(${tier.color})` };
   const lit = active || result;
@@ -100,7 +103,7 @@ export function LevelNode({
           className="pointer-events-none absolute -translate-x-1/2 font-mono text-[10.5px] whitespace-nowrap text-faint"
           style={{ left, top: countTop(tier) }}
         >
-          {t(`tiers.${tier.code}.count`)}
+          {t(`tiers.${tier.code}.count`, thresholds)}
         </span>
       )}
       {result && (

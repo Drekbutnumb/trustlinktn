@@ -206,7 +206,18 @@ def log_stock_crossing(
     also adds the outbox job `product.back_in_stock` ({product_id, options}) that tells the
     readers who waited. Only for a product that has been public (a draft's grid is not news).
     Returns whether it was a return to stock. Whoever changes a cell's stock (the store's grid,
-    an order) calls this."""
+    an order) calls this.
+
+    A drop that keeps some stock also writes `product.low_stock_check` ({product_id, options, old,
+    new}): its handler tells the owner when the cell crossed into the few-left band
+    (services/store_notices/low_stock.py, the band is a setting read there)."""
+    if product.published_at is not None and 0 < new < old:
+        session.add(
+            OutboxJob(
+                job_type="product.low_stock_check",
+                payload={"product_id": str(product.id), "options": options, "old": old, "new": new},
+            )
+        )
     if product.published_at is None or (old > 0) == (new > 0):
         return False
     data = {"options": options, "total": total}

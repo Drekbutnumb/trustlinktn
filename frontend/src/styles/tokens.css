@@ -95,6 +95,10 @@
   --pop: rgba(18, 22, 29, 0.94);
   --step-review: #b4bdc9;
 
+  /* the dimmed page behind a window or a sheet: --bg at 70 %, the backdrop of
+     components/ui/overlay.tsx (`bg-bg/70`); the phone app's sheets use this token */
+  --scrim: rgba(10, 12, 16, 0.7);
+
   /* shadows */
   --shadow-lg: 0 30px 70px rgba(0, 0, 0, 0.45);
   --shadow-md: 0 14px 34px rgba(0, 0, 0, 0.4);
@@ -169,6 +173,8 @@
   --pop: rgba(255, 255, 255, 0.96);
   --step-review: #59626f;
 
+  --scrim: rgba(244, 245, 248, 0.7);
+
   --shadow-lg: 0 24px 60px rgba(18, 21, 26, 0.14);
   --shadow-md: 0 12px 30px rgba(18, 21, 26, 0.12);
   --shadow-hover: 0 26px 50px rgba(18, 21, 26, 0.16);
@@ -211,6 +217,10 @@
   --tier-corroborated: var(--red);
   --tier-contested: var(--blue);
   --tier-resolved: var(--mint);
+  /* text on a tier chip (`TierLook.ink` of src/lib/tiers.ts): black on the light hues, white on
+     the flag red; >= 4.5:1 on their fills (styles/__tests__/contrast.test.ts) */
+  --tier-ink-black: #000000;
+  --tier-ink-white: #ffffff;
 
   /* the six store-page tints (drawings store-desktop / start-desktop: TINTS = light, deep);
      a store picks one code (lookup store_tints), the colours stay design tokens */

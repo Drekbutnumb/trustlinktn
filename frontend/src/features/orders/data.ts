@@ -63,3 +63,26 @@ export const STORE_CANCEL_REASONS = [
 /** "Je ne serai pas là": the days a buyer can propose, from tomorrow (setting
  * `order_another_day_max_days`). */
 export const ANOTHER_DAY_MAX = 7;
+
+/** "Mes commandes": the page's tabs and the group each one asks the API for (`tab`). */
+export const LIST_TABS = {
+  all: "all",
+  toYou: "to_do",
+  onTheWay: "on_the_way",
+  done: "done",
+} as const;
+export type ListTab = keyof typeof LIST_TABS;
+
+/** Orders read per page ("Voir plus" asks for the next ones). */
+export const ORDERS_PAGE = 50;
+
+/** The states a reviewed claim of a buyer report can be in (codes of `claims.status`), each with
+ * its words in `messages/orders-more.json`; an unknown one shows its code. */
+export const CLAIM_STATES = [
+  "submitted",
+  "awaiting_response",
+  "disputed",
+  "resolved_by_agreement",
+  "unanswered",
+  "closed_by_moderation",
+] as const;

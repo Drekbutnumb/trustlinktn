@@ -3,20 +3,27 @@
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
+import { Button, Icon } from "@/components/ui";
 import { DashboardFrame } from "@/features/shell";
 import { Link } from "@/i18n";
+import { ApiError } from "@/lib/api";
 import { formatDinars } from "@/lib/money";
 import { dashboardHref, storeHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import {
+  findStores,
+  followStore,
   getBench,
   getMarketBoard,
   getWatch,
+  unfollowStore,
   type Bench,
+  type DirectoryStore,
   type MarketBoard,
   type Watch,
 } from "../api";
+import { prefillOf } from "../tools";
 import { useSub } from "../useSub";
 import { StoreGate } from "./StoreGate";
 
@@ -298,11 +305,7 @@ function Demand({ board }: { board: MarketBoard }) {
   return (
     <section className="grid grid-cols-2 gap-4 max-[900px]:grid-cols-1" data-testid="market-demand">
       <List title={t("searchesK")} rows={d.searches.map((s) => ({ k: s.q, v: String(s.n) }))} />
-      <List
-        title={t("emptyK")}
-        note={t("emptyNote")}
-        rows={d.empty.map((s) => ({ k: s.q, v: String(s.n) }))}
-      />
+      <EmptySearches rows={d.empty} />
       <List
         title={t("soldOutK")}
         rows={d.sold_out.map((s) => ({
@@ -315,6 +318,43 @@ function Demand({ board }: { board: MarketBoard }) {
         title={t("savesK")}
         rows={d.saves.map((s) => ({ k: nameOf(s.category.name, locale), v: String(s.n) }))}
       />
+    </section>
+  );
+}
+
+/** "Ce qui ne trouve rien" (drawn: "Cherché, mais introuvable"): each search with "Créer ce
+ * produit", which opens the product window with the search's words as a draft. */
+function EmptySearches({ rows }: { rows: MarketBoard["demand"]["empty"] }) {
+  const t = useTranslations("dashboard.market");
+  return (
+    <section className="rounded-xl border border-line bg-panel p-4" data-testid="market-empty">
+      <p className="m-0 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+        {t("emptyK")}
+      </p>
+      <p className="m-0 mt-1 text-[12px] text-muted">{t("emptyNote")}</p>
+      <ul className="m-0 mt-2 list-none p-0 text-[13px]">
+        {rows.map((r) => {
+          const fill = prefillOf(r.q);
+          const href = `${dashboardHref("products")}?product=new&name=${encodeURIComponent(
+            fill.name,
+          )}&tags=${encodeURIComponent(fill.hashtags.join(","))}`;
+          return (
+            <li key={r.q} className="flex items-center gap-2 border-b border-line2 py-1.5">
+              <span className="min-w-0 flex-1 truncate">{r.q}</span>
+              <span className="shrink-0 font-mono text-[12px] text-muted">
+                {t("searchesN", { n: r.n })}
+              </span>
+              <Link
+                href={href}
+                className="shrink-0 rounded-md border border-line px-2 py-1 text-[12px] font-bold text-text no-underline"
+                data-testid="create-from-search"
+              >
+                {t("createProduct")}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
@@ -367,11 +407,12 @@ function WatchBox() {
   const format = useFormatter();
   const locale = useLocale();
   const [w, setW] = useState<Watch | null>(null);
+  const [round, setRound] = useState(0);
   useEffect(() => {
     const c = new AbortController();
     getWatch(c.signal).then(setW, () => undefined);
     return () => c.abort();
-  }, []);
+  }, [round]);
   if (!w) return null;
   return (
     <section
@@ -411,22 +452,131 @@ function WatchBox() {
         <p className="m-0 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
           {t("followedK")}
         </p>
-        <ul className="m-0 mt-2 list-none p-0 text-[13px]">
+        <ul className="m-0 mt-2 list-none p-0 text-[13px]" data-testid="watch-followed">
           {w.stores.map((s) => (
-            <li key={s.profile_id} className="border-b border-line2 py-1.5">
-              {s.slug ? (
-                <Link href={storeHref(s.slug)} className="font-bold text-text">
-                  {s.name}
-                </Link>
+            <li key={s.profile_id} className="flex items-center gap-2 border-b border-line2 py-1.5">
+              <span className="min-w-0 flex-1 truncate">
+                {s.slug ? (
+                  <Link href={storeHref(s.slug)} className="font-bold text-text">
+                    {s.name}
+                  </Link>
+                ) : (
+                  s.name
+                )}
+              </span>
+              <button
+                type="button"
+                title={t("watch.unfollow", { name: s.name })}
+                aria-label={t("watch.unfollow", { name: s.name })}
+                onClick={() =>
+                  void unfollowStore(s.profile_id).then(
+                    () => setRound((n) => n + 1),
+                    () => undefined,
+                  )
+                }
+                className="grid size-6 shrink-0 place-items-center rounded-full border-0 bg-transparent p-0 text-muted hover:text-text"
+                data-testid="watch-unfollow"
+              >
+                <Icon name="close" size={11} />
+              </button>
+            </li>
+          ))}
+        </ul>
+        <FollowSearch
+          following={new Set(w.stores.map((s) => s.profile_id))}
+          onFollowed={() => setRound((n) => n + 1)}
+        />
+        <p className="m-0 mt-2 text-[12px] text-muted">{t("followNote")}</p>
+      </section>
+    </section>
+  );
+}
+
+/** "Suivre une boutique": a verified store found by its name or link (the opt-in directory), then
+ * followed; its products then show in the watch. Never a person, never ranked. */
+function FollowSearch({
+  following,
+  onFollowed,
+}: {
+  following: Set<string>;
+  onFollowed: () => void;
+}) {
+  const t = useTranslations("dashboard.market.watch");
+  const errors = useTranslations("errors.codes");
+  const [q, setQ] = useState("");
+  const [found, setFound] = useState<DirectoryStore[] | null>(null);
+  const [say, setSay] = useState<string | null>(null);
+  const search = async () => {
+    const text = q.trim();
+    setSay(null);
+    if (text.length < 2) return;
+    const page = await findStores(text).catch(() => null);
+    setFound(page ? page.items.filter((s) => s.verified && !s.viewer.is_owner) : []);
+  };
+  const follow = async (s: DirectoryStore) => {
+    setSay(null);
+    try {
+      await followStore(s.profile_id);
+      setFound((list) => (list ?? []).filter((x) => x.profile_id !== s.profile_id));
+      onFollowed();
+    } catch (e) {
+      setSay(
+        e instanceof ApiError && errors.has(e.code as never)
+          ? errors(e.code as never)
+          : t("failed"),
+      );
+    }
+  };
+  return (
+    <div className="mt-3" data-testid="watch-follow">
+      <p className="m-0 mb-1.5 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+        {t("followK")}
+      </p>
+      <form
+        role="search"
+        className="flex gap-1.5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void search();
+        }}
+      >
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder={t("searchPh")}
+          aria-label={t("searchPh")}
+          className="h-9 min-w-0 flex-1 rounded-md border border-line bg-input px-2.5 text-[13px] text-text"
+          data-testid="watch-search"
+        />
+        <Button type="submit" size="sm" variant="secondary" className="h-9">
+          {t("find")}
+        </Button>
+      </form>
+      {found && found.length === 0 ? (
+        <p className="m-0 mt-1.5 text-[12px] text-muted">{t("none")}</p>
+      ) : null}
+      {found && found.length ? (
+        <ul className="m-0 mt-1.5 list-none p-0 text-[13px]">
+          {found.map((s) => (
+            <li key={s.profile_id} className="flex items-center gap-2 border-b border-line2 py-1.5">
+              <span className="min-w-0 flex-1 truncate font-bold">{s.display_name}</span>
+              {following.has(s.profile_id) || s.viewer.following ? (
+                <span className="text-[12px] text-muted">{t("following")}</span>
               ) : (
-                s.name
+                <Button size="sm" onClick={() => void follow(s)} data-testid="watch-follow-store">
+                  {t("follow")}
+                </Button>
               )}
             </li>
           ))}
         </ul>
-        <p className="m-0 mt-2 text-[12px] text-muted">{t("followNote")}</p>
-      </section>
-    </section>
+      ) : null}
+      {say ? (
+        <p role="alert" className="m-0 mt-1.5 text-[12px] text-red-text">
+          {say}
+        </p>
+      ) : null}
+    </div>
   );
 }
 

@@ -43,6 +43,7 @@ export function InboxScreen() {
 
 function InboxTab() {
   const t = useTranslations("dashboard.inbox");
+  const tm = useTranslations("dashboard.paging");
   const [filter, setFilter] = useState<InboxFilter>("all");
   const [inbox, setInbox] = useState<Inbox | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -73,6 +74,24 @@ function InboxTab() {
     return () => c.abort();
   }, []);
   const items = inbox?.items ?? [];
+  // "Voir plus": the next page of the same filter, under the first one
+  const more = async () => {
+    if (!inbox?.next_cursor) return;
+    const next = await getInbox({ filter, cursor: inbox.next_cursor }).catch(() => null);
+    if (next)
+      setInbox((now) =>
+        now
+          ? {
+              ...now,
+              items: [
+                ...now.items,
+                ...next.items.filter((x) => !now.items.some((y) => y.key === x.key)),
+              ],
+              next_cursor: next.next_cursor,
+            }
+          : next,
+      );
+  };
   return (
     <div className="flex flex-col gap-3" data-testid="store-inbox">
       <div className="flex flex-wrap items-center gap-2">
@@ -163,6 +182,18 @@ function InboxTab() {
               </button>
             </li>
           ))}
+          {inbox?.next_cursor ? (
+            <li className="flex justify-center p-3">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void more()}
+                data-testid="inbox-more"
+              >
+                {tm("more")}
+              </Button>
+            </li>
+          ) : null}
         </ul>
         {open ? (
           <Thread key={open} itemKey={open} onAnswered={() => setRound((n) => n + 1)} />

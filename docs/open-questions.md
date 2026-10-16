@@ -265,6 +265,26 @@ Each has the choice taken for now, so nothing waits. Answer any time; one line i
 - `mobile/eas.json` has three build profiles: development (dev client), preview (an APK that carries everything,
   for the jury phone, demo tools on), production.
 
+## Holes found 2026-10-16 that need you (not built; the rest is being built)
+
+The website (search over six angles, merged; packages in `docs/build-notes/2026-10-16-holes/`):
+
+- **Identity graph: no way to confirm suggested links or split clusters, and evidence never proposes links** The proposal names graph-based identity resolution. Suggested edges (4 in the demo, from shared photos) can only be confirmed through the dev X-Internal-Key API (api/v1/internal_identity.py; 404 without INTERNAL_API_KEY). Numbers, handles and names read in evidence never become suggested links (edge reasons found_by_agent / name_similarity / same_listing unused; no proposed_links in the AI brief). This is staff tooling, which this hunt left out. Build moderator routes and a screen (open a cluster, confirm or reject suggestions, link or split with a reason, audited) plus evidence-based suggestions?
+- **Leaked buyer reports cannot be traced; lookups are not compared with order volume** Every buyer report carries a watermark code (services/lookup.py:986), but nothing turns a code back into the store that looked it up, and there is no flag when a store's lookups far exceed its orders (project-context 8b, access_flags). Staff-only. Build 'trace a code' with a revoke action and a nightly flag in the moderator queue?
+- **Evidence strength stays at level 1, so claim weight never reaches 0.8 or 1.0** Only the order record sets level 3 (market_orders/order_record.py:258); all 79 demo files are level 1 (trust_score.py:411-427 'level 2 comes with the AI step'). Setting level 2 when the checks agree and level 3 for verifiable files would change existing scores and maybe tiers. Go ahead and re-score?
+- **Proof locker and in-app unboxing / packing recorder** project-context 14 lists them as agreed trust features (build step 4): save an order confirmation before any dispute, record in the browser with server time + hash, raise the evidence level. Nothing is built and nothing is drawn. Build them (and draw first?), or drop them?
+- **Video on public content (product sheet, community posts, shared products, store cover)** The drawings show 30-second videos, but the 9c choice says 'a video is never public and cannot be masked', and the hard rule allows a public file only after a moderator confirmed its masking. Allow public videos (with which check), or keep photos only?
+- **Message box inside the order page** The orders drawing writes messages inside the order. The build links to Messages and shows the newest messages read-only (decision 'One place for conversations'; open question 29 unanswered). Add the composer to the order page?
+- **Opt-in directory of verified stores** GET /directory/stores exists (project-context 16) but no page is drawn or built. Draw it first, or build it without a drawing (neutral order, filters by community, platform, name)?
+- **Footer pages 'Règles des litiges', 'Confidentialité', 'Aide'** The home, orders and post drawings have these footer links, but no pages exist and legal/compliance is parked (decisions.md 'Dropped, postponed, parked'). Write short fact pages (turns and deadlines, who sees what), point 'Aide' at /settings/help, or leave the links out?
+- **Public pages without a drawing: /c, /r, /o, /delivery, /notifications** They are decided (HANDOFF 3c) and linked from e-mails, QR codes and the frame, but not drawn. The packages build them in the look of the existing pages, as was done for the moderator pages. OK, or draw first?
+- **Recycled phone numbers** project-context plans identifier periods and an 'ownership changed' flow (identifier_periods table and Claim.identifier_period_id exist but are unused). The 9c choice (b) keeps the reports with a freed number. Keep that, or build periods so a new holder does not inherit old reports?
+- **Marketplace listing link -> seller** This is on the final-touches list and marked 'ask'. Vérifier answers link_unresolved. Resolve the seller from the public listing view when it shows one?
+- **Video metadata with ffprobe** Reading creation date, device, rotation and GPS needs ffmpeg installed (a new download). Install it?
+- **Real delivery of sign-up codes** Only the console SMS sender exists (services/sms.py:64-72), so on demo day codes reach no phone. Add WhatsApp template codes or an Android SMS gateway behind SMS_PROVIDER?
+
+The phone app needs one package each for: expo-notifications; expo-document-picker; expo-screen-capture; a share-intent config plugin (e.g. expo-share-intent) + development build (+ a development build).
+
 ## Words
 13. Words written during the build that are not in the drawings are listed in `docs/decisions.md`
    ("Words written during the build, not in the drawings") for sections 1, 2 and 3: please read them once.

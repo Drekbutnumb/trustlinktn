@@ -61,6 +61,32 @@ export const VIEW_PLACES = [
 export const REVIEW_FILTERS = ["all", "photos", "not_as_described"] as const;
 export const REVIEW_SORTS = ["newest", "useful"] as const;
 
+/* ---- holes 2026-10-16 ---- */
+
+/** Aujourd'hui: how long "Annuler" holds a task's action before it is sent (ms). */
+export const UNDO_MS = 6000;
+
+/** Aujourd'hui: the keys of the queue, as drawn (J next, K previous, Enter its first action). */
+export const QUEUE_KEYS = { next: "j", prev: "k", run: "Enter" } as const;
+
+/** Aujourd'hui, "Chez les boutiques suivies": how many of the watch's events the side shows. */
+export const WATCH_MINI = 2;
+
+/** Réputation › Carte: the three formats as drawn (preview size in px) and the image each one
+ * downloads (the bio card is shared as its QR code). */
+export const CARD_FORMATS = [
+  { key: "card", w: 420, h: 250, image: "qr" },
+  { key: "post", w: 340, h: 340, image: "post" },
+  { key: "story", w: 270, h: 460, image: "story" },
+] as const;
+export type CardFormat = (typeof CARD_FORMATS)[number]["key"];
+
+/** Livraison: a parcel on the way this many days or more can be reported (the late ones). */
+export const LATE_DAYS = 5;
+
+/** Livraison › L'argent: the columns of "Exporter la liste" (each with its words). */
+export const CASH_COLUMNS = ["reference", "carrier", "amount", "delivered_at", "days"] as const;
+
 /** "Ma boutique › Messages": the drawn filters, in order. */
 export const INBOX_FILTERS = ["all", "todo", "order", "question", "review"] as const;
 export type InboxFilter = (typeof INBOX_FILTERS)[number];

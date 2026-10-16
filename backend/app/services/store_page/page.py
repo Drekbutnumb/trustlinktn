@@ -63,6 +63,7 @@ from app.services.store_page.common import (
     labels,
 )
 from app.services.store_page.facts import facts, store_keys
+from app.services.store_page.reply_week import reply_week
 from app.services.store_page.showcase import build_showcase
 from app.services.store_page.viewer import viewer_of
 
@@ -212,6 +213,10 @@ class StorePageService:
             facts=record,
             showcase=await build_showcase(self.s, store, self.catalogue, self.presenter, gov),
             viewer=await viewer_of(self.s, self.viewer, store, identifiers=keys.identifiers),
+            # under the minimum of answers there is no reply time, so no week to read either
+            reply_week=(
+                await reply_week(self.s, store.id) if record.reply_hours is not None else None
+            ),
         )
 
     # ---------- the parts ----------

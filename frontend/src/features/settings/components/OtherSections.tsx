@@ -1,17 +1,19 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { Icon } from "@/components/ui";
 import { Link } from "@/i18n";
 import { useMe } from "@/lib/api";
-import { ANCHORS, profileHref, ROUTES } from "@/lib/routes";
+import { ANCHORS, ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-import { helpTopics, myProfile, saveProfileSwitches } from "../api";
+import { helpTopics, myProfile, saveProfileSwitches, type HelpTopic } from "../api";
 import { DangerZone, HiddenAccountsBlock, MyDataRow } from "./PrivacyExtras";
 import { StorePrivacyRows, useStoreSettings } from "./StoreSections";
+import { useUndo } from "./undo";
+import { WhoLooked } from "./WhoLooked";
 
 type Switches = { show_finished_orders?: boolean; show_governorate?: boolean };
 
@@ -52,12 +54,18 @@ function BuyerPrivacy() {
     );
     return () => c.abort();
   }, []);
+  const offerUndo = useUndo();
   const flip = async (k: keyof Switches) => {
-    const next = { ...sw, [k]: !sw?.[k] };
+    const before = !!sw?.[k];
+    const next = { ...sw, [k]: !before };
     setSw(next);
     try {
       const p = await saveProfileSwitches({ [k]: next[k] });
       setSw(((p as { switches?: Switches }).switches ?? next) as Switches);
+      offerUndo(async () => {
+        const back = await saveProfileSwitches({ [k]: before });
+        setSw(((back as { switches?: Switches }).switches ?? { ...next, [k]: before }) as Switches);
+      });
     } catch {
       setSw(sw);
     }
@@ -91,17 +99,7 @@ function BuyerPrivacy() {
           </button>
         </div>
       ))}
-      <div className="flex items-center gap-3 px-5 py-3.5">
-        <span className="min-w-0 flex-1">
-          <strong className="block text-[14px]">{t("looked.k")}</strong>
-          <span className="text-[12.5px] text-muted">{t("looked.sub")}</span>
-        </span>
-        {me?.nickname ? (
-          <Link href={profileHref(me.nickname)} className="text-[13px] font-bold text-text">
-            {t("looked.go")} ›
-          </Link>
-        ) : null}
-      </div>
+      <WhoLooked nickname={me?.nickname ?? null} />
       <HiddenAccountsBlock />
       <MyDataRow isStore={false} />
       <p className="m-0 px-5 py-3 text-[12px] text-muted">{t("never")}</p>
@@ -115,39 +113,63 @@ function BuyerPrivacy() {
   );
 }
 
-/** Aide: the help topics (rules-based: they answer even when the AI is off). */
+/**
+ * Aide: the help topics (rules-based: they answer even when the AI is off). A topic opens its
+ * answer, with the pages it points to when the website has them.
+ */
 export function HelpSection() {
   const t = useTranslations("settings.help");
-  const [topics, setTopics] = useState<
-    { id?: string; key?: string; title?: string; question?: string }[]
-  >([]);
+  const th = useTranslations("settings.help2");
+  const locale = useLocale();
+  const [topics, setTopics] = useState<HelpTopic[] | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
   useEffect(() => {
     const c = new AbortController();
-    helpTopics(c.signal).then(
-      (r) =>
-        setTopics(
-          ((r as { topics?: unknown[]; items?: unknown[] }).topics ??
-            (r as { items?: unknown[] }).items ??
-            []) as never[],
-        ),
+    const lang = locale === "ar" || locale === "en" ? locale : "fr";
+    helpTopics(lang, c.signal).then(
+      (r) => setTopics(Array.isArray(r) ? r : []),
       () => setTopics([]),
     );
     return () => c.abort();
-  }, []);
+  }, [locale]);
   return (
     <div className="px-5 py-4" data-testid="help-section">
       <p className="m-0 text-[13px] text-muted">{t("intro")}</p>
-      <ul className="m-0 mt-3 grid list-none grid-cols-2 gap-2 p-0 max-[640px]:grid-cols-1">
-        {topics.slice(0, 8).map((tp, i) => (
-          <li
-            key={tp.id ?? tp.key ?? i}
-            className="flex items-center gap-2 rounded-tile border border-line px-3 py-2.5 text-[13px] font-bold"
-          >
-            <Icon name="info" size={13} className="text-muted" />
-            {tp.title ?? tp.question ?? tp.key}
-          </li>
-        ))}
+      <ul className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
+        {(topics ?? []).map((tp) => {
+          const on = open === tp.id;
+          return (
+            <li
+              key={tp.id}
+              className={cn("rounded-tile border bg-panel", on ? "border-line-hi" : "border-line")}
+              data-testid="help-topic"
+            >
+              <button
+                type="button"
+                aria-expanded={on}
+                onClick={() => setOpen(on ? null : tp.id)}
+                className="flex w-full items-center gap-2 border-0 bg-transparent px-3 py-2.5 text-start text-[13px] font-bold text-text"
+              >
+                <Icon name="info" size={13} className="text-muted" />
+                <span className="min-w-0 flex-1">{tp.title}</span>
+                <Icon
+                  name="chevronDown"
+                  size={13}
+                  className={cn("text-muted motion-safe:transition-transform", on && "rotate-180")}
+                />
+              </button>
+              {on ? (
+                <div className="border-t border-line2 px-3 pt-2.5 pb-3" data-testid="help-answer">
+                  <p className="m-0 text-[13px] leading-[1.55] whitespace-pre-line">{tp.answer}</p>
+                </div>
+              ) : null}
+            </li>
+          );
+        })}
       </ul>
+      {topics && !topics.length ? (
+        <p className="m-0 mt-2 text-[12.5px] text-muted">{th("none")}</p>
+      ) : null}
       <Link
         href={`${ROUTES.landing}#${ANCHORS.verify}`}
         className="mt-3 inline-block text-[13px] font-bold text-text"

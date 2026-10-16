@@ -5,17 +5,19 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ProductPhoto } from "@/components/brand";
-import { Button, Icon } from "@/components/ui";
+import { Button, Icon, toast } from "@/components/ui";
 import { AppPage } from "@/features/shell";
 import { Link, useRouter } from "@/i18n";
 import { useMe } from "@/lib/api/hooks";
 import { groupGovernorates } from "@/lib/governorates";
 import { formatDinars } from "@/lib/money";
-import { ROUTES } from "@/lib/routes";
+import { ROUTES, storeHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import {
+  clearGovernorate,
   getBasket,
+  getGovernorate,
   getProducts,
   getRecent,
   getReference,
@@ -25,6 +27,7 @@ import {
   saveSearch,
   search,
   searchByPhoto,
+  type SearchOut,
   type Side,
   setGovernorate,
   type Card,
@@ -32,25 +35,45 @@ import {
   type ListQuery,
 } from "../api";
 import styles from "../market.module.css";
-import { chipsOf, SIGNED_IN_SORTS, SORTS, type Sort, type UnderstoodChip } from "../rules";
+import {
+  activeChips,
+  chipsOf,
+  NO_FILTERS,
+  priceOf,
+  SIGNED_IN_SORTS,
+  SORTS,
+  toggleCompare,
+  type FilterState,
+  type Sort,
+  type UnderstoodChip,
+} from "../rules";
 import { BasketPanel } from "./BasketPanel";
+import { CompareTable, CompareTray } from "./Compare";
+import { ActiveFilters, FilterPanel, type StoreType } from "./FilterPanel";
 import { labelsOf } from "./labels";
 import { FeedCard, GridCard, PriceTag } from "./MarketCard";
 import { ProductWindow } from "./ProductWindow";
+import { SearchPanel } from "./SearchPanel";
+import { OrderBox, StoreTodoBox } from "./SideBoxes";
+import { initialsOf } from "./StoreLine";
 
 const SAMPLES = ["robe lin moins de 100 taille M", "sabbat 42", "sac en paille", "kattan blanc"];
 const BUY_FACTS = ["cod", "trace", "level"] as const;
 const VIEWS = ["disputes", "communities", "market"] as const;
-const CONDITIONS = ["new", "used", "refurbished"] as const;
 const GOV_KEY = "tl_market_gov";
 const CATEGORIES_SHOWN = 4;
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic"];
 
 type Governorate = { code: string; name: { fr: string; ar: string; en: string } };
+type PhotoState =
+  { state: "busy" } | { state: "failed" } | { state: "done"; n: number; best: Card | null };
 
 /**
  * The Marché (docs/design/home-desktop.dc.html, feed = market; build map section 6): neutral sorts,
- * the search that turns words into filters, "Arrivés récemment" by date, feed or grid, "Voir plus"
- * (never endless), the reader's governorate for the totals. `?p=<id>` opens a product's window.
+ * the search that turns words into filters (with its answers while typing), "Arrivés récemment" by
+ * date, feed or grid, "Voir plus" (never endless), the filter panel and its removable chips, the
+ * reader's governorate for the totals (kept on the account too), "Comparer" (three products, facts
+ * side by side), the photo search (a button, a paste or a drop). `?p=<id>` opens a product's window.
  */
 export function MarketScreen() {
   const t = useTranslations("market");
@@ -61,34 +84,38 @@ export function MarketScreen() {
   const params = useSearchParams();
   const { me } = useMe();
   const signedIn = me !== null;
-  // the search last saved from here ("Enregistrer la recherche"), so its button shows it is done
+  // the search last saved from here ("Enregistrer la recherche", "Me prévenir quand ça arrive")
   const [savedAsked, setSavedAsked] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
   const [ref, setRef] = useState<CatalogueReference | null>(null);
   const [governorates, setGovernorates] = useState<Governorate[]>([]);
+  const [storeTypes, setStoreTypes] = useState<StoreType[]>([]);
   const [gov, setGov] = useState("");
   const [sort, setSort] = useState<Sort>("newest");
   const [category, setCategory] = useState("");
-  const [condition, setCondition] = useState("");
-  const [inStock, setInStock] = useState(false);
-  const [priceMax, setPriceMax] = useState("");
+  const [filters, setFilters] = useState<FilterState>(NO_FILTERS);
   const [layout, setLayout] = useState<"feed" | "grid">("feed");
   // A hashtag clicked on a product page arrives as ?q=<hashtag>.
   const [q, setQ] = useState(() => params.get("q") ?? "");
   const [asked, setAsked] = useState(() => params.get("q") ?? "");
+  const [focused, setFocused] = useState(false);
   const [chips, setChips] = useState<UnderstoodChip[]>([]);
+  const [stores, setStores] = useState<SearchOut["stores"]>([]);
   const [cards, setCards] = useState<Card[]>([]);
   // "Chercher avec une photo": the results replace the list until the next search or filter
-  const [photo, setPhoto] = useState<"busy" | number | "failed" | null>(null);
+  const [photo, setPhoto] = useState<PhotoState | null>(null);
+  const [dropping, setDropping] = useState(false);
   const photoInput = useRef<HTMLInputElement>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loadedKey, setLoadedKey] = useState("");
   const [recent, setRecent] = useState<Card[]>([]);
-  const [filters, setFilters] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
   const [basketOpen, setBasketOpen] = useState(false);
   const [basketCount, setBasketCount] = useState(0);
   const [basketRound, setBasketRound] = useState(0);
   const [allCats, setAllCats] = useState(false);
+  const [compare, setCompare] = useState<string[]>([]);
+  const [compareOpen, setCompareOpen] = useState(false);
   const open = params.get("p");
 
   useEffect(() => {
@@ -97,6 +124,7 @@ export function MarketScreen() {
     getStoreReference(c.signal).then(
       (r) => {
         setGovernorates(r.governorates as Governorate[]);
+        setStoreTypes(r.store_types as StoreType[]);
         // The governorate chosen earlier on this device (the account keeps it too).
         try {
           const saved = window.localStorage.getItem(GOV_KEY);
@@ -110,17 +138,52 @@ export function MarketScreen() {
     return () => c.abort();
   }, []);
 
+  // Signed in with nothing on this device: the governorate kept on the account.
+  useEffect(() => {
+    if (!signedIn) return;
+    let local: string | null = null;
+    try {
+      local = window.localStorage.getItem(GOV_KEY);
+    } catch {
+      local = null;
+    }
+    if (local !== null) return;
+    const c = new AbortController();
+    getGovernorate(c.signal).then(
+      (code) => {
+        if (!code) return;
+        setGov(code);
+        try {
+          window.localStorage.setItem(GOV_KEY, code);
+        } catch {
+          /* private window: the choice lasts this visit */
+        }
+      },
+      () => undefined,
+    );
+    return () => c.abort();
+  }, [signedIn]);
+
   const labels = useMemo(() => labelsOf(ref, locale), [ref, locale]);
   const query: ListQuery = useMemo(
     () => ({
       sort,
       category: category || undefined,
-      condition: condition || undefined,
-      in_stock: inStock || undefined,
-      price_max: priceMax ? Number(priceMax) : undefined,
+      condition: filters.condition || undefined,
+      type: filters.type || undefined,
+      store_type: filters.storeType || undefined,
+      size: filters.size || undefined,
+      colour: filters.colour || undefined,
+      in_stock: filters.inStock || undefined,
+      price_min: priceOf(filters.priceMin),
+      price_max: priceOf(filters.priceMax),
+      option: filters.options.length ? filters.options : undefined,
+      fact: filters.facts.length ? filters.facts : undefined,
+      delivers: gov && (filters.delivers || filters.fast) ? true : undefined,
+      fast: gov && filters.fast ? true : undefined,
       governorate: gov || undefined,
     }),
-    [sort, category, condition, inStock, priceMax, gov],
+    [sort, category, filters, gov],
   );
   const key = JSON.stringify([query, asked]);
 
@@ -129,9 +192,13 @@ export function MarketScreen() {
     const run = asked
       ? search(asked, query, c.signal).then((out) => {
           setChips(chipsOf(out.understood));
+          setStores(out.stores);
           return out.products;
         })
-      : getProducts(query, c.signal);
+      : getProducts(query, c.signal).then((page) => {
+          setStores([]);
+          return page;
+        });
     run.then(
       (page) => {
         setPhoto(null);
@@ -181,11 +248,14 @@ export function MarketScreen() {
   const pickGov = async (code: string) => {
     setGov(code);
     try {
-      window.localStorage.setItem(GOV_KEY, code);
+      if (code) window.localStorage.setItem(GOV_KEY, code);
+      else window.localStorage.removeItem(GOV_KEY);
     } catch {
       /* private window: the choice lasts this visit */
     }
-    if (signedIn && code) await setGovernorate(code).catch(() => undefined);
+    if (!signedIn) return;
+    // the empty choice: the account forgets it too
+    await (code ? setGovernorate(code) : clearGovernorate()).catch(() => undefined);
   };
 
   const openProduct = useCallback(
@@ -213,6 +283,57 @@ export function MarketScreen() {
     [now, t, format],
   );
 
+  /** "Chercher avec une photo": a file from the button, a paste or a drop. */
+  const findByPhoto = useCallback(async (file: File) => {
+    if (!IMAGE_TYPES.includes(file.type)) {
+      setPhoto({ state: "failed" });
+      return;
+    }
+    setPhoto({ state: "busy" });
+    try {
+      const out = await searchByPhoto(file);
+      setCards(out.items.map((m) => m.product));
+      setCursor(null);
+      setStores([]);
+      setPhoto({ state: "done", n: out.items.length, best: out.items[0]?.product ?? null });
+    } catch {
+      setPhoto({ state: "failed" });
+    }
+  }, []);
+
+  const resetAll = () => {
+    setCategory("");
+    setFilters(NO_FILTERS);
+    setQ("");
+    setAsked("");
+    setChips([]);
+  };
+
+  /** "Enregistrer la recherche" / "Me prévenir quand ça arrive": the words and the filters. */
+  const saveThis = async () => {
+    const stamp = key;
+    await saveSearch({
+      q: asked || undefined,
+      category: query.category,
+      price_min: query.price_min,
+      price_max: query.price_max,
+      governorate: query.governorate,
+      condition: query.condition,
+      type: query.type,
+      size: query.size,
+      colour: query.colour,
+      store_type: query.store_type,
+      in_stock: query.in_stock,
+      option: query.option,
+      fact: query.fact,
+    }).then(
+      () => setSavedAsked(stamp),
+      () => undefined,
+    );
+  };
+  const nFilters = activeChips(filters).length;
+  const canSave = signedIn && (!!asked || !!category || nFilters > 0);
+
   // Four categories in sight (drawing), the others behind "Toutes les catégories"; a chosen one stays.
   const allCategories = ref?.categories ?? [];
   const categories = allCats
@@ -222,6 +343,9 @@ export function MarketScreen() {
     const g = governorates.find((x) => x.code === code);
     return g ? (g.name[locale as "fr" | "ar" | "en"] ?? g.name.fr) : code;
   };
+  const picked = compare.map((id) => cards.find((c) => c.id === id)).filter((c): c is Card => !!c);
+  const shownIds = useMemo(() => cards.map((c) => c.id), [cards]);
+  const shopTags = chips.filter((c) => c.kind === "hashtag").map((c) => `#${c.value}`);
 
   return (
     <AppPage
@@ -257,6 +381,12 @@ export function MarketScreen() {
       }
       aside={
         <>
+          {signedIn ? (
+            <div className="mb-5 flex flex-col gap-3">
+              {me?.verified_store ? <StoreTodoBox /> : null}
+              <OrderBox />
+            </div>
+          ) : null}
           <BuyFacts />
           {signedIn ? <SideLists onOpen={(id) => openProduct(id)} /> : null}
         </>
@@ -280,72 +410,143 @@ export function MarketScreen() {
           ))}
         </div>
 
-        <form
-          className={styles.searchBox}
-          role="search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setAsked(q.trim());
-            if (!q.trim()) setChips([]);
-          }}
-        >
-          <Icon name="search" size={16} className="text-muted" />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder={SAMPLES[0]}
-            aria-label={t("searchAria")}
-            data-testid="market-search"
-          />
-          <Button type="submit" variant="secondary" disabled={!q.trim() && !asked}>
-            {t("search")}
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={photo === "busy"}
-            onClick={() => photoInput.current?.click()}
-            aria-label={t("photo.aria")}
-            data-testid="market-photo"
-          >
-            <Icon name="image" size={15} /> {t("photo.button")}
-          </Button>
-          <input
-            ref={photoInput}
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/heic"
-            hidden
-            onChange={async (e) => {
-              const file = e.target.files?.[0];
-              e.target.value = "";
-              if (!file) return;
-              setPhoto("busy");
-              try {
-                const out = await searchByPhoto(file);
-                setCards(out.items.map((m) => m.product));
-                setCursor(null);
-                setPhoto(out.items.length);
-              } catch {
-                setPhoto("failed");
+        <div className={styles.searchWrap}>
+          <form
+            className={cn(styles.searchBox, dropping && styles.dropping)}
+            role="search"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setAsked(q.trim());
+              setFocused(false);
+              if (!q.trim()) {
+                setChips([]);
+                setStores([]);
               }
             }}
-          />
-        </form>
+            onDragOver={(e) => {
+              if (e.dataTransfer.types.includes("Files")) {
+                e.preventDefault();
+                setDropping(true);
+              }
+            }}
+            onDragLeave={() => setDropping(false)}
+            onDrop={(e) => {
+              const file = e.dataTransfer.files?.[0];
+              setDropping(false);
+              if (!file) return;
+              e.preventDefault(); // the browser would open the picture in place of the page
+              void findByPhoto(file);
+            }}
+          >
+            <Icon name="search" size={16} className="text-muted" />
+            <input
+              value={q}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setFocused(true);
+              }}
+              onFocus={() => setFocused(true)}
+              onBlur={() => window.setTimeout(() => setFocused(false), 150)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  setFocused(false);
+                  e.currentTarget.blur();
+                }
+              }}
+              onPaste={(e) => {
+                const file = Array.from(e.clipboardData.files ?? []).find((f) =>
+                  f.type.startsWith("image/"),
+                );
+                if (!file) return;
+                e.preventDefault();
+                void findByPhoto(file);
+              }}
+              placeholder={SAMPLES[0]}
+              aria-label={t("searchAria")}
+              role="combobox"
+              aria-expanded={focused}
+              aria-controls="market-search-panel"
+              aria-autocomplete="list"
+              data-testid="market-search"
+            />
+            <Button type="submit" variant="secondary" disabled={!q.trim() && !asked}>
+              {t("search")}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={photo?.state === "busy"}
+              onClick={() => photoInput.current?.click()}
+              aria-label={t("photo.aria")}
+              title={t("photo.dropHint")}
+              data-testid="market-photo"
+            >
+              <Icon name="image" size={15} /> {t("photo.button")}
+            </Button>
+            <input
+              ref={photoInput}
+              type="file"
+              accept={IMAGE_TYPES.join(",")}
+              hidden
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) await findByPhoto(file);
+              }}
+            />
+          </form>
+          {focused ? (
+            <div onMouseDown={(e) => e.preventDefault()}>
+              <SearchPanel
+                id="market-search-panel"
+                q={q}
+                query={query}
+                signedIn={signedIn}
+                labels={labels}
+                onPick={(words) => {
+                  setQ(words);
+                  setAsked(words);
+                  setFocused(false);
+                }}
+                onOpen={(id) => {
+                  setFocused(false);
+                  openProduct(id);
+                }}
+              />
+            </div>
+          ) : null}
+        </div>
         {photo !== null ? (
-          <p
-            className="m-0 flex flex-wrap items-center gap-2 text-[13px]"
+          <div
+            className="flex flex-wrap items-center gap-3 rounded-lg border border-line-hi bg-panel px-3 py-2.5"
             data-testid="photo-results"
           >
-            <Icon name="image" size={14} className="text-muted" />
-            {photo === "busy"
-              ? t("photo.busy")
-              : photo === "failed"
-                ? t("photo.failed")
-                : t("photo.found", { n: photo })}
-            {photo !== "busy" ? (
+            <Icon name="image" size={16} className="text-muted" />
+            <div className="min-w-0 flex-1 text-[13px]">
+              <p className="m-0 font-bold">
+                {photo.state === "busy"
+                  ? t("photo.busy")
+                  : photo.state === "failed"
+                    ? t("photo.failed")
+                    : t("photo.found", { n: photo.n })}
+              </p>
+              {photo.state === "done" && photo.best ? (
+                <p className="m-0 mt-0.5 text-[12.5px] text-muted" data-testid="photo-owner">
+                  {photo.best.originals
+                    ? t("photo.original", { store: photo.best.store.name })
+                    : t("photo.same", { store: photo.best.store.name })}{" "}
+                  {photo.best.store.slug ? (
+                    <Link href={storeHref(photo.best.store.slug)} className="font-bold text-text">
+                      {t("photo.where")}
+                    </Link>
+                  ) : null}
+                </p>
+              ) : null}
+            </div>
+            {photo.state !== "busy" ? (
               <button
                 type="button"
-                className="border-0 bg-transparent p-0 font-bold text-text underline"
+                className="border-0 bg-transparent p-0 text-[13px] font-bold text-text underline"
                 onClick={() => {
                   setPhoto(null);
                   setLoadedKey("");
@@ -362,7 +563,7 @@ export function MarketScreen() {
                 {t("photo.clear")}
               </button>
             ) : null}
-          </p>
+          </div>
         ) : null}
         <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-muted">
           {chips.length > 0 ? (
@@ -388,33 +589,11 @@ export function MarketScreen() {
                   setQ("");
                   setAsked("");
                   setChips([]);
+                  setStores([]);
                 }}
               >
                 {t("clear")}
               </button>
-              {signedIn && asked ? (
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1 border-0 bg-transparent text-[12.5px] font-bold text-text"
-                  aria-pressed={savedAsked === asked}
-                  disabled={savedAsked === asked}
-                  data-testid="save-search"
-                  onClick={() =>
-                    void saveSearch({
-                      q: asked,
-                      category: query.category,
-                      price_max: query.price_max,
-                      governorate: query.governorate,
-                    }).then(
-                      () => setSavedAsked(asked),
-                      () => undefined,
-                    )
-                  }
-                >
-                  <Icon name="bookmark" size={13} />
-                  {savedAsked === asked ? t("searchSaved") : t("saveSearch")}
-                </button>
-              ) : null}
             </>
           ) : (
             <>
@@ -435,53 +614,40 @@ export function MarketScreen() {
             </>
           )}
           <span className="flex-1" />
-          <button
-            type="button"
-            aria-expanded={filters}
-            onClick={() => setFilters(!filters)}
-            className={styles.chip}
-          >
-            <Icon name="sliders" size={14} /> {t("filters")}
-          </button>
-        </div>
-        {filters ? (
-          <div
-            className="flex flex-wrap items-end gap-3 rounded-lg border border-line bg-panel p-3"
-            data-testid="market-filters"
-          >
-            <div role="group" aria-label={t("condition")} className="flex gap-1.5">
-              {CONDITIONS.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  className={styles.chip}
-                  aria-pressed={condition === c}
-                  onClick={() => setCondition(condition === c ? "" : c)}
-                >
-                  {labels.condition(c)}
-                </button>
-              ))}
-            </div>
-            <label className="flex items-center gap-2 text-[13px]">
-              {t("priceMax")}
-              <input
-                type="number"
-                min={0}
-                value={priceMax}
-                onChange={(e) => setPriceMax(e.target.value)}
-                className="h-9 w-24 rounded-md border border-line bg-input px-2 font-mono text-text"
-              />
-              {t("dt")}
-            </label>
+          {canSave && (asked || nFilters > 0) ? (
             <button
               type="button"
-              className={styles.chip}
-              aria-pressed={inStock}
-              onClick={() => setInStock(!inStock)}
+              className="inline-flex items-center gap-1 border-0 bg-transparent text-[12.5px] font-bold text-text"
+              aria-pressed={savedAsked === key}
+              disabled={savedAsked === key}
+              data-testid="save-search"
+              onClick={() => void saveThis()}
             >
-              {t("inStock")}
+              <Icon name="bookmark" size={13} />
+              {savedAsked === key ? t("searchSaved") : t("saveSearch")}
             </button>
-          </div>
+          ) : null}
+          <button
+            type="button"
+            aria-expanded={panelOpen}
+            onClick={() => setPanelOpen(!panelOpen)}
+            className={styles.chip}
+            data-testid="filters-button"
+          >
+            <Icon name="sliders" size={14} />{" "}
+            {nFilters ? t("filtersN", { n: nFilters }) : t("filters")}
+          </button>
+        </div>
+        {panelOpen ? (
+          <FilterPanel
+            value={filters}
+            onChange={setFilters}
+            category={category}
+            reference={ref}
+            storeTypes={storeTypes}
+            labels={labels}
+            hasGovernorate={!!gov}
+          />
         ) : null}
 
         {recent.length > 0 ? (
@@ -575,7 +741,11 @@ export function MarketScreen() {
               type="button"
               className={styles.chip}
               aria-pressed={category === c.code}
-              onClick={() => setCategory(category === c.code ? "" : c.code)}
+              onClick={() => {
+                setCategory(category === c.code ? "" : c.code);
+                // the rows of another category do not apply any more
+                setFilters((f) => ({ ...f, type: "", options: [], facts: [] }));
+              }}
             >
               {labels.category(c.code)}
             </button>
@@ -628,6 +798,39 @@ export function MarketScreen() {
             </select>
           </label>
         </div>
+        <ActiveFilters
+          value={filters}
+          onChange={setFilters}
+          labels={labels}
+          storeTypes={storeTypes}
+          reference={ref}
+          onClearAll={() => setFilters(NO_FILTERS)}
+        />
+
+        {stores.length > 0 ? (
+          <div
+            className="flex flex-wrap items-center gap-2.5 rounded-xl border border-dashed border-line-hi px-3.5 py-2.5"
+            data-testid="search-stores"
+          >
+            <span className="font-mono text-[10.5px] font-semibold tracking-[0.12em] text-muted uppercase">
+              {shopTags.length ? t("storesWith", { tags: shopTags.join(" ") }) : t("storesRow")}
+            </span>
+            {stores.map((s) =>
+              s.slug ? (
+                <Link
+                  key={s.profile_id}
+                  href={storeHref(s.slug)}
+                  className="inline-flex h-10 items-center gap-2 rounded-full border border-line ps-1.5 pe-3 text-text no-underline"
+                >
+                  <span className="grid size-7 place-items-center rounded-full bg-panel2 font-display text-[10px] font-bold">
+                    {initialsOf(s.name)}
+                  </span>
+                  <span className="text-[13.5px] font-bold">{s.name}</span>
+                </Link>
+              ) : null,
+            )}
+          </div>
+        ) : null}
 
         {loadedKey !== key ? null : cards.length === 0 ? (
           <div
@@ -636,21 +839,23 @@ export function MarketScreen() {
           >
             <p className="m-0 font-bold">{t("empty.title")}</p>
             <p className="m-0 mt-1 text-[13.5px] text-muted">{t("empty.text")}</p>
-            <Button
-              variant="secondary"
-              className="mt-3"
-              onClick={() => {
-                setCategory("");
-                setCondition("");
-                setInStock(false);
-                setPriceMax("");
-                setQ("");
-                setAsked("");
-                setChips([]);
-              }}
-            >
-              {t("empty.all")}
-            </Button>
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
+              <Button variant="secondary" onClick={resetAll}>
+                {t("empty.all")}
+              </Button>
+              {canSave ? (
+                <Button
+                  variant="secondary"
+                  aria-pressed={savedAsked === key}
+                  disabled={savedAsked === key}
+                  onClick={() => void saveThis()}
+                  data-testid="empty-alert"
+                >
+                  <Icon name="bell" size={14} />
+                  {savedAsked === key ? t("empty.alertOn") : t("empty.alert")}
+                </Button>
+              ) : null}
+            </div>
           </div>
         ) : layout === "feed" ? (
           <div className="flex flex-col gap-5">
@@ -675,6 +880,14 @@ export function MarketScreen() {
                 signedIn={signedIn}
                 onOpen={openProduct}
                 ago={ago}
+                compare={{
+                  on: compare.includes(c.id),
+                  toggle: () => {
+                    const next = toggleCompare(compare, c.id);
+                    if (next.full) toast({ title: t("compare.full") });
+                    setCompare(next.ids);
+                  },
+                }}
               />
             ))}
           </div>
@@ -687,6 +900,25 @@ export function MarketScreen() {
           </div>
         ) : null}
       </div>
+      {layout === "grid" ? (
+        <CompareTray
+          cards={picked}
+          onRemove={(id) => setCompare((ids) => ids.filter((x) => x !== id))}
+          onClear={() => setCompare([])}
+          onOpen={() => setCompareOpen(true)}
+        />
+      ) : null}
+      {compareOpen && picked.length > 1 ? (
+        <CompareTable
+          cards={picked}
+          labels={labels}
+          onClose={() => setCompareOpen(false)}
+          onOpen={(id) => {
+            setCompareOpen(false);
+            openProduct(id);
+          }}
+        />
+      ) : null}
       {open ? (
         <ProductWindow
           id={open}
@@ -703,6 +935,7 @@ export function MarketScreen() {
             setAsked(tag);
           }}
           govName={govName}
+          list={shownIds}
         />
       ) : null}
       {basketOpen ? (
@@ -711,6 +944,10 @@ export function MarketScreen() {
           labels={labels}
           onClose={() => setBasketOpen(false)}
           onChange={setBasketCount}
+          onOpenProduct={(id) => {
+            setBasketOpen(false);
+            openProduct(id);
+          }}
         />
       ) : null}
     </AppPage>

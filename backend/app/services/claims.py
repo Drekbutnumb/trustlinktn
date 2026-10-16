@@ -32,7 +32,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.crypto import IdentifierCrypto
 from app.core.errors import AppError, NotFoundError, ValidationFailedError
-from app.core.rate_limit import hit
+from app.core.rate_limit import hit, used
 from app.core.tz import tunis_today
 from app.models.claims import (
     ACTIVE_CLAIM_STATUSES,
@@ -100,6 +100,24 @@ class ClaimDetail:
 
 def missing_groups(required: list[list[str]], kinds: set[str]) -> list[list[str]]:
     return [group for group in required if not kinds.intersection(group)]
+
+
+# The daily filing limit (setting claims_per_user_per_day): one fixed 24-hour window per account,
+# counted when a claim is filed.
+DAILY_CLAIMS_WINDOW = 86_400
+
+
+def daily_claims_key(user_id: uuid.UUID) -> str:
+    return f"claims:{user_id}"
+
+
+@dataclass(frozen=True)
+class DailyFiling:
+    """Where an account stands with the daily limit (the claim window's "Limite du jour")."""
+
+    filed_today: int  # claims counted in the current window (capped at the limit)
+    per_day: int  # the setting claims_per_user_per_day
+    resets_in_seconds: int | None  # when the window ends; None when nothing was filed in it
 
 
 def content_hidden_for(claim: Claim, role: str) -> bool:
@@ -244,7 +262,7 @@ class ClaimsService:
 
         # Counted last: a refused attempt doesn't use up the daily limit.
         per_day = await get_setting(self.s, "claims_per_user_per_day")
-        await hit(self.redis, f"claims:{user.id}", per_day, 86_400)
+        await hit(self.redis, daily_claims_key(user.id), per_day, DAILY_CLAIMS_WINDOW)
 
         claim = Claim(
             title=" ".join(title.split()),
@@ -294,6 +312,13 @@ class ClaimsService:
         await self.s.flush()
         await self.s.refresh(claim)
         return claim
+
+    async def daily_filing(self, user: User) -> DailyFiling:
+        """How many claims this account filed in the current window of the daily limit (the same
+        counter `file_claim` uses; nothing is counted here)."""
+        per_day = int(await get_setting(self.s, "claims_per_user_per_day"))
+        count, left = await used(self.redis, daily_claims_key(user.id), DAILY_CLAIMS_WINDOW)
+        return DailyFiling(filed_today=min(count, per_day), per_day=per_day, resets_in_seconds=left)
 
     async def _delivery_reporter(self, user: User, as_store: bool) -> str:
         if as_store and not await has_verified_store(self.s, user):

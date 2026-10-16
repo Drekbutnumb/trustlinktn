@@ -168,6 +168,18 @@ class FactsRecordOut(BaseModel):
     since: datetime | None  # first verification
 
 
+class ReplyDayOut(BaseModel):
+    """One day of "Quand elle répond" (Infos tab): how fast the store answered the buyers who
+    wrote that day of the week (Tunis time), over the same window as `facts.reply_hours`."""
+
+    day: Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+    hours: float | None = Field(
+        description="median reply time in hours of the buyers who wrote that day; null: nobody "
+        "waited for an answer that day"
+    )
+    answers: int = Field(description="how many answers the median is over")
+
+
 # ---------- the showcase ----------
 
 
@@ -263,6 +275,9 @@ class PublicStorePageOut(BaseModel):
     facts: FactsRecordOut
     showcase: ShowcaseOut
     viewer: PageViewerOut
+    # "Quand elle répond": the reply time day by day, Monday first; null under the minimum of
+    # answers (the same rule as `facts.reply_hours`). A fact of the store's answers, never a mark.
+    reply_week: list[ReplyDayOut] | None = None
 
 
 class StoreSlugOut(BaseModel):

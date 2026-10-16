@@ -13,6 +13,7 @@ import {
   usePrefersReducedMotion,
 } from "@/components/motion";
 import { Card, CardDescription } from "@/components/ui";
+import { useThresholds } from "@/lib/thresholds";
 import { cn } from "@/lib/utils";
 
 import type { JourneyStep } from "../data";
@@ -43,6 +44,8 @@ const strong = (chunks: React.ReactNode) => <b className="font-bold text-text">{
  */
 export function StepCard({ id, accent, index, children }: StepCardProps) {
   const t = useTranslations("journey.steps");
+  // "Voie rapide ≥ {fastTrack} %": the setting of the moment (GET /reference)
+  const thresholds = useThresholds();
   const reduced = usePrefersReducedMotion();
   const headingId = `journey-step-${id}`;
 
@@ -59,7 +62,7 @@ export function StepCard({ id, accent, index, children }: StepCardProps) {
         <h3 id={headingId} className="m-0 text-[16px] leading-[1.3] font-bold text-text">
           {t(`${id}.title`)}
         </h3>
-        <CardDescription>{t.rich(`${id}.text`, { b: strong })}</CardDescription>
+        <CardDescription>{t.rich(`${id}.text`, { b: strong, ...thresholds })}</CardDescription>
       </Spotlight>
     </Card>
   );

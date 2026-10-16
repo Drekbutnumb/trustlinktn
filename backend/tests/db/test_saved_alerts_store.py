@@ -332,13 +332,43 @@ async def test_saves_of_this_week_are_counted_per_product(
     ]  # the table was saved 10 days ago: not this week
 
 
+async def test_the_week_before_is_counted_the_same_way(
+    api, session, signup, chic, mode, own, theirs
+):
+    """The band's change ("+9"): the saves of the 7 days before this week, of its own products,
+    never its own account's, never another store's; older ones count in neither week."""
+    _, start = week_start()
+    buyers = [(await buyer(session, signup))[1] for _ in range(4)]
+    await save_product(session, buyers[0], own["dress"], detail=False)  # this week
+    await save_product(
+        session, buyers[1], own["dress"], saved_at=start - timedelta(days=2), detail=False
+    )
+    await save_product(
+        session, buyers[2], own["shirt"], saved_at=start - timedelta(days=6), detail=False
+    )
+    await save_product(
+        session, buyers[3], own["table"], saved_at=start - timedelta(days=9), detail=False
+    )  # two weeks ago: in neither
+    await save_product(
+        session, chic.user_id, own["shirt"], saved_at=start - timedelta(days=1), detail=False
+    )  # its own: never counted
+    await save_product(
+        session, buyers[0], theirs["veste"], saved_at=start - timedelta(days=1), detail=False
+    )  # another store's product
+    out = await saves_week(api, chic)
+    assert out["saves"] == 1 and out["saves_previous_week"] == 2
+    assert out["by_product"] == [
+        {"product_id": str(own["dress"].id), "name": "Robe lin", "saves": 1}
+    ]
+
+
 async def test_counts_only_never_who(api, session, signup, chic, own):
     ids = [(await buyer(session, signup))[1] for _ in range(3)]
     for user_id in ids:
         await save_product(session, user_id, own["dress"], detail=False)
     r = await api.get(SAVES_WEEK, headers=chic.headers)
     assert r.json()["saves"] == 3
-    assert set(r.json()) == {"week_start", "saves", "by_product"}
+    assert set(r.json()) == {"week_start", "saves", "saves_previous_week", "by_product"}
     assert set(r.json()["by_product"][0]) == {"product_id", "name", "saves"}
     assert not any(str(i) in r.text for i in ids)  # no account is named anywhere
 

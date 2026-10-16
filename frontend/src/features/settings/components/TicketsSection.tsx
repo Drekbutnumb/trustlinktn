@@ -18,21 +18,41 @@ type Row = TicketRow & Record<string, unknown>;
  */
 export function TicketsSection() {
   const t = useTranslations("settings.tickets");
+  const tm = useTranslations("settings.tickets2");
   const format = useFormatter();
   const locale = useLocale();
   const { openTicket } = useTicketWindow();
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [next, setNext] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [filter, setFilter] = useState<(typeof TICKET_FILTERS)[number]>("all");
   const [open, setOpen] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
   useEffect(() => {
     const c = new AbortController();
     myTickets(c.signal).then(
-      (r) => setRows(r.items as Row[]),
+      (r) => {
+        setRows(r.items as Row[]);
+        setNext(r.next_cursor);
+      },
       () => setRows([]),
     );
     return () => c.abort();
   }, []);
+  // "Voir plus": the next page of older tickets, added under the ones shown
+  const more = async () => {
+    if (!next) return;
+    setLoadingMore(true);
+    try {
+      const r = await myTickets(undefined, next);
+      setRows((x) => [...(x ?? []), ...(r.items as Row[])]);
+      setNext(r.next_cursor);
+    } catch {
+      // the button stays: she can try again
+    } finally {
+      setLoadingMore(false);
+    }
+  };
   const isOpen = (r: Row) => r.status !== "handled";
   const shown = (rows ?? []).filter(
     (r) => filter === "all" || (filter === "open" ? isOpen(r) : !isOpen(r)),
@@ -121,6 +141,19 @@ export function TicketsSection() {
           );
         })}
       </ul>
+      {next ? (
+        <div className="mt-3 flex justify-center">
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={loadingMore}
+            onClick={() => void more()}
+            data-testid="tickets-more"
+          >
+            {tm("more")}
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }

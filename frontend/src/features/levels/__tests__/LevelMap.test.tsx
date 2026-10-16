@@ -4,6 +4,8 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it } from "vitest";
 
 import "@testing-library/jest-dom/vitest";
+import { DEFAULT_THRESHOLDS } from "@/lib/thresholds";
+
 import ar from "../../../../messages/ar.json";
 import en from "../../../../messages/en.json";
 import fr from "../../../../messages/fr.json";
@@ -222,9 +224,13 @@ describe("LevelMap", () => {
       // Counts start with a digit in Arabic ("2 أو أكثر · مؤكَّدة"): in a left-to-right line the
       // digit would be placed at the wrong end, so each text restates the reading direction.
       const m = within(group);
+      // The counts take the setting of the moment (`{minReporters}`: GET /reference, its default
+      // until it answers).
+      const withSetting = (text: string) =>
+        text.replace("{minReporters}", String(DEFAULT_THRESHOLDS.minReporters));
       const texts = [
-        messages.levels.tiers.multiple_reports.count,
-        messages.levels.tiers.corroborated.count,
+        withSetting(messages.levels.tiers.multiple_reports.count),
+        withSetting(messages.levels.tiers.corroborated.count),
         messages.levels.tiers.no_reports.count,
         messages.levels.tiers.disputed.hint,
         messages.levels.tiers.resolved.hint,

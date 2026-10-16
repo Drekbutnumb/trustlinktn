@@ -2,7 +2,20 @@
  * The buyer profile's rules (pure, tested in `__tests__/rules.test.ts`): which colour, how the
  * "said received in" dial reads, the parcels row, and what each pair of eyes may see.
  */
-import { DEFAULT_TINT, TINTS, type Eye, type Tint } from "./data";
+import {
+  DEFAULT_TINT,
+  MODERATED,
+  NICK_MAX,
+  NICK_MIN,
+  OWN_TABS,
+  TABS,
+  TINTS,
+  type AnyTab,
+  type Eye,
+  type Tint,
+} from "./data";
+
+type Moderated = (typeof MODERATED)[number];
 
 export function tintOf(code: string | null | undefined): Tint {
   return (TINTS as readonly string[]).includes(code ?? "") ? (code as Tint) : DEFAULT_TINT;
@@ -33,4 +46,37 @@ export function showsRecord(eye: Eye, isMe: boolean, hasRecord: boolean): boolea
   if (eye === "me") return isMe;
   if (eye === "store") return isMe || hasRecord;
   return false;
+}
+
+/** Which tabs show: her own lists only on her own profile, through her own eyes. */
+export function tabsFor(isMe: boolean, eye: Eye): AnyTab[] {
+  return isMe && eye === "me" ? [...TABS, ...OWN_TABS] : [...TABS];
+}
+
+/** A nickname as she types it: lowercase, no "@", only a-z, 0-9, "." and "_", 20 at most. */
+export function cleanNick(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/^@+/, "")
+    .replace(/[^a-z0-9._]/g, "")
+    .slice(0, NICK_MAX);
+}
+
+/** What the nickname's format says before the server is asked (null = ask the server). */
+export function nickProblem(nick: string): "short" | "digits" | null {
+  if (nick.length < NICK_MIN) return "short";
+  if (/\d{6,}/.test(nick)) return "digits"; // a phone number is never a nickname
+  return null;
+}
+
+/** The 30-day rule: may she change it now? (`nickname_change_after`: null = now.) */
+export function nickChangeOpen(after: string | null | undefined, now: number): boolean {
+  if (!after) return true;
+  const at = Date.parse(after);
+  return !Number.isFinite(at) || at <= now;
+}
+
+/** The moderation stamp of one of her own posts or comments (none when visible). */
+export function moderationOf(status: string | null | undefined): Moderated | null {
+  return (MODERATED as readonly string[]).includes(status ?? "") ? (status as Moderated) : null;
 }

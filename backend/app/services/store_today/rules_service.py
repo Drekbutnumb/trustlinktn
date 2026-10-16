@@ -21,7 +21,7 @@ from app.services.store_page.common import code_name
 from app.services.store_settings.view import details_for_update, log_change
 from app.services.store_today.rules import Rules, parse_rules
 
-SWITCHES = ("auto_confirm_in_stock", "message_on_ship", "photo_before_ship")
+SWITCHES = ("auto_confirm_in_stock", "message_on_ship", "photo_before_ship", "night_reply")
 
 
 class InvalidGovernorateError(ValidationFailedError):
@@ -50,6 +50,7 @@ async def _present(session: AsyncSession, rules: Rules, weekly: bool) -> StoreRu
         photo_before_ship=rules.photo_before_ship,
         weekly_summary=weekly,
         preparation_default=rules.preparation_default,
+        night_reply=rules.night_reply,
     )
 
 

@@ -8,7 +8,7 @@ import { createPortal } from "react-dom";
 import { PriceTag, ProductPhoto } from "@/components/brand";
 import { Icon } from "@/components/ui";
 import { Link, useRouter } from "@/i18n";
-import { ApiError } from "@/lib/api";
+import { ApiError, useReference } from "@/lib/api";
 import { uploadEvidence } from "@/lib/api/uploads";
 import { formatDinars } from "@/lib/money";
 import { dashboardHref, orderHref, ROUTES } from "@/lib/routes";
@@ -25,7 +25,11 @@ import {
   type Board,
   type BoardItem,
 } from "../api";
-import { BOARD_COLUMNS, BOARD_DOT, CHANNELS, type BoardColumn } from "../data";
+import { BOARD_COLUMNS, BOARD_DOT, CHANNELS, CLAIM_STATES, type BoardColumn } from "../data";
+import { boardMove, type BoardMove } from "../rules";
+
+/** The buyer report a verified store gets for a full number (reviewed claims only, logged). */
+type BuyerReport = NonNullable<Awaited<ReturnType<typeof lookupBuyer>>["buyer_report"]>;
 
 type Source = "all" | "market" | "book";
 
@@ -49,6 +53,9 @@ export function StoreOrdersBoard() {
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [pack, setPack] = useState(false);
+  // a card being dragged to its next column (the drop runs the card's own button)
+  const [drag, setDrag] = useState<{ id: string; move: BoardMove } | null>(null);
+  const [over, setOver] = useState<string | null>(null);
   const drawer = params.get("new") === "1";
   const reload = useCallback(() => setRound((n) => n + 1), []);
 
@@ -64,7 +71,10 @@ export function StoreOrdersBoard() {
   const items = useMemo(() => board?.columns.flatMap((c) => c.items) ?? [], [board]);
   const sel = items.filter((o) => picked.includes(o.id));
   const canConfirm = sel.filter((o) => o.next_action === "confirm" && o.source === "market");
-  const canShip = sel.filter((o) => o.status === "confirmed");
+  // only what a carrier takes: a pickup or the store's own delivery is handed over in person
+  const canShip = sel.filter(
+    (o) => o.status === "confirmed" && boardMove("to_prepare", o)?.action === "ship",
+  );
   const toPrepare = board?.columns.find((c) => c.key === "to_prepare")?.items ?? [];
 
   const act = async (run: () => Promise<unknown>) => {
@@ -184,12 +194,36 @@ export function StoreOrdersBoard() {
       >
         {BOARD_COLUMNS.map((key) => {
           const col = board?.columns.find((c) => c.key === key);
+          const target = drag?.move.to === key;
           return (
             <section
               key={key}
-              className="flex min-w-0 flex-col gap-2 rounded-lg border border-line bg-panel p-2.5"
+              className={cn(
+                "flex min-w-0 flex-col gap-2 rounded-lg border bg-panel p-2.5 motion-safe:transition-colors",
+                target ? "border-dashed border-red" : "border-line",
+                target && over === key && "bg-panel2",
+              )}
               data-testid={`board-col-${key}`}
+              data-drop={target ? "ok" : undefined}
               aria-label={t(`col.${key}.title`)}
+              onDragOver={(e) => {
+                if (!target) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "move";
+                if (over !== key) setOver(key);
+              }}
+              onDragLeave={(e) => {
+                if (over === key && !e.currentTarget.contains(e.relatedTarget as Node | null))
+                  setOver(null);
+              }}
+              onDrop={(e) => {
+                if (!drag || !target) return;
+                e.preventDefault();
+                const { id, move } = drag;
+                setDrag(null);
+                setOver(null);
+                void act(() => storeAction(id, move.action));
+              }}
             >
               <header className="flex items-start gap-2 px-1">
                 <span
@@ -221,6 +255,10 @@ export function StoreOrdersBoard() {
                     }
                     busy={busy}
                     onAct={act}
+                    onDrag={(move) => {
+                      setDrag(move ? { id: o.id, move } : null);
+                      if (!move) setOver(null);
+                    }}
                   />
                 ))
               )}
@@ -277,6 +315,7 @@ function Card({
   onPick,
   busy,
   onAct,
+  onDrag,
 }: {
   o: BoardItem;
   column: BoardColumn;
@@ -284,11 +323,26 @@ function Card({
   onPick: (on: boolean) => void;
   busy: boolean;
   onAct: (run: () => Promise<unknown>) => Promise<void>;
+  /** The card is dragged (its move) or let go (`null`). */
+  onDrag: (move: BoardMove | null) => void;
 }) {
   const t = useTranslations("orders.board");
   const lang = useLocale();
   const format = useFormatter();
   const book = o.source !== "market";
+  // the card's next move: its button, and where it lands when dragged (the button is the
+  // keyboard's way to do the same)
+  const move = boardMove(column, o);
+  const moveLabel = move
+    ? t(
+        move.action === "delivered"
+          ? "card.handOver"
+          : move.action === "ship"
+            ? "card.ship"
+            : "card.confirm",
+      )
+    : null;
+  const moveHint = move ? t("card.dragHint", { col: t(`col.${move.to}.title`) }) : undefined;
   const who = book
     ? t("card.bookBuyer", { tail: o.buyer_phone_tail ?? "•••" })
     : o.buyer?.nickname
@@ -337,7 +391,16 @@ function Card({
           : column === "to_prepare"
             ? "border-red/50"
             : "border-line",
+        move && !busy && "cursor-grab active:cursor-grabbing",
       )}
+      draggable={!!move && !busy}
+      onDragStart={(e) => {
+        if (!move) return;
+        e.dataTransfer.setData("text/plain", o.id);
+        e.dataTransfer.effectAllowed = "move";
+        onDrag(move);
+      }}
+      onDragEnd={() => onDrag(null)}
       data-testid="store-order-row"
     >
       <div className="flex items-center gap-2">
@@ -347,6 +410,18 @@ function Card({
         <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted">
           {o.reference}
         </span>
+        {o.has_note ? (
+          // the store's private note: a flag only, the text stays inside the order
+          <span
+            role="img"
+            aria-label={t("card.note")}
+            title={t("card.note")}
+            className="text-muted"
+            data-testid="board-note-mark"
+          >
+            <Icon name="pencil" size={12} />
+          </span>
+        ) : null}
         <input
           type="checkbox"
           aria-label={t("card.pick", { ref: o.reference })}
@@ -390,15 +465,22 @@ function Card({
           {line.text}
         </p>
       ) : null}
-      {column === "to_confirm" && !book ? (
+      {move ? (
         <button
           type="button"
           disabled={busy}
-          onClick={() => onAct(() => storeAction(o.id, "confirm"))}
+          onClick={() => onAct(() => storeAction(o.id, move.action))}
+          title={moveHint}
           className={cn(btn(false), "mt-2 w-full")}
-          data-testid="board-confirm"
+          data-testid={
+            move.action === "delivered"
+              ? "board-hand-over"
+              : move.action === "ship"
+                ? "board-ship"
+                : "board-confirm"
+          }
         >
-          {t("card.confirm")}
+          {moveLabel}
         </button>
       ) : null}
       {column === "to_confirm" && book ? (
@@ -414,17 +496,6 @@ function Card({
           data-testid="board-whatsapp"
         >
           {t("card.whatsappAgain")}
-        </button>
-      ) : null}
-      {column === "to_prepare" ? (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => onAct(() => storeAction(o.id, "ship"))}
-          className={cn(btn(false), "mt-2 w-full")}
-          data-testid="board-ship"
-        >
-          {t("card.ship")}
         </button>
       ) : null}
     </article>
@@ -672,7 +743,8 @@ function printLabels(
   doc.title = words.title;
   for (const o of orders) {
     const box = doc.createElement("section");
-    box.style.cssText = "border:2px solid currentColor;padding:12px;margin:0 0 12px;font:14px sans-serif";
+    box.style.cssText =
+      "border:2px solid currentColor;padding:12px;margin:0 0 12px;font:14px sans-serif";
     const lines = [
       o.reference,
       o.lines_summary?.first_name ?? "",
@@ -699,7 +771,9 @@ function NewOrder({ onClose, onCreated }: { onClose: () => void; onCreated: () =
   const lang = useLocale();
   const [channel, setChannel] = useState<(typeof CHANNELS)[number]>("facebook");
   const [phone, setPhone] = useState("");
-  const [checked, setChecked] = useState<"busy" | { reported: boolean } | "failed" | null>(null);
+  const [checked, setChecked] = useState<"busy" | { report: BuyerReport | null } | "failed" | null>(
+    null,
+  );
   const [products, setProducts] = useState<{ id: string; name: string; price: string | null }[]>(
     [],
   );
@@ -792,7 +866,7 @@ function NewOrder({ onClose, onCreated }: { onClose: () => void; onCreated: () =
                 setChecked("busy");
                 try {
                   const out = await lookupBuyer(phone);
-                  setChecked({ reported: Boolean(out.buyer_report?.reported) });
+                  setChecked({ report: out.buyer_report ?? null });
                 } catch {
                   setChecked("failed");
                 }
@@ -803,20 +877,34 @@ function NewOrder({ onClose, onCreated }: { onClose: () => void; onCreated: () =
             </button>
           </div>
           {checked && checked !== "busy" ? (
-            <div className="mt-2 rounded-md border border-line bg-input px-3 py-2.5 text-[13px] leading-normal">
-              <p className="m-0 flex items-center gap-1.5 font-bold">
-                {checked === "failed" ? (
-                  t("new.checkFailed")
-                ) : checked.reported ? (
-                  t("new.checkReported")
-                ) : (
-                  <>
-                    <Icon name="check" size={13} className="text-green" />
-                    {t("new.checkClean")}
-                  </>
-                )}
-              </p>
+            <div
+              className="mt-2 rounded-md border border-line bg-input px-3 py-2.5 text-[13px] leading-normal"
+              data-testid="new-order-check"
+            >
+              {checked === "failed" ? (
+                <p className="m-0 font-bold">{t("new.checkFailed")}</p>
+              ) : checked.report?.reported ? (
+                <ReportRows report={checked.report} />
+              ) : (
+                <p className="m-0 flex items-center gap-1.5 font-bold">
+                  <Icon name="check" size={13} className="text-green" />
+                  {t("new.checkClean")}
+                </p>
+              )}
+              {checked !== "failed" && checked.report ? (
+                <p className="m-0 mt-1 text-muted">
+                  {t("new.report.orders", {
+                    n: checked.report.orders_delivered_confirmed,
+                    stores: checked.report.stores_delivered,
+                  })}
+                </p>
+              ) : null}
               <p className="m-0 text-muted">{t("new.checkNote")}</p>
+              {checked !== "failed" && checked.report ? (
+                <p className="m-0 mt-1 font-mono text-[11px] text-faint">
+                  {t("new.report.watermark", { code: checked.report.watermark })}
+                </p>
+              ) : null}
             </div>
           ) : null}
           <p className="m-0 mt-4 font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase">
@@ -897,5 +985,56 @@ function NewOrder({ onClose, onCreated }: { onClose: () => void; onCreated: () =
         </div>
       </aside>
     </div>
+  );
+}
+
+/** The buyer report's reviewed claims, newest first (Vérifier's rows): the month, the type, where
+ * the claim stands, its outcome, whether the buyer answered. Never who reported, never a proof,
+ * never a dismissed claim (the API leaves them out). */
+function ReportRows({ report }: { report: BuyerReport }) {
+  const t = useTranslations("orders.board.new.report");
+  const lang = useLocale() as "fr" | "ar" | "en";
+  const format = useFormatter();
+  const { data: ref } = useReference();
+  const typeName = (code: string) =>
+    code === "unclassified" ? t("unclassified") : (ref?.names?.claim_types?.[code]?.[lang] ?? code);
+  const outcomeName = (code: string) => ref?.names?.claim_outcomes?.[code]?.[lang] ?? code;
+  const stateName = (code: string) =>
+    (CLAIM_STATES as readonly string[]).includes(code)
+      ? t(`status.${code as (typeof CLAIM_STATES)[number]}`)
+      : code;
+  return (
+    <>
+      <p className="m-0 font-bold">
+        {t("count", { n: report.total, stores: report.distinct_stores })}
+      </p>
+      <ul
+        className="m-0 mt-1.5 list-none p-0"
+        aria-label={t("aria")}
+        data-testid="new-order-report"
+      >
+        {report.items.map((it, i) => (
+          <li
+            key={`${it.month}-${i}`}
+            className="flex flex-wrap items-baseline gap-x-2 border-b border-line2 py-1.5 text-[12.5px] last:border-b-0"
+          >
+            <span className="font-mono text-[11.5px] text-muted">
+              {format.dateTime(new Date(`${it.month}-01T12:00:00`), {
+                month: "short",
+                year: "numeric",
+              })}
+            </span>
+            <strong>{typeName(it.type)}</strong>
+            <span className="text-muted">
+              {stateName(it.status)}
+              {it.outcome ? ` · ${t("outcome", { name: outcomeName(it.outcome) })}` : ""}
+            </span>
+            <span className="ms-auto text-muted">
+              {it.buyer_replied ? t("replied") : t("notReplied")}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

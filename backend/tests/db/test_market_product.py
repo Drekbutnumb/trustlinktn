@@ -1,7 +1,8 @@
 """The public product page (CAT-8): photos with their facts, the sheet, the options with what is in
 stock, the price history, delivery, the store and its numbers, other products of the store. Hard
-rules: no exact stock, no owner, no money passes through the site, `as_pictured` not available until
-orders exist, a product that is not on the Marché is a 404."""
+rules: no exact stock, no owner, no money passes through the site, `as_pictured` without numbers
+before the minimum of answers (test_market_holes.py), a product that is not on the Marché is a
+404."""
 
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -137,7 +138,13 @@ async def test_the_page_has_everything_to_decide(api, session, chic):
     # The store, its numbers (none yet), and what is not available yet.
     assert out["store"]["name"] == "Chic Store" and out["store"]["tier"] == "no_reports"
     assert out["store"]["numbers"] == {"orders_confirmed": 0, "buyers": 0, "ratings_count": 0}
-    assert out["as_pictured"] == {"available": False}
+    assert out["as_pictured"] == {
+        "available": False,
+        "yes": None,
+        "answered": None,
+        "minimum": 3,
+    }  # no answer yet: no number ("pas encore assez de commandes")
+    assert out["buyer_photos"] == []
     assert out["comments"] == 0 and out["others"] == []
     assert out["viewer"] == {"saved": False, "alert": False, "is_owner": False}
     assert "owner_user_id" not in str(out) and str(chic.user_id) not in str(out)

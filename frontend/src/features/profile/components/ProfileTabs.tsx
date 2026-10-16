@@ -1,90 +1,117 @@
 "use client";
 
-import { ThumbsUp } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useState } from "react";
 
-import { SharedProduct } from "@/components/brand";
-import { Icon } from "@/components/ui";
+import { Icon, LoadMore, useCursorPagination } from "@/components/ui";
 import { Link } from "@/i18n";
-import type { components } from "@/lib/api";
-import { postHref, storeHref } from "@/lib/routes";
+import { storeHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-import { profileCommunities, profilePosts, profileReviews } from "../api";
-import { TABS, type Tab } from "../data";
-import styles from "./Profile.module.css";
+import { myComments, myPosts, profileCommunities, profilePosts, profileReviews } from "../api";
+import type { AnyTab, Eye } from "../data";
+import { tabsFor } from "../rules";
+import { MyCommentRow, MyPostRow } from "./OwnRows";
+import { PostRow, stampCls } from "./PostRow";
 
 type Row = Record<string, unknown>;
-type Shared = components["schemas"]["SharedProductOut"];
+type Page = { items: readonly Row[]; next_cursor?: string | null };
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const num = (v: unknown) => (typeof v === "number" ? v : 0);
 const obj = (v: unknown) => (v && typeof v === "object" ? (v as Row) : {});
 
+/** One page of a tab's list (`next_cursor` back as `cursor`: "Voir plus"). */
+function loadTab(tab: AnyTab, nickname: string, cursor: string | null, signal: AbortSignal) {
+  const load =
+    tab === "posts"
+      ? profilePosts(nickname, signal, cursor)
+      : tab === "reviews"
+        ? profileReviews(nickname, signal, cursor)
+        : tab === "communities"
+          ? profileCommunities(nickname, signal, cursor)
+          : tab === "myPosts"
+            ? myPosts(signal, cursor)
+            : myComments(signal, cursor);
+  return load as Promise<unknown> as Promise<Page>;
+}
+
 /**
- * Publications · Avis · Communautés (public: what she wrote, her reviews of verified purchases):
- * the tab bar across the page, then the list with the profile's side next to it (drawing
- * "sp-tabs" + "sp-two").
+ * Publications · Avis · Communautés (public: what she wrote, her reviews of verified purchases)
+ * and, on her own profile through her own eyes, "Mes publications" and "Mes commentaires" with
+ * what a moderator did to them: the tab bar across the page, then the list with the profile's
+ * side next to it (drawing "sp-tabs" + "sp-two"). Every list goes on with "Voir plus".
  */
 export function ProfileTabs({
   nickname,
   counts,
   side,
+  isMe = false,
+  eye = "public",
 }: {
   nickname: string;
   counts: { posts?: number; reviews?: number; communities?: number };
   side?: React.ReactNode;
+  isMe?: boolean;
+  eye?: Eye;
 }) {
   const t = useTranslations("profile");
-  const [tab, setTab] = useState<Tab>("posts");
-  const [rows, setRows] = useState<Row[] | null>(null);
-
-  useEffect(() => {
-    const c = new AbortController();
-    const load =
-      tab === "posts" ? profilePosts : tab === "reviews" ? profileReviews : profileCommunities;
-    load(nickname, c.signal).then(
-      (r) => setRows(((r as { items?: Row[] }).items ?? []) as Row[]),
-      () => setRows([]),
-    );
-    return () => c.abort();
-  }, [nickname, tab]);
+  const tabs = tabsFor(isMe, eye);
+  const [picked, setPicked] = useState<AnyTab>("posts");
+  const tab = tabs.includes(picked) ? picked : "posts";
+  const list = useCursorPagination<Row>(
+    (cursor, signal) => loadTab(tab, nickname, cursor, signal),
+    { key: `${nickname}:${tab}` },
+  );
+  // nothing while the first page loads; a list that failed reads as empty, as before
+  const rows = list.status === "ready" ? list.items : list.status === "error" ? [] : null;
 
   return (
     <div className="min-w-0">
-      <div className="flex items-end border-b border-line pt-2">
+      <div className="flex items-end overflow-x-auto border-b border-line pt-2">
         <div role="tablist" aria-label={t("tabsAria")} className="flex items-end gap-0.5">
-          {TABS.map((k) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={tab === k}
-              onClick={() => {
-                setRows(null);
-                setTab(k);
-              }}
-              className={cn(
-                "relative inline-flex h-[46px] items-center gap-[7px] border-0 bg-transparent px-[13px] font-display text-[15.5px] font-bold hover:text-text motion-safe:transition-colors",
-                tab === k ? "text-text" : "text-muted",
-              )}
-            >
-              {t(`tabs.${k}`)}
-              <span className="inline-flex h-[18px] items-center rounded-pill bg-panel2 px-1.5 font-mono text-[10.5px] font-semibold text-muted">
-                {counts[k] ?? 0}
-              </span>
-              {tab === k ? (
-                <span
-                  aria-hidden
-                  className="absolute inset-x-2.5 -bottom-px h-[3px] rounded-t-bar bg-(--st)"
-                />
-              ) : null}
-            </button>
-          ))}
+          {tabs.map((k) => {
+            const n = k === "posts" || k === "reviews" || k === "communities" ? counts[k] : null;
+            return (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={tab === k}
+                onClick={() => setPicked(k)}
+                className={cn(
+                  "relative inline-flex h-[46px] items-center gap-[7px] border-0 bg-transparent px-[13px] font-display text-[15.5px] font-bold whitespace-nowrap hover:text-text motion-safe:transition-colors",
+                  tab === k ? "text-text" : "text-muted",
+                )}
+                data-testid={`profile-tab-${k}`}
+              >
+                {k === "myPosts" || k === "myComments" ? (
+                  <Icon name="eyeOff" size={12} aria-label={t("own.onlyYou")} />
+                ) : null}
+                {t(`tabs.${k}`)}
+                {n != null ? (
+                  <span className="inline-flex h-[18px] items-center rounded-pill bg-panel2 px-1.5 font-mono text-[10.5px] font-semibold text-muted">
+                    {n}
+                  </span>
+                ) : null}
+                {tab === k ? (
+                  <span
+                    aria-hidden
+                    className="absolute inset-x-2.5 -bottom-px h-[3px] rounded-t-bar bg-(--st)"
+                  />
+                ) : null}
+              </button>
+            );
+          })}
         </div>
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)_312px] items-start gap-[26px] max-[1180px]:grid-cols-1">
         <section className="min-w-0" data-testid="profile-tabs">
+          {tab === "myPosts" || tab === "myComments" ? (
+            <p className="m-0 mt-3.5 flex items-center gap-2 rounded-xl border border-line bg-input px-3.5 py-[11px] text-[13px] text-muted">
+              <Icon name="eyeOff" size={13} />
+              {t(`own.note.${tab}`)}
+            </p>
+          ) : null}
           {rows === null ? null : rows.length === 0 ? (
             <p className="m-0 mt-3.5 rounded-lg border border-dashed border-line p-6 text-center text-[13.5px] text-muted">
               {t(`empty.${tab}`)}
@@ -103,77 +130,32 @@ export function ProfileTabs({
                     <PostRow r={r} />
                   ) : tab === "reviews" ? (
                     <ReviewRow r={r} />
-                  ) : (
+                  ) : tab === "communities" ? (
                     <CommunityRow r={r} />
+                  ) : tab === "myPosts" ? (
+                    <MyPostRow r={r} />
+                  ) : (
+                    <MyCommentRow r={r} />
                   )}
                 </li>
               ))}
             </ul>
           )}
+          <LoadMore
+            pagination={list}
+            label={t("more")}
+            loadingLabel={t("loading")}
+            errorLabel={t("moreFailed")}
+            retryLabel={t("retry")}
+            className="mt-3.5"
+            data-testid="profile-more"
+          />
         </section>
         {side ? <div className="mt-[26px] min-w-0 max-[1180px]:mt-0">{side}</div> : null}
       </div>
     </div>
   );
 }
-
-function PostRow({ r }: { r: Row }) {
-  const t = useTranslations("profile");
-  const format = useFormatter();
-  const [now] = useState(() => Date.now());
-  const community = obj(r.community);
-  const author = obj(r.author);
-  const counts = obj(r.counts);
-  const at = str(r.created_at);
-  const name = str(author.display_name);
-  const href = postHref(str(r.id));
-  const body = str(r.body_preview) || str(r.body) || str(r.text);
-  const shared = r.shared_product as Shared | null | undefined;
-  const useful = num(counts.helpful) || num(r.useful) || num(r.useful_count);
-  const comments = num(counts.comments) || num(r.comments) || num(r.comment_count);
-  return (
-    <article className="relative rounded-xl border border-line bg-panel px-[18px] py-4">
-      <div className="flex items-center gap-2.5">
-        <span aria-hidden className={styles.avSm}>
-          {(name || "?").slice(0, 1).toUpperCase()}
-        </span>
-        <div className="min-w-0 flex-1">
-          {name ? <div className="text-[14px] font-bold">@{name}</div> : null}
-          <div className="text-[12px] text-muted">
-            {at ? format.relativeTime(new Date(at), now) : ""}
-            {str(community.name) ? (
-              <>
-                {" · "}
-                {t.rich("inCommunity", {
-                  name: str(community.name),
-                  b: (c) => <strong className="text-text">{c}</strong>,
-                })}
-              </>
-            ) : null}
-          </div>
-        </div>
-      </div>
-      <Link href={href} className="mt-3 block text-text no-underline hover:underline">
-        {str(r.title) ? <strong className="block text-[15px]">{str(r.title)}</strong> : null}
-        {body ? <p className="m-0 mt-1 line-clamp-3 text-[15px] leading-[1.6]">{body}</p> : null}
-      </Link>
-      {shared ? <SharedProduct shared={shared} /> : null}
-      <div className="mt-3 flex items-center gap-1.5">
-        <span className={toolCls}>
-          <ThumbsUp size={12} strokeWidth={2.2} aria-hidden />
-          {t("useful", { n: useful })}
-        </span>
-        <Link href={href} className={cn(toolCls, "no-underline hover:text-text")}>
-          <Icon name="chat" size={12} strokeWidth={2.2} />
-          {t("comments", { n: comments })}
-        </Link>
-      </div>
-    </article>
-  );
-}
-
-const toolCls =
-  "inline-flex h-[30px] items-center gap-[5px] rounded-pill border border-line bg-transparent px-[9px] text-[12px] font-bold whitespace-nowrap text-muted";
 
 function ReviewRow({ r }: { r: Row }) {
   const t = useTranslations("profile");
@@ -260,9 +242,6 @@ function CommunityRow({ r }: { r: Row }) {
     </div>
   );
 }
-
-const stampCls =
-  "inline-flex h-[22px] shrink-0 items-center rounded-xs border-[1.5px] border-current px-2 font-mono text-[9.5px] font-bold tracking-[0.09em] whitespace-nowrap uppercase";
 
 const chipCls =
   "inline-flex h-6 items-center rounded-full border border-line px-2.5 text-[12px] font-bold";

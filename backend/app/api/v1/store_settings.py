@@ -15,11 +15,13 @@ from app.api.v1.auth import client_ip
 from app.api.v1.store_settings_schemas import (
     StoreCloseIn,
     StoreCloseStartOut,
+    StoreHolidaysIn,
     StoreSettingsOut,
     StoreSettingsPatchIn,
 )
 from app.core.crypto import get_crypto
 from app.services.auth import AuthService
+from app.services.store_settings.holidays import StoreHolidayService
 from app.services.store_settings.lifecycle import StoreLifecycleService
 from app.services.store_settings.view import StoreSettingsService
 
@@ -124,4 +126,37 @@ async def reopen_my_store(user: CurrentUser, auth: Auth) -> StoreSettingsOut:
     reopen_window_over`."""
     out = await StoreLifecycleService(auth).reopen(user)
     await auth.s.commit()
+    return out
+
+
+@router.put(
+    "/me/store/holidays", response_model=StoreSettingsOut, summary="Plan my store's holidays"
+)
+async def plan_my_store_holidays(
+    body: StoreHolidaysIn, user: CurrentUser, session: DbSession
+) -> StoreSettingsOut:
+    """The verified store owner. "Congés prévus": from `first_day` to `last_day` (Tunis days, both
+    included) the store pauses itself (`paused_by: holiday`): it stays visible, nobody can place a
+    new order, the orders already placed go on; it reopens by itself the day after. A range that
+    holds today pauses an open store at once. A store the owner paused herself stays paused when
+    the holidays end. Replaces the planned holidays; logged. Returns the settings.
+
+    Errors: `404 no_store`, `403 store_not_verified`, `409 store_not_open` (in preparation or
+    closed), `422 holidays_invalid` (the last day before the first or already over, more than
+    `store_holiday_max_days` days, a first day in the past)."""
+    out = await StoreHolidayService(session, get_crypto()).plan(user, body.first_day, body.last_day)
+    await session.commit()
+    return out
+
+
+@router.delete(
+    "/me/store/holidays", response_model=StoreSettingsOut, summary="Cancel my store's holidays"
+)
+async def cancel_my_store_holidays(user: CurrentUser, session: DbSession) -> StoreSettingsOut:
+    """The verified store owner. No holidays any more; a store they paused reopens now. Returns
+    the settings.
+
+    Errors: `404 no_store`, `403 store_not_verified`."""
+    out = await StoreHolidayService(session, get_crypto()).cancel(user)
+    await session.commit()
     return out

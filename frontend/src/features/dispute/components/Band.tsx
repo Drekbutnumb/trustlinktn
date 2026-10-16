@@ -4,6 +4,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useState, type CSSProperties } from "react";
 
 import { Icon } from "@/components/ui";
+import { Link } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 import { currentStep, edgeColor, STATES, STATUS_TONE, STEPS } from "../data";
@@ -24,6 +25,8 @@ export interface BandProps {
   deadline: DeadlineLine;
   /** The public link to share (null: not public yet). */
   shareUrl: string | null;
+  /** "Dans une communauté": the community composer on this dispute (null: not offered). */
+  communityHref?: string | null;
   followed: boolean;
   onFollow: (() => void) | null;
   saved: boolean;
@@ -339,6 +342,24 @@ export function Band(props: BandProps) {
                 {t("band.whatsapp")}
               </a>
             </div>
+            {props.communityHref ? (
+              <Link
+                href={props.communityHref}
+                className={cn(
+                  styles.ghost,
+                  "mt-2 flex min-h-[46px] w-full items-center gap-2.5 rounded-md border-line-hi px-2.5 py-1.5 text-start text-text no-underline",
+                )}
+                data-testid="dispute-share-community"
+              >
+                <Icon name="users" size={16} strokeWidth={2.2} className="shrink-0 text-red-text" />
+                <span className="min-w-0">
+                  <span className="block text-[13.5px] font-bold">{t("band.community")}</span>
+                  <span className="block text-[12px] font-normal text-muted">
+                    {party ? t("band.communityMine") : t("band.communityNote")}
+                  </span>
+                </span>
+              </Link>
+            ) : null}
           </div>
         ) : null}
       </div>

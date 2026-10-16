@@ -3,27 +3,25 @@
 import { useFormatter, useTranslations, type DateTimeFormatOptions } from "next-intl";
 import { useEffect, useState } from "react";
 
-import { Button, Icon } from "@/components/ui";
+import { Icon } from "@/components/ui";
 import { Link } from "@/i18n";
 import { useMe } from "@/lib/api";
-import { disputeHref, scanReportHref } from "@/lib/routes";
+import { scanReportHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import { initialsOf } from "../adapters";
 import {
-  followStore,
   getDeadlines,
   getStoreNews,
   getSuggestedStores,
-  getToursSeen,
   getWeekStats,
-  markTourSeen,
   type Deadlines,
   type StoreCard,
   type StoreNews as News,
   type WeekStats as Week,
 } from "../api";
-import styles from "../home.module.css";
+import { NEWS_DOT } from "../litiges-data";
+import { useFollowedStores } from "./FollowedStores";
 import { SideSection } from "./LitigesSide";
 
 /** Load once on mount (signed-in parts wait for the session). */
@@ -38,7 +36,23 @@ function useLoad<T>(load: (signal: AbortSignal) => Promise<T>, enabled = true): 
   return value;
 }
 
-/** "VOS ÉCHÉANCES": the next seven days, a dot on each day something is due (HOME-2). */
+type DeadlineItem = Deadlines["days"][number]["items"][number];
+
+/** The line under an item: a dispute's « title »; an order's first item, its number, its store. */
+function subOf(it: DeadlineItem): string | null {
+  if (it.claim_id) return it.title ? `« ${it.title} »` : null;
+  const parts = [
+    it.title,
+    it.order_reference ? `#${it.order_reference}` : null,
+    it.side === "buyer" || it.kind === "orders_to_hand_over" ? it.store?.name : null,
+  ].filter(Boolean);
+  return parts.length ? parts.join(" · ") : null;
+}
+
+/**
+ * "VOS ÉCHÉANCES": the next seven days, a dot on each day something is due (HOME-2): the disputes'
+ * turns and the orders' timers (to confirm, to collect, received?, how it went, parcels today).
+ */
 export function Agenda() {
   const t = useTranslations("home.agenda");
   const format = useFormatter();
@@ -52,11 +66,11 @@ export function Agenda() {
   const items = data.days
     .filter((d) => picked === null || d.date === picked)
     .flatMap((d) => d.items.map((it) => ({ ...it, date: d.date })));
-  const when = (date: string, deadline: string) =>
-    `${date === data.from ? t("today") : day(date, { weekday: "short" })} ${format.dateTime(
-      new Date(deadline),
-      { hour: "2-digit", minute: "2-digit" },
-    )}`;
+  const when = (date: string, it: DeadlineItem) => {
+    const dayWord = date === data.from ? t("today") : day(date, { weekday: "short" });
+    if (it.all_day) return dayWord;
+    return `${dayWord} ${format.dateTime(new Date(it.deadline), { hour: "2-digit", minute: "2-digit" })}`;
+  };
 
   return (
     <SideSection
@@ -116,40 +130,43 @@ export function Agenda() {
       <div className="mt-2.5 border-t border-line2 pt-2">
         {items.length > 0 ? (
           <ul className="m-0 flex list-none flex-col p-0">
-            {items.map((it, i) => (
-              <li key={i}>
-                <Link
-                  href={disputeHref(it.claim_id)}
-                  className="-mx-1.5 flex min-h-[38px] items-center gap-[9px] rounded-pill px-1.5 py-[3px] text-text no-underline hover:bg-panel2"
-                >
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "size-[7px] shrink-0 rounded-full",
-                      it.mine ? "bg-red" : "bg-line-hi",
-                    )}
-                  />
-                  <span className="min-w-0 flex-1">
-                    <strong className="block truncate text-[13px]">
-                      {t(`kind.${it.kind}`, { mine: it.mine ? "yes" : "no" })}
-                    </strong>
-                    {it.title ? (
-                      <span className="block truncate text-[11.5px] text-muted">
-                        « {it.title} »
-                      </span>
-                    ) : null}
-                  </span>
-                  <span
-                    className={cn(
-                      "font-mono text-[11px] font-semibold whitespace-nowrap",
-                      it.mine ? "text-warn-text" : "text-faint",
-                    )}
+            {items.map((it, i) => {
+              const sub = subOf(it);
+              return (
+                <li key={i}>
+                  <Link
+                    href={it.link}
+                    className="-mx-1.5 flex min-h-[38px] items-center gap-[9px] rounded-pill px-1.5 py-[3px] text-text no-underline hover:bg-panel2"
+                    data-testid="agenda-item"
+                    data-kind={it.kind}
                   >
-                    {when(it.date, it.deadline)}
-                  </span>
-                </Link>
-              </li>
-            ))}
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "size-[7px] shrink-0 rounded-full",
+                        it.mine ? "bg-red" : "bg-line-hi",
+                      )}
+                    />
+                    <span className="min-w-0 flex-1">
+                      <strong className="block truncate text-[13px]">
+                        {t(`kind.${it.kind}`, { mine: it.mine ? "yes" : "no", n: it.count ?? 0 })}
+                      </strong>
+                      {sub ? (
+                        <span className="block truncate text-[11.5px] text-muted">{sub}</span>
+                      ) : null}
+                    </span>
+                    <span
+                      className={cn(
+                        "font-mono text-[11px] font-semibold whitespace-nowrap",
+                        it.mine ? "text-warn-text" : "text-faint",
+                      )}
+                    >
+                      {when(it.date, it)}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <p className="m-0 pt-2 pb-1.5 text-[12.5px] text-muted">
@@ -248,68 +265,85 @@ export function WeekStats() {
   );
 }
 
-/** The dot before what moved at a store (drawing `storeNews`: the dispute's edge colours). */
-const NEWS_DOT: Record<News["items"][number]["kind"], string> = {
-  dispute_new: "var(--amber)",
-  dispute_answered: "var(--blue)",
-  dispute_resolved: "var(--green)",
-  dispute_decided: "var(--blue)",
-};
+type NewsItem = News["items"][number];
 
 /**
- * "CHEZ LES BOUTIQUES SUIVIES": what moved at the stores the reader follows (HOME-4), and under it
- * verified stores to follow (the opt-in directory; never a ranking, never paid). With nothing
- * followed yet the section is "BOUTIQUES VÉRIFIÉES" with the directory only.
+ * "CHEZ LES BOUTIQUES SUIVIES": what moved at the stores the reader follows (HOME-4): their public
+ * disputes, their products (put online, a new price, back in stock) and their finished orders, facts
+ * only; under it verified stores to follow (the opt-in directory; never a ranking, never paid). With
+ * nothing followed yet the section is "BOUTIQUES VÉRIFIÉES" with the directory only. A follow here
+ * is the cards' follow too (one list for the home).
  */
 export function StoreNews() {
   const t = useTranslations("home.news");
   const sug = useTranslations("home.side.suggested");
+  const card = useTranslations("home.card");
   const format = useFormatter();
   const { isSignedIn } = useMe();
   const news = useLoad<News>(getStoreNews, isSignedIn);
   const stores = useLoad<StoreCard[]>(getSuggestedStores);
-  const [followed, setFollowed] = useState<ReadonlySet<string>>(new Set());
+  const { ids: followed, follow } = useFollowedStores();
   const items = news?.items ?? [];
   const directory = stores ?? [];
   if (items.length === 0 && directory.length === 0) return null;
   const chip =
     "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[12.5px] font-bold no-underline";
+  const price = (v: string | null | undefined) =>
+    v == null
+      ? ""
+      : `${format.number(Number(v), { maximumFractionDigits: 3 })} ${card("currency")}`;
+  const fact = (n: NewsItem) =>
+    t(`kind.${n.kind}`, {
+      n: n.count ?? 0,
+      name: n.product?.name ?? "",
+      old: price(n.price_old),
+      new: price(n.price_new),
+    });
+  const row = (n: NewsItem) => (
+    <>
+      <span
+        className="flex size-[34px] shrink-0 items-center justify-center rounded-md font-display text-[11.5px] font-bold"
+        style={{ background: "var(--avatar-bg)", color: "var(--avatar-text)" }}
+      >
+        {initialsOf(n.store.name)}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-[5px] text-[13.5px] font-bold">
+          {n.store.name}
+          {n.store.verified ? (
+            <Icon name="verify" size={13} strokeWidth={2.4} className="text-red-text" />
+          ) : null}
+        </span>
+        <span className="flex items-center gap-1.5 text-[12px] text-muted">
+          <span
+            aria-hidden="true"
+            className="size-1.5 shrink-0 rounded-full"
+            style={{ background: NEWS_DOT[n.kind] }}
+          />
+          <span className="truncate" title={fact(n)}>
+            {fact(n)}
+          </span>
+        </span>
+      </span>
+      <span className="font-mono text-[10.5px] whitespace-nowrap text-faint">
+        {format.dateTime(new Date(n.at), { day: "2-digit", month: "2-digit" })}
+      </span>
+    </>
+  );
+  const rowClass = "flex items-center gap-2.5 rounded-tile px-2 py-[7px] text-text no-underline";
   return (
     <SideSection id="side-news" title={items.length ? t("title") : sug("title")}>
       {items.length ? (
-        <ul className="m-0 -mx-2 mt-1.5 flex list-none flex-col p-0">
+        <ul className="m-0 -mx-2 mt-1.5 flex list-none flex-col p-0" data-testid="store-news">
           {items.slice(0, 6).map((n, i) => (
-            <li key={i}>
-              <Link
-                href={disputeHref(n.case_number)}
-                className="flex items-center gap-2.5 rounded-tile px-2 py-[7px] text-text no-underline hover:bg-panel2"
-              >
-                <span
-                  className="flex size-[34px] shrink-0 items-center justify-center rounded-md font-display text-[11.5px] font-bold"
-                  style={{ background: "var(--avatar-bg)", color: "var(--avatar-text)" }}
-                >
-                  {initialsOf(n.store.name)}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-[5px] text-[13.5px] font-bold">
-                    {n.store.name}
-                    {n.store.verified ? (
-                      <Icon name="verify" size={13} strokeWidth={2.4} className="text-red-text" />
-                    ) : null}
-                  </span>
-                  <span className="flex items-center gap-1.5 text-[12px] text-muted">
-                    <span
-                      aria-hidden="true"
-                      className="size-1.5 shrink-0 rounded-full"
-                      style={{ background: NEWS_DOT[n.kind] }}
-                    />
-                    <span className="truncate">{t(`kind.${n.kind}`)}</span>
-                  </span>
-                </span>
-                <span className="font-mono text-[10.5px] whitespace-nowrap text-faint">
-                  {format.dateTime(new Date(n.at), { day: "2-digit", month: "2-digit" })}
-                </span>
-              </Link>
+            <li key={i} data-kind={n.kind}>
+              {n.link ? (
+                <Link href={n.link} className={cn(rowClass, "hover:bg-panel2")}>
+                  {row(n)}
+                </Link>
+              ) : (
+                <div className={rowClass}>{row(n)}</div>
+              )}
             </li>
           ))}
         </ul>
@@ -321,7 +355,7 @@ export function StoreNews() {
           </span>
           {directory.slice(0, 6).map((s) => {
             const on = followed.has(s.profile_id);
-            return isSignedIn ? (
+            return follow ? (
               <button
                 key={s.profile_id}
                 type="button"
@@ -331,15 +365,7 @@ export function StoreNews() {
                   "cursor-pointer bg-transparent",
                   on ? "border-line text-muted" : "border-line-hi text-text",
                 )}
-                onClick={async () => {
-                  setFollowed((prev) => {
-                    const copy = new Set(prev);
-                    if (on) copy.delete(s.profile_id);
-                    else copy.add(s.profile_id);
-                    return copy;
-                  });
-                  await followStore(s.profile_id, !on).catch(() => undefined);
-                }}
+                onClick={() => void follow(s.profile_id, !on).catch(() => undefined)}
               >
                 {s.display_name}
                 <span aria-hidden="true" className="font-mono text-[12px]">
@@ -359,41 +385,5 @@ export function StoreNews() {
         </div>
       ) : null}
     </SideSection>
-  );
-}
-
-const TOUR_KEY = "home";
-
-/** A first visit (HOME-7): the three states in one card, until the reader says "Compris". */
-export function FirstVisit() {
-  const t = useTranslations("home.tour");
-  const { isSignedIn } = useMe();
-  const seen = useLoad<string[]>(getToursSeen, isSignedIn);
-  const [closed, setClosed] = useState(false);
-  if (!seen || seen.includes(TOUR_KEY) || closed) return null;
-  return (
-    <section
-      aria-labelledby="tour-title"
-      className="mt-4 rounded-xl border border-line bg-panel px-5 py-4"
-      data-testid="first-visit"
-    >
-      <div className={styles.k}>{t("k")}</div>
-      <h2 id="tour-title" className="m-0 mt-1 font-display text-[17px] font-bold">
-        {t("title")}
-      </h2>
-      <p className="mt-1.5 mb-0 text-[13.5px] leading-[1.55] text-text-soft">{t("text")}</p>
-      <div className="mt-3">
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => {
-            setClosed(true);
-            void markTourSeen(TOUR_KEY).catch(() => undefined);
-          }}
-        >
-          {t("ok")}
-        </Button>
-      </div>
-    </section>
   );
 }

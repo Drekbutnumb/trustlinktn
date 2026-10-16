@@ -219,6 +219,7 @@ class StoreBoardService:
                 city=o.city,
                 channel=code_name(channel) if channel else None,
                 parcel_photo=o.parcel_photo_evidence_id is not None,
+                has_note=bool(o.note),
                 went_well=self._went_well(o, days, o.id in disputed),
                 buyer_phone_tail=tails.get(o.id),
             )

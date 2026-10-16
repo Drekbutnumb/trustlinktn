@@ -11,7 +11,8 @@ separate editor.
 - Blocks: codes of the blocks list (`blocks.py`), each once (`422 unknown_code`, `422
   duplicate_block`); an empty list goes back to the default order.
 - Look: a layout and a tint of the lookup tables; a cover and a logo that are finished uploads of
-  the owner (`422 media_not_found`).
+  the owner (`422 media_not_found`), checked like a product photo (`422 media_flagged`: a visible
+  phone number, until it is masked).
 """
 
 import uuid
@@ -33,6 +34,7 @@ from app.models.catalogue import Product
 from app.models.community import Comment, Community, Media, Post, PostView, Reaction
 from app.models.stores import Category, StoreDetailChange, StoreDetails, StoreLayout, StoreTint
 from app.models.users import User
+from app.services.community.media import CHECK_KEY, MediaFlaggedError, check_state
 from app.services.community.present import Presenter
 from app.services.my_store import MyStoreRef, require_my_verified_store
 from app.services.settings import get_setting
@@ -162,13 +164,26 @@ class OwnerPage:
         return codes
 
     async def _my_picture(self, field: str, media_id: uuid.UUID) -> None:
+        """A finished picture of the owner, checked like a product photo: a picture on which a
+        phone number (or what `community_media_check_blocks` lists) is visible is refused until
+        it is masked (`422 media_flagged`): the page shows the business number only."""
         media = await self.s.get(Media, media_id)
-        if media is None or media.uploader_user_id != self.user.id or media.status != "ready":
+        if (
+            media is None
+            or media.uploader_user_id != self.user.id
+            or media.status != "ready"
+            or not media.mime.startswith("image/")
+        ):
             raise StoreFieldError(
                 "media_not_found",
                 "upload the picture first (POST /media/uploads, then complete)",
                 field,
             )
+        blocks_ = [str(k) for k in await get_setting(self.s, "community_media_check_blocks")]
+        if check_state((media.facts or {}).get(CHECK_KEY), blocks_) == "flag":
+            error = MediaFlaggedError([media.id])
+            error.extra = {**error.extra, "field": field}
+            raise error
 
     # ---------- where the store may post from its page ----------
 

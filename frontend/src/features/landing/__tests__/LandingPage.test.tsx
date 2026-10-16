@@ -28,6 +28,7 @@ const REFERENCE: Reference = {
   payment_methods: [],
   label_words: [],
   limits: { default_response_window_days: 14 },
+  rating_proof_kinds: [],
   names: {
     claim_types: {},
     claim_outcomes: {},

@@ -1,0 +1,26 @@
+{
+  "fr": {
+    "messages": {
+      "more": "Voir plus",
+      "composer": {
+        "manage": "Gérer"
+      }
+    }
+  },
+  "ar": {
+    "messages": {
+      "more": "عرض المزيد",
+      "composer": {
+        "manage": "إدارة"
+      }
+    }
+  },
+  "en": {
+    "messages": {
+      "more": "See more",
+      "composer": {
+        "manage": "Manage"
+      }
+    }
+  }
+}

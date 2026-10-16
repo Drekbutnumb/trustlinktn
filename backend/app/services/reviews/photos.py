@@ -154,7 +154,12 @@ class ReviewPhotoChecks:
                 self.s,
                 rating.rater_user_id,
                 KIND_PHOTO_HIDDEN,
-                {"rating_id": str(rating.id), "media_id": str(media_id)},
+                {
+                    "rating_id": str(rating.id),
+                    "media_id": str(media_id),
+                    # her order, when the review has one: the notice opens it (push/links.py)
+                    **({"order_id": str(rating.order_id)} if rating.order_id else {}),
+                },
             )
         await self.s.flush()
         return {

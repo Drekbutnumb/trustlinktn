@@ -51,8 +51,19 @@ def test_the_phone_is_masked_like_the_page_shows_it():
         ),
         ({"source": "market", "status": "cancelled"}, None, False),
         ({"source": "market", "status": "returned"}, None, False),
-        # a book order still waiting for its buyer's confirmation is not a Marché cancel
-        ({"source": "book", "status": "pending_confirmation"}, None, False),
+        # a book order still waiting for its buyer's confirmation is not a Marché cancel: she
+        # confirms it (it waits for her, "À vous")
+        ({"source": "book", "status": "pending_confirmation"}, "confirm", True),
+        (
+            {
+                "source": "book",
+                "status": "pending_confirmation",
+                "buyer_confirmed_at": datetime.now(UTC),
+            },
+            None,
+            False,
+        ),
+        ({"source": "book", "status": "cancelled"}, None, False),
     ],
 )
 def test_what_waits_for_the_buyer(fields, action, owed):

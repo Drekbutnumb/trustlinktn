@@ -45,6 +45,11 @@ export interface TicketPreset {
   targetId?: string;
   /** How the thing reads on the slip ("Un message de la commande #CS-1048"). */
   targetLabel?: string;
+  /**
+   * The thing's link instead of an id: a public dispute is named by its public page (no claim id
+   * is public), and the server makes the link that dispute.
+   */
+  targetUrl?: string;
 }
 
 interface TicketWindowApi {
@@ -87,14 +92,16 @@ function TicketWindow({ preset, onClose }: { preset: TicketPreset; onClose: () =
   const locale = useLocale() as "fr" | "ar" | "en";
   const [ref, setRef] = useState<TicketReference | null>(null);
   const [subject, setSubject] = useState<string | null>(preset.subject ?? null);
-  const [step, setStep] = useState<TicketStep>(preset.subject ? (preset.targetId ? 3 : 2) : 1);
+  const [step, setStep] = useState<TicketStep>(
+    preset.subject ? (preset.targetId || preset.targetUrl ? 3 : 2) : 1,
+  );
   const [targets, setTargets] = useState<TicketTarget[] | null>(null);
   const [target, setTarget] = useState<{ type: string; id: string; name: string } | null>(
     preset.targetId && preset.targetType
       ? { type: preset.targetType, id: preset.targetId, name: preset.targetLabel ?? "" }
       : null,
   );
-  const [link, setLink] = useState("");
+  const [link, setLink] = useState(preset.targetUrl ?? "");
   const [reason, setReason] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [textBad, setTextBad] = useState(false);
@@ -151,6 +158,9 @@ function TicketWindow({ preset, onClose }: { preset: TicketPreset; onClose: () =
 
   const subj = ref?.subjects.find((s) => s.code === subject) ?? null;
   const name = (n: unknown) => (n as Record<string, string> | null)?.[locale] ?? "";
+  // what the slip calls the thing: the one picked, or the preset link's own label
+  const targetName =
+    target?.name || (preset.targetUrl && link === preset.targetUrl ? preset.targetLabel : "") || "";
   const reasonName = name(subj?.reasons.find((r) => r.code === reason)?.name);
   const draft: TicketDraft = {
     subject,
@@ -229,7 +239,7 @@ function TicketWindow({ preset, onClose }: { preset: TicketPreset; onClose: () =
       ? t("vals.none")
       : !draft.needsTarget
         ? t("vals.notNeeded")
-        : target?.name || (linkOf(link) ? t("vals.link") : t("vals.choose")),
+        : targetName || (linkOf(link) ? t("vals.link") : t("vals.choose")),
     reason ? reasonName : t("vals.choose"),
     text.trim()
       ? t("vals.chars", { n: text.trim().length }) + (proofs.length ? t("vals.withProof") : "")
@@ -352,7 +362,7 @@ function TicketWindow({ preset, onClose }: { preset: TicketPreset; onClose: () =
               {sent
                 ? t("slipSent")
                 : subj
-                  ? `${name(subj.name)}${target?.name ? ` : ${target.name}` : ""}${reason ? `. ${reasonName}.` : "."}`
+                  ? `${name(subj.name)}${targetName ? ` : ${targetName}` : ""}${reason ? `. ${reasonName}.` : "."}`
                   : t("slipEmpty")}
             </p>
           </div>

@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useId, useState, type KeyboardEvent } from "react";
 
 import { localeDir } from "@/i18n/routing";
+import { useThresholds } from "@/lib/thresholds";
 
 import { branchTiers, CANVAS, tierByCode, tiers, type LevelTierCode } from "../data";
 import { ARROW, axis, branchPath, cardLeft, cardTop, CARD_WIDTH, pct } from "../geometry";
@@ -33,6 +34,8 @@ export interface LevelDiagramProps {
 export function LevelDiagram({ resultCode, className }: LevelDiagramProps) {
   const t = useTranslations("levels");
   const tTiers = useTranslations("tiers");
+  // "≥ {minReporters} indépendants": the setting of the moment (GET /reference)
+  const thresholds = useThresholds();
   const [activeCode, setActiveCode] = useState<LevelTierCode | null>(null);
   const cardId = useId();
   const gradientId = useId();
@@ -169,7 +172,7 @@ export function LevelDiagram({ resultCode, className }: LevelDiagramProps) {
             style={{ left: cardLeft(active), top: cardTop(active), width: CARD_WIDTH }}
           >
             <span className="font-bold">{tTiers(`${active.code}.label`)}</span>{" "}
-            <span className="text-muted">— {t(`tiers.${active.code}.text`)}</span>
+            <span className="text-muted">— {t(`tiers.${active.code}.text`, thresholds)}</span>
           </div>
         )}
       </div>

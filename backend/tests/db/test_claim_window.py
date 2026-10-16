@@ -52,7 +52,12 @@ async def test_another_incident_on_the_same_target_is_said_not_blocked(api, sign
     second = await file(api, headers, WALLET, incident_date=DAY, title="Paid again on D17")
     assert second.status_code == 201, second.text
     body = second.json()
-    assert body["open_dispute"] == {"claim_id": first.json()["id"], "case_number": None}
+    assert body["open_dispute"] == {
+        "claim_id": first.json()["id"],
+        "case_number": None,
+        "title": first.json()["title"],
+        "status": "submitted",
+    }
     assert body["id"] != first.json()["id"] and body["status"] == "submitted"
 
 
@@ -115,7 +120,13 @@ async def test_an_open_public_dispute_is_said_with_its_case_number(
     assert case
     second = await file(api, headers, target, incident_date=DAY, title="Another parcel, same store")
     assert second.status_code == 201, second.text
-    assert second.json()["open_dispute"] == {"claim_id": first["id"], "case_number": case}
+    status = (await api.get(f"{API}/claims/{first['id']}", headers=headers)).json()["status"]
+    assert second.json()["open_dispute"] == {
+        "claim_id": first["id"],
+        "case_number": case,
+        "title": first["title"],
+        "status": status,
+    }
 
 
 async def test_open_check_before_sending(api, signup):
@@ -130,7 +141,12 @@ async def test_open_check_before_sending(api, signup):
     r = await check(WALLET)  # the same target through another identifier
     assert r.status_code == 200
     assert r.json() == {
-        "open_dispute": {"claim_id": first["id"], "case_number": None},
+        "open_dispute": {
+            "claim_id": first["id"],
+            "case_number": None,
+            "title": first["title"],
+            "status": "submitted",
+        },
         "duplicate": False,
     }
     # with the day: another day is not a double, the same day is

@@ -11,8 +11,9 @@ import { useMe } from "@/lib/api";
 import { RequireAuth } from "@/lib/auth/guard";
 import { ROUTES } from "@/lib/routes";
 
-import { listConversations, type ConversationPage } from "../api";
+import { listConversations, type ConversationPage, type ConversationRow } from "../api";
 import type { Filter } from "../data";
+import { withMore } from "../rules";
 import { ConversationList } from "./ConversationList";
 import { ConversationView } from "./ConversationView";
 import styles from "./Messages.module.css";
@@ -77,7 +78,35 @@ function Messages() {
   );
   const refreshList = useCallback(() => setTick((n) => n + 1), []);
 
-  const items = page?.items ?? [];
+  // "Voir plus": the older conversations, page by page, kept under the first page that the
+  // polling refreshes (a new filter or search starts again from the first page)
+  const listKey = `${filter}|${q}`;
+  const [more, setMore] = useState<{
+    key: string;
+    items: ConversationRow[];
+    cursor: string | null;
+  } | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const extra = more?.key === listKey ? more : null;
+  const cursor = extra ? extra.cursor : (page?.next_cursor ?? null);
+  const loadMore = async () => {
+    if (!cursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const next = await listConversations({ filter, q, cursor });
+      setMore({
+        key: listKey,
+        items: [...(extra?.items ?? []), ...next.items],
+        cursor: next.next_cursor,
+      });
+    } catch {
+      // the button stays: one more click tries again
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const items = withMore(page?.items ?? [], extra?.items ?? []);
   const current = selected ?? (items[0]?.id || null);
   const unread = page?.counts.unread ?? 0;
   const todo = page?.counts.todo ?? 0;
@@ -113,6 +142,8 @@ function Messages() {
       >
         <ConversationList
           page={page}
+          items={items}
+          more={{ hasMore: !!cursor, loading: loadingMore, load: loadMore }}
           filter={filter}
           onFilter={setFilter}
           q={q}

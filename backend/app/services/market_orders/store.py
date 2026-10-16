@@ -419,6 +419,7 @@ class StoreOrderService:
             ),
             steps=steps,
             note=order.note,
+            receipt_number=order.receipt_number,
             tracking=tracking,
             parcel_photo=(await self._parcel_photos([order])).get(order.id),
             how_it_went=StoreOrderHowItWentOut(

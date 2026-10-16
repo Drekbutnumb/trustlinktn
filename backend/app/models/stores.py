@@ -10,7 +10,7 @@ plans, tints, layouts, statuses), labels in fr / ar / en in the row: adding one 
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -18,6 +18,7 @@ from sqlalchemy import (
     ARRAY,
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     Float,
     ForeignKey,
@@ -166,6 +167,13 @@ class StoreDetails(Timestamps, Base):
         CheckConstraint(
             "return_policy_code IS NULL OR return_policy_text IS NULL", name="one_return_policy"
         ),
+        # planned holidays: both days or none, the first one not after the last one
+        CheckConstraint(
+            "(holiday_from IS NULL AND holiday_until IS NULL) OR "
+            "(holiday_from IS NOT NULL AND holiday_until IS NOT NULL "
+            "AND holiday_from <= holiday_until)",
+            name="holidays_range",
+        ),
         Index("uq_store_details_slug", "slug", unique=True),
     )
 
@@ -226,6 +234,13 @@ class StoreDetails(Timestamps, Base):
     # "photo_before_ship": bool}; a missing key = off), and the Monday summary on WhatsApp.
     rules: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
     weekly_summary: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+    # Réglages > Ouverture, "Congés prévus" (2026-10-16): Tunis days, both included. The store
+    # pauses itself on the first day and reopens after the last one (store_settings/holidays.py);
+    # the orders already placed go on. `pause_source` says what paused it: `owner` (her switch) or
+    # `holiday` (the planned holidays); null while it is not paused.
+    holiday_from: Mapped[date | None] = mapped_column(Date)
+    holiday_until: Mapped[date | None] = mapped_column(Date)
+    pause_source: Mapped[str | None] = mapped_column(String(16))
 
 
 class StoreDetailChange(UUIDPk, CreatedAt, Base):
@@ -238,6 +253,22 @@ class StoreDetailChange(UUIDPk, CreatedAt, Base):
     field: Mapped[str] = mapped_column(String(48))
     old_value: Mapped[Any | None] = mapped_column(JSONB)
     new_value: Mapped[Any | None] = mapped_column(JSONB)
+
+
+class StoreTaskSnooze(UUIDPk, CreatedAt, Base):
+    """A task of the store's "Aujourd'hui" its owner put off ("Rappeler demain"): it leaves her
+    queue until `until`, or until she puts it back ("Les remettre": `cleared_at`). Only her own
+    to-do list changes: no fact, dispute, review or count of the store does. Never deleted
+    (history over overwrite)."""
+
+    __tablename__ = "store_task_snoozes"
+    __table_args__ = (Index("ix_store_task_snoozes_live", "profile_id", "until"),)
+
+    profile_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("profiles.id"))
+    task_key: Mapped[str] = mapped_column(String(120))  # a task's stable key: `<kind>:<id>`
+    until: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    cleared_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class StoreDelivery(Timestamps, Base):

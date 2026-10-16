@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 
 import {
@@ -16,27 +16,32 @@ import {
   Icon,
   Skeleton,
 } from "@/components/ui";
-import { AppPage } from "@/features/shell";
-import { Link } from "@/i18n";
+import { AppPage, useTicketWindow } from "@/features/shell";
+import { Link, useRouter } from "@/i18n";
+import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { signInHref } from "@/lib/auth/guard";
 import { useLookupWords } from "@/lib/lookups";
-import { disputeHref, ROUTES, scanReportHref } from "@/lib/routes";
+import { disputeHref, ROUTES, scanReportHref, storeHref } from "@/lib/routes";
 
 import { fromClaim, fromPublic, otherOf, toSegments, type Labels } from "../adapters";
 import {
   answerSettlement,
   appealOutcome,
   draftReply,
+  getStoreLevel,
   isFollowing,
   postEntry,
   previewPublicText,
   proposeSettlement,
   publicProofUrl,
   setFollowing,
+  translateText,
   type EntryType,
 } from "../api";
 import { EVIDENCE_KINDS } from "../data";
+import { communityShareHref, translatableText } from "../rules";
+import type { Entry } from "../types";
 import { useDispute, type DisputeData } from "../useDispute";
 import { DisputePage, type DisputeActions } from "./DisputePage";
 
@@ -125,6 +130,57 @@ function Loaded({ data, reload }: { data: DisputeData; reload: () => void }) {
     setFollowing(caseNumber, on).catch(() => setFollowingState(!on));
   };
 
+  // "Traduire": the AI module answers 404 when it is off, then the page stops offering it
+  const locale = useLocale();
+  const [translateOff, setTranslateOff] = useState(false);
+  const translate = async (entry: Entry) => {
+    const text = translatableText(entry);
+    if (!text) return null;
+    try {
+      return await translateText(text, locale);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) setTranslateOff(true);
+      return null;
+    }
+  };
+
+  // The outside reader's card: the store's public level (its facts' evidence state) and its page
+  const tiers = useTranslations("tiers");
+  const slug = pub?.respondent.slug ?? null;
+  const outsideReader = !claim && pub !== null;
+  const [levelCode, setLevelCode] = useState<string | null>(null);
+  useEffect(() => {
+    if (!outsideReader || !slug) return;
+    const c = new AbortController();
+    getStoreLevel(slug, c.signal).then(setLevelCode, () => undefined);
+    return () => c.abort();
+  }, [outsideReader, slug]);
+  const level =
+    levelCode && tiers.has(`${levelCode}.label` as never)
+      ? tiers(`${levelCode}.label` as never)
+      : null;
+
+  // "Signaler une info personnelle visible": the ticket window on this public dispute, named by
+  // its public link (no claim id is public); signing in first for a guest
+  const { openTicket } = useTicketWindow();
+  const router = useRouter();
+  const publicLink = (path: string) =>
+    typeof window !== "undefined" ? `${window.location.origin}${path}` : path;
+  const reportPersonal = caseNumber
+    ? () => {
+        if (!auth.isSignedIn) {
+          router.push(signInHref(disputeHref(caseNumber)));
+          return;
+        }
+        openTicket({
+          subject: "personal_info",
+          targetType: "dispute",
+          targetUrl: publicLink(disputeHref(caseNumber)),
+          targetLabel: t("screen.ticketLabel", { case: caseNumber }),
+        });
+      }
+    : null;
+
   // the database's names in the page's locale; the page's own words while the reference loads
   const lookups = useLookupWords();
   const labels: Labels = useMemo(
@@ -191,9 +247,10 @@ function Loaded({ data, reload }: { data: DisputeData; reload: () => void }) {
         ? (accept) => after(answerSettlement(claimId, claim.open_resolution!.id, accept))
         : null,
     appeal: claimId ? () => setAppealOpen(true) : null,
-    translate: null,
+    translate: translateOff ? null : translate,
     follow: canFollow ? toggleFollow : null,
     save: canFollow ? toggleFollow : null,
+    reportPersonal,
   };
 
   const name = view.target?.name ?? "";
@@ -207,6 +264,16 @@ function Loaded({ data, reload }: { data: DisputeData; reload: () => void }) {
     pub && typeof window !== "undefined"
       ? `${window.location.origin}${disputeHref(pub.case_number)}`
       : null;
+  // "Dans une communauté" needs an account: a guest signs in first and lands on the composer
+  const communityHref = pub
+    ? auth.isSignedIn
+      ? communityShareHref(pub.case_number)
+      : signInHref(communityShareHref(pub.case_number))
+    : null;
+  // "Copier le lien": the public link, or (a private claim) the parties' own page
+  const copyUrl =
+    shareUrl ??
+    (claimId && typeof window !== "undefined" ? publicLink(disputeHref(claimId)) : null);
 
   return (
     <AppPage
@@ -221,6 +288,8 @@ function Loaded({ data, reload }: { data: DisputeData; reload: () => void }) {
         onAsPublic={setPublicWanted}
         actions={actions}
         shareUrl={shareUrl}
+        communityHref={communityHref}
+        copyUrl={copyUrl}
         followed={following}
         saved={following}
         outside={
@@ -232,8 +301,9 @@ function Loaded({ data, reload }: { data: DisputeData; reload: () => void }) {
                   status: o.status,
                   when: format.dateTime(new Date(o.at), { month: "short", year: "numeric" }),
                 })),
-                level: null,
+                level,
                 reportHref: pub.respondent.url ? scanReportHref(pub.respondent.url) : null,
+                storeHref: slug ? storeHref(slug) : null,
               }
             : null
         }

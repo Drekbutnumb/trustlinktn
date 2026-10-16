@@ -1,4 +1,5 @@
-"""Worker functions of a store's settings (added to WorkerSettings): the morning summary."""
+"""Worker functions of a store's settings (added to WorkerSettings): the morning summary and the
+planned holidays (pause on the first day, reopen after the last)."""
 
 from arq import cron
 
@@ -20,3 +21,18 @@ async def store_daily_summary(ctx: dict) -> int:
 
 
 CRONS.append(cron(store_daily_summary, minute={5}, run_at_startup=False))
+
+
+async def store_holidays(ctx: dict) -> int:
+    """Every 15 minutes: the stores whose planned holidays start today pause themselves, the ones
+    their holidays paused reopen the day after the last one (Tunis days). Returns how many stores
+    changed."""
+    from app.services.store_settings.holidays import run_holidays
+
+    async with ctx["session_factory"]() as session:
+        paused, reopened = await run_holidays(session)
+        await session.commit()
+        return paused + reopened
+
+
+CRONS.append(cron(store_holidays, minute={1, 16, 31, 46}, run_at_startup=False))

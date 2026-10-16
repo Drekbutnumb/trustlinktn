@@ -6,7 +6,9 @@ drawing `dashboard-desktop`, tab Aujourd'hui and tab Réglages > Règles automat
 - `rules.py`         the store's automatic rules (`GET` / `PUT /me/store/rules`) and the one that
                      acts when an order is placed (`auto_confirm_in_stock`);
 - `ship_message.py`  the rule that acts when the store ships (`message_on_ship`);
-- `weekly.py`        the Monday summary (`store.weekly_summary`);
+- `weekly.py`        the Monday summary (`store.weekly_summary`) and its preview;
+- `snooze.py`        "Rappeler demain" / "Les remettre" on the queue of the day;
+- `night_reply.py`   the rule `night_reply`: one automatic answer per conversation and night;
 - `jobs.py`          the worker's hourly run of the Monday summary;
 - `settings.py`      the tunables.
 

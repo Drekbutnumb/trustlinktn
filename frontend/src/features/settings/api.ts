@@ -4,6 +4,7 @@
  * sessions, and "Mes tickets" (section 7b's API). Her profile switches (privacy) come from 8a.
  */
 import { api, unwrap } from "@/lib/api";
+import { uploadEvidence } from "@/lib/api/uploads";
 
 export const getSettings = (signal?: AbortSignal) =>
   unwrap(api.GET("/api/v1/me/settings", { signal }));
@@ -43,7 +44,7 @@ export const getNotifications = (signal?: AbortSignal) =>
   unwrap(api.GET("/api/v1/me/notification-settings", { signal }));
 export type NotificationSettings = Awaited<ReturnType<typeof getNotifications>>;
 export const saveNotifications = (body: {
-  groups?: Record<string, Partial<Record<"app" | "whatsapp" | "email", boolean>>>;
+  groups?: Record<string, Partial<Record<"app" | "whatsapp" | "email" | "push", boolean>>>;
   quiet_hours?: { start: number; end: number } | null;
 }) => unwrap(api.PUT("/api/v1/me/notification-settings", { body }));
 
@@ -59,6 +60,24 @@ export const addAddress = (body: {
   phone2?: string;
   note?: string;
 }) => unwrap(api.POST("/api/v1/me/addresses", { body: { is_default: false, ...body } }));
+/** "Modifier" an address: only the fields sent change (`city`, `phone2`, `label` null = cleared). */
+export const updateAddress = (
+  id: string,
+  body: {
+    label?: string | null;
+    governorate_code?: string;
+    city?: string | null;
+    address?: string;
+    recipient?: string;
+    phone2?: string | null;
+  },
+) =>
+  unwrap(
+    api.PATCH("/api/v1/me/addresses/{address_id}", {
+      params: { path: { address_id: id } },
+      body,
+    }),
+  );
 export const removeAddress = (id: string) =>
   unwrap(api.DELETE("/api/v1/me/addresses/{address_id}", { params: { path: { address_id: id } } }));
 export const makeDefault = (id: string) =>
@@ -68,8 +87,13 @@ export const makeDefault = (id: string) =>
 export const saveDeliveryNote = (note: string | null) =>
   unwrap(api.PUT("/api/v1/me/delivery-note", { body: { note } }));
 
-export const myTickets = (signal?: AbortSignal) =>
-  unwrap(api.GET("/api/v1/me/tickets", { signal }));
+export const myTickets = (signal?: AbortSignal, cursor?: string | null) =>
+  unwrap(
+    api.GET("/api/v1/me/tickets", {
+      params: { query: cursor ? { cursor } : {} },
+      signal,
+    }),
+  );
 export type TicketRow = Awaited<ReturnType<typeof myTickets>>["items"][number];
 export const myTicket = (id: string, signal?: AbortSignal) =>
   unwrap(
@@ -85,8 +109,10 @@ export const writeOnTicket = (id: string, body: string) =>
 export const readTicket = (id: string) =>
   unwrap(api.POST("/api/v1/me/tickets/{ticket_id}/read", { params: { path: { ticket_id: id } } }));
 
-export const helpTopics = (signal?: AbortSignal) =>
-  unwrap(api.GET("/api/v1/ai/help/topics", { signal }));
+/** The help centre (rules-based: it answers even when the AI is off), each topic with its answer. */
+export const helpTopics = (lang: "fr" | "ar" | "en", signal?: AbortSignal) =>
+  unwrap(api.GET("/api/v1/ai/help/topics", { params: { query: { lang } }, signal }));
+export type HelpTopic = Awaited<ReturnType<typeof helpTopics>>[number];
 
 /** Her profile switches (8a): the privacy section shows and flips them. */
 export const myProfile = (signal?: AbortSignal) =>
@@ -138,3 +164,92 @@ export const startStoreClose = () => unwrap(api.POST("/api/v1/me/store/close/sta
 export const closeStore = (challenge_id: string, code: string, name: string) =>
   unwrap(api.POST("/api/v1/me/store/close", { body: { challenge_id, code, name } }));
 export const reopenStore = () => unwrap(api.POST("/api/v1/me/store/reopen"));
+
+/* ---- the e-mail given at sign-up (its 6-digit code is not an e-mail change) ---- */
+
+/** The code of the sign-up's confirmation mail (no change pending): `POST /auth/email/verify-code`. */
+export const verifySignupEmail = (code: string) =>
+  unwrap(api.POST("/api/v1/auth/email/verify-code", { body: { code } }));
+/** "Renvoyer le message": a new confirmation mail for the address she has. */
+export const resendSignupEmail = () => unwrap(api.POST("/api/v1/auth/email/resend"));
+
+/* ---- "Qui a regardé vos informations" (her record's log, profile 8a) ---- */
+
+export const recordViews = (cursor?: string | null, signal?: AbortSignal) =>
+  unwrap(
+    api.GET("/api/v1/me/record/views", {
+      params: { query: cursor ? { cursor } : {} },
+      signal,
+    }),
+  );
+export type RecordViews = Awaited<ReturnType<typeof recordViews>>;
+
+/* ---- restrictions and appeals (frontend-api-map 5.5) ---- */
+
+/** Restrictions on her account, active and past, newest first (never who decided). */
+export const mySanctions = (signal?: AbortSignal) =>
+  unwrap(api.GET("/api/v1/me/sanctions", { signal }));
+export type MySanction = Awaited<ReturnType<typeof mySanctions>>[number];
+
+/** "Mes recours": her appeals of every kind and their decisions. */
+export const myAppeals = (signal?: AbortSignal) =>
+  unwrap(api.GET("/api/v1/me/appeals", { signal }));
+export type MyAppeal = Awaited<ReturnType<typeof myAppeals>>[number];
+
+/** "Faire appel": once per decision; another moderator decides. */
+export const fileAppeal = (
+  target_type: "sanction" | "ownership_rejection",
+  target_id: string,
+  text: string,
+) => unwrap(api.POST("/api/v1/appeals", { body: { target_type, target_id, text } }));
+
+/* ---- the store's accounts and their verification (Paramètres › Boutique) ---- */
+
+/** The stores this account verified, lapsed ones too (`valid_until`, `active`). */
+export const myStores = (signal?: AbortSignal) =>
+  unwrap(api.GET("/api/v1/stores/mine", { signal }));
+export type MyStore = Awaited<ReturnType<typeof myStores>>[number];
+
+/** Her verification attempts, newest first (a page being proved, a refusal and its appeal). */
+export const myVerifications = (signal?: AbortSignal) =>
+  unwrap(api.GET("/api/v1/me/ownership-challenges", { signal }));
+export type MyVerification = Awaited<ReturnType<typeof myVerifications>>[number];
+
+/** "Ajouter un compte" / "Revérifier": a code to put on that page (an open one is reused). */
+export const startOwnership = (url: string) =>
+  unwrap(api.POST("/api/v1/stores/ownership", { body: { url } }));
+export type Ownership = Awaited<ReturnType<typeof startOwnership>>["challenge"];
+
+/** "Vérifier maintenant": the page is read by a job; read the verification again for the result. */
+export const checkOwnership = (id: string) =>
+  unwrap(
+    api.POST("/api/v1/stores/ownership/{challenge_id}/check", {
+      params: { path: { challenge_id: id } },
+    }),
+  );
+export const readOwnership = (id: string, signal?: AbortSignal) =>
+  unwrap(
+    api.GET("/api/v1/stores/ownership/{challenge_id}", {
+      params: { path: { challenge_id: id } },
+      signal,
+    }),
+  );
+
+/** When the platform hides the page: a screenshot of the bio with the code, for a moderator. */
+export async function sendOwnershipScreenshot(id: string, file: File) {
+  const evidence = await uploadEvidence(file, { kind: "profile_screenshot" });
+  return unwrap(
+    api.POST("/api/v1/stores/ownership/{challenge_id}/screenshot", {
+      params: { path: { challenge_id: id } },
+      body: { evidence_id: evidence.id },
+    }),
+  );
+}
+
+/** "Retirer ce numéro": the business number stops showing (kept in history). */
+export const removeBusinessPhone = (profileId: string) =>
+  unwrap(
+    api.DELETE("/api/v1/stores/{profile_id}/business-phone", {
+      params: { path: { profile_id: profileId } },
+    }),
+  );

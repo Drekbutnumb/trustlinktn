@@ -11,13 +11,14 @@ import { RequireAuth } from "@/lib/auth/guard";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-import { getSettings, myTickets, type Settings } from "../api";
+import { getSettings, mySanctions, myTickets, type Settings } from "../api";
 import { SEARCH_LINES, sectionsFor, type SectionKey } from "../data";
 import { neighbours, protectionCount, search } from "../rules";
 import { AccountSection } from "./AccountSection";
 import { DeliverySection } from "./DeliverySection";
 import { NotificationsSection } from "./NotificationsSection";
 import { HelpSection, PrivacySection } from "./OtherSections";
+import { RestrictionsSection } from "./RestrictionsSection";
 import { SecuritySection } from "./SecuritySection";
 import styles from "./Settings.module.css";
 import { SellingSection, ShopSection } from "./StoreSections";
@@ -79,6 +80,18 @@ function SettingsPage({ section: asked }: { section: SectionKey }) {
     return () => c.abort();
   }, []);
 
+  // "1 en cours" next to "Restrictions et recours" while a restriction is in force
+  const th = useTranslations("settings.hints2");
+  const [limited, setLimited] = useState(0);
+  useEffect(() => {
+    const c = new AbortController();
+    mySanctions(c.signal).then(
+      (r) => setLimited(r.filter((x) => x.active).length),
+      () => undefined,
+    );
+    return () => c.abort();
+  }, []);
+
   // "/" jumps to the search (unless typing somewhere)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -116,6 +129,7 @@ function SettingsPage({ section: asked }: { section: SectionKey }) {
       ? { security: { text: t("card.score", { n: protectionCount(protection) }) } }
       : {}),
     ...(openTickets ? { tickets: { text: t("hints.tickets", { n: openTickets }) } } : {}),
+    ...(limited ? { restrictions: { text: th("restrictions", { n: limited }), warn: true } } : {}),
   };
   const { prev, next } = neighbours(section, audience);
   const reload = () => setTick((n) => n + 1);
@@ -219,7 +233,7 @@ function SettingsPage({ section: asked }: { section: SectionKey }) {
               aria-labelledby="settings-title"
               data-testid={`settings-${section}`}
             >
-              <header className="flex items-center gap-4 border-b-[1.5px] border-dashed border-line-hi pt-5 pb-4 ps-[26px] pe-6">
+              <header className="flex items-center gap-4 border-b-[1.5px] border-dashed border-line-hi ps-[26px] pe-6 pt-5 pb-4">
                 <span className={styles.num} aria-hidden>
                   {String(n).padStart(2, "0")}
                 </span>
@@ -252,6 +266,8 @@ function SettingsPage({ section: asked }: { section: SectionKey }) {
                 <SellingSection />
               ) : section === "security" ? (
                 <SecuritySection s={settings} onChanged={reload} store={isStore} />
+              ) : section === "restrictions" ? (
+                <RestrictionsSection />
               ) : section === "tickets" ? (
                 <TicketsSection />
               ) : (
@@ -306,9 +322,10 @@ function IdentityCard({ s, isStore }: { s: Settings | null; isStore: boolean }) 
     { key: "email", go: "account" },
   ];
   const missing = checks.filter((c) => p && p[c.key] !== true);
-  const code = `TLTN<${isStore ? "BOUTIQUE" : "ACHETEUR"}<<${nick.toUpperCase()}<<${tail ? `216XXXXX${tail}<<` : ""}${since}<<${p?.email ? "EMAIL<OK" : "EMAIL<A<CONFIRMER"}<<`
-    .padEnd(110, "<")
-    .slice(0, 110);
+  const code =
+    `TLTN<${isStore ? "BOUTIQUE" : "ACHETEUR"}<<${nick.toUpperCase()}<<${tail ? `216XXXXX${tail}<<` : ""}${since}<<${p?.email ? "EMAIL<OK" : "EMAIL<A<CONFIRMER"}<<`
+      .padEnd(110, "<")
+      .slice(0, 110);
   // the lock closes step by step: one quarter of the ring per fact
   const quarter = (i: number) => (count > i ? "var(--green)" : "var(--line-hi)");
   return (
@@ -380,7 +397,9 @@ function IdentityCard({ s, isStore }: { s: Settings | null; isStore: boolean }) 
               strokeLinejoin="round"
             >
               <rect x="31" y="40" width="22" height="17" rx="4" fill="var(--panel)" />
-              <path d={count === 4 ? "M35 40v-5a7 7 0 0 1 14 0v5" : "M35 40v-6a7 7 0 0 1 13.2-3.3"} />
+              <path
+                d={count === 4 ? "M35 40v-5a7 7 0 0 1 14 0v5" : "M35 40v-6a7 7 0 0 1 13.2-3.3"}
+              />
               <path d="M42 46.5v4" />
             </g>
           </svg>

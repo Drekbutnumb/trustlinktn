@@ -1,0 +1,395 @@
+{
+  "fr": {
+    "catalogue": {
+      "list": {
+        "select": "Sélectionner {name}",
+        "selected": "{n, plural, one {# produit sélectionné} other {# produits sélectionnés}}",
+        "bulkAria": "Actions sur la sélection",
+        "bulk": {
+          "priceCut": "Prix −10 %",
+          "publish": "Publier",
+          "pause": "Mettre en pause"
+        },
+        "clear": "Tout désélectionner",
+        "bulkDone": "{n, plural, one {# produit changé.} other {# produits changés.}}",
+        "bulkFailed": "{n, plural, one {# produit n'a pas changé : sa fiche n'est pas complète, ou son état ne le permet pas.} other {# produits n'ont pas changé : leur fiche n'est pas complète, ou leur état ne le permet pas.}}",
+        "duplicate": "Dupliquer",
+        "copyName": "{name} (copie)",
+        "remove": "Supprimer",
+        "removeAsk": "Supprimer ce produit ? Il quitte le Marché ; les commandes en cours le gardent.",
+        "removeYes": "Oui, supprimer",
+        "cancel": "Annuler",
+        "onSale": "{name} : en vente",
+        "failed": "Ça n'a pas marché. Réessayez."
+      },
+      "originals": {
+        "k": "MES PHOTOS D'ORIGINE",
+        "lead": "Enregistrez les photos que vous avez prises vous-même : la date montre que vous les aviez en premier. Une copie utilisée par une autre boutique vous est signalée, et à un modérateur ; elle n'est jamais bloquée.",
+        "add": "Ajouter une photo d'origine",
+        "sending": "Envoi de la photo…",
+        "waiting": "Vérification de la photo…",
+        "done": "Photo enregistrée.",
+        "seen": "{n, plural, =0 {Personne d'autre ne l'avait montrée.} one {Elle était déjà sur # autre boutique avant vous.} other {Elle était déjà sur # autres boutiques avant vous.}}",
+        "none": "Aucune photo d'origine pour l'instant.",
+        "row": "Enregistrée le {date}",
+        "size": "{w} × {h}",
+        "failed": "L'envoi n'a pas marché. Réessayez."
+      },
+      "editor": {
+        "extras": {
+          "cover": "Mettre en couverture",
+          "coverAria": "Mettre la photo {n} en couverture",
+          "dragHint": "Faites glisser une photo pour changer l'ordre. La première est la couverture.",
+          "used": {
+            "b": "Article d'occasion : des photos de l'article lui-même.",
+            "text": "Pas la photo du fabricant. Montrez les traces d'usage, s'il y en a."
+          },
+          "history": {
+            "open": "Historique",
+            "close": "Retour à la fiche",
+            "k": "CE QUI EST ARRIVÉ À CE PRODUIT",
+            "none": "Rien pour l'instant.",
+            "more": "Voir plus",
+            "kinds": {
+              "added": "Ajouté",
+              "submitted": "Envoyé à un modérateur",
+              "published": "Mis en ligne",
+              "price_changed": "Prix changé : {old} → {new} DT",
+              "promo_started": "Promotion commencée",
+              "promo_ended": "Promotion terminée",
+              "sold_out": "Épuisé",
+              "back_in_stock": "De nouveau en stock",
+              "paused": "Mis en pause",
+              "resumed": "Remis en vente",
+              "removed": "Supprimé",
+              "approved": "Accepté par un modérateur",
+              "refused": "Refusé par un modérateur"
+            },
+            "reason": "Raison : {reason}"
+          },
+          "guide": {
+            "k": "Ajouter le guide des tailles",
+            "sub": "Un tableau des mesures, sous la description. Moins de questions, moins de retours.",
+            "col0": "Taille",
+            "col1": "Poitrine",
+            "col2": "Tour de taille",
+            "col3": "Longueur",
+            "newColumn": "Mesure",
+            "unit": "cm",
+            "unitAria": "Unité des mesures",
+            "addRow": "+ Une ligne",
+            "addColumn": "+ Une colonne",
+            "dropRow": "Retirer la ligne {n}",
+            "dropColumn": "Retirer la colonne {n}",
+            "cellAria": "Ligne {row}, colonne {col}",
+            "columnAria": "Nom de la colonne {n}",
+            "notReady": "Chaque colonne a un nom : le guide est enregistré quand il est complet."
+          },
+          "free": {
+            "k": "UNE OPTION À VOUS",
+            "sub": "Parfum, contenance, pointure… : une option avec ses valeurs, chacune avec son stock.",
+            "on": "Ajouter une option",
+            "namePh": "Le nom de l'option : Parfum, Contenance, Pointure…",
+            "nameAria": "Nom de l'option",
+            "valuePh": "Une valeur : 50 ml",
+            "valueAria": "Valeur de l'option",
+            "add": "Ajouter",
+            "remove": "Retirer {v}",
+            "drop": "Retirer l'option",
+            "stockK": "LE STOCK DE CHAQUE VALEUR",
+            "stockAria": "Stock, {v}"
+          },
+          "lines": {
+            "other": "une autre ligne",
+            "namePh": "Nom",
+            "valuePh": "Valeur",
+            "nameAria": "Nom de la caractéristique",
+            "valueAria": "Valeur de la caractéristique",
+            "drop": "Retirer cette ligne"
+          },
+          "draft": {
+            "write": "Écrire un brouillon",
+            "writing": "Écriture…",
+            "note": "Brouillon de l'assistant, écrit d'après le nom, la catégorie et l'état. Relisez-le et corrigez-le : c'est votre texte. Rien n'est enregistré tant que vous ne le gardez pas.",
+            "keep": "Garder ce texte",
+            "needName": "Donnez d'abord un nom au produit.",
+            "failed": "Pas de brouillon pour l'instant. Écrivez le vôtre."
+          }
+        }
+      }
+    },
+    "errors": {
+      "codes": {
+        "already_registered": "Cette photo est déjà enregistrée comme la vôtre.",
+        "photo_already_registered": "Une autre boutique a déjà enregistré cette photo comme la sienne.",
+        "not_processed": "La photo n'est pas encore prête. Réessayez dans un instant.",
+        "photos_invalid": "L'ordre des photos n'a pas pu être enregistré.",
+        "size_guide_invalid": "Le guide des tailles : chaque colonne a un nom, chaque ligne une case par colonne.",
+        "extra_lines_invalid": "Chaque ligne a un nom et une valeur.",
+        "free_option_invalid": "L'option a un nom et au moins une valeur."
+      }
+    }
+  },
+  "ar": {
+    "catalogue": {
+      "list": {
+        "select": "اختيار {name}",
+        "selected": "{n, plural, one {منتج واحد مختار} other {# منتجات مختارة}}",
+        "bulkAria": "إجراءات على المنتجات المختارة",
+        "bulk": {
+          "priceCut": "السعر −10 %",
+          "publish": "نشر",
+          "pause": "إيقاف مؤقت"
+        },
+        "clear": "إلغاء الاختيار",
+        "bulkDone": "{n, plural, one {تغيّر منتج واحد.} other {تغيّرت # منتجات.}}",
+        "bulkFailed": "{n, plural, one {منتج واحد لم يتغيّر: بطاقته غير مكتملة، أو حالته لا تسمح بذلك.} other {# منتجات لم تتغيّر: بطاقاتها غير مكتملة، أو حالتها لا تسمح بذلك.}}",
+        "duplicate": "نسخ",
+        "copyName": "{name} (نسخة)",
+        "remove": "حذف",
+        "removeAsk": "حذف هذا المنتج؟ يغادر السوق؛ الطلبات الجارية تحتفظ به.",
+        "removeYes": "نعم، احذف",
+        "cancel": "إلغاء",
+        "onSale": "{name}: معروض للبيع",
+        "failed": "لم ينجح ذلك. أعد المحاولة."
+      },
+      "originals": {
+        "k": "صوري الأصلية",
+        "lead": "سجّل الصور التي التقطتها بنفسك: التاريخ يبيّن أنها كانت لديك أولاً. أي نسخة تستعملها متجر آخر يُبلَّغ بها أنت ومشرف؛ ولا تُحجب أبداً.",
+        "add": "إضافة صورة أصلية",
+        "sending": "إرسال الصورة…",
+        "waiting": "التحقق من الصورة…",
+        "done": "سُجّلت الصورة.",
+        "seen": "{n, plural, =0 {لم يعرضها أحد غيرك.} one {كانت موجودة في متجر آخر قبلك.} other {كانت موجودة في # متاجر أخرى قبلك.}}",
+        "none": "لا توجد صور أصلية بعد.",
+        "row": "سُجّلت في {date}",
+        "size": "{w} × {h}",
+        "failed": "لم ينجح الإرسال. أعد المحاولة."
+      },
+      "editor": {
+        "extras": {
+          "cover": "جعلها صورة الغلاف",
+          "coverAria": "جعل الصورة {n} صورة الغلاف",
+          "dragHint": "اسحب صورة لتغيير الترتيب. الأولى هي صورة الغلاف.",
+          "used": {
+            "b": "منتج مستعمل: صور للمنتج نفسه.",
+            "text": "ليست صورة المصنع. أظهر آثار الاستعمال إن وُجدت."
+          },
+          "history": {
+            "open": "السجلّ",
+            "close": "العودة إلى البطاقة",
+            "k": "ما حدث لهذا المنتج",
+            "none": "لا شيء بعد.",
+            "more": "عرض المزيد",
+            "kinds": {
+              "added": "أُضيف",
+              "submitted": "أُرسل إلى مشرف",
+              "published": "نُشر",
+              "price_changed": "تغيّر السعر: {old} ← {new} د.ت",
+              "promo_started": "بدأ التخفيض",
+              "promo_ended": "انتهى التخفيض",
+              "sold_out": "نفد",
+              "back_in_stock": "متوفر من جديد",
+              "paused": "أُوقف مؤقتاً",
+              "resumed": "أُعيد للبيع",
+              "removed": "حُذف",
+              "approved": "قبله مشرف",
+              "refused": "رفضه مشرف"
+            },
+            "reason": "السبب: {reason}"
+          },
+          "guide": {
+            "k": "إضافة دليل المقاسات",
+            "sub": "جدول للمقاسات تحت الوصف. أسئلة أقل، إرجاع أقل.",
+            "col0": "المقاس",
+            "col1": "الصدر",
+            "col2": "الخصر",
+            "col3": "الطول",
+            "newColumn": "قياس",
+            "unit": "سم",
+            "unitAria": "وحدة القياس",
+            "addRow": "+ سطر",
+            "addColumn": "+ عمود",
+            "dropRow": "حذف السطر {n}",
+            "dropColumn": "حذف العمود {n}",
+            "cellAria": "السطر {row}، العمود {col}",
+            "columnAria": "اسم العمود {n}",
+            "notReady": "لكل عمود اسم: يُحفظ الدليل عندما يكتمل."
+          },
+          "free": {
+            "k": "خيار خاص بك",
+            "sub": "العطر، السعة، المقاس…: خيار بقيمه، لكل قيمة مخزونها.",
+            "on": "إضافة خيار",
+            "namePh": "اسم الخيار: العطر، السعة، المقاس…",
+            "nameAria": "اسم الخيار",
+            "valuePh": "قيمة: 50 مل",
+            "valueAria": "قيمة الخيار",
+            "add": "إضافة",
+            "remove": "حذف {v}",
+            "drop": "حذف الخيار",
+            "stockK": "مخزون كل قيمة",
+            "stockAria": "المخزون، {v}"
+          },
+          "lines": {
+            "other": "سطر آخر",
+            "namePh": "الاسم",
+            "valuePh": "القيمة",
+            "nameAria": "اسم الخاصية",
+            "valueAria": "قيمة الخاصية",
+            "drop": "حذف هذا السطر"
+          },
+          "draft": {
+            "write": "كتابة مسودة",
+            "writing": "جارٍ الكتابة…",
+            "note": "مسودة من المساعد، مكتوبة حسب الاسم والفئة والحالة. راجعها وصحّحها: إنه نصّك. لا يُحفظ شيء ما لم تحتفظ به.",
+            "keep": "الاحتفاظ بهذا النص",
+            "needName": "أعطِ المنتج اسماً أولاً.",
+            "failed": "لا توجد مسودة الآن. اكتب نصّك."
+          }
+        }
+      }
+    },
+    "errors": {
+      "codes": {
+        "already_registered": "هذه الصورة مسجّلة بالفعل كصورتك.",
+        "photo_already_registered": "متجر آخر سجّل هذه الصورة كصورته.",
+        "not_processed": "الصورة ليست جاهزة بعد. أعد المحاولة بعد لحظة.",
+        "photos_invalid": "تعذّر حفظ ترتيب الصور.",
+        "size_guide_invalid": "دليل المقاسات: لكل عمود اسم، ولكل سطر خانة في كل عمود.",
+        "extra_lines_invalid": "لكل سطر اسم وقيمة.",
+        "free_option_invalid": "للخيار اسم وقيمة واحدة على الأقل."
+      }
+    }
+  },
+  "en": {
+    "catalogue": {
+      "list": {
+        "select": "Select {name}",
+        "selected": "{n, plural, one {# product selected} other {# products selected}}",
+        "bulkAria": "Actions on the selection",
+        "bulk": {
+          "priceCut": "Price −10 %",
+          "publish": "Publish",
+          "pause": "Pause"
+        },
+        "clear": "Clear the selection",
+        "bulkDone": "{n, plural, one {# product changed.} other {# products changed.}}",
+        "bulkFailed": "{n, plural, one {# product did not change: its sheet is not complete, or its state does not allow it.} other {# products did not change: their sheets are not complete, or their state does not allow it.}}",
+        "duplicate": "Duplicate",
+        "copyName": "{name} (copy)",
+        "remove": "Delete",
+        "removeAsk": "Delete this product? It leaves the Marché; orders in progress keep it.",
+        "removeYes": "Yes, delete",
+        "cancel": "Cancel",
+        "onSale": "{name}: on sale",
+        "failed": "That did not work. Try again."
+      },
+      "originals": {
+        "k": "MY ORIGINAL PHOTOS",
+        "lead": "Register the photos you took yourself: the date shows you had them first. A copy used by another store is flagged to you and to a moderator; it is never blocked.",
+        "add": "Add an original photo",
+        "sending": "Sending the photo…",
+        "waiting": "Checking the photo…",
+        "done": "Photo registered.",
+        "seen": "{n, plural, =0 {Nobody else had shown it.} one {It was already on # other store before you.} other {It was already on # other stores before you.}}",
+        "none": "No original photo yet.",
+        "row": "Registered on {date}",
+        "size": "{w} × {h}",
+        "failed": "Sending did not work. Try again."
+      },
+      "editor": {
+        "extras": {
+          "cover": "Make it the cover",
+          "coverAria": "Make photo {n} the cover",
+          "dragHint": "Drag a photo to change the order. The first one is the cover.",
+          "used": {
+            "b": "Used item: photos of the item itself.",
+            "text": "Not the maker's photo. Show the signs of use, if there are any."
+          },
+          "history": {
+            "open": "History",
+            "close": "Back to the sheet",
+            "k": "WHAT HAPPENED TO THIS PRODUCT",
+            "none": "Nothing yet.",
+            "more": "See more",
+            "kinds": {
+              "added": "Added",
+              "submitted": "Sent to a moderator",
+              "published": "Put online",
+              "price_changed": "Price changed: {old} → {new} DT",
+              "promo_started": "Promotion started",
+              "promo_ended": "Promotion ended",
+              "sold_out": "Sold out",
+              "back_in_stock": "Back in stock",
+              "paused": "Paused",
+              "resumed": "Back on sale",
+              "removed": "Deleted",
+              "approved": "Accepted by a moderator",
+              "refused": "Refused by a moderator"
+            },
+            "reason": "Reason: {reason}"
+          },
+          "guide": {
+            "k": "Add the size guide",
+            "sub": "A table of measures under the description. Fewer questions, fewer returns.",
+            "col0": "Size",
+            "col1": "Chest",
+            "col2": "Waist",
+            "col3": "Length",
+            "newColumn": "Measure",
+            "unit": "cm",
+            "unitAria": "Unit of the measures",
+            "addRow": "+ A row",
+            "addColumn": "+ A column",
+            "dropRow": "Remove row {n}",
+            "dropColumn": "Remove column {n}",
+            "cellAria": "Row {row}, column {col}",
+            "columnAria": "Name of column {n}",
+            "notReady": "Every column has a name: the guide is saved once it is complete."
+          },
+          "free": {
+            "k": "AN OPTION OF YOUR OWN",
+            "sub": "Scent, volume, shoe size…: one option with its values, each with its stock.",
+            "on": "Add an option",
+            "namePh": "The option's name: Scent, Volume, Shoe size…",
+            "nameAria": "Name of the option",
+            "valuePh": "A value: 50 ml",
+            "valueAria": "Value of the option",
+            "add": "Add",
+            "remove": "Remove {v}",
+            "drop": "Remove the option",
+            "stockK": "THE STOCK OF EACH VALUE",
+            "stockAria": "Stock, {v}"
+          },
+          "lines": {
+            "other": "another line",
+            "namePh": "Name",
+            "valuePh": "Value",
+            "nameAria": "Name of the line",
+            "valueAria": "Value of the line",
+            "drop": "Remove this line"
+          },
+          "draft": {
+            "write": "Write a draft",
+            "writing": "Writing…",
+            "note": "The assistant's draft, written from the name, the category and the condition. Read it and correct it: it is your text. Nothing is saved until you keep it.",
+            "keep": "Keep this text",
+            "needName": "Give the product a name first.",
+            "failed": "No draft for now. Write your own."
+          }
+        }
+      }
+    },
+    "errors": {
+      "codes": {
+        "already_registered": "This photo is already registered as yours.",
+        "photo_already_registered": "Another store already registered this photo as its own.",
+        "not_processed": "The photo is not ready yet. Try again in a moment.",
+        "photos_invalid": "The order of the photos could not be saved.",
+        "size_guide_invalid": "The size guide: every column has a name, every row a cell per column.",
+        "extra_lines_invalid": "Every line has a name and a value.",
+        "free_option_invalid": "The option has a name and at least one value."
+      }
+    }
+  }
+}

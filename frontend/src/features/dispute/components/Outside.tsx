@@ -29,12 +29,15 @@ export function OutsideReader({
   others,
   level,
   reportHref,
+  storeHref = null,
 }: {
   fileHref: string;
   others: OtherDispute[];
   /** The store's public level words ("Résolu à l'amiable"), or null when unknown. */
   level: string | null;
   reportHref: string | null;
+  /** The store's page here (`/stores/<slug>`), when it has one. */
+  storeHref?: string | null;
 }) {
   const t = useTranslations("dispute");
 
@@ -84,10 +87,21 @@ export function OutsideReader({
             </Link>
           ))
         )}
-        <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-line2 pt-2">
-          <span className="text-[12.5px] text-muted">
+        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 border-t border-line2 pt-2">
+          <span className="text-[12.5px] text-muted" data-testid="dispute-outside-level">
             {level ? t("outside.level", { level }) : null}
           </span>
+          <span className="flex-1" />
+          {storeHref ? (
+            <Link
+              href={storeHref}
+              className="inline-flex h-[30px] shrink-0 items-center gap-1 rounded-sm border border-transparent ps-2.5 pe-1.5 text-[13px] font-semibold whitespace-nowrap text-muted no-underline hover:border-line hover:bg-panel2 hover:text-text rtl:[&_svg]:-scale-x-100"
+              data-testid="dispute-outside-store"
+            >
+              {t("outside.page")}
+              <Icon name="chevronRight" size={13} strokeWidth={2.6} />
+            </Link>
+          ) : null}
           {reportHref ? (
             <Link
               href={reportHref}

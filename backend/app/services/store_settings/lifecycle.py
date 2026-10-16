@@ -2,7 +2,9 @@
 
 - **Pause** (`open` -> `paused`): the store and its products stay on the Marché and its page, but
   nobody can add them to a basket or place a new order (`409 store_paused`, `common.py`); the
-  orders already placed go on. **Resume** puts it back to `open`.
+  orders already placed go on. **Resume** puts it back to `open`. A pause records its source
+  (`owner` here; `holiday` for planned holidays, `holidays.py`); resuming a store its holidays
+  paused ends those holidays.
 - **Close** (`open` or `paused` -> `closed`): the owner types the store's name (case and spaces
   ignored) and the 6-digit code texted to HER OWN number (OTP purpose `store_close`, bound to the
   account and the store in Redis like the phone change). Its products leave the Marché, no new
@@ -82,6 +84,7 @@ class StoreLifecycleService:
         if details is None or details.status != OPEN:
             raise StoreNotOpenError("only an open store can be paused")
         details.status, details.paused_at = PAUSED, datetime.now(UTC)
+        details.pause_source = "owner"  # her own pause: the end of planned holidays keeps it
         log_change(self.s, ref.profile.id, user, "status", OPEN, PAUSED)
         await self.s.flush()
         return await present(self.s, self.crypto, ref)
@@ -91,7 +94,15 @@ class StoreLifecycleService:
         ref, details = await self._locked(user)
         if details is None or details.status != PAUSED:
             raise StoreNotPausedError("the store is not paused")
-        details.status, details.paused_at = OPEN, None
+        if details.pause_source == "holiday" and details.holiday_from is not None:
+            # back before the end of her planned holidays: they end now (else they pause it again)
+            old = {
+                "first_day": details.holiday_from.isoformat(),
+                "last_day": details.holiday_until.isoformat() if details.holiday_until else None,
+            }
+            log_change(self.s, ref.profile.id, user, "holidays", old, None)
+            details.holiday_from = details.holiday_until = None
+        details.status, details.paused_at, details.pause_source = OPEN, None, None
         log_change(self.s, ref.profile.id, user, "status", PAUSED, OPEN)
         await self.s.flush()
         return await present(self.s, self.crypto, ref)
@@ -132,6 +143,22 @@ class StoreLifecycleService:
         self._can_close(details)
         old, now = details.status, datetime.now(UTC)
         details.status, details.closed_at, details.paused_at = CLOSED, now, None
+        details.pause_source = None
+        if details.holiday_from is not None:  # a closed store plans no holidays
+            log_change(
+                self.s,
+                ref.profile.id,
+                user,
+                "holidays",
+                {
+                    "first_day": details.holiday_from.isoformat(),
+                    "last_day": details.holiday_until.isoformat()
+                    if details.holiday_until
+                    else None,
+                },
+                None,
+            )
+            details.holiday_from = details.holiday_until = None
         log_change(self.s, ref.profile.id, user, "status", old, CLOSED)
         audit(self.s, user.id, "store.closed", "store", ref.profile.id)
         await self.s.flush()

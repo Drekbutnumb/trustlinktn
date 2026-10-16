@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  communityShareHref,
   daysBetween,
   deadlineOf,
+  deliveryReportHref,
   factOf,
   flatProofs,
   nextPlan,
   segmentsText,
   sideOf,
   sideStats,
+  translatableText,
   turnsOf,
 } from "../rules";
 import type { Block, Ending, Proposal, ThreadView, Turn } from "../types";
@@ -173,5 +176,43 @@ describe("nextPlan", () => {
     expect(nextPlan(view, false)).toMatchObject({ key: "ending", cta: "appeal", icon: "scale" });
     expect(nextPlan(view, true).cta).toBeNull();
     expect(nextPlan({ ...view, viewer: "guest" }, false).cta).toBeNull();
+  });
+});
+
+describe("the page's links", () => {
+  it("shares a public dispute in a community through the home's composer", () => {
+    expect(communityShareHref("TL-2026-0143")).toBe(
+      "/home?feed=community&share_dispute=TL-2026-0143",
+    );
+  });
+
+  it("offers the delivery report to a party of a parcel problem only", () => {
+    const parcel = makeView({ viewer: "reporter", typeCode: "paid_not_received" });
+    expect(deliveryReportHref(parcel, false)).toBe("/disputes/new?about=company&related=c-1");
+    expect(deliveryReportHref({ ...parcel, viewer: "store" }, false)).toBe(
+      "/disputes/new?about=company&related=c-1",
+    );
+    // not a party, the public view, another problem, a company already, no claim id
+    expect(deliveryReportHref({ ...parcel, viewer: "public" }, false)).toBeNull();
+    expect(deliveryReportHref(parcel, true)).toBeNull();
+    expect(deliveryReportHref({ ...parcel, typeCode: "wrong_variant" }, false)).toBeNull();
+    expect(deliveryReportHref({ ...parcel, typeCode: null }, false)).toBeNull();
+    expect(
+      deliveryReportHref({ ...parcel, target: { ...parcel.target!, kind: "company" } }, false),
+    ).toBeNull();
+    expect(deliveryReportHref({ ...parcel, claimId: null }, false)).toBeNull();
+  });
+
+  it("translates what the reader sees: the title and the text, masks kept masked", () => {
+    expect(
+      translatableText({
+        title: [{ kind: "text", text: "Robe verte" }],
+        text: [
+          { kind: "text", text: "Appelez le " },
+          { kind: "mask", what: "phone" },
+        ],
+      }),
+    ).toBe("Robe verte\n\nAppelez le •••");
+    expect(translatableText({ title: null, text: [] })).toBe("");
   });
 });

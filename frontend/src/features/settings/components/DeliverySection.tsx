@@ -14,9 +14,11 @@ import {
   removeAddress,
   saveDeliveryNote,
   storeReference,
+  updateAddress,
   type Addresses,
 } from "../api";
 import { NOTE_CHOICES } from "../data";
+import { useUndo } from "./undo";
 
 type Addr = {
   id: string;
@@ -36,6 +38,8 @@ export function DeliverySection() {
   const locale = useLocale();
   const [data, setData] = useState<Addresses | null>(null);
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+  const offerUndo = useUndo();
   const [tick, setTick] = useState(0);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -61,56 +65,79 @@ export function DeliverySection() {
           {t("k")}
         </p>
         <div className="mt-3 grid grid-cols-2 gap-3 max-[700px]:grid-cols-1">
-          {items.map((a) => (
-            <article
-              key={a.id}
-              className={cn(
-                "relative rounded-lg border bg-panel p-4",
-                a.is_default ? "border-green" : "border-line",
-              )}
-              data-testid="address"
-            >
-              <div className="flex items-center gap-2">
-                <span className="flex-1 font-mono text-[10px] tracking-[0.12em] text-muted uppercase">
-                  {t("labelK")}
-                </span>
-                {a.is_default ? (
-                  <span className="-rotate-2 rounded-sm border border-green px-1.5 font-mono text-[10px] font-bold text-green uppercase">
-                    {t("default")}
+          {items.map((a) =>
+            editing === a.id ? (
+              <AddressForm
+                key={a.id}
+                initial={a}
+                onDone={() => {
+                  setEditing(null);
+                  reload();
+                }}
+                onError={say}
+              />
+            ) : (
+              <article
+                key={a.id}
+                className={cn(
+                  "relative rounded-lg border bg-panel p-4",
+                  a.is_default ? "border-green" : "border-line",
+                )}
+                data-testid="address"
+              >
+                <div className="flex items-center gap-2">
+                  <span className="flex-1 font-mono text-[10px] tracking-[0.12em] text-muted uppercase">
+                    {t("labelK")}
                   </span>
-                ) : null}
-              </div>
-              <strong className="mt-1 block font-display text-[17px]">
-                {a.label || t("noLabel")}
-              </strong>
-              <span className="block text-[12.5px] font-bold">{a.recipient}</span>
-              <span className="block text-[12.5px] text-muted">
-                {a.address}
-                {a.city ? `, ${a.city}` : ""}
-              </span>
-              <span className="mt-1 block font-mono text-[10.5px] tracking-[0.1em] text-muted uppercase">
-                {govName(a)}
-              </span>
-              <div className="mt-3 flex gap-2">
-                {!a.is_default ? (
+                  {a.is_default ? (
+                    <span className="-rotate-2 rounded-sm border border-green px-1.5 font-mono text-[10px] font-bold text-green uppercase">
+                      {t("default")}
+                    </span>
+                  ) : null}
+                </div>
+                <strong className="mt-1 block font-display text-[17px]">
+                  {a.label || t("noLabel")}
+                </strong>
+                <span className="block text-[12.5px] font-bold">{a.recipient}</span>
+                <span className="block text-[12.5px] text-muted">
+                  {a.address}
+                  {a.city ? `, ${a.city}` : ""}
+                </span>
+                <span className="mt-1 block font-mono text-[10.5px] tracking-[0.1em] text-muted uppercase">
+                  {govName(a)}
+                </span>
+                <div className="mt-3 flex flex-wrap gap-2">
                   <Button
                     variant="secondary"
                     size="sm"
-                    onClick={() => void makeDefault(a.id).then(reload, say)}
+                    onClick={() => {
+                      setAdding(false);
+                      setEditing(a.id);
+                    }}
+                    data-testid="address-edit"
                   >
-                    {t("makeDefault")}
+                    {t("edit")}
                   </Button>
-                ) : null}
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => void removeAddress(a.id).then(reload, say)}
-                >
-                  {t("remove")}
-                </Button>
-              </div>
-            </article>
-          ))}
+                  {!a.is_default ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => void makeDefault(a.id).then(reload, say)}
+                    >
+                      {t("makeDefault")}
+                    </Button>
+                  ) : null}
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void removeAddress(a.id).then(reload, say)}
+                  >
+                    {t("remove")}
+                  </Button>
+                </div>
+              </article>
+            ),
+          )}
           {adding ? (
             <AddressForm
               onDone={() => {
@@ -158,7 +185,14 @@ export function DeliverySection() {
                 type="button"
                 role="radio"
                 aria-checked={on}
-                onClick={() => void saveDeliveryNote(value).then(reload, say)}
+                onClick={() =>
+                  void saveDeliveryNote(value).then(() => {
+                    reload();
+                    if (!on) {
+                      offerUndo(() => saveDeliveryNote(note).then(reload));
+                    }
+                  }, say)
+                }
                 className={cn(
                   "h-8 rounded-sm border-0 px-3 text-[12.5px] font-bold",
                   on ? "bg-text text-bg" : "bg-transparent text-text",
@@ -174,7 +208,16 @@ export function DeliverySection() {
   );
 }
 
-function AddressForm({ onDone, onError }: { onDone: () => void; onError: (e: unknown) => void }) {
+/** A new address, or `initial` changed ("Modifier": only what changed is sent). */
+function AddressForm({
+  initial,
+  onDone,
+  onError,
+}: {
+  initial?: Addr;
+  onDone: () => void;
+  onError: (e: unknown) => void;
+}) {
   const t = useTranslations("settings.delivery.form");
   const locale = useLocale();
   const [govs, setGovs] = useState<{ code: string; name: Record<string, string> }[]>([]);
@@ -190,14 +233,15 @@ function AddressForm({ onDone, onError }: { onDone: () => void; onError: (e: unk
     );
     return () => c.abort();
   }, []);
-  const [f, setF] = useState({
-    label: "",
-    governorate_code: "sfax",
-    city: "",
-    address: "",
-    recipient: "",
-    phone2: "",
-  });
+  const start = {
+    label: initial?.label ?? "",
+    governorate_code: initial?.governorate?.code ?? "sfax",
+    city: initial?.city ?? "",
+    address: initial?.address ?? "",
+    recipient: initial?.recipient ?? "",
+    phone2: initial?.phone2 ?? "",
+  };
+  const [f, setF] = useState(start);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setF({ ...f, [k]: e.target.value });
   return (
@@ -206,20 +250,32 @@ function AddressForm({ onDone, onError }: { onDone: () => void; onError: (e: unk
       onSubmit={async (e) => {
         e.preventDefault();
         try {
-          await addAddress({
-            label: f.label || undefined,
-            governorate_code: f.governorate_code,
-            city: f.city || undefined,
-            address: f.address,
-            recipient: f.recipient,
-            phone2: f.phone2 || undefined,
-          });
+          if (initial) {
+            const changed = (k: keyof typeof f) => f[k].trim() !== start[k].trim();
+            const body: Parameters<typeof updateAddress>[1] = {};
+            if (changed("label")) body.label = f.label.trim() || null;
+            if (changed("governorate_code")) body.governorate_code = f.governorate_code;
+            if (changed("city")) body.city = f.city.trim() || null;
+            if (changed("address")) body.address = f.address.trim();
+            if (changed("recipient")) body.recipient = f.recipient.trim();
+            if (changed("phone2")) body.phone2 = f.phone2.trim() || null;
+            if (Object.keys(body).length) await updateAddress(initial.id, body);
+          } else {
+            await addAddress({
+              label: f.label || undefined,
+              governorate_code: f.governorate_code,
+              city: f.city || undefined,
+              address: f.address,
+              recipient: f.recipient,
+              phone2: f.phone2 || undefined,
+            });
+          }
           onDone();
         } catch (er) {
           onError(er);
         }
       }}
-      data-testid="address-form"
+      data-testid={initial ? "address-edit-form" : "address-form"}
     >
       {(["label", "recipient", "address", "city", "phone2"] as const).map((k) => (
         <label key={k} className="block">

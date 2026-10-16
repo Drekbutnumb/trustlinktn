@@ -130,13 +130,41 @@ class TodoListOut(_Out):
     counts: TodoCountsOut = Field(description="how many items, in all and per category")
 
 
+DeadlineKind = Literal[
+    "dispute_first_answer",
+    "dispute_turn",
+    "order_confirm",
+    "orders_to_hand_over",
+    "order_pickup",
+    "order_received",
+    "order_how_it_went",
+]
+
+
 class DeadlineItemOut(_Out):
-    kind: Literal["dispute_first_answer", "dispute_turn"]
-    mine: bool = Field(description="you must write (à vous); false: you wait for the other side")
+    kind: DeadlineKind = Field(
+        description="dispute_first_answer: the reported side's first answer; dispute_turn: a "
+        "later turn; order_confirm: the store confirms a placed order before it cancels itself; "
+        "orders_to_hand_over: the store's confirmed orders not shipped yet (count, today); "
+        "order_pickup: the buyer collects a pickup order before it counts as not picked up; "
+        "order_received: the buyer says a delivered order arrived (or not) before it counts as "
+        "received; order_how_it_went: each side says how it went before the silent side counts "
+        "as 'went well'"
+    )
+    side: Literal["claimant", "respondent", "buyer", "store"] = Field(
+        description="your side: of the dispute (claimant, respondent) or of the order"
+    )
+    mine: bool = Field(description="you must act (à vous); false: you wait for the other side")
     deadline: datetime
-    claim_id: uuid.UUID
+    all_day: bool = Field(description="due that day, no hour (the parcels to hand over today)")
+    link: str = Field(description="the website path of the page where it is done")
+    claim_id: uuid.UUID | None = Field(description="a dispute's (null for an order)")
     case_number: str | None
-    title: str | None
+    title: str | None = Field(description="a dispute's title, an order's first item")
+    order_id: uuid.UUID | None
+    order_reference: str | None
+    store: HomeStoreOut | None = Field(description="the order's store (null for a dispute)")
+    count: int | None = Field(description="orders_to_hand_over: how many")
 
 
 class DeadlineDayOut(_Out):
@@ -166,14 +194,43 @@ class WeekStatsOut(_Out):
     days: list[PlatformWeekDayOut]
 
 
+class NewsProductOut(_Out):
+    id: uuid.UUID
+    name: str = Field(description="as the store wrote it")
+
+
 class StoreNewsItemOut(_Out):
     store: HomeStoreOut
-    kind: Literal["dispute_new", "dispute_answered", "dispute_resolved", "dispute_decided"] = Field(
-        description="a dispute went public | the store answered | both sides settled | a "
-        "moderator decided"
+    kind: Literal[
+        "dispute_new",
+        "dispute_answered",
+        "dispute_resolved",
+        "dispute_decided",
+        "product_new",
+        "product_price",
+        "product_back",
+        "order_milestone",
+    ] = Field(
+        description="dispute_new: a dispute went public | dispute_answered: the store answered | "
+        "dispute_resolved: both sides settled | dispute_decided: a moderator decided | "
+        "product_new: products put online that day (count, the newest in product) | "
+        "product_price: a new price or a promotion (price_old -> price_new) | product_back: a "
+        "product back in stock | order_milestone: the store's finished orders reached `count` "
+        "(delivered and received, its facts record's count)"
     )
-    case_number: str
     at: datetime
+    link: str | None = Field(
+        description="the website path it opens (a dispute, a product, the store's page); null: "
+        "a store without a page on TrustLinkTN"
+    )
+    case_number: str | None = Field(description="dispute_*: the public code")
+    product: NewsProductOut | None = Field(description="product_*")
+    count: int | None = Field(
+        description="product_new: how many products that day; order_milestone: the Nth"
+    )
+    price_old: Decimal | None = Field(description="product_price: from")
+    price_new: Decimal | None = Field(description="product_price: to")
+    currency: str | None
 
 
 class StoreNewsOut(_Out):
@@ -236,8 +293,11 @@ async def get_my_deadlines(
 ) -> DeadlinesOut:
     """Signed in. The next `days` Tunis days with what is due in the reader's open disputes:
     the reported side's first answer (`dispute_first_answer`) and every later turn
-    (`dispute_turn`). `mine`: the reader must write; otherwise they wait for the other side. A turn
-    already late shows today. Orders join later.
+    (`dispute_turn`); and in the reader's Marché orders, on their own timers: the store's
+    confirmation (`order_confirm`), the buyer's pickup (`order_pickup`), "received?"
+    (`order_received`) and "how it went" (`order_how_it_went`), plus the store's parcels to hand
+    over today (`orders_to_hand_over`, a count). `mine`: the reader must act; otherwise they wait
+    for the other side. Something already late shows today. `link` is the page where it is done.
 
     Errors: `422 invalid_input` (`days` not between 1 and 14)."""
     return DeadlinesOut.model_validate(await svc.deadlines(user, days))
@@ -261,10 +321,12 @@ async def get_followed_stores_news(
     session: DbSession,
     days: int = Query(default=14, ge=1, le=60, description="how far back"),
 ) -> StoreNewsOut:
-    """Signed in. The last `days` days on the public disputes of the stores the reader follows,
-    newest first: a dispute went public, the store answered, both sides settled, a moderator
-    decided. Public disputes only (a private, pulled-back or dismissed claim never shows).
-    Products join later.
+    """Signed in. The last `days` days at the stores the reader follows, newest first, at most
+    `home_news_max_items`: their public disputes (a dispute went public, the store answered,
+    both sides settled, a moderator decided; a private, pulled-back or dismissed claim never
+    shows), their Marché products (put online, a new price or a promotion, back in stock; public
+    products only) and their finished orders (one line per store: the count it reached). Facts
+    only: never a buyer, a number or a mark.
 
     Errors: `422 invalid_input` (`days` not between 1 and 60)."""
     items = await store_news(session, get_crypto(), user, days)

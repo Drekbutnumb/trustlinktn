@@ -3,6 +3,7 @@
 import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
+import { Icon } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
 import type { Comment, Post, Sort } from "../api";
@@ -16,6 +17,8 @@ export type PostCtx = {
   signedIn: boolean;
   now: number;
   sort: Sort;
+  /** Names the "@" button may cite (already on the page; never a suggestion of anyone else). */
+  citable: string[];
   onPosted: (c: Comment) => void;
   onAccept: (commentId: string | null) => Promise<void>;
 };
@@ -80,6 +83,69 @@ export function Picture({
         </span>
       ) : null}
     </span>
+  );
+}
+
+/** A reply's file (a PDF), not a picture. */
+export function isFile(media: { mime: string }): boolean {
+  return !media.mime.startsWith("image/");
+}
+
+/** A file of a reply (a PDF): its name and kind, opened in a new tab. */
+export function FileChip({
+  media,
+  onRemove,
+}: {
+  media: { id: string; mime: string; url?: string | null };
+  /** In the composer: "Retirer". */
+  onRemove?: () => void;
+}) {
+  const t = useTranslations("post.composer");
+  const kind =
+    media.mime === "application/pdf" ? "PDF" : media.mime.split("/").pop()?.toUpperCase();
+  const inner = (
+    <>
+      <span
+        aria-hidden
+        className="grid size-[30px] shrink-0 place-items-center rounded-sm border border-line2 text-muted"
+      >
+        <Icon name="clipboard" size={15} />
+      </span>
+      <span className="min-w-0">
+        <span className="block truncate text-[12.5px] font-bold">{t("file")}</span>
+        <span className="block text-[11px] text-muted">{kind}</span>
+      </span>
+    </>
+  );
+  const box =
+    "relative flex h-[52px] max-w-[220px] items-center gap-2 rounded-md border border-line bg-panel2 ps-2 pe-3 text-text no-underline";
+  return (
+    <span className="relative inline-flex" data-testid="file-chip">
+      {media.url && !onRemove ? (
+        <a href={media.url} target="_blank" rel="noopener noreferrer" className={box}>
+          {inner}
+        </a>
+      ) : (
+        <span className={box}>{inner}</span>
+      )}
+      {onRemove ? <RemoveButton onClick={onRemove} /> : null}
+    </span>
+  );
+}
+
+/** The small "×" on an attachment in a composer (drawing "Retirer"). */
+export function RemoveButton({ onClick }: { onClick: () => void }) {
+  const t = useTranslations("post.composer");
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={t("remove")}
+      title={t("remove")}
+      className="absolute end-1 top-1 grid size-5 place-items-center rounded-full border-0 bg-mask/80 text-on-photo"
+    >
+      <Icon name="close" size={10} strokeWidth={3.2} />
+    </button>
   );
 }
 

@@ -265,9 +265,11 @@ class MarketSearch:
         limit: int | None = None,
         governorate: str | None = None,
         rate_key: str | None = None,
+        typeahead: bool = False,
     ) -> SearchResult:
         """Products and stores for the words. `extra`: filters asked for beside the words (they win
-        over what the words say)."""
+        over what the words say). `typeahead`: the answers while typing, never logged for the
+        stores' "La demande" (half-typed words are not a search)."""
         if find_phone_numbers(q):
             raise ValidationFailedError(
                 "a phone number is not searched here: check it with Vérifier", code=PHONE_BLOCKED
@@ -282,7 +284,7 @@ class MarketSearch:
         keys = [w.key for w in parsed.words if w.key]
         shops = await self._store_rows() if keys else []
         u.hashtags = await self._known_hashtags(keys, shops)
-        if cursor is None:  # the first page is the search; "Voir plus" is the same search
+        if cursor is None and not typeahead:  # the first page is the search ("Voir plus" too)
             await record_search(  # what buyers look for, never who (the caller commits)
                 self.s,
                 raw=q,

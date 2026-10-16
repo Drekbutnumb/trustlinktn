@@ -236,7 +236,8 @@ async def test_a_book_order_has_the_same_shape(api, session, signup, chic):
             "photo": None,
         }
     ]
-    assert detail["can_cancel"] is False and detail["next_action"] is None
+    # typed by the store for her number and not confirmed by her yet: it waits for her
+    assert detail["can_cancel"] is False and detail["next_action"] == "confirm"
 
 
 async def test_the_buyer_cancels_until_the_store_confirms(api, session, signup, chic, robe):

@@ -7,7 +7,7 @@ import { LogoMark } from "@/components/brand";
 import { Icon } from "@/components/ui";
 import { Link, useRouter } from "@/i18n";
 import { DEMO_NUMBERS, DEMO_STORES } from "@/lib/demo";
-import { ROUTES, scanReportHref } from "@/lib/routes";
+import { postHref, ROUTES, scanReportHref } from "@/lib/routes";
 import { detect } from "@/lib/scan";
 import { cn } from "@/lib/utils";
 
@@ -276,16 +276,28 @@ function Results({
           </li>
         ))}
         {results.communities.map((c) => (
-          <li key={`c-${c.id}`} className="flex items-center gap-2 px-2 py-2">
-            <Icon name="users" size={15} strokeWidth={2.2} className="text-muted" />
-            <strong className="text-[14px]">{c.name}</strong>
-            <span className="text-[12.5px] text-muted">{t("community")}</span>
+          <li key={`c-${c.id}`}>
+            <Link
+              href={`${ROUTES.home}?feed=community&community=${encodeURIComponent(c.slug)}`}
+              className="flex items-center gap-2 rounded-md px-2 py-2 text-text no-underline hover:bg-panel2"
+              data-testid="hub-community"
+            >
+              <Icon name="users" size={15} strokeWidth={2.2} className="text-muted" />
+              <strong className="text-[14px]">{c.name}</strong>
+              <span className="text-[12.5px] text-muted">{t("community")}</span>
+            </Link>
           </li>
         ))}
         {results.posts.map((p) => (
-          <li key={`p-${p.id}`} className="flex flex-col px-2 py-2">
-            <strong className="text-[14px]">{p.title}</strong>
-            <span className="text-[12.5px] text-muted">{p.community}</span>
+          <li key={`p-${p.id}`}>
+            <Link
+              href={postHref(p.id)}
+              className="flex flex-col rounded-md px-2 py-2 text-text no-underline hover:bg-panel2"
+              data-testid="hub-post"
+            >
+              <strong className="text-[14px]">{p.title}</strong>
+              <span className="text-[12.5px] text-muted">{p.community}</span>
+            </Link>
           </li>
         ))}
       </ul>

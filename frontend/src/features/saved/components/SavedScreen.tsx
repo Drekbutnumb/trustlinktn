@@ -1,30 +1,46 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { ProductPhoto } from "@/components/brand";
-import { Button, Icon, type IconName } from "@/components/ui";
+import { Button, Icon, toast, type IconName } from "@/components/ui";
 import { AppPage } from "@/features/shell";
-import { Link } from "@/i18n";
+import { Link, usePathname, useRouter } from "@/i18n";
 import { useMe } from "@/lib/api";
 import { RequireAuth } from "@/lib/auth/guard";
 import { formatDinars } from "@/lib/money";
-import { disputeHref, postHref, ROUTES, storeHref } from "@/lib/routes";
+import { dashboardHref, disputeHref, postHref, ROUTES, storeHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import {
   createList,
+  deleteList,
   markSeen,
+  renameList,
+  saveAgain,
   savedItems,
+  saveSearchAgain,
+  savesWeek,
   unsave,
   updateSaved,
+  updateSearch,
   watchList,
   type SavedKind,
   type SavedPage,
   removeGone,
 } from "../api";
-import { KINDS, KIND_LOOK } from "../data";
+import {
+  KINDS,
+  KIND_LOOK,
+  LIST_NAME_MAX,
+  PAGE_MAX,
+  PAGE_SIZE,
+  SEARCH_NAME_MAX,
+  UNDO_MS,
+  kindOf,
+} from "../data";
 
 type Any = Record<string, unknown>;
 const obj = (v: unknown) => (v && typeof v === "object" ? (v as Any) : {});
@@ -57,26 +73,46 @@ export function SavedScreen() {
 
 function Saved() {
   const t = useTranslations("saved");
+  const th = useTranslations("saved.holes");
   const { me } = useMe();
   const isStore = !!me?.verified_store;
-  const [kind, setKind] = useState<SavedKind>("all");
+  // the open tab is in the address (`?kind=search` from the Marché), so a link can open it
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const kind = kindOf(params.get("kind"));
+  const setKind = (k: SavedKind) =>
+    router.replace(k === "all" ? pathname : `${pathname}?kind=${k}`, { scroll: false });
   const [listId, setListId] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [page, setPage] = useState<SavedPage | null>(null);
+  // the cards shown: the first page, then each "Voir plus" (kind, list and words kept)
+  const [items, setItems] = useState<Any[]>([]);
+  const [next, setNext] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   // the unfiltered page, kept for the lists' little photo stacks
   const [everything, setEverything] = useState<Any[]>([]);
   const [tick, setTick] = useState(0);
   const [newList, setNewList] = useState<string | null>(null);
+  // after a change, the same filters bring back as many cards as were shown (up to the API's most)
+  const shown = useRef({ key: "", count: 0 });
 
   useEffect(() => {
     const c = new AbortController();
     const whole = kind === "all" && !listId && !q;
+    const key = `${kind}|${listId ?? ""}|${q}`;
+    const keep = shown.current.key === key ? shown.current.count : 0;
+    const limit = Math.min(PAGE_MAX, Math.max(PAGE_SIZE, keep));
     const timer = window.setTimeout(
       () =>
-        savedItems({ kind, list: listId, q }, c.signal).then(
+        savedItems({ kind, list: listId, q, limit }, c.signal).then(
           (r) => {
+            const got = list((r as Any).items);
+            shown.current = { key, count: got.length };
             setPage(r);
-            if (whole) setEverything(list((r as Any).items));
+            setItems(got);
+            setNext(str((r as Any).next_cursor) || null);
+            if (whole) setEverything(got);
           },
           () => undefined,
         ),
@@ -88,6 +124,22 @@ function Saved() {
     };
   }, [kind, listId, q, tick]);
   const reload = () => setTick((n) => n + 1);
+  const loadMore = async () => {
+    if (!next) return;
+    setLoadingMore(true);
+    try {
+      const r = await savedItems({ kind, list: listId, q, cursor: next });
+      const got = list((r as Any).items);
+      shown.current = { ...shown.current, count: items.length + got.length };
+      setItems((x) => [...x, ...got]);
+      setNext(str((r as Any).next_cursor) || null);
+    } catch {
+      // the button stays: she can try again
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+  const remove = useRemove(reload);
   // the page renders after sign-in, in the browser: the remembered layout is read once
   const [layout, setLayout] = useState<"grid" | "list">(() => {
     try {
@@ -100,7 +152,6 @@ function Saved() {
     }
   });
   const p = (page ?? {}) as Any;
-  const items = list(p.items);
   const counts = obj(p.counts);
   const lists = list(p.lists);
   const changed = items.filter((i) => i.unseen === true);
@@ -150,6 +201,7 @@ function Saved() {
       }
     >
       <div className="flex flex-col" data-testid="saved">
+        {isStore ? <AtYourStore /> : null}
         <section
           className="relative flex flex-wrap items-center gap-2 overflow-hidden rounded-lg border border-line-hi bg-panel px-4 py-3"
           data-testid="since-last-visit"
@@ -219,7 +271,9 @@ function Saved() {
                 type="button"
                 role="tab"
                 aria-selected={kind === k}
-                onClick={() => setKind(k)}
+                onClick={() => {
+                  if (k !== kind) setKind(k);
+                }}
                 className={cn(
                   "relative inline-flex h-[46px] items-center gap-[7px] border-0 bg-transparent px-[13px] font-display text-[15.5px] font-bold whitespace-nowrap hover:text-text",
                   kind === k ? "text-text" : "text-muted",
@@ -289,36 +343,46 @@ function Saved() {
             ].map((l) => {
               const sw = swatchesOf(l.id);
               return (
-                <button
+                <ListRow
                   key={l.id ?? "all"}
-                  type="button"
-                  aria-pressed={listId === l.id}
-                  onClick={() => setListId(l.id)}
-                  className={cn(
-                    "grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-strip border-0 bg-transparent px-2.5 py-2 text-start text-[14px] hover:text-text",
-                    listId === l.id
-                      ? "font-bold text-text ring-1 ring-line-hi ring-inset"
-                      : "font-semibold text-muted",
-                  )}
+                  id={l.id}
+                  name={l.name}
+                  onChanged={reload}
+                  onDeleted={() => {
+                    if (listId === l.id) setListId(null);
+                    reload();
+                  }}
                 >
-                  <span aria-hidden className="relative h-8 w-11">
-                    {sw.length ? (
-                      sw.map((s, i) => (
-                        <span
-                          key={s.seed}
-                          className="absolute top-0 h-8 w-6 overflow-hidden rounded-xs ring-2 ring-bg"
-                          style={{ insetInlineStart: i * 10, zIndex: 3 - i }}
-                        >
-                          <ProductPhoto url={s.url} seed={s.seed} className="size-full" />
-                        </span>
-                      ))
-                    ) : (
-                      <i className="absolute start-0 top-0 h-8 w-6 rounded-xs bg-panel2 ring-2 ring-bg" />
+                  <button
+                    type="button"
+                    aria-pressed={listId === l.id}
+                    onClick={() => setListId(l.id)}
+                    className={cn(
+                      "grid min-w-0 flex-1 grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-strip border-0 bg-transparent px-2.5 py-2 text-start text-[14px] hover:text-text",
+                      listId === l.id
+                        ? "font-bold text-text ring-1 ring-line-hi ring-inset"
+                        : "font-semibold text-muted",
                     )}
-                  </span>
-                  <span className="truncate">{l.name}</span>
-                  <span className="font-mono text-[11px] font-normal text-faint">{l.count}</span>
-                </button>
+                  >
+                    <span aria-hidden className="relative h-8 w-11">
+                      {sw.length ? (
+                        sw.map((s, i) => (
+                          <span
+                            key={s.seed}
+                            className="absolute top-0 h-8 w-6 overflow-hidden rounded-xs ring-2 ring-bg"
+                            style={{ insetInlineStart: i * 10, zIndex: 3 - i }}
+                          >
+                            <ProductPhoto url={s.url} seed={s.seed} className="size-full" />
+                          </span>
+                        ))
+                      ) : (
+                        <i className="absolute start-0 top-0 h-8 w-6 rounded-xs bg-panel2 ring-2 ring-bg" />
+                      )}
+                    </span>
+                    <span className="truncate">{l.name}</span>
+                    <span className="font-mono text-[11px] font-normal text-faint">{l.count}</span>
+                  </button>
+                </ListRow>
               );
             })}
             {newList === null ? (
@@ -375,11 +439,24 @@ function Saved() {
               >
                 {items.map((it) => (
                   <li key={str(it.key)}>
-                    <SavedCard it={it} lists={lists} onChanged={reload} />
+                    <SavedCard it={it} lists={lists} onChanged={reload} onRemove={remove} />
                   </li>
                 ))}
               </ul>
             )}
+            {next ? (
+              <div className="mt-4 flex justify-center">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={loadingMore}
+                  onClick={() => void loadMore()}
+                  data-testid="saved-more"
+                >
+                  {th("more")}
+                </Button>
+              </div>
+            ) : null}
             {isStore ? <Watch /> : null}
           </div>
         </div>
@@ -388,8 +465,20 @@ function Saved() {
   );
 }
 
-function SavedCard({ it, lists, onChanged }: { it: Any; lists: Any[]; onChanged: () => void }) {
+function SavedCard({
+  it,
+  lists,
+  onChanged,
+  onRemove,
+}: {
+  it: Any;
+  lists: Any[];
+  onChanged: () => void;
+  onRemove: (it: Any, type: string, id: string) => void;
+}) {
   const t = useTranslations("saved");
+  const th = useTranslations("saved.holes");
+  const [rename, setRename] = useState<string | null>(null);
   const locale = useLocale();
   const format = useFormatter();
   const [now] = useState(() => Date.now());
@@ -523,7 +612,7 @@ function SavedCard({ it, lists, onChanged }: { it: Any; lists: Any[]; onChanged:
         type="button"
         aria-label={t("remove")}
         title={t("remove")}
-        onClick={() => void unsave(type, id).then(onChanged)}
+        onClick={() => onRemove(it, type, id)}
         className="absolute end-3.5 -top-px z-10 h-9 w-[26px] border-0 p-0 [clip-path:polygon(0_0,100%_0,100%_100%,50%_74%,0_100%)] hover:h-7 motion-safe:transition-[height]"
         style={{ background: look.color }}
       />
@@ -639,12 +728,73 @@ function SavedCard({ it, lists, onChanged }: { it: Any; lists: Any[]; onChanged:
             </button>
           </div>
         ) : null}
+        {type === "search" && it.available !== false ? (
+          <div className="mt-[3px] flex flex-wrap gap-1.5">
+            {/* "alerte nouveautés": told once a day at most when it has new results */}
+            <button
+              type="button"
+              aria-pressed={it.alert_new === true}
+              onClick={() =>
+                void updateSearch(id, { alert_new: !(it.alert_new === true) }).then(
+                  onChanged,
+                  () => undefined,
+                )
+              }
+              className={cn(
+                TOOL,
+                it.alert_new
+                  ? "border-b-2 border-step-review text-text"
+                  : "border-line text-muted hover:border-line-hi hover:text-text",
+              )}
+              data-testid="alert-new"
+            >
+              <Icon name="bell" size={11} /> {th("alertNew")}
+            </button>
+            <button
+              type="button"
+              aria-expanded={rename !== null}
+              onClick={() => setRename(rename === null ? str(item.name) || title : null)}
+              className={cn(TOOL, "border-line text-muted hover:border-line-hi hover:text-text")}
+              data-testid="search-rename"
+            >
+              <Icon name="pencil" size={11} /> {th("rename")}
+            </button>
+          </div>
+        ) : null}
+        {rename !== null ? (
+          <form
+            className="mt-[3px] flex gap-1.5"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await updateSearch(id, { name: rename.trim() || null }).catch(() => undefined);
+              setRename(null);
+              onChanged();
+            }}
+          >
+            <input
+              autoFocus
+              value={rename}
+              maxLength={SEARCH_NAME_MAX}
+              onChange={(e) => setRename(e.target.value)}
+              aria-label={th("renameLabel")}
+              className="h-8 min-w-0 flex-1 rounded-md border border-line bg-input px-2 text-[13px] text-text outline-none"
+            />
+            <button type="submit" className={cn(TOOL, "border-line text-muted")}>
+              {t("ok")}
+            </button>
+          </form>
+        ) : null}
         {note !== null ? (
           <form
             className="mt-[3px] flex gap-1.5"
             onSubmit={async (e) => {
               e.preventDefault();
-              await updateSaved(type, id, { note: note.trim() || null }).catch(() => undefined);
+              const value = note.trim() || null;
+              await (
+                type === "search"
+                  ? updateSearch(id, { note: value })
+                  : updateSaved(type, id, { note: value })
+              ).catch(() => undefined);
               setNote(null);
               onChanged();
             }}
@@ -675,15 +825,18 @@ function SavedCard({ it, lists, onChanged }: { it: Any; lists: Any[]; onChanged:
         <div className="mt-1.5 flex items-center gap-2 border-t border-dashed border-line-hi pt-[9px]">
           <span className="flex min-w-0 flex-1 flex-wrap gap-[5px]">
             {myList ? <span className={CHIP}>{str(myList.name)}</span> : null}
-            <button
-              type="button"
-              aria-expanded={picking}
-              title={t("lists.move")}
-              onClick={() => setPicking((v) => !v)}
-              className={cn(CHIP, "text-text hover:border-line-hi hover:bg-panel2")}
-            >
-              {t("lists.none")}
-            </button>
+            {/* a saved search is never in a list (the API keeps searches apart) */}
+            {type !== "search" ? (
+              <button
+                type="button"
+                aria-expanded={picking}
+                title={t("lists.move")}
+                onClick={() => setPicking((v) => !v)}
+                className={cn(CHIP, "text-text hover:border-line-hi hover:bg-panel2")}
+              >
+                {t("lists.none")}
+              </button>
+            ) : null}
             {note === null && !str(it.note) && type !== "store" ? (
               <button
                 type="button"
@@ -778,5 +931,220 @@ function Watch() {
         })}
       </ul>
     </section>
+  );
+}
+
+/**
+ * Taking something off (the ribbon): it goes at once, and "Annuler" stays five seconds (drawing
+ * saved-desktop): the thing is saved again through its own path (a store and a dispute are followed
+ * again), with its note and its list; a saved search comes back with its words, name and alert.
+ */
+function useRemove(onChanged: () => void): (it: Any, type: string, id: string) => void {
+  const t = useTranslations("saved.holes.undo");
+  return (it, type, id) => {
+    void unsave(type, id).then(
+      () => {
+        onChanged();
+        toast({
+          id: "saved-undo",
+          title: t("removed"),
+          duration: UNDO_MS,
+          action: {
+            label: t("go"),
+            onClick: () =>
+              void restore(it, type, id).then(onChanged, () => toast.error(t("failed"))),
+          },
+        });
+      },
+      () => toast.error(t("removeFailed")),
+    );
+  };
+}
+
+async function restore(it: Any, type: string, id: string): Promise<void> {
+  const note = str(it.note) || null;
+  if (type === "search") {
+    const item = obj(it.item);
+    const again = (await saveSearchAgain({
+      query: obj(item.query),
+      name: str(item.name) || null,
+      alert_new: it.alert_new !== false,
+    })) as Any;
+    if (note && str(again.id)) await updateSearch(str(again.id), { note });
+    return;
+  }
+  await saveAgain(type, id);
+  const body: { note?: string | null; list_id?: string | null; alert_price?: boolean } = {};
+  if (note) body.note = note;
+  if (str(it.list_id)) body.list_id = str(it.list_id);
+  if (type === "product" && it.alert_price === true) body.alert_price = true;
+  if (Object.keys(body).length) await updateSaved(type, id, body);
+}
+
+/**
+ * One list in the column of lists: picking it filters the page; "…" renames it or deletes it (what
+ * was in it goes back to no list: nothing saved is lost). "Tout" has no menu.
+ */
+function ListRow({
+  id,
+  name,
+  onChanged,
+  onDeleted,
+  children,
+}: {
+  id: string | null;
+  name: string;
+  onChanged: () => void;
+  onDeleted: () => void;
+  children: React.ReactNode;
+}) {
+  const t = useTranslations("saved.holes.lists");
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState(name);
+  const [sure, setSure] = useState(false);
+  const [error, setError] = useState(false);
+  if (id === null) return <>{children}</>;
+  return (
+    <div data-testid="saved-list">
+      <div className="flex items-center gap-0.5">
+        {children}
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-label={t("manage", { name })}
+          title={t("manage", { name })}
+          onClick={() => {
+            setOpen((v) => !v);
+            setDraft(name);
+            setSure(false);
+            setError(false);
+          }}
+          className="grid size-8 shrink-0 place-items-center rounded-sm border-0 bg-transparent text-muted hover:bg-panel2 hover:text-text"
+          data-testid="saved-list-manage"
+        >
+          <Icon name="more" size={14} />
+        </button>
+      </div>
+      {open ? (
+        <div className="mx-1.5 mt-1 mb-1.5 flex flex-col gap-1.5 rounded-md border border-line bg-input p-2">
+          <form
+            className="flex gap-1.5"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const v = draft.trim();
+              if (!v || v === name) return;
+              setError(false);
+              try {
+                await renameList(id, v);
+                setOpen(false);
+                onChanged();
+              } catch {
+                setError(true);
+              }
+            }}
+          >
+            <input
+              value={draft}
+              maxLength={LIST_NAME_MAX}
+              onChange={(e) => setDraft(e.target.value)}
+              aria-label={t("renameLabel")}
+              className="h-8 min-w-0 flex-1 rounded-md border border-line bg-panel px-2 text-[13px] text-text outline-none"
+              data-testid="saved-list-name"
+            />
+            <Button type="submit" size="sm" disabled={!draft.trim() || draft.trim() === name}>
+              {t("rename")}
+            </Button>
+          </form>
+          {sure ? (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="basis-full text-[12px] leading-normal text-muted">
+                {t("deleteNote")}
+              </span>
+              <Button
+                size="sm"
+                onClick={async () => {
+                  setError(false);
+                  try {
+                    await deleteList(id);
+                    setOpen(false);
+                    onDeleted();
+                  } catch {
+                    setError(true);
+                  }
+                }}
+                data-testid="saved-list-delete-yes"
+              >
+                {t("deleteYes")}
+              </Button>
+              <Button size="sm" variant="secondary" onClick={() => setSure(false)}>
+                {t("keep")}
+              </Button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setSure(true)}
+              className="inline-flex h-8 w-fit items-center rounded-sm border-0 bg-transparent px-1.5 text-[12.5px] font-bold text-warn-text hover:bg-panel2"
+              data-testid="saved-list-delete"
+            >
+              {t("delete")}
+            </button>
+          )}
+          {error ? (
+            <span role="alert" className="text-[12px] text-warn-text">
+              {t("failed")}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * "CHEZ VOUS" (a verified store; drawing saved-desktop): how many times its own products were saved
+ * this week, the change from the week before, and the way to "Ma boutique › Analyse". Counts only,
+ * never who saved.
+ */
+function AtYourStore() {
+  const t = useTranslations("saved.holes.home");
+  const [week, setWeek] = useState<{ saves: number; before: number } | null>(null);
+  useEffect(() => {
+    const c = new AbortController();
+    savesWeek(c.signal).then(
+      (r) => setWeek({ saves: r.saves, before: r.saves_previous_week ?? 0 }),
+      () => setWeek(null),
+    );
+    return () => c.abort();
+  }, []);
+  if (!week) return null;
+  const change = week.saves - week.before;
+  return (
+    <Link
+      href={`${dashboardHref("analysis")}?sub=reach`}
+      className="relative mb-4 flex flex-wrap items-center gap-2 overflow-hidden rounded-lg border border-line-hi bg-panel px-4 py-3 text-text no-underline hover:border-faint"
+      data-testid="saved-at-your-store"
+    >
+      <span
+        aria-hidden
+        className="absolute inset-y-0 start-0 w-1 bg-[repeating-linear-gradient(180deg,var(--step-review)_0_9px,transparent_9px_14px)]"
+      />
+      <span className={cn(KICKER, "me-1 font-bold text-text")}>{t("k")}</span>
+      <span className="font-display text-[18px] font-bold">{t("count", { n: week.saves })}</span>
+      <span
+        className={cn(
+          CHIP,
+          "h-6 text-[11.5px]",
+          change > 0 ? "text-green" : change < 0 ? "text-warn-text" : "text-muted",
+        )}
+        title={t("vs")}
+      >
+        {change > 0 ? t("up", { n: change }) : change < 0 ? t("down", { n: -change }) : t("same")}
+        <span className="sr-only"> {t("vs")}</span>
+      </span>
+      <span className="flex-1" />
+      <span className="text-[12.5px] text-muted">{t("never")}</span>
+      <span className="text-[13px] font-bold">{t("go")} ›</span>
+    </Link>
   );
 }

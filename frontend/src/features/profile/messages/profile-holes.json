@@ -1,0 +1,218 @@
+{
+  "fr": {
+    "profile": {
+      "tabs": {
+        "myPosts": "Mes publications",
+        "myComments": "Mes commentaires"
+      },
+      "empty": {
+        "myPosts": "Vous n'avez encore rien publié.",
+        "myComments": "Vous n'avez encore rien commenté."
+      },
+      "more": "Voir plus",
+      "loading": "Chargement…",
+      "moreFailed": "La suite n'a pas pu être chargée.",
+      "retry": "Réessayer",
+      "own": {
+        "onlyYou": "vous seule",
+        "note": {
+          "myPosts": "Vous seule voyez cette liste : toutes vos publications, avec ce qu'un modérateur en a fait.",
+          "myComments": "Vous seule voyez cette liste : tous vos commentaires, avec ce qu'un modérateur en a fait."
+        },
+        "status": {
+          "hidden": "masqué",
+          "removed": "retiré"
+        },
+        "statusSub": {
+          "hidden": "Un modérateur l'a masqué : vous seule le voyez encore.",
+          "removed": "Un modérateur l'a retiré : il n'est plus public."
+        },
+        "reason": "Motif du modérateur : {reason}",
+        "onPost": "Sur <b>{title}</b> · {community}"
+      },
+      "side": {
+        "lookedMore": "Voir plus",
+        "lookedLoading": "Chargement…",
+        "tour": {
+          "k": "Relancer la visite",
+          "sub": "La visite guidée de l'accueil, encore une fois.",
+          "failed": "La visite n'a pas pu être relancée. Réessayez."
+        }
+      },
+      "nick": {
+        "k": "Pseudo",
+        "aria": "Votre pseudo",
+        "save": "Changer",
+        "saving": "…",
+        "after": "Vous pourrez le changer à nouveau le {date}.",
+        "state": {
+          "same": "Public et unique. Vous pouvez le changer une fois tous les 30 jours.",
+          "short": "Trois lettres au moins.",
+          "digits": "Pas de numéro dans un pseudo.",
+          "checking": "Vérification…",
+          "free": "Libre. « Changer » le prend, pour 30 jours.",
+          "nickname_taken": "Ce pseudo est déjà pris.",
+          "nickname_invalid": "Lettres, chiffres, point et tiret bas seulement : 3 à 20.",
+          "nickname_reserved": "Ce pseudo est réservé.",
+          "nickname_not_allowed": "Ce pseudo n'est pas permis : un numéro ou un mot qui désigne quelqu'un.",
+          "failed": "La vérification n'a pas marché. Réessayez."
+        }
+      },
+      "menu": {
+        "more": "Plus",
+        "report": "Signaler ce profil",
+        "hide": "Ne plus voir ses publications",
+        "hidden": "Vous ne verrez plus les publications de {nick}.",
+        "hiddenSub": "Cela change seulement ce que vous lisez. Paramètres › Confidentialité pour les revoir.",
+        "hiddenShort": "Ses publications sont masquées pour vous",
+        "undo": "Annuler",
+        "hideFailed": "Ce n'a pas marché. Réessayez.",
+        "privacy": "Les comptes que je masque"
+      }
+    }
+  },
+  "ar": {
+    "profile": {
+      "tabs": {
+        "myPosts": "منشوراتي",
+        "myComments": "تعليقاتي"
+      },
+      "empty": {
+        "myPosts": "لم تنشر شيئًا بعد.",
+        "myComments": "لم تعلّق على شيء بعد."
+      },
+      "more": "عرض المزيد",
+      "loading": "جارٍ التحميل…",
+      "moreFailed": "تعذّر تحميل البقية.",
+      "retry": "إعادة المحاولة",
+      "own": {
+        "onlyYou": "أنت فقط",
+        "note": {
+          "myPosts": "أنت فقط ترى هذه القائمة: كل منشوراتك، مع ما فعله المشرف بها.",
+          "myComments": "أنت فقط ترى هذه القائمة: كل تعليقاتك، مع ما فعله المشرف بها."
+        },
+        "status": {
+          "hidden": "مُخفى",
+          "removed": "محذوف"
+        },
+        "statusSub": {
+          "hidden": "أخفاه مشرف: أنت فقط ما زلت تراه.",
+          "removed": "حذفه مشرف: لم يعد علنيًا."
+        },
+        "reason": "سبب المشرف: {reason}",
+        "onPost": "على <b>{title}</b> · {community}"
+      },
+      "side": {
+        "lookedMore": "عرض المزيد",
+        "lookedLoading": "جارٍ التحميل…",
+        "tour": {
+          "k": "إعادة الجولة",
+          "sub": "الجولة المرشدة للصفحة الرئيسية، مرة أخرى.",
+          "failed": "تعذّرت إعادة الجولة. حاول مجددًا."
+        }
+      },
+      "nick": {
+        "k": "الاسم المستعار",
+        "aria": "اسمك المستعار",
+        "save": "تغيير",
+        "saving": "…",
+        "after": "يمكنك تغييره مجددًا في {date}.",
+        "state": {
+          "same": "علني وفريد. يمكنك تغييره مرة كل 30 يومًا.",
+          "short": "ثلاثة أحرف على الأقل.",
+          "digits": "لا أرقام هاتف في الاسم المستعار.",
+          "checking": "جارٍ التحقق…",
+          "free": "متاح. «تغيير» يأخذه لمدة 30 يومًا.",
+          "nickname_taken": "هذا الاسم مأخوذ.",
+          "nickname_invalid": "حروف وأرقام ونقطة وشرطة سفلية فقط: من 3 إلى 20.",
+          "nickname_reserved": "هذا الاسم محجوز.",
+          "nickname_not_allowed": "هذا الاسم غير مسموح: رقم أو كلمة تصف شخصًا.",
+          "failed": "لم ينجح التحقق. حاول مجددًا."
+        }
+      },
+      "menu": {
+        "more": "المزيد",
+        "report": "الإبلاغ عن هذا الملف",
+        "hide": "عدم رؤية منشوراته",
+        "hidden": "لن ترى بعد الآن منشورات {nick}.",
+        "hiddenSub": "هذا يغيّر ما تقرؤه فقط. الإعدادات › الخصوصية لإظهارها مجددًا.",
+        "hiddenShort": "منشوراته مخفية عنك",
+        "undo": "تراجع",
+        "hideFailed": "لم ينجح ذلك. حاول مجددًا.",
+        "privacy": "الحسابات التي أخفيها"
+      }
+    }
+  },
+  "en": {
+    "profile": {
+      "tabs": {
+        "myPosts": "My posts",
+        "myComments": "My comments"
+      },
+      "empty": {
+        "myPosts": "You have not posted anything yet.",
+        "myComments": "You have not commented on anything yet."
+      },
+      "more": "See more",
+      "loading": "Loading…",
+      "moreFailed": "The rest could not be loaded.",
+      "retry": "Try again",
+      "own": {
+        "onlyYou": "only you",
+        "note": {
+          "myPosts": "Only you see this list: all your posts, with what a moderator did to them.",
+          "myComments": "Only you see this list: all your comments, with what a moderator did to them."
+        },
+        "status": {
+          "hidden": "hidden",
+          "removed": "removed"
+        },
+        "statusSub": {
+          "hidden": "A moderator hid it: only you still see it.",
+          "removed": "A moderator removed it: it is no longer public."
+        },
+        "reason": "The moderator's reason: {reason}",
+        "onPost": "On <b>{title}</b> · {community}"
+      },
+      "side": {
+        "lookedMore": "See more",
+        "lookedLoading": "Loading…",
+        "tour": {
+          "k": "Replay the tour",
+          "sub": "The home page's guided tour, once more.",
+          "failed": "The tour could not be replayed. Try again."
+        }
+      },
+      "nick": {
+        "k": "Nickname",
+        "aria": "Your nickname",
+        "save": "Change",
+        "saving": "…",
+        "after": "You can change it again on {date}.",
+        "state": {
+          "same": "Public and unique. You can change it once every 30 days.",
+          "short": "Three letters at least.",
+          "digits": "No phone number in a nickname.",
+          "checking": "Checking…",
+          "free": "Free. \"Change\" takes it, for 30 days.",
+          "nickname_taken": "This nickname is already taken.",
+          "nickname_invalid": "Letters, digits, dot and underscore only: 3 to 20.",
+          "nickname_reserved": "This nickname is reserved.",
+          "nickname_not_allowed": "This nickname is not allowed: a number or a word that labels someone.",
+          "failed": "The check did not work. Try again."
+        }
+      },
+      "menu": {
+        "more": "More",
+        "report": "Report this profile",
+        "hide": "Stop seeing their posts",
+        "hidden": "You will no longer see {nick}'s posts.",
+        "hiddenSub": "This only changes what you read. Settings › Privacy to see them again.",
+        "hiddenShort": "Their posts are hidden for you",
+        "undo": "Undo",
+        "hideFailed": "That did not work. Try again.",
+        "privacy": "Accounts I hide"
+      }
+    }
+  }
+}

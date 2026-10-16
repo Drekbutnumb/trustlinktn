@@ -4,8 +4,8 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { ANCHORS, isBuiltRoute, ROUTES } from "@/lib/routes";
-import { appPagePaths } from "@/test/app-pages";
+import { ANCHORS, isBuiltRoute, ROUTES, SETTINGS_SECTIONS } from "@/lib/routes";
+import { APP_PAGES_DIR, appPagePaths } from "@/test/app-pages";
 
 import { ACTION_ROUTES, actionHref, actionTarget, type ActionModules } from "../data";
 
@@ -21,6 +21,17 @@ describe("actionTarget", () => {
     expect(actionTarget("/stores/verify")).toEqual({ pathname: "/setup" });
     expect(actionTarget("/claims/new")).toEqual({ pathname: "/disputes/new" });
     expect(actionTarget("/communities")).toEqual({ pathname: "/communities" });
+    expect(actionTarget("/me/claims")).toEqual({ pathname: "/disputes" });
+    expect(actionTarget("/me/claims-against")).toEqual({ pathname: "/disputes" });
+    expect(actionTarget("/me/stores")).toEqual({ pathname: "/dashboard" });
+    expect(actionTarget("/store/orders")).toEqual({ pathname: "/dashboard/orders" });
+    expect(actionTarget("/store/card")).toEqual({
+      pathname: "/dashboard/reputation",
+      query: { sub: "card" },
+    });
+    expect(actionTarget("/notifications")).toEqual({ pathname: "/notifications" });
+    expect(actionTarget("/moderation")).toEqual({ pathname: "/moderation" });
+    expect(actionTarget("/help")).toEqual({ pathname: "/settings/help" });
   });
 
   it("sends 'Les niveaux expliqués' to the level map of the landing page", () => {
@@ -32,25 +43,41 @@ describe("actionTarget", () => {
       pathname: "/disputes/new",
       query: { helper: "1" },
     });
-    expect(actionTarget("/claims/new?direction=to_delivery")).toEqual({
-      pathname: "/disputes/new",
-      query: { direction: "to_delivery" },
-    });
-    expect(actionTarget("/claims/new?direction=seller_to_buyer")).toEqual({
-      pathname: "/disputes/new",
-      query: { direction: "seller_to_buyer" },
+    expect(actionTarget("/me/claims?status=open")).toEqual({
+      pathname: "/disputes",
+      query: { status: "open" },
     });
   });
 
-  it("has no page for the routes the app has no route for yet", () => {
-    expect(actionTarget("/help")).toBeNull();
-    expect(actionTarget("/me/claims")).toBeNull();
-    expect(actionTarget("/me/claims-against")).toBeNull();
-    expect(actionTarget("/notifications")).toBeNull();
-    expect(actionTarget("/store/orders")).toBeNull();
-    expect(actionTarget("/moderation")).toBeNull();
+  it("opens the claim window on the right target: the direction becomes `about`", () => {
+    expect(actionTarget("/claims/new?direction=to_delivery")).toEqual({
+      pathname: "/disputes/new",
+      query: { about: "company" },
+    });
+    expect(actionTarget("/claims/new?direction=seller_to_buyer")).toEqual({
+      pathname: "/disputes/new",
+      query: { about: "buyer" },
+    });
+    expect(actionTarget("/claims/new?direction=buyer_to_seller&helper=1")).toEqual({
+      pathname: "/disputes/new",
+      query: { about: "store", helper: "1" },
+    });
+    // an unknown direction stays as it came; elsewhere `direction` means nothing special
+    expect(actionTarget("/claims/new?direction=nowhere")).toEqual({
+      pathname: "/disputes/new",
+      query: { direction: "nowhere" },
+    });
+    expect(actionTarget("/me/claims?direction=to_delivery")).toEqual({
+      pathname: "/disputes",
+      query: { direction: "to_delivery" },
+    });
+  });
+
+  it("has no page for the routes the app has no page for yet", () => {
+    expect(actionTarget("/me/appeals")).toBeNull();
+    expect(actionTarget("/store/photos")).toBeNull();
     // With a query string too.
-    expect(actionTarget("/me/claims?status=open")).toBeNull();
+    expect(actionTarget("/me/appeals?status=open")).toBeNull();
   });
 
   it("has no page for routes the table does not know, whatever their shape", () => {
@@ -74,7 +101,9 @@ describe("actionTarget", () => {
       if (target === null) continue;
       const found = actionTarget(route);
       expect(found, route).not.toBeNull();
-      expect(known.has(found!.pathname), `${route} -> ${found!.pathname}`).toBe(true);
+      // a route of ROUTES, or a tab / section under one (`dashboardHref`, `settingsHref`)
+      const ok = known.has(found!.pathname) || isBuiltRoute(found!.pathname);
+      expect(ok, `${route} -> ${found!.pathname}`).toBe(true);
     }
   });
 
@@ -82,6 +111,7 @@ describe("actionTarget", () => {
     expect(actionTarget("/check")).not.toBe(ACTION_ROUTES["/check"]);
     expect(actionTarget("/claims/new?helper=1")).not.toBe(ACTION_ROUTES["/claims/new"]);
     expect(actionHref("/check")).not.toBe(ACTION_ROUTES["/check"]);
+    expect(actionTarget("/store/card")!.query).not.toBe(ACTION_ROUTES["/store/card"]!.query);
   });
 });
 
@@ -117,8 +147,19 @@ describe("actionHref", () => {
   });
 
   it("never offers a button whose page folder does not exist (it would open the 404 page)", () => {
-    const pages = appPagePaths();
-    expect(pages.has(ROUTES.landing)).toBe(true);
+    const fixed = appPagePaths();
+    expect(fixed.has(ROUTES.landing)).toBe(true);
+    // the sections of Paramètres share one page folder (`settings/[section]`)
+    const sections = existsSync(resolve(APP_PAGES_DIR, "(app)/settings/[section]/page.tsx"));
+    const pages = {
+      has: (pathname: string) =>
+        fixed.has(pathname) ||
+        (sections &&
+          pathname.startsWith(`${ROUTES.settings}/`) &&
+          (SETTINGS_SECTIONS as readonly string[]).includes(
+            pathname.slice(ROUTES.settings.length + 1),
+          )),
+    };
     const shown = Object.keys(ACTION_ROUTES).flatMap((route) => {
       const href = actionHref(route, MODULES_ON);
       return href ? [{ route, pathname: href.pathname }] : [];
@@ -136,10 +177,20 @@ describe("actionHref", () => {
     expect(hidden).toEqual([]);
   });
 
-  it("hides the routes without an app route and the unknown ones", () => {
-    expect(actionHref("/help")).toBeNull();
-    expect(actionHref("/moderation")).toBeNull();
-    expect(actionHref("/me/claims?status=open")).toBeNull();
+  it("shows the buttons of the pages that landed", () => {
+    expect(actionHref("/help")).toEqual({ pathname: "/settings/help" });
+    expect(actionHref("/store/orders")).toEqual({ pathname: "/dashboard/orders" });
+    expect(actionHref("/notifications")).toEqual({ pathname: "/notifications" });
+    expect(actionHref("/check?tab=delivery")).toEqual({ pathname: "/delivery" });
+    expect(actionHref("/claims/new?direction=to_delivery")).toEqual({
+      pathname: "/disputes/new",
+      query: { about: "company" },
+    });
+  });
+
+  it("hides the routes without an app page and the unknown ones", () => {
+    expect(actionHref("/me/appeals")).toBeNull();
+    expect(actionHref("/store/photos")).toBeNull();
     expect(actionHref("/nowhere")).toBeNull();
     expect(actionHref("")).toBeNull();
     expect(actionHref("constructor")).toBeNull();

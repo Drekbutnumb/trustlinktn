@@ -1,0 +1,82 @@
+/*
+ * The public link pages (no drawing, docs/HANDOFF.md 3c): built in the look of the public pages
+ * already drawn, the store's facts record above all (store-desktop `.sp-rec`): a ticket notched on
+ * both sides, a dashed head strip, mono labels. Colours, radii and motion are tokens
+ * (src/styles/tokens.css); reduced motion is respected globally.
+ */
+
+.ticket {
+  box-shadow: 0 44px 70px -62px var(--line-hi);
+}
+
+.notch {
+  position: absolute;
+  top: 34px;
+  z-index: 2;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--line-hi);
+  border-radius: 50%;
+  background: var(--bg);
+}
+
+.notchStart {
+  inset-inline-start: -9px;
+}
+
+.notchEnd {
+  inset-inline-end: -9px;
+}
+
+.k {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.mark {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--line-hi);
+  border-radius: var(--r-tile);
+  background: var(--panel2);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tiles3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 640px) {
+  .tiles,
+  .tiles3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.fadeIn {
+  animation: fade-in var(--dur) var(--ease-out) both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}

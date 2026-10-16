@@ -8,7 +8,7 @@ address (they stay inside one order, logged), and nothing edits the store's fact
 
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Path, Query
 
 from app.api.deps import CurrentUser, DbSession
 from app.api.v1.store_today_schemas import (
@@ -16,13 +16,18 @@ from app.api.v1.store_today_schemas import (
     StoreRulesOut,
     StoreSearchOut,
     StoreTabCountsOut,
+    TaskSnoozeOut,
+    TaskSnoozesClearedOut,
     TodayGlanceOut,
     TodayOut,
+    WeeklySummaryPreviewOut,
 )
 from app.services.store_today.glance import GlanceService
 from app.services.store_today.rules_service import StoreRulesService
 from app.services.store_today.search import StoreSearchService
+from app.services.store_today.snooze import TaskSnoozeService
 from app.services.store_today.today import TodayService
+from app.services.store_today.weekly import preview as weekly_preview
 
 router = APIRouter(prefix="/api/v1", tags=["my store"])
 
@@ -111,3 +116,56 @@ async def get_my_store_tab_counts(user: CurrentUser, session: DbSession) -> Stor
 
     Errors: `404 no_store`, `403 store_not_verified`."""
     return await GlanceService(session).tab_counts(user)
+
+
+@router.post(
+    "/me/store/today/tasks/{task_key}/snooze",
+    response_model=TaskSnoozeOut,
+    summary="Put a task off until tomorrow",
+)
+async def snooze_my_store_task(
+    user: CurrentUser,
+    session: DbSession,
+    task_key: Annotated[str, Path(max_length=120, description="a task's `key` (`<kind>:<id>`)")],
+) -> TaskSnoozeOut:
+    """The verified store owner. "Rappeler demain": the task leaves the queue of the day until
+    tomorrow morning (`store_task_snooze_hour`, Tunis time), then comes back by itself. Only the
+    kinds without a hard deadline (`store_task_snooze_kinds`: a question, a review, low stock); the
+    tiles still count it. Nothing public changes. Put off again: the same answer.
+
+    Errors: `404 no_store`, `403 store_not_verified`, `422 task_not_snoozable`, `404
+    task_not_found` (not in the queue now)."""
+    out = await TaskSnoozeService(session).snooze(user, task_key)
+    await session.commit()
+    return out
+
+
+@router.delete(
+    "/me/store/today/snoozes",
+    response_model=TaskSnoozesClearedOut,
+    summary="Bring the put-off tasks back",
+)
+async def restore_my_store_tasks(user: CurrentUser, session: DbSession) -> TaskSnoozesClearedOut:
+    """The verified store owner. "Les remettre": every task put off comes back in the queue now
+    (the rows stay, with `cleared_at`).
+
+    Errors: `404 no_store`, `403 store_not_verified`."""
+    restored = await TaskSnoozeService(session).restore_all(user)
+    await session.commit()
+    return TaskSnoozesClearedOut(restored=restored)
+
+
+@router.get(
+    "/me/store/weekly-summary/preview",
+    response_model=WeeklySummaryPreviewOut,
+    summary="What my Monday summary says",
+)
+async def preview_my_weekly_summary(
+    user: CurrentUser, session: DbSession
+) -> WeeklySummaryPreviewOut:
+    """The verified store owner. "Ce que vous recevrez lundi à 9 h": the Monday summary with the
+    numbers of the last whole week (Monday to Sunday, Tunis days), when the next one goes out,
+    whether the switch is on and whether there would be anything to send. Numbers, ids and names.
+
+    Errors: `404 no_store`, `403 store_not_verified`."""
+    return await weekly_preview(session, user)

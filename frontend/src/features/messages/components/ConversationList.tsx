@@ -5,7 +5,7 @@ import type { CSSProperties } from "react";
 import { useState } from "react";
 
 import { ProductPhoto } from "@/components/brand";
-import { Icon } from "@/components/ui";
+import { Button, Icon } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
 import type { ConversationPage, ConversationRow } from "../api";
@@ -22,6 +22,8 @@ export function kindColor(kind: string): CSSProperties {
 /** The list (drawing: search, filters with counts, one row per conversation). */
 export function ConversationList({
   page,
+  items,
+  more,
   filter,
   onFilter,
   q,
@@ -31,6 +33,9 @@ export function ConversationList({
   onOpen,
 }: {
   page: ConversationPage | null;
+  /** The rows shown: the first page, then the older ones read with "Voir plus". */
+  items: ConversationRow[];
+  more: { hasMore: boolean; loading: boolean; load: () => Promise<void> };
   filter: Filter;
   onFilter: (f: Filter) => void;
   q: string;
@@ -40,7 +45,6 @@ export function ConversationList({
   onOpen: (id: string) => void;
 }) {
   const t = useTranslations("messages");
-  const items = page?.items ?? [];
   const counts = (page?.counts ?? {}) as Record<string, number>;
   return (
     <section className={styles.list} aria-label={t("listAria")} data-testid="conversation-list">
@@ -88,6 +92,19 @@ export function ConversationList({
           <p className="m-0 px-[18px] py-[26px] text-[13.5px] leading-normal text-muted">
             {t(q || filter !== "all" ? "noRows" : "noRowsYet")}
           </p>
+        ) : null}
+        {more.hasMore && items.length ? (
+          <div className="px-3.5 py-3">
+            <Button
+              variant="outline"
+              className="w-full"
+              loading={more.loading}
+              onClick={() => void more.load()}
+              data-testid="conversations-more"
+            >
+              {t("more")}
+            </Button>
+          </div>
         ) : null}
       </div>
     </section>

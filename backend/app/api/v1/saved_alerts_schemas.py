@@ -39,6 +39,19 @@ class MySavedSearchQueryIn(BaseModel):
     price_min: Decimal | None = Field(default=None, ge=0, max_digits=10, decimal_places=3)
     price_max: Decimal | None = Field(default=None, ge=0, max_digits=10, decimal_places=3)
     sort: SearchSort = "newest"
+    # The Marché's other filters, as on `GET /market/search` (kept only when given).
+    condition: str | None = Field(default=None, max_length=32, description="a condition code")
+    type: str | None = Field(default=None, max_length=32, description="a product type code")
+    size: str | None = Field(default=None, max_length=32, description="a size code, in stock")
+    colour: str | None = Field(default=None, max_length=32, description="a colour code, in stock")
+    store_type: str | None = Field(default=None, max_length=32, description="a store type code")
+    in_stock: bool = False
+    option: list[str] = Field(
+        default_factory=list, max_length=6, description="`axis:value`, as on the search"
+    )
+    fact: list[str] = Field(
+        default_factory=list, max_length=6, description="`field:value`, as on the search"
+    )
 
 
 class MySavedSearchQueryOut(BaseModel):
@@ -48,6 +61,14 @@ class MySavedSearchQueryOut(BaseModel):
     price_min: Decimal | None
     price_max: Decimal | None
     sort: SearchSort
+    condition: str | None = None
+    type: str | None = None
+    size: str | None = None
+    colour: str | None = None
+    store_type: str | None = None
+    in_stock: bool = False
+    option: list[str] = Field(default_factory=list)
+    fact: list[str] = Field(default_factory=list)
 
 
 class MySavedSearchIn(BaseModel):
@@ -132,4 +153,8 @@ class StoreSavesWeekOut(BaseModel):
 
     week_start: date
     saves: int
+    saves_previous_week: int = Field(
+        default=0,
+        description="the same count over the 7 days before `week_start` (the band's change)",
+    )
     by_product: list[StoreSavesWeekProductOut] = Field(description="most saved first")

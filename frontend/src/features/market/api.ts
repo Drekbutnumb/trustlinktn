@@ -19,6 +19,8 @@ export type CatalogueReference = Schemas["ProductReferenceOut"];
 
 export interface ListQuery {
   category?: string;
+  /** A product type (`GET /reference/catalogue` types). */
+  type?: string;
   condition?: string;
   price_min?: number;
   price_max?: number;
@@ -27,9 +29,29 @@ export interface ListQuery {
   in_stock?: boolean;
   governorate?: string;
   store?: string;
+  store_type?: string;
   hashtag?: string;
+  /** Options of the stock grid in stock, `axis:value` (`GET /market/facets`). */
+  option?: string[];
+  /** Lines of the product sheet, `field:value`, any case (`GET /market/facets`). */
+  fact?: string[];
+  /** "Livré chez moi": only what the store delivers to the governorate. */
+  delivers?: boolean;
+  /** "Livraison en 48 h": delivered to the governorate within the setting's days. */
+  fast?: boolean;
   sort?: "newest" | "price_asc" | "price_desc" | "followed";
   cursor?: string | null;
+  limit?: number;
+}
+
+export type Facets = Schemas["MarketFacetsOut"];
+export type AsPictured = Schemas["MarketAsPicturedOut"];
+export type BuyerPhoto = Schemas["MarketBuyerPhotoOut"];
+export type FirstWords = Schemas["MarketFirstWordsOut"];
+
+/** The filter rows of a category ("Marque", "Stockage"…), from what is on sale now. */
+export function getFacets(category: string, signal?: AbortSignal) {
+  return unwrap(api.GET("/api/v1/market/facets", { params: { query: { category } }, signal }));
 }
 
 export function getProducts(query: ListQuery, signal?: AbortSignal) {
@@ -45,8 +67,18 @@ export function getRecent(governorate: string | null, signal?: AbortSignal) {
   );
 }
 
-export function search(q: string, query: ListQuery, signal?: AbortSignal): Promise<SearchOut> {
-  return unwrap(api.GET("/api/v1/market/search", { params: { query: { q, ...query } }, signal }));
+export function search(
+  q: string,
+  query: ListQuery,
+  signal?: AbortSignal,
+  typeahead = false,
+): Promise<SearchOut> {
+  return unwrap(
+    api.GET("/api/v1/market/search", {
+      params: { query: { q, ...query, ...(typeahead ? { typeahead: true } : {}) } },
+      signal,
+    }),
+  );
 }
 
 export function getProduct(id: string, governorate: string | null, signal?: AbortSignal) {
@@ -119,6 +151,115 @@ export async function setGovernorate(code: string): Promise<void> {
   await unwrap(api.PUT("/api/v1/me/market/governorate", { body: { code } }));
 }
 
+/** The governorate kept on the account (null = none). */
+export async function getGovernorate(signal?: AbortSignal): Promise<string | null> {
+  return (await unwrap(api.GET("/api/v1/me/market/governorate", { signal }))).code ?? null;
+}
+
+/** The empty choice: the account forgets its governorate (no totals any more). */
+export async function clearGovernorate(): Promise<void> {
+  await unwrap(api.DELETE("/api/v1/me/market/governorate"));
+}
+
+/* ---- comments: the author's edit and delete ---- */
+
+export function editComment(commentId: string, body: string) {
+  return unwrap(
+    api.PATCH("/api/v1/market/comments/{comment_id}", {
+      params: { path: { comment_id: commentId } },
+      body: { body },
+    }),
+  );
+}
+
+export async function deleteComment(commentId: string): Promise<void> {
+  await unwrap(
+    api.DELETE("/api/v1/market/comments/{comment_id}", {
+      params: { path: { comment_id: commentId } },
+    }),
+  );
+}
+
+/* ---- reports: a product or a comment under it (`POST /content-reports`) ---- */
+
+export type ReportReason = Schemas["ReportReasonOut"];
+
+export function getReportReasons(signal?: AbortSignal) {
+  return unwrap(api.GET("/api/v1/content-reports/reasons", { signal }));
+}
+
+export async function report(
+  targetType: "product" | "pcomment",
+  targetId: string,
+  reason: string,
+  note?: string | null,
+): Promise<void> {
+  await unwrap(
+    api.POST("/api/v1/content-reports", {
+      body: { target_type: targetType, target_id: targetId, reason, note: note ?? null },
+    }),
+  );
+}
+
+/* ---- the store behind a product ---- */
+
+export async function followStore(profileId: string, on: boolean): Promise<void> {
+  const params = { path: { profile_id: profileId } };
+  await unwrap(
+    on
+      ? api.PUT("/api/v1/stores/{profile_id}/follow", { params })
+      : api.DELETE("/api/v1/stores/{profile_id}/follow", { params }),
+  );
+}
+
+/** The store's public page (whether I follow it, its pages elsewhere for "Son rapport complet",
+ * its shop for a pick-up). */
+export function getStorePage(slug: string, signal?: AbortSignal) {
+  return unwrap(api.GET("/api/v1/public/stores/{slug}", { params: { path: { slug } }, signal }));
+}
+export type StorePage = Awaited<ReturnType<typeof getStorePage>>;
+
+/** Its public disputes (masked cards), newest activity first. */
+export function getStoreDisputes(slug: string, limit: number, signal?: AbortSignal) {
+  return unwrap(
+    api.GET("/api/v1/public/stores/{slug}/disputes", {
+      params: { path: { slug }, query: { limit } },
+      signal,
+    }),
+  );
+}
+export type StoreDispute = Awaited<ReturnType<typeof getStoreDisputes>>["items"][number];
+
+/* ---- the right column: my order on its way, the store's "À vous", my saved searches ---- */
+
+export async function getOpenOrder(signal?: AbortSignal) {
+  const rows = await unwrap(
+    api.GET("/api/v1/me/orders", { params: { query: { tab: "on_the_way", limit: 1 } }, signal }),
+  );
+  return rows[0] ?? null;
+}
+export type OpenOrder = NonNullable<Awaited<ReturnType<typeof getOpenOrder>>>;
+
+export function getTodo(signal?: AbortSignal) {
+  return unwrap(api.GET("/api/v1/me/todo", { signal }));
+}
+export type Todo = Awaited<ReturnType<typeof getTodo>>;
+
+export function getSavedSearches(signal?: AbortSignal) {
+  return unwrap(api.GET("/api/v1/me/saved/searches", { signal }));
+}
+export type SavedSearch = Awaited<ReturnType<typeof getSavedSearches>>["items"][number];
+
+/** "−" / "+" in the basket. */
+export function setBasketQuantity(lineId: string, quantity: number) {
+  return unwrap(
+    api.PATCH("/api/v1/me/basket/lines/{line_id}", {
+      params: { path: { line_id: lineId } },
+      body: { quantity },
+    }),
+  );
+}
+
 export function getReference(signal?: AbortSignal) {
   return unwrap(api.GET("/api/v1/reference/catalogue", { signal }));
 }
@@ -164,10 +305,19 @@ export function openQuestion(productId: string) {
  * with an alert on new results. Already saved counts as done.
  */
 export async function saveSearch(query: {
-  q: string;
+  q?: string;
   category?: string;
+  price_min?: number;
   price_max?: number;
   governorate?: string;
+  condition?: string;
+  type?: string;
+  size?: string;
+  colour?: string;
+  store_type?: string;
+  in_stock?: boolean;
+  option?: string[];
+  fact?: string[];
 }): Promise<void> {
   const { error, response } = await api.POST("/api/v1/me/saved/searches", {
     body: { query, alert_new: true } as never,

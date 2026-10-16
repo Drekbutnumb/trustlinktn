@@ -65,6 +65,33 @@ export function getProduct(id: string, signal?: AbortSignal) {
   );
 }
 
+/** "Ajouter un autre produit de <boutique>": the store's products on the Marché, newest first. */
+export async function getStoreProducts(storeProfileId: string, signal?: AbortSignal) {
+  const page = await unwrap(
+    api.GET("/api/v1/market/products", {
+      params: { query: { store: storeProfileId, limit: 24 } },
+      signal,
+    }),
+  );
+  return page.items;
+}
+export type StoreProduct = Awaited<ReturnType<typeof getStoreProducts>>[number];
+
+/** Adds a product to the basket (its options are chosen on this page, in "Le produit"). */
+export function addToBasket(productId: string) {
+  return unwrap(
+    api.PUT("/api/v1/me/basket/lines", {
+      body: { product_id: productId, options: {}, quantity: 1 } as never,
+    }),
+  );
+}
+
+/** The store's public page: its shop (address, hours, map) for a pick-up. */
+export function getStorePage(slug: string, signal?: AbortSignal) {
+  return unwrap(api.GET("/api/v1/public/stores/{slug}", { params: { path: { slug } }, signal }));
+}
+export type StoreShop = NonNullable<Awaited<ReturnType<typeof getStorePage>>["shop"]>;
+
 export function getStoreReference(signal?: AbortSignal) {
   return unwrap(api.GET("/api/v1/reference/stores", { signal }));
 }

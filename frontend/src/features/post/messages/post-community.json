@@ -1,0 +1,329 @@
+{
+  "fr": {
+    "post": {
+      "own": {
+        "edit": "Modifier",
+        "delete": "Supprimer",
+        "deleteWhy": "Supprimer cette publication ? Elle disparaît pour tout le monde, ses réponses avec elle.",
+        "deleteConfirm": "Oui, supprimer",
+        "keep": "Garder",
+        "deleted": "Vous avez supprimé cette publication.",
+        "back": "Retour aux communautés"
+      },
+      "edit": {
+        "title": "Titre",
+        "body": "Texte",
+        "price": "Prix (DT)",
+        "note": "Mêmes règles qu'à la publication. La publication portera la mention « modifié ».",
+        "cancel": "Annuler",
+        "save": "Enregistrer",
+        "failed": "La modification n'est pas passée. Réessayez."
+      },
+      "comment": {
+        "removed": "Cette réponse a été supprimée.",
+        "restore": "Annuler le masquage",
+        "edit": "Modifier",
+        "delete": "Supprimer",
+        "deleteWhy": "Supprimer cette réponse ? Elle disparaît pour tout le monde.",
+        "deleteConfirm": "Oui, supprimer",
+        "keep": "Garder",
+        "cancel": "Annuler",
+        "save": "Enregistrer"
+      },
+      "composer": {
+        "file": "Fichier joint",
+        "remove": "Retirer",
+        "addPictureTitle": "Photo : des faits, sans visage ni numéro. Vous pouvez aussi la glisser ici ou la coller.",
+        "addFile": "Joindre un fichier",
+        "addFileTitle": "Fichier : un PDF, {mb} Mo au plus",
+        "cite": "Citer un membre ou une boutique",
+        "citeOther": "Taper un autre pseudo après @",
+        "notAllowed": "Ce type de fichier n'est pas accepté ici.",
+        "tooManyPictures": "{n, plural, one {Une photo au plus par réponse.} other {# photos au plus par réponse.}}",
+        "oneFile": "Un seul fichier par réponse (PDF, {mb} Mo au plus).",
+        "fileTooBig": "Ce fichier dépasse {mb} Mo.",
+        "uploading": "envoi…"
+      },
+      "parts": {
+        "edited": "modifié",
+        "check": {
+          "refused": "Pas de numéro ni d'étiquette ici :",
+          "removePhone": "Retirez le numéro pour publier.",
+          "withProof": "Un problème avec une boutique se raconte avec des preuves —",
+          "fileClaim": "déposez une réclamation avec ce texte"
+        },
+        "limits": {
+          "suspended": "Votre compte est suspendu : vous ne pouvez pas publier pour le moment.",
+          "paused": "Publication en pause pour le moment.",
+          "pausedUntil": "Publication en pause jusqu'au {date}.",
+          "rate": "Limite atteinte : réessayez dans {n} min.",
+          "leftPosts": "{n, plural, =0 {Plus de publication possible aujourd'hui} one {Il vous reste # publication aujourd'hui} other {Il vous reste # publications aujourd'hui}}",
+          "leftReplies": "{n, plural, =0 {Plus de réponse possible aujourd'hui} one {Il vous reste # réponse aujourd'hui} other {Il vous reste # réponses aujourd'hui}}",
+          "newAccount": "compte récent : limites plus strictes jusqu'au {date}"
+        },
+        "mention": {
+          "verified": "propriétaire vérifié",
+          "verifiedHere": "vérifiée sur TrustLinkTN",
+          "unverified": "propriétaire non vérifié",
+          "page": "Sa page",
+          "check": "Vérifier"
+        }
+      }
+    },
+    "errors": {
+      "codes": {
+        "phone_number_not_allowed": "Pas de numéro de téléphone ici : retirez-le pour publier.",
+        "accusation_not_allowed": "Pas d'étiquette sur une personne : décrivez les faits, ou déposez une réclamation avec vos preuves.",
+        "post_not_editable": "Cette publication est masquée en attendant un modérateur : elle ne peut pas être modifiée.",
+        "already_shared": "Ce litige est déjà partagé dans cette communauté : une seule discussion par litige.",
+        "not_a_party": "Seules les deux parties d'un litige peuvent le partager.",
+        "dispute_not_found": "Ce litige n'est pas public, ou n'existe pas.",
+        "case_number_required": "Choisissez le litige à partager.",
+        "store_product_post_limit": "Votre boutique a déjà partagé ses produits ici aujourd'hui.",
+        "not_a_category_community": "Une boutique partage ses produits dans les communautés de catégorie seulement.",
+        "not_your_store": "Cette boutique n'est pas à vous.",
+        "price_not_allowed": "Seule une publication de boutique peut avoir un prix.",
+        "too_many_media": "Trop de photos pour une publication.",
+        "too_many_files": "Un seul fichier par réponse.",
+        "media_flagged": "Une photo montre un numéro ou un visage : masquez-la avant de publier.",
+        "media_invalid": "Une photo n'est plus disponible : retirez-la et ajoutez-la de nouveau.",
+        "media_in_use": "Cette photo est déjà utilisée ailleurs.",
+        "media_not_allowed": "Un litige partagé n'a pas de photo à lui : ses preuves masquées sont dans sa carte.",
+        "file_not_allowed": "Ce fichier n'est pas accepté ici.",
+        "store_not_allowed": "Ceci se publie sous votre pseudo, pas au nom d'une boutique.",
+        "invalid_title": "Le titre doit faire entre 3 et 200 caractères.",
+        "body_too_long": "Le texte est trop long.",
+        "invalid_body": "Écrivez quelques mots.",
+        "thread_too_deep": "Cette conversation est trop longue : répondez plus haut.",
+        "community_archived": "Cette communauté est archivée.",
+        "post_not_found": "Cette publication n'existe plus.",
+        "comment_not_found": "Cette réponse n'existe plus.",
+        "not_hidden_by_you": "Ce masquage n'est plus le vôtre : un modérateur a décidé, ou un autre animateur l'a fait.",
+        "not_visible": "Ce contenu n'est plus visible.",
+        "own_content": "Vous ne pouvez pas faire cela sur votre propre contenu.",
+        "not_animateur": "Réservé aux animateurs de cette communauté.",
+        "account_suspended": "Votre compte est suspendu.",
+        "no_store": "Vous n'avez pas encore de boutique.",
+        "store_not_verified": "Votre boutique n'est pas encore vérifiée."
+      }
+    }
+  },
+  "ar": {
+    "post": {
+      "own": {
+        "edit": "تعديل",
+        "delete": "حذف",
+        "deleteWhy": "حذف هذا المنشور؟ يختفي عند الجميع، ومعه ردوده.",
+        "deleteConfirm": "نعم، احذف",
+        "keep": "إبقاء",
+        "deleted": "حذفتَ هذا المنشور.",
+        "back": "العودة إلى المجتمعات"
+      },
+      "edit": {
+        "title": "العنوان",
+        "body": "النص",
+        "price": "السعر (د.ت)",
+        "note": "القواعد نفسها كما عند النشر. سيحمل المنشور إشارة «معدَّل».",
+        "cancel": "إلغاء",
+        "save": "حفظ",
+        "failed": "لم يمرّ التعديل. أعد المحاولة."
+      },
+      "comment": {
+        "removed": "حُذف هذا الرد.",
+        "restore": "إلغاء الإخفاء",
+        "edit": "تعديل",
+        "delete": "حذف",
+        "deleteWhy": "حذف هذا الرد؟ يختفي عند الجميع.",
+        "deleteConfirm": "نعم، احذف",
+        "keep": "إبقاء",
+        "cancel": "إلغاء",
+        "save": "حفظ"
+      },
+      "composer": {
+        "file": "ملف مرفق",
+        "remove": "إزالة",
+        "addPictureTitle": "صورة: وقائع، دون وجه ولا رقم. يمكنك أيضًا سحبها إلى هنا أو لصقها.",
+        "addFile": "إرفاق ملف",
+        "addFileTitle": "ملف: PDF واحد، {mb} م.ب على الأكثر",
+        "cite": "الإشارة إلى عضو أو متجر",
+        "citeOther": "اكتب اسمًا مستعارًا آخر بعد @",
+        "notAllowed": "هذا النوع من الملفات غير مقبول هنا.",
+        "tooManyPictures": "{n, plural, one {صورة واحدة على الأكثر لكل رد.} two {صورتان على الأكثر لكل رد.} few {# صور على الأكثر لكل رد.} many {# صورة على الأكثر لكل رد.} other {# صورة على الأكثر لكل رد.}}",
+        "oneFile": "ملف واحد لكل رد (PDF، {mb} م.ب على الأكثر).",
+        "fileTooBig": "هذا الملف يتجاوز {mb} م.ب.",
+        "uploading": "جارٍ الإرسال…"
+      },
+      "parts": {
+        "edited": "معدَّل",
+        "check": {
+          "refused": "لا رقم ولا وصف هنا:",
+          "removePhone": "احذف الرقم لتنشر.",
+          "withProof": "مشكلة مع متجر تُروى بالأدلة —",
+          "fileClaim": "قدّم شكوى بهذا النص"
+        },
+        "limits": {
+          "suspended": "حسابك موقوف: لا يمكنك النشر حاليًا.",
+          "paused": "النشر متوقف مؤقتًا.",
+          "pausedUntil": "النشر متوقف حتى {date}.",
+          "rate": "بلغت الحد: أعد المحاولة بعد {n} د.",
+          "leftPosts": "{n, plural, =0 {لا مزيد من المنشورات اليوم} one {بقي لك منشور واحد اليوم} two {بقي لك منشوران اليوم} few {بقيت لك # منشورات اليوم} many {بقي لك # منشورًا اليوم} other {بقي لك # منشور اليوم}}",
+          "leftReplies": "{n, plural, =0 {لا مزيد من الردود اليوم} one {بقي لك رد واحد اليوم} two {بقي لك ردّان اليوم} few {بقيت لك # ردود اليوم} many {بقي لك # ردًّا اليوم} other {بقي لك # رد اليوم}}",
+          "newAccount": "حساب جديد: حدود أشد حتى {date}"
+        },
+        "mention": {
+          "verified": "مالك متحقَّق منه",
+          "verifiedHere": "متحقَّق منه على TrustLinkTN",
+          "unverified": "مالك غير متحقَّق منه",
+          "page": "صفحته",
+          "check": "تحقّق"
+        }
+      }
+    },
+    "errors": {
+      "codes": {
+        "phone_number_not_allowed": "لا رقم هاتف هنا: احذفه لتنشر.",
+        "accusation_not_allowed": "لا أوصاف على شخص: صِف الوقائع، أو قدّم شكوى بأدلتك.",
+        "post_not_editable": "هذا المنشور مخفى في انتظار مشرف: لا يمكن تعديله.",
+        "already_shared": "هذا النزاع منشور من قبل في هذا المجتمع: نقاش واحد لكل نزاع.",
+        "not_a_party": "وحدهما طرفا النزاع يمكنهما نشره.",
+        "dispute_not_found": "هذا النزاع غير علني، أو غير موجود.",
+        "case_number_required": "اختر النزاع الذي تريد نشره.",
+        "store_product_post_limit": "نشر متجرك منتجاته هنا اليوم من قبل.",
+        "not_a_category_community": "ينشر المتجر منتجاته في مجتمعات الفئات فقط.",
+        "not_your_store": "هذا المتجر ليس لك.",
+        "price_not_allowed": "وحده منشور المتجر يمكن أن يحمل سعرًا.",
+        "too_many_media": "صور كثيرة جدًا لمنشور واحد.",
+        "too_many_files": "ملف واحد لكل رد.",
+        "media_flagged": "صورة تُظهر رقمًا أو وجهًا: أخفِه قبل النشر.",
+        "media_invalid": "صورة لم تعد متاحة: أزلها وأضفها من جديد.",
+        "media_in_use": "هذه الصورة مستعملة في مكان آخر.",
+        "media_not_allowed": "النزاع المنشور ليست له صور خاصة: أدلته المخفية في بطاقته.",
+        "file_not_allowed": "هذا الملف غير مقبول هنا.",
+        "store_not_allowed": "يُنشر هذا باسمك المستعار، لا باسم متجر.",
+        "invalid_title": "يجب أن يكون العنوان بين 3 و200 حرف.",
+        "body_too_long": "النص طويل جدًا.",
+        "invalid_body": "اكتب بضع كلمات.",
+        "thread_too_deep": "هذه المحادثة طويلة جدًا: ردّ في مستوى أعلى.",
+        "community_archived": "هذا المجتمع مؤرشف.",
+        "post_not_found": "هذا المنشور لم يعد موجودًا.",
+        "comment_not_found": "هذا الرد لم يعد موجودًا.",
+        "not_hidden_by_you": "هذا الإخفاء لم يعد لك: قرّر مشرف، أو قام به منشّط آخر.",
+        "not_visible": "هذا المحتوى لم يعد ظاهرًا.",
+        "own_content": "لا يمكنك فعل ذلك على محتواك.",
+        "not_animateur": "خاص بمنشّطي هذا المجتمع.",
+        "account_suspended": "حسابك موقوف.",
+        "no_store": "ليس لديك متجر بعد.",
+        "store_not_verified": "متجرك غير متحقَّق منه بعد."
+      }
+    }
+  },
+  "en": {
+    "post": {
+      "own": {
+        "edit": "Edit",
+        "delete": "Delete",
+        "deleteWhy": "Delete this post? It disappears for everyone, its replies with it.",
+        "deleteConfirm": "Yes, delete",
+        "keep": "Keep",
+        "deleted": "You deleted this post.",
+        "back": "Back to the communities"
+      },
+      "edit": {
+        "title": "Title",
+        "body": "Text",
+        "price": "Price (DT)",
+        "note": "Same rules as when posting. The post will show \"edited\".",
+        "cancel": "Cancel",
+        "save": "Save",
+        "failed": "The change didn't go through. Try again."
+      },
+      "comment": {
+        "removed": "This reply was deleted.",
+        "restore": "Undo the hide",
+        "edit": "Edit",
+        "delete": "Delete",
+        "deleteWhy": "Delete this reply? It disappears for everyone.",
+        "deleteConfirm": "Yes, delete",
+        "keep": "Keep",
+        "cancel": "Cancel",
+        "save": "Save"
+      },
+      "composer": {
+        "file": "Attached file",
+        "remove": "Remove",
+        "addPictureTitle": "Photo: facts, no face, no number. You can also drop it here or paste it.",
+        "addFile": "Attach a file",
+        "addFileTitle": "File: one PDF, {mb} MB at most",
+        "cite": "Quote a member or a store",
+        "citeOther": "Type another nickname after @",
+        "notAllowed": "This kind of file is not accepted here.",
+        "tooManyPictures": "{n, plural, one {One photo at most per reply.} other {# photos at most per reply.}}",
+        "oneFile": "One file per reply (PDF, {mb} MB at most).",
+        "fileTooBig": "This file is over {mb} MB.",
+        "uploading": "sending…"
+      },
+      "parts": {
+        "edited": "edited",
+        "check": {
+          "refused": "No number and no label here:",
+          "removePhone": "Remove the number to post.",
+          "withProof": "A problem with a store is told with proof —",
+          "fileClaim": "file a claim with this text"
+        },
+        "limits": {
+          "suspended": "Your account is suspended: you can't post for now.",
+          "paused": "Posting is paused for now.",
+          "pausedUntil": "Posting is paused until {date}.",
+          "rate": "Limit reached: try again in {n} min.",
+          "leftPosts": "{n, plural, =0 {No more posts today} one {# post left today} other {# posts left today}}",
+          "leftReplies": "{n, plural, =0 {No more replies today} one {# reply left today} other {# replies left today}}",
+          "newAccount": "new account: stricter limits until {date}"
+        },
+        "mention": {
+          "verified": "owner verified",
+          "verifiedHere": "verified on TrustLinkTN",
+          "unverified": "owner not verified",
+          "page": "Its page",
+          "check": "Check"
+        }
+      }
+    },
+    "errors": {
+      "codes": {
+        "phone_number_not_allowed": "No phone number here: remove it to post.",
+        "accusation_not_allowed": "No label on a person: describe the facts, or file a claim with your proof.",
+        "post_not_editable": "This post is hidden until a moderator decides: it can't be edited.",
+        "already_shared": "This dispute is already shared in this community: one discussion per dispute.",
+        "not_a_party": "Only the two parties to a dispute can share it.",
+        "dispute_not_found": "This dispute is not public, or doesn't exist.",
+        "case_number_required": "Choose the dispute to share.",
+        "store_product_post_limit": "Your store already shared its products here today.",
+        "not_a_category_community": "A store shares its products in category communities only.",
+        "not_your_store": "This store is not yours.",
+        "price_not_allowed": "Only a store post can have a price.",
+        "too_many_media": "Too many photos for one post.",
+        "too_many_files": "One file per reply.",
+        "media_flagged": "A photo shows a number or a face: mask it before posting.",
+        "media_invalid": "A photo is no longer available: remove it and add it again.",
+        "media_in_use": "This photo is already used somewhere else.",
+        "media_not_allowed": "A shared dispute has no photo of its own: its masked proof is in its card.",
+        "file_not_allowed": "This file is not accepted here.",
+        "store_not_allowed": "This is posted under your nickname, not as a store.",
+        "invalid_title": "The title must be 3 to 200 characters long.",
+        "body_too_long": "The text is too long.",
+        "invalid_body": "Write a few words.",
+        "thread_too_deep": "This thread is too deep: reply higher up.",
+        "community_archived": "This community is archived.",
+        "post_not_found": "This post no longer exists.",
+        "comment_not_found": "This reply no longer exists.",
+        "not_hidden_by_you": "This hide is no longer yours: a moderator decided, or another animateur did it.",
+        "not_visible": "This content is no longer visible.",
+        "own_content": "You can't do that on your own content.",
+        "not_animateur": "For this community's animateurs only.",
+        "account_suspended": "Your account is suspended.",
+        "no_store": "You don't have a store yet.",
+        "store_not_verified": "Your store is not verified yet."
+      }
+    }
+  }
+}

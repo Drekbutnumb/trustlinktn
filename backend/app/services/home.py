@@ -9,6 +9,9 @@ What this module says is codes and facts; the app writes the words.
   open settlement first, else the turn (services/turns.py: the turn, a request for more
   evidence, a late answer on a claim closed as "Not answered").
 - Whose turn it is and until when always come from services/turns.py; nothing is re-derived.
+- The orders' deadlines are the Marché timers' own (services/order_jobs.py, the same settings):
+  the store confirms a placed order, the buyer picks up, says it arrived, says how it went. The
+  order book has no timers; its parcels to hand over are counted for today, never listed.
 - A reader sees only the content of their own disputes (their side's originals, the other side's
   entries once the claim is public). People, buyers and delivery agents are never listed: the
   only entities named are stores.
@@ -17,11 +20,11 @@ What this module says is codes and facts; the app writes the words.
 import uuid
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 
 from redis.asyncio import Redis
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.crypto import IdentifierCrypto
@@ -125,12 +128,21 @@ class TodoList:
 
 @dataclass
 class DeadlineItem:
-    kind: str  # dispute_first_answer | dispute_turn
+    # dispute_first_answer | dispute_turn | order_confirm | orders_to_hand_over | order_pickup |
+    # order_received | order_how_it_went
+    kind: str
     mine: bool  # the reader must act ("à vous"); false: waiting for the other side
     deadline: datetime
-    claim_id: uuid.UUID
-    case_number: str | None
-    title: str | None
+    side: str  # the reader's side: claimant | respondent (a dispute), buyer | store (an order)
+    link: str  # the website path of the page where it is done (the phone app routes it too)
+    claim_id: uuid.UUID | None = None
+    case_number: str | None = None
+    title: str | None = None  # a dispute's title, an order's first item
+    order_id: uuid.UUID | None = None
+    order_reference: str | None = None
+    store: StoreRef | None = None  # the order's store
+    count: int | None = None  # orders_to_hand_over: how many
+    all_day: bool = False  # due that day, no hour (the parcels to hand over today)
 
 
 @dataclass
@@ -547,11 +559,18 @@ class HomeService:
 
     async def deadlines(self, user: User, days: int) -> Deadlines:
         """What is due in the next `days` Tunis days: the first answer of the reported side and
-        every later turn of my open disputes. `mine`: I must write; else I wait for the other
-        side. A turn already late shows today (it is not locked, it is late)."""
+        every later turn of my open disputes, then my orders' deadlines (`_order_deadlines`).
+        `mine`: I must act; else I wait for the other side. Something already late shows today
+        (it is not locked, it is late)."""
         start = tunis_today()
         end = start + timedelta(days=days - 1)
         buckets = [DeadlineDay(start + timedelta(days=i)) for i in range(days)]
+
+        def put(item: DeadlineItem) -> None:
+            day = max(item.deadline.astimezone(TUNIS).date(), start)
+            if day <= end:
+                buckets[(day - start).days].items.append(item)
+
         open_claims = [
             (c, r) for c, r in await my_claims(self.s, user) if c.status in OPEN_STATUSES
         ]
@@ -560,24 +579,151 @@ class HomeService:
             thread, turn = await self.claims.turns_for(claim, role, entries.get(claim.id, []))
             if turn.state != "open" or turn.holder is None or turn.deadline is None:
                 continue
-            day = max(turn.deadline.astimezone(TUNIS).date(), start)
-            if day > end:
-                continue
             hidden = content_hidden_for(claim, role)
             first = turn.holder == "respondent" and not thread.answered
-            buckets[(day - start).days].items.append(
+            put(
                 DeadlineItem(
                     kind="dispute_first_answer" if first else "dispute_turn",
                     mine=turn.holder == role,
                     deadline=turn.deadline,
+                    side=role,
+                    link=f"/disputes/{claim.id}",
                     claim_id=claim.id,
                     case_number=case_of(claim),
                     title=None if hidden else claim.title,
                 )
             )
+        for item in await self._order_deadlines(user, start):
+            put(item)
         for b in buckets:
             b.items.sort(key=lambda i: i.deadline)
         return Deadlines(start, end, buckets)
+
+    async def _order_deadlines(self, user: User, today: date) -> list[DeadlineItem]:
+        """My orders' deadlines, on the Marché timers (services/order_jobs.py, same settings):
+        - `order_confirm`: a placed order the store confirms before it cancels itself (the
+          store's to do; the buyer waits);
+        - `order_pickup`: a confirmed pickup order the buyer collects before it counts as not
+          picked up (the buyer's own);
+        - `order_received`: a delivered order the buyer says arrived (or not) before it counts as
+          received by itself (the buyer's to do; the store waits);
+        - `order_how_it_went`: after "received", each side says how it went before the silent
+          side counts as "went well" and both answers show (an order with a claim has no timer);
+        - `orders_to_hand_over`: the store's confirmed orders not shipped yet (the order book's
+          too), counted per store for today: a count, never a list of buyers."""
+        confirm_hours, auto_days, outcome_days, hold_days = [
+            int(await get_setting(self.s, key))
+            for key in (
+                "order_confirm_hours",
+                "order_auto_received_days",
+                "order_outcome_days",
+                "pickup_hold_days",
+            )
+        ]
+        as_buyer = or_(
+            Order.buyer_user_id == user.id, Order.buyer_identifier_id == user.phone_identifier_id
+        )
+        as_store = Order.seller_user_id == user.id
+        delivered = and_(Order.status == "delivered", Order.delivered_at.is_not(None))
+        timed = or_(
+            Order.status == "pending_confirmation",
+            and_(
+                Order.status == "confirmed",
+                Order.delivery_mode_code == "pickup",
+                Order.confirmed_at.is_not(None),
+            ),
+            and_(
+                delivered,
+                Order.buyer_received_at.is_(None),
+                Order.buyer_not_received_at.is_(None),
+            ),
+            and_(
+                delivered,
+                Order.buyer_received_at.is_not(None),
+                Order.outcome_shown_at.is_(None),
+                ~exists().where(Claim.order_id == Order.id),
+            ),
+        )
+        orders = list(
+            await self.s.scalars(
+                select(Order)
+                .where(Order.source == "market", or_(as_buyer, as_store), timed)
+                .order_by(Order.created_at, Order.id)
+            )
+        )
+        parcels = (
+            await self.s.execute(
+                select(Order.store_profile_id, func.count())
+                .where(as_store, Order.status == "confirmed")
+                .group_by(Order.store_profile_id)
+            )
+        ).all()
+        refs = await store_refs(
+            self.s, [*(o.store_profile_id for o in orders), *(p for p, _ in parcels)]
+        )
+        out: list[DeadlineItem] = []
+        for o in orders:
+            sides = [
+                side
+                for side, on in (
+                    (
+                        "buyer",
+                        o.buyer_user_id == user.id
+                        or o.buyer_identifier_id == user.phone_identifier_id,
+                    ),
+                    ("store", o.seller_user_id == user.id),
+                )
+                if on
+            ]
+            first = o.items[0] if o.items else {}
+            for side in sides:
+                if o.status == "pending_confirmation":
+                    kind, due = "order_confirm", o.created_at + timedelta(hours=confirm_hours)
+                    mine = side == "store"
+                elif o.status == "confirmed":  # a pickup: the store counts it in its parcels
+                    if side != "buyer":
+                        continue
+                    kind, due, mine = (
+                        "order_pickup",
+                        o.confirmed_at + timedelta(days=hold_days),
+                        True,
+                    )
+                elif o.buyer_received_at is None:
+                    kind, due = "order_received", o.delivered_at + timedelta(days=auto_days)
+                    mine = side == "buyer"
+                else:
+                    answer = o.as_pictured if side == "buyer" else o.store_went_well
+                    kind = "order_how_it_went"
+                    due = o.buyer_received_at + timedelta(days=outcome_days)
+                    mine = answer is None
+                out.append(
+                    DeadlineItem(
+                        kind=kind,
+                        mine=mine,
+                        deadline=due,
+                        side=side,
+                        link=f"/orders/{o.id}",
+                        title=str(first.get("name")) if first.get("name") else None,
+                        order_id=o.id,
+                        order_reference=o.reference,
+                        store=refs.get(o.store_profile_id),
+                    )
+                )
+        end_of_today = datetime.combine(today, time(23, 59), tzinfo=TUNIS)
+        for profile_id, n in parcels:
+            out.append(
+                DeadlineItem(
+                    kind="orders_to_hand_over",
+                    mine=True,
+                    deadline=end_of_today,
+                    side="store",
+                    link="/dashboard/orders",
+                    store=refs.get(profile_id),
+                    count=n,
+                    all_day=True,
+                )
+            )
+        return out
 
 
 def _uuid(raw) -> uuid.UUID | None:

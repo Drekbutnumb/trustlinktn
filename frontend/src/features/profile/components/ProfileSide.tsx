@@ -4,17 +4,17 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Icon } from "@/components/ui";
-import { Link } from "@/i18n";
+import { Link, useRouter } from "@/i18n";
 import { orderHref, ROUTES, storeHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-import { saveProfile, type MyProfile, type RecordView } from "../api";
-import { MATRIX, SHORTCUTS, type Eye } from "../data";
+import { replayTour, saveProfile, type MyProfile, type RecordView } from "../api";
+import { HOME_TOUR, MATRIX, SHORTCUTS, type Eye } from "../data";
 
 /**
  * The profile's side (drawing profile-desktop): for her, "Qui voit quoi" with her two switches,
- * "Qui a regardé" (every store that saw her record, her phone or her address, and why), and her
- * shortcuts; for a store inside an order, that order and "Un problème avec cette commande ?".
+ * "Qui a regardé" (every store that saw her record, her phone or her address, and why: the whole
+ * list, a page at a time), and her shortcuts with "Relancer la visite" of the home; for a store inside an order, that order and "Un problème avec cette commande ?".
  */
 export function ProfileSide({
   eye,
@@ -22,6 +22,8 @@ export function ProfileSide({
   mine,
   onSaved,
   views,
+  viewsMore = false,
+  onMoreViews,
   storeOrder,
 }: {
   eye: Eye;
@@ -29,6 +31,9 @@ export function ProfileSide({
   mine: MyProfile | null;
   onSaved: (m: MyProfile) => void;
   views: RecordView[];
+  /** More of "Qui a regardé" to read (`next_cursor`). */
+  viewsMore?: boolean;
+  onMoreViews?: () => Promise<void>;
   storeOrder: { id: string; reference: string; status: string } | null;
 }) {
   const t = useTranslations("profile.side");
@@ -38,6 +43,9 @@ export function ProfileSide({
     show_governorate?: boolean;
   };
   const [busy, setBusy] = useState(false);
+  const [moreBusy, setMoreBusy] = useState(false);
+  const [tour, setTour] = useState<"idle" | "busy" | "failed">("idle");
+  const router = useRouter();
   const flip = async (key: "show_finished_orders" | "show_governorate") => {
     setBusy(true);
     try {
@@ -177,7 +185,7 @@ export function ProfileSide({
             <p className="m-0 mt-2 text-[12.5px] text-muted">{t("lookedNone")}</p>
           ) : (
             <ul className="m-0 mt-2 list-none p-0">
-              {views.slice(0, 6).map((v, i) => {
+              {views.map((v, i) => {
                 const store =
                   (v as { store?: { name?: string; slug?: string | null } }).store ?? {};
                 return (
@@ -219,6 +227,20 @@ export function ProfileSide({
               })}
             </ul>
           )}
+          {viewsMore && onMoreViews ? (
+            <button
+              type="button"
+              disabled={moreBusy}
+              onClick={() => {
+                setMoreBusy(true);
+                void onMoreViews().finally(() => setMoreBusy(false));
+              }}
+              className="mt-1 border-0 bg-transparent p-0 text-[12.5px] font-bold text-text disabled:opacity-60"
+              data-testid="who-looked-more"
+            >
+              {t(moreBusy ? "lookedLoading" : "lookedMore")} ›
+            </button>
+          ) : null}
           <p className="m-0 mt-2 text-[11.5px] text-muted">{t("lookedNote")}</p>
         </section>
       ) : null}
@@ -247,6 +269,36 @@ export function ProfileSide({
             <span className="text-[13.5px] font-bold">{t(`shorts.${s.key}`)}</span>
           </Link>
         ))}
+        {/* the home's tour (home-desktop: "vous pouvez la relancer depuis le profil") */}
+        <button
+          type="button"
+          disabled={tour === "busy"}
+          onClick={() => {
+            setTour("busy");
+            replayTour(HOME_TOUR).then(
+              () => router.push(ROUTES.home),
+              () => setTour("failed"),
+            );
+          }}
+          className="-mx-2.5 grid w-[calc(100%+20px)] grid-cols-[34px_minmax(0,1fr)] items-center gap-2.5 rounded-tile border-0 bg-transparent px-2.5 py-[9px] text-start text-text hover:bg-panel2 disabled:opacity-60"
+          data-testid="replay-tour"
+        >
+          <span className="grid size-[34px] place-items-center rounded-md bg-panel2">
+            <Icon name="reset" size={15} />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-[13.5px] font-bold">{t("tour.k")}</span>
+            <span
+              className={cn(
+                "block text-[11.5px]",
+                tour === "failed" ? "text-red-text" : "text-muted",
+              )}
+              role={tour === "failed" ? "alert" : undefined}
+            >
+              {t(tour === "failed" ? "tour.failed" : "tour.sub")}
+            </span>
+          </span>
+        </button>
       </section>
     </aside>
   );

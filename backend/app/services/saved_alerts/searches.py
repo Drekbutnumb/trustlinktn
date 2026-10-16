@@ -5,9 +5,10 @@ results it has now and how many are new since her last look, and may ask to be t
   most `saved_searches_max` live ones (`409 too_many_searches`); the same query twice is refused
   (`409 search_already_saved`); deleting is soft (`removed_at`).
 - The query is the Marché's own (`catalogue/search.py`): the words read as prices, a size, a colour
-  and plain words, plus a category, a price range and a sort. A phone number is never searched
-  (`422 phone_number_not_allowed`). It is stored whole and normalised, so two spellings of the same
-  query are one query.
+  and plain words, plus a category, a price range and a sort, and the Marché's other filters when
+  given (condition, type, size, colour, store type, in stock, options, sheet lines). A phone number
+  is never searched (`422 phone_number_not_allowed`). It is stored whole and normalised, so two
+  spellings of the same query are one query.
 - `last_count` = the public products that match it now; `new_results` = of those, published after
   her last look (`last_seen_at`, or the day she saved it). Both are counts, never a ranking. They
   are computed by the same filters as the Marché search (`count_results`).
@@ -36,7 +37,7 @@ from app.models.saved import SavedSearch
 from app.models.stores import Category
 from app.models.users import User
 from app.services.catalogue.cards import money, reader_governorate
-from app.services.catalogue.market import Filters, filter_clauses
+from app.services.catalogue.market import Filters, check_filter_codes, filter_clauses, pairs_of
 from app.services.catalogue.search import search_filters
 from app.services.catalogue.visibility import public_clause
 from app.services.claims import ConflictError
@@ -80,7 +81,8 @@ async def clean_query(session: AsyncSession, body: MySavedSearchQueryIn) -> dict
         raise ValidationFailedError(
             "the lowest price is above the highest", code="invalid_price_range"
         )
-    if q is None and category is None and low is None and high is None:
+    more = await _more_filters(session, body)
+    if q is None and category is None and low is None and high is None and not more:
         raise ValidationFailedError(
             "a saved search needs words, a category or a price", code="search_empty"
         )
@@ -91,16 +93,49 @@ async def clean_query(session: AsyncSession, body: MySavedSearchQueryIn) -> dict
         "price_min": _price(low),
         "price_max": _price(high),
         "sort": body.sort,
+        **more,
     }
 
 
+# The Marché's other filters a saved search keeps (website holes 2026-10-16). Stored only when
+# given, so a query saved before them is still the same query.
+_CODES = ("condition", "type", "size", "colour", "store_type")
+
+
+async def _more_filters(session: AsyncSession, body: MySavedSearchQueryIn) -> dict[str, Any]:
+    """The other filters given, cleaned (`422 invalid_filter`, `unknown_option`,
+    `unknown_field` as on the search)."""
+    out: dict[str, Any] = {}
+    for name in _CODES:
+        value = (getattr(body, name) or "").strip().lower()
+        if value:
+            out[name] = value
+    if body.in_stock:
+        out["in_stock"] = True
+    options, facts = pairs_of(body.option, "option"), pairs_of(body.fact, "sheet")
+    await check_filter_codes(session, Filters(options=options, facts=facts))
+    if options:
+        out["option"] = sorted(f"{a}:{v}" for a, v in options)
+    if facts:
+        out["fact"] = sorted(f"{a}:{v}" for a, v in facts)
+    return out
+
+
 async def query_filters(session: AsyncSession, query: dict[str, Any]) -> Filters:
-    """The Marché filters of a stored query (the words, then the category and the prices asked
-    for beside them, which win: exactly what `GET /market/search` does)."""
+    """The Marché filters of a stored query (the words, then the filters asked for beside them,
+    which win: exactly what `GET /market/search` does)."""
     extra = Filters(
         category=query.get("category"),
         price_min=_decimal(query.get("price_min")),
         price_max=_decimal(query.get("price_max")),
+        condition=query.get("condition"),
+        type_code=query.get("type"),
+        size=query.get("size"),
+        colour=query.get("colour"),
+        store_type=query.get("store_type"),
+        in_stock=bool(query.get("in_stock")),
+        options=pairs_of(query.get("option"), "option"),
+        facts=pairs_of(query.get("fact"), "sheet"),
     )
     return (await search_filters(session, query.get("q") or "", extra))[1]
 
@@ -145,6 +180,14 @@ def query_out(query: dict[str, Any]) -> MySavedSearchQueryOut:
         price_min=_decimal(query.get("price_min")),
         price_max=_decimal(query.get("price_max")),
         sort=query.get("sort") or "newest",
+        condition=query.get("condition"),
+        type=query.get("type"),
+        size=query.get("size"),
+        colour=query.get("colour"),
+        store_type=query.get("store_type"),
+        in_stock=bool(query.get("in_stock")),
+        option=list(query.get("option") or []),
+        fact=list(query.get("fact") or []),
     )
 
 

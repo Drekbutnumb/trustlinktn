@@ -1,0 +1,107 @@
+{
+  "fr": {
+    "dispute": {
+      "thread": {
+        "translateHide": "Masquer la traduction",
+        "translating": "Traduction en cours…",
+        "translationK": "TRADUCTION",
+        "translationSimple": "Lecture simple, sans IA : l'orthographe unifiée et les mots expliqués, pas une traduction.",
+        "translationNone": "Rien n'a pu être traduit pour l'instant. Réessayez plus tard.",
+        "story": {
+          "k": "LE DÉROULÉ · {n, plural, one {# ÉTAPE DATÉE} other {# ÉTAPES DATÉES}}",
+          "aria": "Le déroulé daté de la réclamation",
+          "withheld": "Étape retenue : elle contient une étiquette. Seuls les faits sont publics."
+        },
+        "delivery": {
+          "text": "Le colis a posé problème en route ? La société de livraison se signale à part : elle répond de son côté, avec ses preuves.",
+          "cta": "Signaler la société de livraison"
+        }
+      },
+      "band": {
+        "community": "Dans une communauté",
+        "communityNote": "avec votre question, sous votre pseudo",
+        "communityMine": "avec votre pseudo : on saura que c'est le vôtre"
+      },
+      "outside": {
+        "page": "Page de la boutique"
+      },
+      "screen": {
+        "ticketLabel": "Litige {case}"
+      },
+      "composer": {
+        "paste": "ou collez une capture",
+        "drop": "Lâchez la capture ici"
+      }
+    }
+  },
+  "ar": {
+    "dispute": {
+      "thread": {
+        "translateHide": "إخفاء الترجمة",
+        "translating": "جارٍ الترجمة…",
+        "translationK": "الترجمة",
+        "translationSimple": "قراءة بسيطة، دون ذكاء اصطناعي: كتابة موحّدة وكلمات مشروحة، وليست ترجمة.",
+        "translationNone": "تعذّرت الترجمة حاليًا. أعد المحاولة لاحقًا.",
+        "story": {
+          "k": "التسلسل · {n, plural, one {# مرحلة مؤرّخة} other {# مراحل مؤرّخة}}",
+          "aria": "التسلسل المؤرّخ للشكوى",
+          "withheld": "مرحلة محجوبة: تحتوي على وصف يحكم على شخص. الوقائع وحدها علنية."
+        },
+        "delivery": {
+          "text": "واجه الطرد مشكلة في الطريق؟ يُبلَّغ عن شركة التوصيل على حدة: هي تردّ من جهتها بأدلتها.",
+          "cta": "الإبلاغ عن شركة التوصيل"
+        }
+      },
+      "band": {
+        "community": "في مجتمع",
+        "communityNote": "مع سؤالك، باسمك المستعار",
+        "communityMine": "باسمك المستعار: سيُعرف أنه نزاعك"
+      },
+      "outside": {
+        "page": "صفحة المتجر"
+      },
+      "screen": {
+        "ticketLabel": "النزاع {case}"
+      },
+      "composer": {
+        "paste": "أو الصق لقطة شاشة",
+        "drop": "أفلت اللقطة هنا"
+      }
+    }
+  },
+  "en": {
+    "dispute": {
+      "thread": {
+        "translateHide": "Hide the translation",
+        "translating": "Translating…",
+        "translationK": "TRANSLATION",
+        "translationSimple": "A simple reading, without AI: the spelling unified and the words explained, not a translation.",
+        "translationNone": "Nothing could be translated for now. Try again later.",
+        "story": {
+          "k": "THE STORYLINE · {n, plural, one {# DATED STEP} other {# DATED STEPS}}",
+          "aria": "The claim's dated storyline",
+          "withheld": "Step withheld: it uses a label. Only facts are public."
+        },
+        "delivery": {
+          "text": "Did the parcel go wrong on its way? The delivery company is reported apart: it answers for its own part, with its proofs.",
+          "cta": "Report the delivery company"
+        }
+      },
+      "band": {
+        "community": "In a community",
+        "communityNote": "with your question, under your nickname",
+        "communityMine": "under your nickname: people will know it is yours"
+      },
+      "outside": {
+        "page": "The store's page"
+      },
+      "screen": {
+        "ticketLabel": "Dispute {case}"
+      },
+      "composer": {
+        "paste": "or paste a screenshot",
+        "drop": "Drop the screenshot here"
+      }
+    }
+  }
+}

@@ -1,0 +1,260 @@
+{
+  "fr": {
+    "delivery": {
+      "metaTitle": "Sociétés de livraison",
+      "eyebrow": "Livraison",
+      "title": "Les sociétés de livraison, et leurs faits",
+      "note": "Sociétés publiques, livreurs jamais exposés. Taux de livraison et délais calculés sur des commandes confirmées par les acheteurs.",
+      "retry": "Réessayer",
+      "list": {
+        "label": "Sociétés de livraison",
+        "error": "La liste des sociétés n'a pas pu être chargée.",
+        "empty": "Aucune société de livraison pour l'instant.",
+        "open": "Voir les faits",
+        "openAria": "Voir les faits de {name}"
+      },
+      "claims": {
+        "none": "Aucun signalement sur le dossier pour l'instant.",
+        "line": "{reviewed, plural, =0 {Aucun signalement examiné} one {# signalement examiné par un modérateur} other {# signalements examinés par un modérateur}} · {review, plural, =0 {aucun en examen} other {# en examen}}",
+        "reviewed": "Examinés par un modérateur",
+        "review": "En examen",
+        "final": "En examen final",
+        "byType": "Par type",
+        "byOutcome": "Par issue",
+        "facts": "Des faits : nombre, type, issue. Les preuves restent privées. Jamais d'étiquette."
+      },
+      "stats": {
+        "orders": "Commandes",
+        "delivered": "Livrées",
+        "refused": "Refusées",
+        "returned": "Retournées",
+        "deliveredRate": "Taux de livraison",
+        "avgDays": "Délai moyen",
+        "days": "{days} j",
+        "few": "Pas assez de données pour l'instant : les taux s'affichent quand assez de commandes, confirmées par les acheteurs, viennent de plusieurs boutiques.",
+        "fewShort": "Pas assez de données pour l'instant.",
+        "source": "Calculé sur les commandes confirmées par les acheteurs, venant de plusieurs boutiques."
+      },
+      "company": {
+        "back": "Toutes les sociétés",
+        "eyebrow": "Société de livraison",
+        "note": "Les faits publiés sur cette société. Les livreurs ne sont jamais affichés : un signalement vise la société.",
+        "report": "Signaler cette société",
+        "statsLabel": "Livraisons",
+        "claimsLabel": "Signalements",
+        "missing": "Cette société n'est pas dans la liste des sociétés de livraison.",
+        "limited": "Trop de recherches en peu de temps. Réessayez dans un instant.",
+        "error": "Les faits de cette société n'ont pas pu être chargés."
+      },
+      "disputes": {
+        "label": "Litiges publics",
+        "error": "Les litiges n'ont pas pu être chargés.",
+        "empty": "Aucun litige public sur cette société pour l'instant.",
+        "more": "Charger plus",
+        "loading": "Chargement",
+        "withheld": "Titre non publié",
+        "moved": "Dernier mouvement : {date}",
+        "by": {
+          "buyer": "Acheteur",
+          "store": "Boutique"
+        },
+        "state": {
+          "unverified": "Non vérifié",
+          "final_review": "Revue finale",
+          "verified": "Vérifié par un modérateur"
+        },
+        "status": {
+          "awaiting_response": "En attente de réponse",
+          "disputed": "Réponse avec preuves",
+          "unanswered": "Sans réponse dans le délai",
+          "resolved_by_agreement": "Résolu par accord des deux parties",
+          "closed_by_moderation": "Clos par un modérateur"
+        }
+      },
+      "agents": {
+        "title": "Une livraison s'est mal passée ?",
+        "text": "Signalez la société, avec vos preuves. Les livreurs ne sont jamais affichés ni listés ici.",
+        "report": "Signaler une société"
+      },
+      "mask": {
+        "phone": "Numéro masqué",
+        "email": "E-mail masqué",
+        "address": "Adresse masquée",
+        "name": "Nom masqué",
+        "other": "Info masquée"
+      }
+    }
+  },
+  "ar": {
+    "delivery": {
+      "metaTitle": "شركات التوصيل",
+      "eyebrow": "التوصيل",
+      "title": "شركات التوصيل ووقائعها",
+      "note": "الشركات علنية، وأعوان التوصيل لا يُعرَضون أبدًا. نِسب التسليم والآجال محسوبة على طلبات أكّدها المشترون.",
+      "retry": "إعادة المحاولة",
+      "list": {
+        "label": "شركات التوصيل",
+        "error": "تعذّر تحميل قائمة الشركات.",
+        "empty": "لا توجد شركات توصيل حاليًا.",
+        "open": "عرض الوقائع",
+        "openAria": "عرض وقائع {name}"
+      },
+      "claims": {
+        "none": "لا يوجد أي تبليغ في الملف حتى الآن.",
+        "line": "{reviewed, plural, =0 {لا تبليغ مُراجَع} one {تبليغ واحد راجعه مشرف} two {تبليغان راجعهما مشرف} few {# تبليغات راجعها مشرف} many {# تبليغًا راجعه مشرف} other {# تبليغ راجعه مشرف}} · {review, plural, =0 {لا شيء قيد المراجعة} other {# قيد المراجعة}}",
+        "reviewed": "راجعها مشرف",
+        "review": "قيد المراجعة",
+        "final": "قيد المراجعة النهائية",
+        "byType": "حسب النوع",
+        "byOutcome": "حسب النتيجة",
+        "facts": "وقائع: العدد والنوع والنتيجة. الأدلّة تبقى خاصة. لا تصنيف أبدًا."
+      },
+      "stats": {
+        "orders": "الطلبات",
+        "delivered": "سُلّمت",
+        "refused": "رُفضت",
+        "returned": "أُرجعت",
+        "deliveredRate": "نسبة التسليم",
+        "avgDays": "متوسط الأجل",
+        "days": "{days} ي",
+        "few": "لا توجد بيانات كافية حاليًا: تظهر النِّسب عندما تأتي طلبات كافية، أكّدها المشترون، من عدة متاجر.",
+        "fewShort": "لا توجد بيانات كافية حاليًا.",
+        "source": "محسوبة على طلبات أكّدها المشترون، من عدة متاجر."
+      },
+      "company": {
+        "back": "كل الشركات",
+        "eyebrow": "شركة توصيل",
+        "note": "الوقائع المنشورة عن هذه الشركة. أعوان التوصيل لا يُعرَضون أبدًا: التبليغ يخصّ الشركة.",
+        "report": "التبليغ عن هذه الشركة",
+        "statsLabel": "عمليات التسليم",
+        "claimsLabel": "التبليغات",
+        "missing": "هذه الشركة ليست في قائمة شركات التوصيل.",
+        "limited": "عمليات بحث كثيرة في وقت قصير. أعد المحاولة بعد قليل.",
+        "error": "تعذّر تحميل وقائع هذه الشركة."
+      },
+      "disputes": {
+        "label": "النزاعات العلنية",
+        "error": "تعذّر تحميل النزاعات.",
+        "empty": "لا يوجد نزاع علني عن هذه الشركة حتى الآن.",
+        "more": "تحميل المزيد",
+        "loading": "جارٍ التحميل",
+        "withheld": "عنوان غير منشور",
+        "moved": "آخر تحرّك: {date}",
+        "by": {
+          "buyer": "مشترٍ",
+          "store": "متجر"
+        },
+        "state": {
+          "unverified": "غير مُتحقَّق منه",
+          "final_review": "مراجعة نهائية",
+          "verified": "تحقّق منه مشرف"
+        },
+        "status": {
+          "awaiting_response": "في انتظار الرد",
+          "disputed": "رد مع أدلّة",
+          "unanswered": "دون رد في الأجل",
+          "resolved_by_agreement": "سُوّي باتفاق الطرفين",
+          "closed_by_moderation": "أغلقه مشرف"
+        }
+      },
+      "agents": {
+        "title": "هل جرى توصيل بشكل سيّئ؟",
+        "text": "بلّغ عن الشركة مع أدلّتك. أعوان التوصيل لا يُعرَضون ولا يُدرَجون هنا أبدًا.",
+        "report": "التبليغ عن شركة"
+      },
+      "mask": {
+        "phone": "رقم مخفي",
+        "email": "بريد مخفي",
+        "address": "عنوان مخفي",
+        "name": "اسم مخفي",
+        "other": "معلومة مخفية"
+      }
+    }
+  },
+  "en": {
+    "delivery": {
+      "metaTitle": "Delivery companies",
+      "eyebrow": "Delivery",
+      "title": "The delivery companies, and their facts",
+      "note": "Companies are public, delivery agents are never shown. Delivery rates and times come from orders the buyers confirmed.",
+      "retry": "Try again",
+      "list": {
+        "label": "Delivery companies",
+        "error": "The list of companies could not be loaded.",
+        "empty": "No delivery company yet.",
+        "open": "See the facts",
+        "openAria": "See the facts of {name}"
+      },
+      "claims": {
+        "none": "No reports on record yet.",
+        "line": "{reviewed, plural, =0 {No report reviewed} one {# report reviewed by a moderator} other {# reports reviewed by a moderator}} · {review, plural, =0 {none under review} other {# under review}}",
+        "reviewed": "Reviewed by a moderator",
+        "review": "Under review",
+        "final": "Under final review",
+        "byType": "By type",
+        "byOutcome": "By outcome",
+        "facts": "Facts: count, type, outcome. The evidence stays private. Never a label."
+      },
+      "stats": {
+        "orders": "Orders",
+        "delivered": "Delivered",
+        "refused": "Refused",
+        "returned": "Returned",
+        "deliveredRate": "Delivery rate",
+        "avgDays": "Average time",
+        "days": "{days} d",
+        "few": "Not enough data yet: the rates show once enough orders, confirmed by the buyers, come from several stores.",
+        "fewShort": "Not enough data yet.",
+        "source": "From orders the buyers confirmed, coming from several stores."
+      },
+      "company": {
+        "back": "All companies",
+        "eyebrow": "Delivery company",
+        "note": "The facts published about this company. Delivery agents are never shown: a report is about the company.",
+        "report": "Report this company",
+        "statsLabel": "Deliveries",
+        "claimsLabel": "Reports",
+        "missing": "This company is not in the list of delivery companies.",
+        "limited": "Too many lookups in a short time. Try again in a moment.",
+        "error": "The facts of this company could not be loaded."
+      },
+      "disputes": {
+        "label": "Public disputes",
+        "error": "The disputes could not be loaded.",
+        "empty": "No public dispute about this company yet.",
+        "more": "Load more",
+        "loading": "Loading",
+        "withheld": "Title not published",
+        "moved": "Last move: {date}",
+        "by": {
+          "buyer": "Buyer",
+          "store": "Store"
+        },
+        "state": {
+          "unverified": "Not verified",
+          "final_review": "Final review",
+          "verified": "Verified by a moderator"
+        },
+        "status": {
+          "awaiting_response": "Awaiting a reply",
+          "disputed": "Answered with evidence",
+          "unanswered": "No reply in time",
+          "resolved_by_agreement": "Resolved by both parties",
+          "closed_by_moderation": "Closed by a moderator"
+        }
+      },
+      "agents": {
+        "title": "A delivery went wrong?",
+        "text": "Report the company, with your evidence. Delivery agents are never shown or listed here.",
+        "report": "Report a company"
+      },
+      "mask": {
+        "phone": "Number hidden",
+        "email": "E-mail hidden",
+        "address": "Address hidden",
+        "name": "Name hidden",
+        "other": "Detail hidden"
+      }
+    }
+  }
+}

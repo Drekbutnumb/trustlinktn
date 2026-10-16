@@ -1,0 +1,65 @@
+{
+  "fr": {
+    "setup": {
+      "appeal": {
+        "go": "Faire appel",
+        "label": "Pourquoi ce refus ne correspond pas aux faits",
+        "ph": "Les faits, et ce qui les montre (au moins 20 caractères).",
+        "send": "Envoyer le recours",
+        "cancel": "Annuler",
+        "enough": "assez détaillé",
+        "count": "{n} / {min} caractères",
+        "who": "Un autre modérateur que celui qui a refusé lit votre recours. Une seule fois par décision ; il est aussi dans Paramètres › Restrictions et recours.",
+        "failed": "Le recours n'a pas été envoyé. Réessayez.",
+        "state": {
+          "open": "Recours envoyé le {date} : un autre modérateur le lit.",
+          "upheld": "Recours du {date} : le refus reste.",
+          "overturned": "Recours du {date} : le refus est annulé."
+        },
+        "answer": "Sa réponse : « {reason} »"
+      }
+    }
+  },
+  "ar": {
+    "setup": {
+      "appeal": {
+        "go": "تقديم طعن",
+        "label": "لماذا لا يطابق هذا الرفض الوقائع",
+        "ph": "الوقائع، وما يُثبتها (20 حرفًا على الأقل).",
+        "send": "إرسال الطعن",
+        "cancel": "إلغاء",
+        "enough": "مفصّل بما يكفي",
+        "count": "{n} / {min} حرفًا",
+        "who": "يقرأ طعنك مشرف آخر غير الذي رفض. مرة واحدة لكل قرار؛ تجده أيضًا في الإعدادات › القيود والطعون.",
+        "failed": "لم يُرسل الطعن. أعد المحاولة.",
+        "state": {
+          "open": "أُرسل الطعن في {date}: يقرؤه مشرف آخر.",
+          "upheld": "طعن {date}: الرفض باقٍ.",
+          "overturned": "طعن {date}: أُلغي الرفض."
+        },
+        "answer": "ردّه: «{reason}»"
+      }
+    }
+  },
+  "en": {
+    "setup": {
+      "appeal": {
+        "go": "Appeal",
+        "label": "Why this refusal does not match the facts",
+        "ph": "The facts, and what shows them (at least 20 characters).",
+        "send": "Send the appeal",
+        "cancel": "Cancel",
+        "enough": "detailed enough",
+        "count": "{n} / {min} characters",
+        "who": "A moderator other than the one who refused reads your appeal. Once per decision; it is also in Settings › Restrictions and appeals.",
+        "failed": "The appeal was not sent. Try again.",
+        "state": {
+          "open": "Appeal sent on {date}: another moderator is reading it.",
+          "upheld": "Appeal of {date}: the refusal stays.",
+          "overturned": "Appeal of {date}: the refusal is undone."
+        },
+        "answer": "Their answer: “{reason}”"
+      }
+    }
+  }
+}

@@ -73,9 +73,11 @@ from app.services.market_orders.common import (
 )
 from app.services.market_orders.contact import decrypt_contact
 from app.services.market_orders.day_proposal import pending_proposal
+from app.services.market_orders.store_rules import confirm_deadline
 from app.services.native_store import OPEN_ORDER_STATUSES
 from app.services.order_flow import maybe_reveal, move
 from app.services.orders import buyer_answer, money
+from app.services.settings import get_setting
 
 TABS = ("all", "to_do", "on_the_way", "done")
 CENT = Decimal("0.001")
@@ -87,7 +89,9 @@ CENT = Decimal("0.001")
 def next_action(order: Order) -> str | None:
     """What waits for the buyer now: `answer_received` (delivered, no answer yet),
     `answer_as_pictured` (a Marché order received, "comme sur la photo ?" not answered),
-    `cancel_possible` (a Marché order the store has not confirmed yet)."""
+    `confirm` (an order a store typed in its order book for her number, not confirmed by her yet:
+    the same rule as the menu badge's orders_to_act), `cancel_possible` (a Marché order the store
+    has not confirmed yet)."""
     answered = order.buyer_received_at is not None or order.buyer_not_received_at is not None
     if order.status == "delivered" and not answered:
         return "answer_received"
@@ -98,6 +102,12 @@ def next_action(order: Order) -> str | None:
         and order.as_pictured is None
     ):
         return "answer_as_pictured"
+    if (
+        order.source == "book"
+        and order.status == "pending_confirmation"
+        and order.buyer_confirmed_at is None
+    ):
+        return "confirm"
     if order.source == "market" and order.status == "pending_confirmation":
         return "cancel_possible"
     return None
@@ -105,7 +115,7 @@ def next_action(order: Order) -> str | None:
 
 def waits_for_buyer(order: Order) -> bool:
     """In the "À vous" group: an answer is asked (cancelling is a choice, not something owed)."""
-    return next_action(order) in ("answer_received", "answer_as_pictured")
+    return next_action(order) in ("answer_received", "answer_as_pictured", "confirm")
 
 
 def _clauses():
@@ -117,7 +127,12 @@ def _clauses():
         Order.buyer_received_at.is_not(None),
         Order.as_pictured.is_(None),
     )
-    to_do = or_(and_(Order.status == "delivered", ~answered), asked)
+    to_confirm = and_(
+        Order.source == "book",
+        Order.status == "pending_confirmation",
+        Order.buyer_confirmed_at.is_(None),
+    )
+    to_do = or_(and_(Order.status == "delivered", ~answered), asked, to_confirm)
     closed = select(OrderStatus.code).where(OrderStatus.open.is_(False))
     done = or_(Order.status.in_(closed), and_(Order.status == "delivered", ~to_do))
     return to_do, done
@@ -262,6 +277,7 @@ class BuyerOrders:
             )
         }
         talk = await order_message_facts(self.s, ids, BUYER)  # last message and unread, per order
+        confirm_hours = int(await get_setting(self.s, "order_confirm_hours"))
         out = []
         for order in orders:
             store = stores[order.store_profile_id]
@@ -308,6 +324,8 @@ class BuyerOrders:
                     tracking_number=order.tracking_number,
                     expected_on=order.expected_on,
                     next_action=next_action(order),  # type: ignore[arg-type]
+                    confirm_by=confirm_deadline(order, confirm_hours),
+                    receipt_number=order.receipt_number,
                     last_event=OrderLastEventOut(status=event.status, at=event.created_at)
                     if event
                     else None,
@@ -526,6 +544,17 @@ class BuyerOrders:
             self.s, order.seller_user_id, "order.contested", {"order_id": str(order.id)}
         )
         await self.s.flush()
+        return order
+
+    # ---------- the receipt ----------
+
+    async def receipt(self, user: User, order_id: uuid.UUID) -> Order:
+        """ "Mon reçu": an order of mine whose store issued its receipt (`POST
+        /orders/{id}/receipt`). The order carries the number and, once the PDF was rendered, its
+        storage key. `404 not_found` (not mine), `404 no_receipt` (the store has not issued it)."""
+        order = await self.get(user, order_id)
+        if order.receipt_number is None:
+            raise NotFoundError("the store has not issued a receipt yet", code="no_receipt")
         return order
 
     # ---------- the claim draft ----------

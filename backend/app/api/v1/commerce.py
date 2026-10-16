@@ -16,6 +16,7 @@ from app.api.v1.market_order_schemas import (
     MyOrderDetailOut,
     MyOrderOut,
     MyOrdersSummaryOut,
+    MyReceiptOut,
 )
 from app.api.v1.market_orders import Buyer
 from app.api.v1.public import ClaimDraftOut, OrderItemOut, StoreOut
@@ -382,7 +383,10 @@ async def list_my_orders(
     number of lines, the state's name in three languages, the expected day, the total (the lines
     plus the delivery fee: given to the delivery person), the tracking number, the last event and
     `next_action`: `answer_received` (it says delivered: did you get it?), `answer_as_pictured`
-    ("comme sur la photo ?"), `cancel_possible` (the store has not confirmed yet), or null.
+    ("comme sur la photo ?"), `confirm` (a store typed this order for your number: confirm it with
+    `POST /me/orders/{id}/confirm`), `cancel_possible` (the store has not confirmed yet), or null.
+    `confirm_by` is when an unconfirmed Marché order cancels itself; `receipt_number` is set once
+    the store issued the receipt.
 
     The groups (`tab`): `to_do` is what waits for you, `done` is closed orders and delivered ones
     with nothing left to answer, `on_the_way` is the rest. `q` finds a product, a store's name or
@@ -412,6 +416,29 @@ async def get_my_order(order_id: uuid.UUID, user: CurrentUser, buyer: Buyer) -> 
 
     Errors: `404 not_found`."""
     return await buyer.detail(await buyer.get(user, order_id))
+
+
+@router.get(
+    "/me/orders/{order_id}/receipt", response_model=MyReceiptOut, summary="The receipt of my order"
+)
+async def get_my_order_receipt(
+    order_id: uuid.UUID, request: Request, user: CurrentUser, buyer: Buyer, settings: AppSettings
+) -> MyReceiptOut:
+    """The buyer. "Mon reçu": the receipt the store issued for this order (its number, a
+    short-lived link to the PDF, the public check of the number). `pdf_url` is null when the
+    number exists without a rendered file.
+
+    Errors: `404 not_found`, `404 no_receipt` (the store has not issued it)."""
+    order = await buyer.receipt(user, order_id)
+    number = order.receipt_number or ""
+    url = None
+    if order.receipt_key:
+        url = request.app.state.s3_public.generate_presigned_url(
+            "get_object",
+            Params={"Bucket": settings.s3_bucket_evidence, "Key": order.receipt_key},
+            ExpiresIn=600,
+        )
+    return MyReceiptOut(receipt_number=number, pdf_url=url, verify_url=receipts.verify_url(number))
 
 
 @router.post("/me/orders/{order_id}/confirm", response_model=MyOrderOut, summary="Confirm my order")

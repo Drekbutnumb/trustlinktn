@@ -1,0 +1,485 @@
+{
+  "fr": {
+    "dashboard": {
+      "paging": {
+        "more": "Voir plus"
+      },
+      "today": {
+        "later": {
+          "results": {
+            "confirmed": "confirmée",
+            "declined": "refusée",
+            "wentWell": "bien passé"
+          },
+          "failed": "Ça n'a pas marché : la tâche est revenue dans la file.",
+          "keys": "J / K · Entrée",
+          "snoozed": "{n, plural, one {# rappel prévu demain matin.} other {# rappels prévus demain matin.}}",
+          "restore": "Les remettre",
+          "doneK": "FAIT AUJOURD'HUI · {n}",
+          "stamp": "fait",
+          "undo": "Annuler",
+          "snooze": "Rappeler demain"
+        },
+        "side": {
+          "analysis": "Analyse",
+          "watchK": "CHEZ LES BOUTIQUES SUIVIES",
+          "watchNoStore": "Suivez une boutique dans Marché › Veille : ses nouveautés s'affichent ici.",
+          "watch": "Veille",
+          "publicK": "CE QUE LE PUBLIC VOIT",
+          "publicSay": "{n, plural, one {# litige} other {# litiges}} : {resolved} résolus avec l'acheteur, {open} en cours.",
+          "publicAnswer": "{n, plural, one {# attend votre réponse.} other {# attendent votre réponse.}}",
+          "reputation": "Réputation",
+          "publicNone": "Aucun litige sur votre boutique."
+        }
+      },
+      "reputation": {
+        "card": {
+          "formatsAria": "Le format de la carte",
+          "formats": {
+            "card": "Carte",
+            "post": "Publication",
+            "story": "Story"
+          },
+          "tagSocial": "Vérifiée",
+          "tagNative": "Vérifiée sur TrustLinkTN",
+          "noLink": "le lien de votre carte",
+          "footer": "{link} · mis à jour le {date}",
+          "k": "VOTRE CARTE DE CONFIANCE",
+          "hero": "À partager là où vous vendez.",
+          "text": "La carte montre des faits, mis à jour tout seuls. Le code mène à votre carte publique : un acheteur peut vérifier avant de commander, même s'il vous a trouvé sur Facebook.",
+          "copy": "Copier le lien",
+          "copied": "Lien copié ✓",
+          "download": {
+            "qr": "Télécharger le code",
+            "post": "Télécharger la publication",
+            "story": "Télécharger la story"
+          },
+          "revoke": "Retirer",
+          "revokeAsk": "Retirer la carte ? Son lien et son code ne marchent plus, et votre boutique quitte les suggestions et la recherche des communautés.",
+          "revokeYes": "Oui, retirer",
+          "cancel": "Annuler",
+          "create": "Créer ma carte",
+          "listedNote": "Une carte active fait aussi apparaître votre boutique dans les suggestions et la recherche des communautés.",
+          "failed": "Ça n'a pas marché. Réessayez.",
+          "formatsK": "Trois formats :",
+          "formatsText": "la carte pour votre bio (son code QR), la publication carrée pour votre page, la story verticale. Les chiffres sont les mêmes partout."
+        }
+      },
+      "delivery": {
+        "report": {
+          "company": "Signaler cette société"
+        },
+        "export": {
+          "go": "Exporter la liste",
+          "done": "Liste exportée ✓",
+          "file": "argent-chez-les-transporteurs.csv",
+          "columns": {
+            "reference": "Commande",
+            "carrier": "Transporteur",
+            "amount": "Montant (DT)",
+            "delivered_at": "Livré le",
+            "days": "Jours d'attente"
+          }
+        }
+      },
+      "market": {
+        "searchesN": "{n, plural, one {# recherche} other {# recherches}}",
+        "createProduct": "Créer ce produit",
+        "watch": {
+          "unfollow": "Ne plus suivre {name}",
+          "followK": "Suivre une boutique",
+          "searchPh": "Une boutique vérifiée : son nom ou son lien",
+          "find": "Chercher",
+          "none": "Aucune boutique vérifiée de ce nom dans l'annuaire. Une boutique sans carte de confiance se suit depuis sa page.",
+          "following": "suivie",
+          "follow": "Suivre",
+          "failed": "Ça n'a pas marché. Réessayez."
+        }
+      },
+      "settings": {
+        "replyEdit": {
+          "edit": "Modifier",
+          "save": "Enregistrer",
+          "cancel": "Annuler",
+          "failed": "Ça n'a pas marché. Réessayez."
+        },
+        "opening": {
+          "k": "OUVERTURE",
+          "pause": {
+            "k": "Boutique en pause",
+            "sub": "Vos produits restent visibles, mais on ne peut plus commander.",
+            "holiday": "En pause pour vos congés, jusqu'au {last} inclus. Les commandes déjà passées continuent."
+          },
+          "night": {
+            "k": "Réponse automatique la nuit",
+            "sub": "De 22 h à 8 h : « Nous répondons demain matin. » Une fois par conversation ; jamais comptée comme votre réponse."
+          },
+          "holidays": {
+            "k": "CONGÉS PRÉVUS",
+            "none": "Aucun",
+            "range": "du {first} au {last}",
+            "from": "Du",
+            "to": "Au",
+            "save": "Prévoir ces congés",
+            "note": "La boutique se met en pause toute seule à cette date, puis rouvre. Les commandes déjà passées continuent."
+          },
+          "failed": "Ça n'a pas marché. Réessayez."
+        },
+        "monday": {
+          "k": "LE RÉSUMÉ DU LUNDI",
+          "previewK": "CE QUE VOUS RECEVREZ LUNDI À 9 H",
+          "lines": {
+            "ordersMore": "{n, plural, one {# commande} other {# commandes}}, {diff} de plus que la semaine d'avant.",
+            "ordersLess": "{n, plural, one {# commande} other {# commandes}}, {diff} de moins que la semaine d'avant.",
+            "ordersSame": "{n, plural, one {# commande} other {# commandes}}, autant que la semaine d'avant.",
+            "returnedFrom": "{n, plural, one {# colis revenu} other {# colis revenus}}, surtout de {place}.",
+            "returned": "{n, plural, one {# colis revenu.} other {# colis revenus.}}",
+            "returnedNone": "Aucun colis revenu.",
+            "best": "{product} se vend le mieux.",
+            "bestNone": "Pas de vente sur le Marché cette semaine-là.",
+            "answer": "Vous avez répondu en {h} h en moyenne.",
+            "answerNone": "Aucun message d'acheteur à répondre.",
+            "cash": "{v} DT attendent chez les transporteurs.",
+            "cashNone": "Rien n'attend chez les transporteurs."
+          },
+          "week": "Avec les chiffres de la semaine du {from} au {to}.",
+          "off": "Le résumé est coupé : rien n'est envoyé.",
+          "nothing": "Une semaine sans rien : aucun résumé n'est envoyé."
+        }
+      }
+    },
+    "errors": {
+      "codes": {
+        "task_not_snoozable": "Cette tâche a une heure limite : elle reste dans la file.",
+        "task_not_found": "Cette tâche n'est plus dans la file.",
+        "holidays_invalid": "Des congés à partir d'aujourd'hui, le dernier jour après le premier, 60 jours au plus.",
+        "invalid_ready_reply": "Une réponse prête a un nom court et un texte.",
+        "ready_replies_full": "Vous avez déjà le nombre maximum de réponses prêtes.",
+        "own_store": "C'est votre propre boutique.",
+        "store_page_not_found": "Cette boutique est introuvable."
+      }
+    }
+  },
+  "ar": {
+    "dashboard": {
+      "paging": {
+        "more": "عرض المزيد"
+      },
+      "today": {
+        "later": {
+          "results": {
+            "confirmed": "مؤكَّد",
+            "declined": "مرفوض",
+            "wentWell": "مرّ بخير"
+          },
+          "failed": "لم ينجح ذلك: عادت المهمة إلى القائمة.",
+          "keys": "J / K · Enter",
+          "snoozed": "{n, plural, one {تذكير واحد غداً صباحاً.} other {# تذكيرات غداً صباحاً.}}",
+          "restore": "إعادتها",
+          "doneK": "أُنجز اليوم · {n}",
+          "stamp": "تم",
+          "undo": "إلغاء",
+          "snooze": "ذكّرني غداً"
+        },
+        "side": {
+          "analysis": "التحليل",
+          "watchK": "لدى المتاجر المتابَعة",
+          "watchNoStore": "تابع متجراً في السوق › المراقبة: تظهر مستجداته هنا.",
+          "watch": "المراقبة",
+          "publicK": "ما يراه الجمهور",
+          "publicSay": "{n, plural, one {نزاع واحد} other {# نزاعات}}: {resolved} حُلّت مع المشتري، {open} جارية.",
+          "publicAnswer": "{n, plural, one {واحد ينتظر ردّك.} other {# تنتظر ردّك.}}",
+          "reputation": "السمعة",
+          "publicNone": "لا نزاع على متجرك."
+        }
+      },
+      "reputation": {
+        "card": {
+          "formatsAria": "صيغة البطاقة",
+          "formats": {
+            "card": "بطاقة",
+            "post": "منشور",
+            "story": "قصة"
+          },
+          "tagSocial": "موثَّق",
+          "tagNative": "موثَّق على TrustLinkTN",
+          "noLink": "رابط بطاقتك",
+          "footer": "{link} · حُدّثت في {date}",
+          "k": "بطاقة الثقة الخاصة بك",
+          "hero": "شاركها حيث تبيع.",
+          "text": "تعرض البطاقة وقائع تتحدّث وحدها. الرمز يقود إلى بطاقتك العامة: يستطيع المشتري التحقق قبل الطلب، حتى لو وجدك على فيسبوك.",
+          "copy": "نسخ الرابط",
+          "copied": "نُسخ الرابط ✓",
+          "download": {
+            "qr": "تنزيل الرمز",
+            "post": "تنزيل المنشور",
+            "story": "تنزيل القصة"
+          },
+          "revoke": "سحب",
+          "revokeAsk": "سحب البطاقة؟ لن يعمل رابطها ورمزها بعد الآن، ويغادر متجرك اقتراحات المجتمعات وبحثها.",
+          "revokeYes": "نعم، اسحبها",
+          "cancel": "إلغاء",
+          "create": "إنشاء بطاقتي",
+          "listedNote": "البطاقة النشطة تُظهر متجرك أيضاً في اقتراحات المجتمعات وبحثها.",
+          "failed": "لم ينجح ذلك. أعد المحاولة.",
+          "formatsK": "ثلاث صيغ:",
+          "formatsText": "البطاقة لنبذتك (رمز QR)، المنشور المربّع لصفحتك، القصة العمودية. الأرقام نفسها في كل مكان."
+        }
+      },
+      "delivery": {
+        "report": {
+          "company": "الإبلاغ عن هذه الشركة"
+        },
+        "export": {
+          "go": "تصدير القائمة",
+          "done": "صُدّرت القائمة ✓",
+          "file": "argent-chez-les-transporteurs.csv",
+          "columns": {
+            "reference": "الطلب",
+            "carrier": "شركة النقل",
+            "amount": "المبلغ (د.ت)",
+            "delivered_at": "سُلّم في",
+            "days": "أيام الانتظار"
+          }
+        }
+      },
+      "market": {
+        "searchesN": "{n, plural, one {بحث واحد} other {# عمليات بحث}}",
+        "createProduct": "إنشاء هذا المنتج",
+        "watch": {
+          "unfollow": "إلغاء متابعة {name}",
+          "followK": "متابعة متجر",
+          "searchPh": "متجر موثَّق: اسمه أو رابطه",
+          "find": "بحث",
+          "none": "لا يوجد متجر موثَّق بهذا الاسم في الدليل. المتجر الذي ليس له بطاقة ثقة يُتابَع من صفحته.",
+          "following": "متابَع",
+          "follow": "متابعة",
+          "failed": "لم ينجح ذلك. أعد المحاولة."
+        }
+      },
+      "settings": {
+        "replyEdit": {
+          "edit": "تعديل",
+          "save": "حفظ",
+          "cancel": "إلغاء",
+          "failed": "لم ينجح ذلك. أعد المحاولة."
+        },
+        "opening": {
+          "k": "الفتح",
+          "pause": {
+            "k": "المتجر متوقف مؤقتاً",
+            "sub": "تبقى منتجاتك ظاهرة، لكن لا يمكن الطلب.",
+            "holiday": "متوقف مؤقتاً لعطلتك، حتى {last} ضمناً. الطلبات السابقة تستمر."
+          },
+          "night": {
+            "k": "ردّ تلقائي في الليل",
+            "sub": "من 22 إلى 8: « نردّ غداً صباحاً. » مرة واحدة لكل محادثة؛ لا يُحسب أبداً كردّك."
+          },
+          "holidays": {
+            "k": "العطل المبرمجة",
+            "none": "لا شيء",
+            "range": "من {first} إلى {last}",
+            "from": "من",
+            "to": "إلى",
+            "save": "برمجة هذه العطلة",
+            "note": "يتوقف المتجر وحده في هذا التاريخ ثم يعيد الفتح. الطلبات السابقة تستمر."
+          },
+          "failed": "لم ينجح ذلك. أعد المحاولة."
+        },
+        "monday": {
+          "k": "ملخص يوم الاثنين",
+          "previewK": "ما ستتلقاه يوم الاثنين الساعة 9",
+          "lines": {
+            "ordersMore": "{n, plural, one {طلب واحد} other {# طلبات}}، {diff} أكثر من الأسبوع السابق.",
+            "ordersLess": "{n, plural, one {طلب واحد} other {# طلبات}}، {diff} أقل من الأسبوع السابق.",
+            "ordersSame": "{n, plural, one {طلب واحد} other {# طلبات}}، مثل الأسبوع السابق.",
+            "returnedFrom": "{n, plural, one {طرد واحد عاد} other {# طرود عادت}}، أغلبها من {place}.",
+            "returned": "{n, plural, one {طرد واحد عاد.} other {# طرود عادت.}}",
+            "returnedNone": "لم يعد أي طرد.",
+            "best": "{product} هو الأكثر مبيعاً.",
+            "bestNone": "لا مبيعات في السوق ذلك الأسبوع.",
+            "answer": "رددت في {h} ساعة في المتوسط.",
+            "answerNone": "لا رسالة من مشترٍ تنتظر الرد.",
+            "cash": "{v} د.ت تنتظر لدى شركات النقل.",
+            "cashNone": "لا شيء ينتظر لدى شركات النقل."
+          },
+          "week": "بأرقام أسبوع {from} إلى {to}.",
+          "off": "الملخص متوقف: لا يُرسل شيء.",
+          "nothing": "أسبوع بلا شيء: لا يُرسل ملخص."
+        }
+      }
+    },
+    "errors": {
+      "codes": {
+        "task_not_snoozable": "لهذه المهمة موعد نهائي: تبقى في القائمة.",
+        "task_not_found": "هذه المهمة لم تعد في القائمة.",
+        "holidays_invalid": "عطلة من اليوم فصاعداً، اليوم الأخير بعد الأول، 60 يوماً على الأكثر.",
+        "invalid_ready_reply": "للرد الجاهز اسم قصير ونص.",
+        "ready_replies_full": "لديك بالفعل العدد الأقصى من الردود الجاهزة.",
+        "own_store": "هذا متجرك.",
+        "store_page_not_found": "هذا المتجر غير موجود."
+      }
+    }
+  },
+  "en": {
+    "dashboard": {
+      "paging": {
+        "more": "See more"
+      },
+      "today": {
+        "later": {
+          "results": {
+            "confirmed": "confirmed",
+            "declined": "declined",
+            "wentWell": "went well"
+          },
+          "failed": "That did not work: the task is back in the queue.",
+          "keys": "J / K · Enter",
+          "snoozed": "{n, plural, one {# reminder set for tomorrow morning.} other {# reminders set for tomorrow morning.}}",
+          "restore": "Bring them back",
+          "doneK": "DONE TODAY · {n}",
+          "stamp": "done",
+          "undo": "Undo",
+          "snooze": "Remind me tomorrow"
+        },
+        "side": {
+          "analysis": "Analysis",
+          "watchK": "AT THE STORES YOU FOLLOW",
+          "watchNoStore": "Follow a store in Marché › Watch: what it adds shows here.",
+          "watch": "Watch",
+          "publicK": "WHAT THE PUBLIC SEES",
+          "publicSay": "{n, plural, one {# dispute} other {# disputes}}: {resolved} resolved with the buyer, {open} in progress.",
+          "publicAnswer": "{n, plural, one {# waits for your answer.} other {# wait for your answer.}}",
+          "reputation": "Reputation",
+          "publicNone": "No dispute about your store."
+        }
+      },
+      "reputation": {
+        "card": {
+          "formatsAria": "The card's format",
+          "formats": {
+            "card": "Card",
+            "post": "Post",
+            "story": "Story"
+          },
+          "tagSocial": "Verified",
+          "tagNative": "Verified on TrustLinkTN",
+          "noLink": "your card's link",
+          "footer": "{link} · updated on {date}",
+          "k": "YOUR TRUST CARD",
+          "hero": "To share wherever you sell.",
+          "text": "The card shows facts that update themselves. The code leads to your public card: a buyer can check before ordering, even if they found you on Facebook.",
+          "copy": "Copy the link",
+          "copied": "Link copied ✓",
+          "download": {
+            "qr": "Download the code",
+            "post": "Download the post",
+            "story": "Download the story"
+          },
+          "revoke": "Remove",
+          "revokeAsk": "Remove the card? Its link and code stop working, and your store leaves the communities' suggestions and search.",
+          "revokeYes": "Yes, remove",
+          "cancel": "Cancel",
+          "create": "Create my card",
+          "listedNote": "An active card also lists your store in the communities' suggestions and search.",
+          "failed": "That did not work. Try again.",
+          "formatsK": "Three formats:",
+          "formatsText": "the card for your bio (its QR code), the square post for your page, the vertical story. The numbers are the same everywhere."
+        }
+      },
+      "delivery": {
+        "report": {
+          "company": "Report this company"
+        },
+        "export": {
+          "go": "Export the list",
+          "done": "List exported ✓",
+          "file": "cash-with-carriers.csv",
+          "columns": {
+            "reference": "Order",
+            "carrier": "Carrier",
+            "amount": "Amount (DT)",
+            "delivered_at": "Delivered on",
+            "days": "Days waiting"
+          }
+        }
+      },
+      "market": {
+        "searchesN": "{n, plural, one {# search} other {# searches}}",
+        "createProduct": "Create this product",
+        "watch": {
+          "unfollow": "Unfollow {name}",
+          "followK": "Follow a store",
+          "searchPh": "A verified store: its name or its link",
+          "find": "Search",
+          "none": "No verified store by that name in the directory. A store without a trust card is followed from its page.",
+          "following": "followed",
+          "follow": "Follow",
+          "failed": "That did not work. Try again."
+        }
+      },
+      "settings": {
+        "replyEdit": {
+          "edit": "Edit",
+          "save": "Save",
+          "cancel": "Cancel",
+          "failed": "That did not work. Try again."
+        },
+        "opening": {
+          "k": "OPENING",
+          "pause": {
+            "k": "Store paused",
+            "sub": "Your products stay visible, but nobody can order.",
+            "holiday": "Paused for your holidays, until {last} included. Orders already placed go on."
+          },
+          "night": {
+            "k": "Automatic reply at night",
+            "sub": "From 10 pm to 8 am: \"We will answer tomorrow morning.\" Once per conversation; never counted as your answer."
+          },
+          "holidays": {
+            "k": "PLANNED HOLIDAYS",
+            "none": "None",
+            "range": "from {first} to {last}",
+            "from": "From",
+            "to": "To",
+            "save": "Plan these holidays",
+            "note": "The store pauses itself on that date, then reopens. Orders already placed go on."
+          },
+          "failed": "That did not work. Try again."
+        },
+        "monday": {
+          "k": "THE MONDAY SUMMARY",
+          "previewK": "WHAT YOU WILL GET ON MONDAY AT 9",
+          "lines": {
+            "ordersMore": "{n, plural, one {# order} other {# orders}}, {diff} more than the week before.",
+            "ordersLess": "{n, plural, one {# order} other {# orders}}, {diff} fewer than the week before.",
+            "ordersSame": "{n, plural, one {# order} other {# orders}}, as many as the week before.",
+            "returnedFrom": "{n, plural, one {# parcel came back} other {# parcels came back}}, mostly from {place}.",
+            "returned": "{n, plural, one {# parcel came back.} other {# parcels came back.}}",
+            "returnedNone": "No parcel came back.",
+            "best": "{product} sells best.",
+            "bestNone": "No sale on the Marché that week.",
+            "answer": "You answered in {h} h on average.",
+            "answerNone": "No buyer's message to answer.",
+            "cash": "{v} DT wait with the carriers.",
+            "cashNone": "Nothing waits with the carriers."
+          },
+          "week": "With the numbers of the week from {from} to {to}.",
+          "off": "The summary is off: nothing is sent.",
+          "nothing": "A week with nothing: no summary is sent."
+        }
+      }
+    },
+    "errors": {
+      "codes": {
+        "task_not_snoozable": "This task has a deadline: it stays in the queue.",
+        "task_not_found": "This task is no longer in the queue.",
+        "holidays_invalid": "Holidays from today on, the last day after the first, 60 days at most.",
+        "invalid_ready_reply": "A ready reply has a short name and a text.",
+        "ready_replies_full": "You already have the most ready replies allowed.",
+        "own_store": "This is your own store.",
+        "store_page_not_found": "This store cannot be found."
+      }
+    }
+  }
+}

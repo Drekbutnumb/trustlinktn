@@ -1,12 +1,20 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  bandQuery,
   blockOrder,
+  byMonth,
+  choiceOf,
+  deliveryTable,
+  layoutOf,
   monthBars,
   moveBlock,
   outOfTen,
+  replyBars,
   replyFill,
   replySpeed,
+  shownTab,
+  span,
   togglePin,
 } from "../rules";
 
@@ -46,5 +54,87 @@ describe("the store page", () => {
     expect(replySpeed(6)).toBe("day");
     expect(replySpeed(20)).toBe("slow");
     expect(replySpeed(null)).toBeNull();
+  });
+
+  it("reads the layout and the tab it opens on", () => {
+    expect(layoutOf("journal")).toBe("journal");
+    expect(layoutOf(null)).toBe("vitrine");
+    expect(layoutOf("neon")).toBe("vitrine");
+    // "Journal" opens on the posts and has no Vitrine; "Catalogue" opens on the products
+    expect(shownTab(null, "journal")).toBe("posts");
+    expect(shownTab("showcase", "journal")).toBe("posts");
+    expect(shownTab(null, "catalogue")).toBe("products");
+    expect(shownTab("infos", "catalogue")).toBe("infos");
+    expect(shownTab(null, "vitrine")).toBe("showcase");
+  });
+
+  it("filters the catalogue by a price band, and keeps a known choice only", () => {
+    expect(bandQuery("under50")).toEqual({ price_min: undefined, price_max: 50 });
+    expect(bandQuery("50to100")).toEqual({ price_min: 50, price_max: 100 });
+    expect(bandQuery(null)).toEqual({});
+    expect(choiceOf("look", ["grid", "look"] as const, "grid")).toBe("look");
+    expect(choiceOf("neon", ["grid", "look"] as const, "grid")).toBe("grid");
+    expect(choiceOf(null, ["grid", "look"] as const, "grid")).toBe("grid");
+  });
+
+  it("groups the products by the month they went online, in the API's order", () => {
+    const groups = byMonth([
+      { id: "a", published_at: "2026-10-02T09:00:00Z" },
+      { id: "b", published_at: "2026-10-01T09:00:00Z" },
+      { id: "c", published_at: "2026-09-20T09:00:00Z" },
+      { id: "d", published_at: null },
+    ]);
+    expect(groups.map((g) => [g.month, g.items.map((i) => i.id)])).toEqual([
+      ["2026-10", ["a", "b"]],
+      ["2026-09", ["c"]],
+      ["—", ["d"]],
+    ]);
+  });
+
+  it("draws 'Quand elle répond' from the reply time of each day", () => {
+    const bars = replyBars([
+      { day: "mon", hours: 0 },
+      { day: "tue", hours: 24 },
+      { day: "sun", hours: null },
+    ]);
+    expect(bars).toEqual([
+      { day: "mon", fill: 1 },
+      { day: "tue", fill: 0.5 },
+      { day: "sun", fill: null },
+    ]);
+    expect(replyBars(null)).toEqual([]);
+  });
+
+  it("groups the delivery zones by region, served or not, with their spans", () => {
+    expect(span([7, 9, 7])).toBe("7–9");
+    expect(span([7, null])).toBe("7");
+    expect(span([])).toBeNull();
+    const table = deliveryTable(
+      [
+        { code: "tunis", fee: "7.000", delay_days: 1 },
+        { code: "ariana", fee: 8, delay_days: 2 },
+        { code: "sfax", fee: 9, delay_days: 3 },
+      ],
+      [
+        { code: "tunis", region: "north" },
+        { code: "ariana", region: "north" },
+        { code: "sfax", region: "centre" },
+        { code: "tataouine", region: "south" },
+      ],
+    );
+    expect(table).toEqual([
+      {
+        region: "north",
+        govs: [
+          { code: "tunis", served: true },
+          { code: "ariana", served: true },
+        ],
+        fee: "7–8",
+        days: "1–2",
+      },
+      { region: "centre", govs: [{ code: "sfax", served: true }], fee: "9", days: "3" },
+      // not listed = not served: no fee, no delay
+      { region: "south", govs: [{ code: "tataouine", served: false }], fee: null, days: null },
+    ]);
   });
 });

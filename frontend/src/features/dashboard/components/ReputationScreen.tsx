@@ -17,10 +17,12 @@ import {
   replyToReview,
   type Reputation,
   reputationReviews,
+  reputationReviewsMore,
 } from "../api";
 import { REVIEW_FILTERS, REVIEW_SORTS } from "../data";
 import { useSub } from "../useSub";
 import { StoreGate } from "./StoreGate";
+import { TrustCardBlock } from "./TrustCardBlock";
 
 /**
  * "Ma boutique › Réputation" (drawing dashboard-desktop, tab reputation; build map DSH-9): what the
@@ -54,7 +56,7 @@ function ReputationTab() {
         ) : sub === "reviews" ? (
           <Reviews rep={rep} onDone={() => setRound((n) => n + 1)} />
         ) : (
-          <Cards rep={rep} />
+          <TrustCardBlock rep={rep} onChange={() => setRound((n) => n + 1)} />
         )}
       </div>
     </DashboardFrame>
@@ -324,6 +326,7 @@ function Disputes({ rep }: { rep: Reputation | null }) {
 
 function Reviews({ rep, onDone }: { rep: Reputation | null; onDone: () => void }) {
   const t = useTranslations("dashboard.reputation");
+  const tm = useTranslations("dashboard.paging");
   const [filter, setFilter] = useState<(typeof REVIEW_FILTERS)[number]>("all");
   const [sort, setSort] = useState<(typeof REVIEW_SORTS)[number]>("newest");
   const [page, setPage] = useState<Awaited<ReturnType<typeof reputationReviews>> | null>(null);
@@ -333,6 +336,17 @@ function Reviews({ rep, onDone }: { rep: Reputation | null; onDone: () => void }
     return () => c.abort();
   }, [filter, sort, rep]);
   const rows = page?.items ?? rep?.reviews ?? [];
+  // "Voir plus": the next page of the same filter and sort, added under the first one
+  const more = async () => {
+    if (!page?.next_cursor) return;
+    const next = await reputationReviewsMore({ filter, sort, cursor: page.next_cursor }).catch(
+      () => null,
+    );
+    if (next)
+      setPage((p) =>
+        p ? { ...p, items: [...p.items, ...next.items], next_cursor: next.next_cursor } : next,
+      );
+  };
   return (
     <section data-testid="reputation-reviews">
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -374,6 +388,18 @@ function Reviews({ rep, onDone }: { rep: Reputation | null; onDone: () => void }
           <ReviewRow key={r.rating_id} r={r} onDone={onDone} />
         ))}
       </ul>
+      {page?.next_cursor ? (
+        <div className="mt-3 flex justify-center">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => void more()}
+            data-testid="reviews-more"
+          >
+            {tm("more")}
+          </Button>
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -458,41 +484,6 @@ function ReviewRow({ r, onDone }: { r: Reputation["reviews"][number]; onDone: ()
         </form>
       ) : null}
     </li>
-  );
-}
-
-function Cards({ rep }: { rep: Reputation | null }) {
-  const t = useTranslations("dashboard.reputation");
-  const cards = (rep?.cards ?? []) as { id: string; slug?: string; url?: string; views?: number }[];
-  return (
-    <section data-testid="reputation-cards">
-      <p className="m-0 mb-3 text-[13.5px] text-muted">{t("cardsLead")}</p>
-      {rep && cards.length === 0 ? (
-        <p className="m-0 text-[13.5px] text-muted">{t("noCards")}</p>
-      ) : null}
-      <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-        {cards.map((c, i) => (
-          <li
-            key={c.id ?? i}
-            className="flex items-center gap-3 rounded-lg border border-line bg-panel px-3 py-2 text-[12.5px]"
-          >
-            {c.url ? (
-              <a
-                href={c.url}
-                target="_blank"
-                rel="noreferrer"
-                className="font-mono font-bold text-text"
-              >
-                {c.slug ?? c.url}
-              </a>
-            ) : (
-              <span className="font-mono">{c.slug ?? c.id}</span>
-            )}
-            <span className="text-muted">{t("cardViews", { n: c.views ?? 0 })}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
 

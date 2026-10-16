@@ -1,0 +1,199 @@
+/*
+ * The Litiges view's added parts (docs/design/home-desktop.dc.html, website holes 2026-10-16): the
+ * small scan box that follows the feed, the card in the viewfinder (J / K), the welcome card and the
+ * guided tour. Colours, radii, shadows and timings are tokens (src/styles/tokens.css); the drawing's
+ * own sizes stay as drawn. The global reduced-motion switch stops every animation here.
+ */
+
+/* The sticky line at the top of the feed: it takes no room, the small box floats over the page. */
+.miniDock {
+  position: sticky;
+  top: 10px;
+  z-index: 30;
+  height: 0;
+}
+
+.mini {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding-inline: 14px 7px;
+  border: 1px solid var(--line-hi);
+  border-radius: var(--r-strip);
+  background: var(--pop);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(16px);
+  animation: mini-in var(--dur-fast) var(--ease-out) both;
+}
+
+@keyframes mini-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.miniText {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  text-align: start;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: text;
+}
+
+.miniBtn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.miniBtn:hover {
+  background: var(--panel2);
+}
+
+.miniTop {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.miniTop:hover {
+  background: var(--panel2);
+  color: var(--text);
+}
+
+/* "N nouveaux litiges": over the first day, centred. */
+.newPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--line-hi);
+  border-radius: var(--r-pill);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  animation: mini-in var(--dur) var(--ease-out) both;
+}
+
+.newPill:hover {
+  background: var(--panel2);
+}
+
+/* The card in the viewfinder (J / K), or opened (drawing .hm-on): its edge colour lights it. */
+.current {
+  border-color: color-mix(in srgb, var(--st, var(--line-hi)) 72%, var(--line-hi));
+}
+
+.keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+/* "BIENVENUE" (drawing: first visit, nothing pending yet). */
+.welcome {
+  position: relative;
+  overflow: hidden;
+  margin-top: 20px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--panel);
+  box-shadow: var(--shadow-chip);
+  animation: mini-in var(--dur) var(--ease-out) both;
+}
+
+.welcomeGlow {
+  position: absolute;
+  inset-inline-end: -60px;
+  top: -80px;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--red) 16%, transparent),
+    transparent
+  );
+  pointer-events: none;
+}
+
+.welcomeStep {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-tile);
+  background: transparent;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.welcomeStep:hover {
+  border-color: var(--line-hi);
+  background: var(--panel2);
+}
+
+.welcomeIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-md);
+  background: var(--red-bg);
+  color: var(--red-text);
+}
+
+/* The part of the page a step of the tour is about (the tour puts this class on it). */
+.tourOn {
+  outline: 2px solid var(--red);
+  outline-offset: 6px;
+  border-radius: var(--r-lg);
+  scroll-margin-top: 90px;
+  scroll-margin-bottom: 220px;
+}

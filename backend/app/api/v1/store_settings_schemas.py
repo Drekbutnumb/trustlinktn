@@ -1,12 +1,24 @@
 """Shapes of a store's own settings (build map ACC-8, section 8b-2; drawing `settings-desktop`)."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
 from app.api.v1.store_page_schemas import CodeNameOut
+
+
+class StoreHolidaysOut(BaseModel):
+    """'Congés prévus' (Ma boutique > Réglages): Tunis days, both included."""
+
+    first_day: date = Field(description="the store pauses itself that day")
+    last_day: date = Field(description="it reopens by itself the day after")
+
+
+class StoreHolidaysIn(BaseModel):
+    first_day: date = Field(description="today or later (or the planned first day, unchanged)")
+    last_day: date = Field(description="not before the first day; `store_holiday_max_days` at most")
 
 
 class StoreSettingsOut(BaseModel):
@@ -39,6 +51,13 @@ class StoreSettingsOut(BaseModel):
     own_delivery: bool = Field(description="the delivery mode `own` is on")
     business_phone: str | None = Field(
         description="its own SMS-confirmed business number, E.164 (never the owner's phone)"
+    )
+    paused_by: Literal["owner", "holiday"] | None = Field(
+        default=None,
+        description="status `paused`: by the owner's switch, or by its planned holidays",
+    )
+    holidays: StoreHolidaysOut | None = Field(
+        default=None, description="its planned holidays (null: none planned)"
     )
 
 

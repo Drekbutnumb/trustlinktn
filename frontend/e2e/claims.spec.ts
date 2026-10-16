@@ -69,11 +69,95 @@ test("a claim needs a photo, then lands on its dispute page", async ({ page, req
   await expect(win.getByText("capture.png")).toBeVisible();
   await expect(send).toBeEnabled();
 
-  // The public preview shows facts, no label.
+  // The proof carries a kind; the public preview shows facts, no label.
+  await expect(win.getByTestId("proof-kind")).toHaveValue("other");
   const preview = (await page.getByTestId("claim-preview").innerText()).toLowerCase();
   expect(preview).not.toMatch(/arnaqu|escroc|fraude|voleur/);
 
+  // 4 · sending waits for "J'ai compris qui verra quoi"
+  await expect(send).toBeDisabled();
+  await win.getByRole("checkbox", { name: "J'ai compris qui verra quoi" }).click();
+  await expect(send).toBeEnabled();
+
   await send.click();
+  // the sent state, then the dispute
+  const sent = win.getByTestId("claim-sent");
+  await expect(sent).toBeVisible({ timeout: 15_000 });
+  await expect(sent).toContainText("RÉCLAMATION ENVOYÉE");
+  await sent.getByRole("link", { name: "Voir le litige" }).click();
   await expect(page).toHaveURL(/\/disputes\/[0-9a-f-]{36}/, { timeout: 15_000 });
   await expect(page.getByText("Robe reçue dans une autre couleur").first()).toBeVisible();
+});
+
+test("a number or a wallet: never public, the private card instead", async ({ page, request }) => {
+  await requireDevTools(request);
+  await signInAs(page, demo.personas.buyer);
+  await page.goto("/disputes/new?about=number");
+  const win = page.getByTestId("claim-window");
+  await expect(win).toBeVisible();
+
+  // D17 / Flouci pills under "a number"
+  await win.getByTestId("provider-d17").click();
+  await expect(win.getByTestId("provider-d17")).toHaveAttribute("aria-pressed", "true");
+  const number = win.getByRole("textbox", { name: /portefeuille/ });
+  await number.fill(demo.numbers.anyTunisian);
+  await number.press("Enter");
+  const target = win.getByTestId("claim-target");
+  await expect(target).toContainText("D17");
+  // never shown in full
+  await expect(target).not.toContainText("123 456");
+
+  await expect(page.getByTestId("claim-preview")).toHaveCount(0);
+  const card = page.getByTestId("claim-private");
+  await expect(card).toContainText("SIGNALEMENT PRIVÉ");
+  await expect(card).toContainText("Pas de version publique");
+  await expect(win.getByTestId("claim-before")).toContainText("Jamais public.");
+});
+
+test("a refused file is named, a proof can be removed", async ({ page, request }) => {
+  await requireDevTools(request);
+  await signInAs(page, demo.personas.buyer);
+  await page.goto("/disputes/new");
+  const win = page.getByTestId("claim-window");
+  await expect(win).toBeVisible();
+
+  await win.locator('input[type="file"]').setInputFiles({
+    name: "notes.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("hello"),
+  });
+  const refused = win.getByTestId("claim-refused");
+  await expect(refused).toContainText("notes.txt");
+  await expect(refused).toContainText("format non accepté");
+
+  await win.locator('input[type="file"]').setInputFiles({
+    name: "capture.png",
+    mimeType: "image/png",
+    buffer: PNG_1X1,
+  });
+  await expect(win.getByTestId("claim-proof")).toHaveCount(1);
+  await win.getByRole("button", { name: "Retirer P1" }).click();
+  await expect(win.getByTestId("claim-proof")).toHaveCount(0);
+});
+
+test("closing with something written asks first, and keeps the draft", async ({
+  page,
+  request,
+}) => {
+  await requireDevTools(request);
+  await signInAs(page, demo.personas.buyer);
+  await page.goto("/disputes/new");
+  const win = page.getByTestId("claim-window");
+  await win
+    .getByRole("textbox", { name: /Racontez avec vos mots/ })
+    .fill("Un brouillon à garder : commande passée, rien reçu depuis deux semaines.");
+  await win.getByTestId("claim-close").click();
+  const bar = win.getByTestId("claim-closing");
+  await expect(bar).toContainText("Garder le brouillon ?");
+  await bar.getByRole("button", { name: "Continuer" }).click();
+  await expect(bar).toHaveCount(0);
+
+  await win.getByTestId("claim-close").click();
+  await win.getByTestId("claim-closing").getByRole("button", { name: "Garder et fermer" }).click();
+  await expect(page).toHaveURL(/\/disputes$/);
 });

@@ -8,9 +8,10 @@ import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 import { saveDisplay, storeProducts, type StorePage } from "../api";
-import { BLOCKS, PINS_MAX, TINTS, type Block } from "../data";
-import { blockOrder, moveBlock, togglePin } from "../rules";
+import { BLOCKS, LAYOUT_WIRES, LAYOUTS, PINS_MAX, TINTS, type Block, type Layout } from "../data";
+import { blockOrder, layoutOf, moveBlock, togglePin } from "../rules";
 import { ProductCard } from "./ProductCard";
+import styles from "./Store.module.css";
 
 type Any = Record<string, unknown>;
 const obj = (v: unknown) => (v && typeof v === "object" ? (v as Any) : {});
@@ -18,16 +19,27 @@ const str = (v: unknown) => (typeof v === "string" ? v : "");
 const list = (v: unknown) => (Array.isArray(v) ? (v as Any[]) : []);
 
 /**
- * "Affichage de la page" (drawing store-desktop, the owner's display panel): the tint, the blocks
- * of the showcase in order (up / down / hide), "À la une" (5 products at most). The facts record
- * is not here: the store can never touch it. Every change saves at once.
+ * "Affichage de la page" (drawing store-desktop, the owner's display panel): the layout (Vitrine,
+ * Journal, Catalogue: the hero and the first tab), the tint, the blocks of the showcase in order
+ * (up / down / hide), "À la une" (5 products at most), and "Voir comme un acheteur". The facts
+ * record is not here: the store can never touch it. Every change saves at once.
  */
-export function DisplayPanel({ page, onSaved }: { page: StorePage; onSaved: () => void }) {
+export function DisplayPanel({
+  page,
+  onSaved,
+  onPreview,
+}: {
+  page: StorePage;
+  onSaved: () => void;
+  /** "Voir comme un acheteur": the page without her tools. */
+  onPreview?: () => void;
+}) {
   const t = useTranslations("store.display");
   const errors = useTranslations("errors.codes");
   const p = page as unknown as Any;
   const names = Object.fromEntries(list(p.categories).map((c) => [str(c.code), c.name]));
   const [tint, setTint] = useState(str(p.tint_code) || "sable");
+  const [layout, setLayout] = useState<Layout>(layoutOf(str(p.layout_code)));
   const [order, setOrder] = useState<Block[]>(blockOrder(list(obj(p.showcase).blocks).map(String)));
   const [hidden, setHidden] = useState<Block[]>([]);
   const [pins, setPins] = useState<string[]>(list(obj(p.showcase).pinned).map((x) => str(x.id)));
@@ -74,6 +86,53 @@ export function DisplayPanel({ page, onSaved }: { page: StorePage; onSaved: () =
       </div>
       <div className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-5 max-[900px]:grid-cols-1">
         <div className="flex flex-col gap-4">
+          <div>
+            <p className="m-0 mb-1.5 font-mono text-[10px] tracking-[0.12em] text-muted uppercase">
+              {t("layout")}
+            </p>
+            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t("layout")}>
+              {LAYOUTS.map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="radio"
+                  aria-checked={layout === k}
+                  onClick={() => {
+                    setLayout(k);
+                    void save({ layout_code: k });
+                  }}
+                  className={cn(
+                    "block w-full rounded-strip border bg-transparent p-[9px] text-start text-text",
+                    layout === k
+                      ? "border-text bg-panel2 shadow-[inset_0_-3px_0_var(--st)]"
+                      : "border-line hover:border-line-hi",
+                  )}
+                  data-testid={`store-layout-${k}`}
+                >
+                  <span aria-hidden className={styles.wire}>
+                    {LAYOUT_WIRES[k].map(([x, y, w, h, kind], i) => (
+                      <i
+                        key={i}
+                        style={{
+                          left: `${x}%`,
+                          top: `${y}%`,
+                          width: `${w}%`,
+                          height: `${h}%`,
+                          borderRadius: kind === 2 ? "50%" : undefined,
+                          background: kind ? "var(--st)" : undefined,
+                          opacity: kind === 1 ? 0.75 : undefined,
+                        }}
+                      />
+                    ))}
+                  </span>
+                  <strong className="mt-2 block text-[13.5px]">{t(`layouts.${k}.k`)}</strong>
+                  <span className="mt-0.5 block text-[11.5px] leading-[1.35] text-muted">
+                    {t(`layouts.${k}.sub`)}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
           <div>
             <p className="m-0 mb-1.5 font-mono text-[10px] tracking-[0.12em] text-muted uppercase">
               {t("tint")}
@@ -176,6 +235,21 @@ export function DisplayPanel({ page, onSaved }: { page: StorePage; onSaved: () =
           </div>
         </div>
       </div>
+      {onPreview ? (
+        <div className="mt-3 flex items-center gap-2.5 border-t border-line2 pt-3">
+          <Icon name="check" size={13} className="text-green" />
+          <span className="flex-1 text-[12.5px] text-muted">{t("savedNote")}</span>
+          <button
+            type="button"
+            onClick={onPreview}
+            className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-line bg-transparent px-3 text-[12.5px] font-bold text-text hover:bg-panel2"
+            data-testid="store-preview-buyer"
+          >
+            <Icon name="eye" size={13} />
+            {t("preview")}
+          </button>
+        </div>
+      ) : null}
     </section>
   );
 }

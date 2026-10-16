@@ -56,7 +56,7 @@ export function ConsoleEmpty({ view, input, platform }: ConsoleEmptyProps) {
         <span className="text-[14.5px] leading-[1.45] font-bold">{t("empty.title")}</span>
         <span className="text-[13.5px] leading-[1.45] text-muted">{t("empty.text")}</span>
       </div>
-      <ActionRow href={CONSOLE_ROUTES.addReceipt} className="tl-up3">
+      <ActionRow href={CONSOLE_ROUTES.addReceipt(input)} className="tl-up3">
         {t("empty.addReceipt")}
       </ActionRow>
       <ActionRow href={CONSOLE_ROUTES.fileClaim} className="tl-up4">

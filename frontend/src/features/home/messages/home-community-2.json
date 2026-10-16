@@ -1,0 +1,518 @@
+{
+  "fr": {
+    "home": {
+      "community": {
+        "tabs": {
+          "shared": "Litiges partagés"
+        },
+        "emptyShared": "Aucun litige partagé ici pour l'instant. Une partie à un litige public peut le partager pour en parler.",
+        "open": {
+          "restore": "Annuler le masquage",
+          "restoreFailed": "Le masquage n'a pas pu être annulé."
+        }
+      },
+      "post": {
+        "shared": "Litige partagé",
+        "morePhotos": "{n, plural, one {+ # photo} other {+ # photos}}",
+        "role": {
+          "reporter": "partie au litige · acheteur",
+          "store": "partie au litige · boutique"
+        },
+        "own": {
+          "edit": "Modifier",
+          "delete": "Supprimer",
+          "deleteWhy": "Supprimer cette publication ? Elle disparaît pour tout le monde, ses réponses avec elle.",
+          "deleteConfirm": "Oui, supprimer",
+          "keep": "Garder",
+          "deleted": "Vous avez supprimé cette publication."
+        },
+        "reader": {
+          "menu": "Plus d'options",
+          "report": "Signaler",
+          "reported": "Déjà signalée",
+          "reportWhy": "Qu'est-ce qui ne va pas ?",
+          "notInterested": "Pas intéressé",
+          "why": "Pourquoi je vois ça",
+          "whyFailed": "la raison n'a pas pu être lue",
+          "whyLine": "<strong>Pourquoi cette publication :</strong> {why}.",
+          "failed": "Ça n'a pas marché. Réessayez.",
+          "goneLine": "Cette publication ne s'affichera plus dans votre fil.",
+          "undo": "Annuler",
+          "reportedLine": "Signalé. Un modérateur regarde ; vous serez prévenu de sa décision."
+        },
+        "animateur": {
+          "hideMenu": "Masquer en attendant un modérateur",
+          "restore": "Annuler le masquage"
+        },
+        "why": {
+          "thisStore": "cette boutique",
+          "not_interested": "vous l'avez marquée « pas intéressé » : elle ne s'affiche plus dans votre fil",
+          "your_post": "vous l'avez publiée",
+          "follow_community": "vous suivez #{community}",
+          "follow_store": "vous suivez {store}",
+          "interest_community": "vous lisez et participez souvent dans #{community}",
+          "less_from_community": "vous avez masqué des publications de #{community} : elles descendent dans votre fil",
+          "interest_store": "vous avez lu et réagi aux publications de {store}",
+          "personalization_off": "la personnalisation est coupée : votre fil suit l'activité de tous, pas la vôtre",
+          "popular_in_community": "beaucoup lue dans #{community} cette semaine",
+          "new_in_community": "nouvelle dans #{community}",
+          "unanswered_question": "une question qui attend encore des réponses",
+          "verified_store_post": "publiée par une boutique vérifiée",
+          "trending": "beaucoup lue sur TrustLinkTN en ce moment"
+        }
+      },
+      "composer": {
+        "kind": {
+          "store": "Publication",
+          "dispute": "Litige"
+        },
+        "asStore": "Publier en tant que <strong>{who}</strong>",
+        "titlePh": {
+          "store": "Produit"
+        },
+        "bodyPhStore": "Description : prix, délai de livraison, paiement, entretien…",
+        "bodyPhDispute": "Ce que vous voulez savoir ou faire savoir. Des faits, pas d'étiquette.",
+        "languageLabel": "Langue de la publication",
+        "language": {
+          "auto": "Langue : détectée",
+          "fr": "Français",
+          "ar": "العربية",
+          "derja": "Derja",
+          "en": "English"
+        },
+        "cancel": "Annuler",
+        "missingWhat": {
+          "dispute": "il manque : un litige",
+          "question": "il manque : votre question"
+        },
+        "quality": {
+          "all": "Bonne question : titre, détails, photo",
+          "some": "Bonne question : {n}/{max} (titre clair · détails · photo)"
+        },
+        "photos": {
+          "add": "Photo",
+          "note": "Photos du produit ou de l'annonce seulement. Pas de capture avec un numéro ou un visage.",
+          "noteStore": "Vos propres photos : enregistrées comme originales, elles servent à la vérification des copies.",
+          "tooMany": "{n, plural, one {Une photo au plus par publication.} other {# photos au plus par publication.}}",
+          "uploading": "envoi…",
+          "toMask": "Un numéro ou un visage est visible sur une photo : masquez-le, rien de personnel ne sort ici.",
+          "mask": "Masquer"
+        },
+        "preview": {
+          "toggle": "Aperçu",
+          "now": "à l'instant",
+          "noTitle": "(titre)",
+          "noBody": "(description)"
+        },
+        "similar": {
+          "title": "{n, plural, one {# question proche} other {# questions proches}} · peut-être déjà répondu",
+          "close": "Fermer",
+          "accepted": "{n, plural, one {# réponse} other {# réponses}} · acceptée",
+          "answers": "{n, plural, one {# réponse} other {# réponses}}",
+          "none": "sans réponse",
+          "see": "Voir",
+          "elsewhere": "Des publications proches sont dans #{community}.",
+          "move": "Publier là"
+        },
+        "store": {
+          "left": "Partages de produits restants aujourd'hui dans #{community} : {n} sur {max}.",
+          "price": "Prix",
+          "caption": "Rédiger la légende",
+          "captionBusy": "rédaction…",
+          "captionTitle": "L'assistant propose une légende avec des faits, à partir du titre et de vos notes. Vous la relisez.",
+          "captionFailed": "L'assistant n'a pas pu rédiger la légende pour l'instant.",
+          "send": "Publier"
+        },
+        "dispute": {
+          "pick": "Choisir un litige",
+          "listAria": "Vos litiges",
+          "loading": "chargement…",
+          "none": "Aucun litige à partager : seuls vos litiges publics se partagent.",
+          "clear": "Retirer ce litige",
+          "seeIt": "Voir la discussion",
+          "send": "Partager avec mon pseudo",
+          "ownB": "Publié avec votre pseudo, {who}.",
+          "ownBuyer": "Dans le litige vous restez « Acheteur » ; ici, tout le monde saura que c'est le vôtre. L'autre partie est prévenue et sa réponse est épinglée.",
+          "ownStore": "Ici, tout le monde saura que ce litige concerne votre boutique ; l'acheteur reste « Acheteur ». Il est prévenu.",
+          "notHersB": "Ce litige n'est pas le vôtre.",
+          "notHers": "Seules ses deux parties peuvent le partager. Vous pouvez poser une question, et le litige reste lisible sur sa page.",
+          "askInstead": "Poser une question à la place",
+          "meta": {
+            "reporter": "votre réclamation · {state}",
+            "store": "sur votre boutique · {state}",
+            "private": "privé : un signalement de personne, de numéro ou d'acheteur ne se partage jamais"
+          },
+          "tag": {
+            "public": "public",
+            "private": "privé"
+          },
+          "state": {
+            "unverified": "non vérifié",
+            "final_review": "revue finale",
+            "verified": "vérifié par un modérateur"
+          }
+        }
+      },
+      "side": {
+        "propose": {
+          "mine": {
+            "title": "Mes propositions",
+            "status": {
+              "pending": "En attente",
+              "accepted": "Acceptée",
+              "refused": "Refusée"
+            },
+            "sentOn": "envoyée le {date}",
+            "decidedOn": "envoyée le {sent} · décidée le {decided}",
+            "reason": "Raison de l'équipe :",
+            "open": "Ouvrir #{name}"
+          }
+        }
+      }
+    }
+  },
+  "ar": {
+    "home": {
+      "community": {
+        "tabs": {
+          "shared": "نزاعات منشورة"
+        },
+        "emptyShared": "لا نزاع منشور هنا بعد. يمكن لطرف في نزاع علني أن ينشره للحديث عنه.",
+        "open": {
+          "restore": "إلغاء الإخفاء",
+          "restoreFailed": "تعذّر إلغاء الإخفاء."
+        }
+      },
+      "post": {
+        "shared": "نزاع منشور",
+        "morePhotos": "{n, plural, one {+ صورة واحدة} two {+ صورتان} few {+ # صور} many {+ # صورة} other {+ # صورة}}",
+        "role": {
+          "reporter": "طرف في النزاع · مشترٍ",
+          "store": "طرف في النزاع · متجر"
+        },
+        "own": {
+          "edit": "تعديل",
+          "delete": "حذف",
+          "deleteWhy": "حذف هذا المنشور؟ يختفي عند الجميع، ومعه ردوده.",
+          "deleteConfirm": "نعم، احذف",
+          "keep": "إبقاء",
+          "deleted": "حذفتَ هذا المنشور."
+        },
+        "reader": {
+          "menu": "خيارات أخرى",
+          "report": "إبلاغ",
+          "reported": "تمّ الإبلاغ عنه",
+          "reportWhy": "ما المشكلة؟",
+          "notInterested": "لا يهمني",
+          "why": "لماذا أرى هذا",
+          "whyFailed": "تعذّرت قراءة السبب",
+          "whyLine": "<strong>لماذا هذا المنشور:</strong> {why}.",
+          "failed": "لم ينجح ذلك. أعد المحاولة.",
+          "goneLine": "لن يظهر هذا المنشور في صفحتك بعد الآن.",
+          "undo": "إلغاء",
+          "reportedLine": "تمّ الإبلاغ. يراجعه مشرف؛ ستُعلَم بقراره."
+        },
+        "animateur": {
+          "hideMenu": "إخفاء في انتظار مشرف",
+          "restore": "إلغاء الإخفاء"
+        },
+        "why": {
+          "thisStore": "هذا المتجر",
+          "not_interested": "وضعتَ عليه «لا يهمني»: لم يعد يظهر في صفحتك",
+          "your_post": "أنت من نشره",
+          "follow_community": "تتابع #{community}",
+          "follow_store": "تتابع {store}",
+          "interest_community": "تقرأ وتشارك كثيرًا في #{community}",
+          "less_from_community": "أخفيتَ منشورات من #{community}: تنزل في صفحتك",
+          "interest_store": "قرأتَ منشورات {store} وتفاعلت معها",
+          "personalization_off": "التخصيص متوقف: صفحتك تتبع نشاط الجميع، لا نشاطك",
+          "popular_in_community": "مقروء كثيرًا في #{community} هذا الأسبوع",
+          "new_in_community": "جديد في #{community}",
+          "unanswered_question": "سؤال ما زال ينتظر إجابات",
+          "verified_store_post": "نشره متجر متحقَّق منه",
+          "trending": "مقروء كثيرًا على TrustLinkTN الآن"
+        }
+      },
+      "composer": {
+        "kind": {
+          "store": "منشور",
+          "dispute": "نزاع"
+        },
+        "asStore": "النشر باسم <strong>{who}</strong>",
+        "titlePh": {
+          "store": "المنتج"
+        },
+        "bodyPhStore": "الوصف: السعر، مدة التوصيل، الدفع، العناية…",
+        "bodyPhDispute": "ما تريد معرفته أو إعلامه. وقائع، لا أوصاف.",
+        "languageLabel": "لغة المنشور",
+        "language": {
+          "auto": "اللغة: تُكتشف تلقائيًا",
+          "fr": "Français",
+          "ar": "العربية",
+          "derja": "الدارجة",
+          "en": "English"
+        },
+        "cancel": "إلغاء",
+        "missingWhat": {
+          "dispute": "ينقص: نزاع",
+          "question": "ينقص: سؤالك"
+        },
+        "quality": {
+          "all": "سؤال جيد: عنوان، تفاصيل، صورة",
+          "some": "سؤال جيد: {n}/{max} (عنوان واضح · تفاصيل · صورة)"
+        },
+        "photos": {
+          "add": "صورة",
+          "note": "صور المنتج أو الإعلان فقط. لا لقطة فيها رقم أو وجه.",
+          "noteStore": "صورك الخاصة: تُحفظ كصور أصلية، وتُستعمل للتحقق من النسخ.",
+          "tooMany": "{n, plural, one {صورة واحدة على الأكثر لكل منشور.} two {صورتان على الأكثر لكل منشور.} few {# صور على الأكثر لكل منشور.} many {# صورة على الأكثر لكل منشور.} other {# صورة على الأكثر لكل منشور.}}",
+          "uploading": "جارٍ الإرسال…",
+          "toMask": "رقم أو وجه ظاهر في صورة: أخفِه، لا شيء شخصي يخرج من هنا.",
+          "mask": "إخفاء"
+        },
+        "preview": {
+          "toggle": "معاينة",
+          "now": "الآن",
+          "noTitle": "(العنوان)",
+          "noBody": "(الوصف)"
+        },
+        "similar": {
+          "title": "{n, plural, one {سؤال قريب} two {سؤالان قريبان} few {# أسئلة قريبة} many {# سؤالًا قريبًا} other {# سؤال قريب}} · ربما أُجيب عنه",
+          "close": "إغلاق",
+          "accepted": "{n, plural, one {إجابة واحدة} two {إجابتان} few {# إجابات} many {# إجابة} other {# إجابة}} · مقبولة",
+          "answers": "{n, plural, one {إجابة واحدة} two {إجابتان} few {# إجابات} many {# إجابة} other {# إجابة}}",
+          "none": "دون إجابة",
+          "see": "عرض",
+          "elsewhere": "منشورات قريبة موجودة في #{community}.",
+          "move": "النشر هناك"
+        },
+        "store": {
+          "left": "مشاركات المنتجات المتبقية اليوم في #{community}: {n} من {max}.",
+          "price": "السعر",
+          "caption": "اكتب التعليق",
+          "captionBusy": "جارٍ الكتابة…",
+          "captionTitle": "يقترح المساعد تعليقًا بوقائع، انطلاقًا من العنوان وملاحظاتك. أنت من يراجعه.",
+          "captionFailed": "تعذّر على المساعد كتابة التعليق حاليًا.",
+          "send": "انشر"
+        },
+        "dispute": {
+          "pick": "اختر نزاعًا",
+          "listAria": "نزاعاتك",
+          "loading": "جارٍ التحميل…",
+          "none": "لا نزاع للنشر: وحدها نزاعاتك العلنية تُنشر.",
+          "clear": "إزالة هذا النزاع",
+          "seeIt": "عرض النقاش",
+          "send": "النشر باسمي المستعار",
+          "ownB": "يُنشر باسمك المستعار، {who}.",
+          "ownBuyer": "في النزاع تبقى «المشتري»؛ هنا سيعرف الجميع أنه نزاعك. الطرف الآخر يُعلَم ويُثبَّت رده.",
+          "ownStore": "هنا سيعرف الجميع أن هذا النزاع يخص متجرك؛ المشتري يبقى «المشتري». ويُعلَم بذلك.",
+          "notHersB": "هذا النزاع ليس نزاعك.",
+          "notHers": "وحدهما طرفاه يمكنهما نشره. يمكنك طرح سؤال، ويبقى النزاع مقروءًا في صفحته.",
+          "askInstead": "اطرح سؤالًا بدلًا من ذلك",
+          "meta": {
+            "reporter": "شكواك · {state}",
+            "store": "عن متجرك · {state}",
+            "private": "خاص: بلاغ عن شخص أو رقم أو مشترٍ لا يُنشر أبدًا"
+          },
+          "tag": {
+            "public": "علني",
+            "private": "خاص"
+          },
+          "state": {
+            "unverified": "غير متحقَّق منه",
+            "final_review": "مراجعة نهائية",
+            "verified": "تحقّق منه مشرف"
+          }
+        }
+      },
+      "side": {
+        "propose": {
+          "mine": {
+            "title": "اقتراحاتي",
+            "status": {
+              "pending": "قيد الانتظار",
+              "accepted": "مقبول",
+              "refused": "مرفوض"
+            },
+            "sentOn": "أُرسل في {date}",
+            "decidedOn": "أُرسل في {sent} · قُرّر في {decided}",
+            "reason": "سبب الفريق:",
+            "open": "فتح #{name}"
+          }
+        }
+      }
+    }
+  },
+  "en": {
+    "home": {
+      "community": {
+        "tabs": {
+          "shared": "Shared disputes"
+        },
+        "emptyShared": "No shared dispute here yet. A party to a public dispute can share it to talk about it.",
+        "open": {
+          "restore": "Undo the hide",
+          "restoreFailed": "The hide could not be undone."
+        }
+      },
+      "post": {
+        "shared": "Shared dispute",
+        "morePhotos": "{n, plural, one {+ # photo} other {+ # photos}}",
+        "role": {
+          "reporter": "party to the dispute · buyer",
+          "store": "party to the dispute · store"
+        },
+        "own": {
+          "edit": "Edit",
+          "delete": "Delete",
+          "deleteWhy": "Delete this post? It disappears for everyone, its replies with it.",
+          "deleteConfirm": "Yes, delete",
+          "keep": "Keep",
+          "deleted": "You deleted this post."
+        },
+        "reader": {
+          "menu": "More options",
+          "report": "Report",
+          "reported": "Already reported",
+          "reportWhy": "What is wrong?",
+          "notInterested": "Not interested",
+          "why": "Why am I seeing this",
+          "whyFailed": "the reason could not be read",
+          "whyLine": "<strong>Why this post:</strong> {why}.",
+          "failed": "That didn't work. Try again.",
+          "goneLine": "This post won't show in your feed any more.",
+          "undo": "Undo",
+          "reportedLine": "Reported. A moderator looks at it; you'll be told of the decision."
+        },
+        "animateur": {
+          "hideMenu": "Hide until a moderator decides",
+          "restore": "Undo the hide"
+        },
+        "why": {
+          "thisStore": "this store",
+          "not_interested": "you marked it \"not interested\": it no longer shows in your feed",
+          "your_post": "you posted it",
+          "follow_community": "you follow #{community}",
+          "follow_store": "you follow {store}",
+          "interest_community": "you often read and join in on posts in #{community}",
+          "less_from_community": "you hid posts from #{community}: they show lower in your feed",
+          "interest_store": "you read and reacted to posts from {store}",
+          "personalization_off": "personalization is off: your feed follows everyone's activity, not yours",
+          "popular_in_community": "widely read in #{community} this week",
+          "new_in_community": "new in #{community}",
+          "unanswered_question": "a question still waiting for answers",
+          "verified_store_post": "posted by a verified store",
+          "trending": "widely read on TrustLinkTN right now"
+        }
+      },
+      "composer": {
+        "kind": {
+          "store": "Store post",
+          "dispute": "Dispute"
+        },
+        "asStore": "Posting as <strong>{who}</strong>",
+        "titlePh": {
+          "store": "Product"
+        },
+        "bodyPhStore": "Description: price, delivery time, payment, care…",
+        "bodyPhDispute": "What you want to know or let people know. Facts, no labels.",
+        "languageLabel": "Language of the post",
+        "language": {
+          "auto": "Language: detected",
+          "fr": "Français",
+          "ar": "العربية",
+          "derja": "Derja",
+          "en": "English"
+        },
+        "cancel": "Cancel",
+        "missingWhat": {
+          "dispute": "missing: a dispute",
+          "question": "missing: your question"
+        },
+        "quality": {
+          "all": "Good question: title, details, photo",
+          "some": "Good question: {n}/{max} (clear title · details · photo)"
+        },
+        "photos": {
+          "add": "Photo",
+          "note": "Photos of the product or the listing only. No screenshot with a number or a face.",
+          "noteStore": "Your own photos: saved as originals, they are used to check copies.",
+          "tooMany": "{n, plural, one {One photo at most per post.} other {# photos at most per post.}}",
+          "uploading": "sending…",
+          "toMask": "A number or a face shows on a photo: mask it, nothing personal goes out here.",
+          "mask": "Mask"
+        },
+        "preview": {
+          "toggle": "Preview",
+          "now": "just now",
+          "noTitle": "(title)",
+          "noBody": "(description)"
+        },
+        "similar": {
+          "title": "{n, plural, one {# similar question} other {# similar questions}} · maybe already answered",
+          "close": "Close",
+          "accepted": "{n, plural, one {# answer} other {# answers}} · accepted",
+          "answers": "{n, plural, one {# answer} other {# answers}}",
+          "none": "no answer",
+          "see": "See",
+          "elsewhere": "Similar posts are in #{community}.",
+          "move": "Post there"
+        },
+        "store": {
+          "left": "Product shares left today in #{community}: {n} of {max}.",
+          "price": "Price",
+          "caption": "Write the caption",
+          "captionBusy": "writing…",
+          "captionTitle": "The assistant suggests a caption with facts, from the title and your notes. You read it over.",
+          "captionFailed": "The assistant could not write the caption right now.",
+          "send": "Post"
+        },
+        "dispute": {
+          "pick": "Choose a dispute",
+          "listAria": "Your disputes",
+          "loading": "loading…",
+          "none": "No dispute to share: only your public disputes can be shared.",
+          "clear": "Remove this dispute",
+          "seeIt": "See the discussion",
+          "send": "Share with my nickname",
+          "ownB": "Posted with your nickname, {who}.",
+          "ownBuyer": "In the dispute you stay \"Buyer\"; here, everyone will know it is yours. The other party is told and its reply is pinned.",
+          "ownStore": "Here, everyone will know this dispute is about your store; the buyer stays \"Buyer\". They are told.",
+          "notHersB": "This dispute is not yours.",
+          "notHers": "Only its two parties can share it. You can ask a question, and the dispute stays readable on its page.",
+          "askInstead": "Ask a question instead",
+          "meta": {
+            "reporter": "your claim · {state}",
+            "store": "about your store · {state}",
+            "private": "private: a report about a person, a number or a buyer is never shared"
+          },
+          "tag": {
+            "public": "public",
+            "private": "private"
+          },
+          "state": {
+            "unverified": "not verified",
+            "final_review": "final review",
+            "verified": "verified by a moderator"
+          }
+        }
+      },
+      "side": {
+        "propose": {
+          "mine": {
+            "title": "My proposals",
+            "status": {
+              "pending": "Pending",
+              "accepted": "Accepted",
+              "refused": "Refused"
+            },
+            "sentOn": "sent on {date}",
+            "decidedOn": "sent on {sent} · decided on {decided}",
+            "reason": "The team's reason:",
+            "open": "Open #{name}"
+          }
+        }
+      }
+    }
+  }
+}

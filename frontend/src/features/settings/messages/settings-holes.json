@@ -1,0 +1,581 @@
+{
+  "fr": {
+    "settings": {
+      "sections": {
+        "restrictions": {
+          "title": "Restrictions et recours",
+          "sub": "Ce qui limite votre compte, et vos recours."
+        }
+      },
+      "lines": {
+        "restrictions": {
+          "sanctions": "Restrictions de mon compte",
+          "appeals": "Mes recours"
+        },
+        "shop": {
+          "accounts": "Mes comptes vérifiés"
+        }
+      },
+      "hints2": {
+        "restrictions": "{n} en cours"
+      },
+      "undo": {
+        "saved": "Enregistré",
+        "go": "Annuler",
+        "failed": "L'annulation n'a pas marché. Changez-le de nouveau."
+      },
+      "email2": {
+        "resend": "Renvoyer le message",
+        "resent": "Un nouveau message est parti. Son code remplace l'ancien."
+      },
+      "notifications": {
+        "channels": {
+          "push": "Téléphone"
+        }
+      },
+      "notifications2": {
+        "pushNeeded": "Téléphone : les notifications de l'application TrustLinkTN, quand elle est installée et connectée sur votre téléphone. Vos choix comptent dès ce moment-là."
+      },
+      "delivery": {
+        "edit": "Modifier"
+      },
+      "privacy": {
+        "looked": {
+          "all": "tout est enregistré",
+          "none": "Aucune boutique n'a regardé votre fiche, votre numéro ou votre adresse.",
+          "more": "Voir plus",
+          "what": {
+            "record": "a regardé votre fiche de fiabilité",
+            "phone": "a regardé votre numéro",
+            "address": "a regardé votre adresse",
+            "buyer_report": "a vérifié votre numéro"
+          }
+        }
+      },
+      "help2": {
+        "none": "L'aide n'est pas disponible pour l'instant."
+      },
+      "tickets2": {
+        "more": "Voir plus"
+      },
+      "shop": {
+        "numberRemove": {
+          "go": "Retirer ce numéro",
+          "confirm": "Retirer {phone} ? Il ne s'affichera plus sur votre page. Vous pourrez en confirmer un autre.",
+          "yes": "Retirer",
+          "no": "Garder"
+        }
+      },
+      "appeal": {
+        "label": "Pourquoi cette décision ne correspond pas aux faits",
+        "ph": "Les faits, et ce qui les montre (au moins 20 caractères).",
+        "send": "Envoyer le recours",
+        "cancel": "Annuler",
+        "enough": "assez détaillé",
+        "count": "{n} / {min} caractères",
+        "who": "Un autre modérateur que celui qui a décidé lit votre recours. Une seule fois par décision.",
+        "failed": "Le recours n'a pas été envoyé. Réessayez."
+      },
+      "restrictions": {
+        "limited": {
+          "k": "Votre compte est limité en ce moment",
+          "still": "Vous pouvez toujours lire, suivre vos commandes, répondre aux litiges qui vous concernent, écrire aux modérateurs et faire appel ci-dessous."
+        },
+        "none": "Aucune restriction sur votre compte en ce moment.",
+        "listK": "Restrictions de votre compte",
+        "listNone": "Aucune restriction, ni maintenant ni avant.",
+        "window": "Une restriction en cours peut être contestée tant qu'elle dure. Une décision sur un litige ou une vérification refusée : dans les {n, plural, one {# jour} other {# jours}} qui suivent.",
+        "windowSanction": "Une restriction en cours peut être contestée tant qu'elle dure.",
+        "appealsK": "Mes recours",
+        "appealsNone": "Aucun recours pour l'instant.",
+        "kinds": {
+          "filing_suspended": {
+            "k": "Dépôt de réclamations suspendu",
+            "stops": "Vous ne pouvez plus déposer de réclamation. Vous pouvez toujours répondre à celles qui vous concernent."
+          },
+          "lookups_suspended": {
+            "k": "Vérifications suspendues",
+            "stops": "Vous ne pouvez plus vérifier un numéro ou une boutique."
+          },
+          "account_suspended": {
+            "k": "Compte suspendu",
+            "stops": "Votre compte ne peut plus agir sur le site. Vous pouvez faire appel."
+          }
+        },
+        "state": {
+          "active": "en cours",
+          "lifted": "levée",
+          "ended": "terminée"
+        },
+        "reason": "Raison",
+        "since": "Depuis le",
+        "until": "Jusqu'au",
+        "liftedOn": "levée le {date}",
+        "untilLifted": "jusqu'à ce qu'elle soit levée",
+        "source": "Origine",
+        "sources": {
+          "staff": "Décision de l'équipe de modération",
+          "strikes": "Automatique : plusieurs de vos réclamations ont été écartées"
+        },
+        "appealState": {
+          "open": "recours en cours",
+          "upheld": "recours : décision maintenue",
+          "overturned": "recours : décision annulée"
+        },
+        "appeal": "Faire appel",
+        "targets": {
+          "claim_outcome": "Décision sur un litige",
+          "ownership_rejection": "Vérification de boutique refusée",
+          "sanction": "Restriction de votre compte"
+        },
+        "sent": "Envoyé le {date}",
+        "answer": "Réponse du modérateur",
+        "waiting": "Un autre modérateur le lit. Sa réponse arrivera ici et dans vos notifications.",
+        "openDispute": "Ouvrir le litige",
+        "openSetup": "Ouvrir ma boutique"
+      },
+      "accounts": {
+        "k": "Vérification de la boutique",
+        "kept": "tenu par TrustLinkTN",
+        "here": "Sur TrustLinkTN",
+        "never": "Vérifiée par votre numéro et votre e-mail. Elle ne se termine pas.",
+        "until": "Vérifiée jusqu'au {date}",
+        "since": "Vérifiée depuis le {date}",
+        "lapsedOn": "Vérification terminée le {date}",
+        "lapsed": "Vérification terminée",
+        "state": {
+          "native": "vérifiée sur TrustLinkTN",
+          "valid": "propriété confirmée",
+          "soon": "se termine bientôt",
+          "lapsed": "à revérifier"
+        },
+        "reverify": "Revérifier",
+        "attempt": {
+          "pending": "défi en cours",
+          "review": "chez un modérateur",
+          "rejected": "refusée"
+        },
+        "resume": "Reprendre",
+        "appeal": "Faire appel",
+        "reason": "Raison du modérateur : {reason}",
+        "appealed": "Vous avez fait appel : la réponse arrive dans « Restrictions et recours ».",
+        "add": "Ajouter un compte",
+        "addPage": "Ajouter une page ailleurs",
+        "linkPh": "Le lien de votre page : facebook.com/…, instagram.com/…, tiktok.com/@…, tayara.tn/…",
+        "linkLabel": "Le lien de votre page",
+        "prove": "Prouver que c'est à moi",
+        "proveNote": "Vous recevrez un code à publier sur cette page. C'est la seule preuve acceptée.",
+        "failed": "Ça n'a pas marché. Réessayez.",
+        "flow": {
+          "title": "{name} : prouver que c'est à vous",
+          "close": "Fermer",
+          "done": "C'est fait : ce compte est vérifié.",
+          "review": "Votre capture est chez un modérateur. Réponse sous 24 heures.",
+          "how": "Mettez ce code dans la bio (ou la description) de la page, enregistrez, puis lancez la vérification.",
+          "copy": "Copier",
+          "copied": "Copié",
+          "valid": "Valable jusqu'au {date}",
+          "check": "Vérifier maintenant",
+          "checking": "Lecture de la page…",
+          "screenshot": "Importer une capture de la bio",
+          "failed": "Ça n'a pas marché. Réessayez.",
+          "results": {
+            "code_found": "Code trouvé : la page est vérifiée.",
+            "code_not_found": "Page ouverte, mais le code n'y est pas. Vérifiez que la bio est enregistrée et publique, puis relancez.",
+            "blocked": "La plateforme ne nous laisse pas voir la page. Importez une capture de la bio avec le code : un modérateur la regarde.",
+            "not_found": "Cette page n'existe pas ou n'est pas publique. Vérifiez le lien.",
+            "error": "La vérification n'a pas pu finir. Réessayez dans une minute.",
+            "other_account": "Ce lien ouvre maintenant un autre compte. Un modérateur doit regarder cette boutique.",
+            "store_already_verified": "Cette page est déjà vérifiée par un autre compte. Les modérateurs s'occupent des changements de propriétaire."
+          }
+        }
+      }
+    }
+  },
+  "ar": {
+    "settings": {
+      "sections": {
+        "restrictions": {
+          "title": "القيود والطعون",
+          "sub": "ما يقيّد حسابك، وطعونك."
+        }
+      },
+      "lines": {
+        "restrictions": {
+          "sanctions": "قيود حسابي",
+          "appeals": "طعوني"
+        },
+        "shop": {
+          "accounts": "حساباتي الموثَّقة"
+        }
+      },
+      "hints2": {
+        "restrictions": "{n} سارية"
+      },
+      "undo": {
+        "saved": "تم الحفظ",
+        "go": "تراجع",
+        "failed": "لم ينجح التراجع. غيّره من جديد."
+      },
+      "email2": {
+        "resend": "إعادة إرسال الرسالة",
+        "resent": "أُرسلت رسالة جديدة. رمزها يحلّ محلّ الرمز السابق."
+      },
+      "notifications": {
+        "channels": {
+          "push": "الهاتف"
+        }
+      },
+      "notifications2": {
+        "pushNeeded": "الهاتف: إشعارات تطبيق TrustLinkTN، عندما يكون مثبّتًا ومتصلًا على هاتفك. اختياراتك تُطبَّق منذ تلك اللحظة."
+      },
+      "delivery": {
+        "edit": "تعديل"
+      },
+      "privacy": {
+        "looked": {
+          "all": "كل شيء مُسجَّل",
+          "none": "لم يطّلع أي متجر على بطاقتك أو رقمك أو عنوانك.",
+          "more": "عرض المزيد",
+          "what": {
+            "record": "اطّلع على بطاقة موثوقيتك",
+            "phone": "اطّلع على رقمك",
+            "address": "اطّلع على عنوانك",
+            "buyer_report": "تحقّق من رقمك"
+          }
+        }
+      },
+      "help2": {
+        "none": "المساعدة غير متاحة حاليًا."
+      },
+      "tickets2": {
+        "more": "عرض المزيد"
+      },
+      "shop": {
+        "numberRemove": {
+          "go": "إزالة هذا الرقم",
+          "confirm": "إزالة {phone}؟ لن يظهر بعد الآن على صفحتك. يمكنك تأكيد رقم آخر.",
+          "yes": "إزالة",
+          "no": "الإبقاء عليه"
+        }
+      },
+      "appeal": {
+        "label": "لماذا لا يطابق هذا القرار الوقائع",
+        "ph": "الوقائع، وما يُثبتها (20 حرفًا على الأقل).",
+        "send": "إرسال الطعن",
+        "cancel": "إلغاء",
+        "enough": "مفصّل بما يكفي",
+        "count": "{n} / {min} حرفًا",
+        "who": "يقرأ طعنك مشرف آخر غير الذي اتخذ القرار. مرة واحدة لكل قرار.",
+        "failed": "لم يُرسل الطعن. أعد المحاولة."
+      },
+      "restrictions": {
+        "limited": {
+          "k": "حسابك مقيَّد حاليًا",
+          "still": "لا يزال بإمكانك القراءة ومتابعة طلباتك والرد على النزاعات التي تخصّك ومراسلة المشرفين والطعن أدناه."
+        },
+        "none": "لا يوجد أي قيد على حسابك حاليًا.",
+        "listK": "قيود حسابك",
+        "listNone": "لا قيود، لا الآن ولا من قبل.",
+        "window": "يمكن الطعن في قيد ساري ما دام قائمًا. قرار في نزاع أو توثيق مرفوض: خلال {n, plural, one {# يوم} other {# أيام}} بعده.",
+        "windowSanction": "يمكن الطعن في قيد ساري ما دام قائمًا.",
+        "appealsK": "طعوني",
+        "appealsNone": "لا طعون حتى الآن.",
+        "kinds": {
+          "filing_suspended": {
+            "k": "تقديم الشكاوى موقوف",
+            "stops": "لم يعد بإمكانك تقديم شكوى. لا يزال بإمكانك الرد على الشكاوى التي تخصّك."
+          },
+          "lookups_suspended": {
+            "k": "عمليات التحقق موقوفة",
+            "stops": "لم يعد بإمكانك التحقق من رقم أو متجر."
+          },
+          "account_suspended": {
+            "k": "الحساب موقوف",
+            "stops": "لم يعد بإمكان حسابك القيام بأي إجراء على الموقع. يمكنك الطعن."
+          }
+        },
+        "state": {
+          "active": "ساري",
+          "lifted": "مرفوع",
+          "ended": "منتهٍ"
+        },
+        "reason": "السبب",
+        "since": "منذ",
+        "until": "حتى",
+        "liftedOn": "رُفع في {date}",
+        "untilLifted": "إلى أن يُرفع",
+        "source": "المصدر",
+        "sources": {
+          "staff": "قرار فريق الإشراف",
+          "strikes": "تلقائي: استُبعدت عدّة من شكاواك"
+        },
+        "appealState": {
+          "open": "طعن قيد الدراسة",
+          "upheld": "الطعن: القرار باقٍ",
+          "overturned": "الطعن: القرار أُلغي"
+        },
+        "appeal": "تقديم طعن",
+        "targets": {
+          "claim_outcome": "قرار في نزاع",
+          "ownership_rejection": "توثيق متجر مرفوض",
+          "sanction": "قيد على حسابك"
+        },
+        "sent": "أُرسل في {date}",
+        "answer": "ردّ المشرف",
+        "waiting": "يقرؤه مشرف آخر. سيصلك ردّه هنا وفي إشعاراتك.",
+        "openDispute": "فتح النزاع",
+        "openSetup": "فتح متجري"
+      },
+      "accounts": {
+        "k": "توثيق المتجر",
+        "kept": "تحتفظ به TrustLinkTN",
+        "here": "على TrustLinkTN",
+        "never": "موثَّق برقمك وبريدك الإلكتروني. لا ينتهي.",
+        "until": "موثَّق حتى {date}",
+        "since": "موثَّق منذ {date}",
+        "lapsedOn": "انتهى التوثيق في {date}",
+        "lapsed": "انتهى التوثيق",
+        "state": {
+          "native": "موثَّق على TrustLinkTN",
+          "valid": "الملكية مؤكَّدة",
+          "soon": "ينتهي قريبًا",
+          "lapsed": "يجب إعادة التوثيق"
+        },
+        "reverify": "إعادة التوثيق",
+        "attempt": {
+          "pending": "تحدٍّ جارٍ",
+          "review": "لدى مشرف",
+          "rejected": "مرفوض"
+        },
+        "resume": "متابعة",
+        "appeal": "تقديم طعن",
+        "reason": "سبب المشرف: {reason}",
+        "appealed": "قدّمت طعنًا: يصل الرد في «القيود والطعون».",
+        "add": "إضافة حساب",
+        "addPage": "إضافة صفحة في مكان آخر",
+        "linkPh": "رابط صفحتك: facebook.com/…، instagram.com/…، tiktok.com/@…، tayara.tn/…",
+        "linkLabel": "رابط صفحتك",
+        "prove": "إثبات أنها لي",
+        "proveNote": "ستتلقى رمزًا لنشره على هذه الصفحة. هذا هو الإثبات الوحيد المقبول.",
+        "failed": "لم ينجح ذلك. أعد المحاولة.",
+        "flow": {
+          "title": "{name}: إثبات أنها لك",
+          "close": "إغلاق",
+          "done": "تم: هذا الحساب موثَّق.",
+          "review": "لقطتك لدى مشرف. الرد خلال 24 ساعة.",
+          "how": "ضع هذا الرمز في السيرة (أو الوصف) للصفحة، احفظ، ثم شغّل التحقق.",
+          "copy": "نسخ",
+          "copied": "نُسخ",
+          "valid": "صالح حتى {date}",
+          "check": "التحقق الآن",
+          "checking": "قراءة الصفحة…",
+          "screenshot": "استيراد لقطة للسيرة",
+          "failed": "لم ينجح ذلك. أعد المحاولة.",
+          "results": {
+            "code_found": "وُجد الرمز: الصفحة موثَّقة.",
+            "code_not_found": "فُتحت الصفحة لكن الرمز غير موجود. تأكّد أن السيرة محفوظة وعامة، ثم أعد التحقق.",
+            "blocked": "المنصة لا تسمح لنا برؤية الصفحة. استورد لقطة للسيرة مع الرمز: يراجعها مشرف.",
+            "not_found": "هذه الصفحة غير موجودة أو غير عامة. تحقّق من الرابط.",
+            "error": "لم يكتمل التحقق. أعد المحاولة بعد دقيقة.",
+            "other_account": "هذا الرابط يفتح الآن حسابًا آخر. يجب أن يراجع مشرف هذا المتجر.",
+            "store_already_verified": "هذه الصفحة موثَّقة من حساب آخر. يتولّى المشرفون تغييرات المالك."
+          }
+        }
+      }
+    }
+  },
+  "en": {
+    "settings": {
+      "sections": {
+        "restrictions": {
+          "title": "Restrictions and appeals",
+          "sub": "What limits your account, and your appeals."
+        }
+      },
+      "lines": {
+        "restrictions": {
+          "sanctions": "Restrictions on my account",
+          "appeals": "My appeals"
+        },
+        "shop": {
+          "accounts": "My verified accounts"
+        }
+      },
+      "hints2": {
+        "restrictions": "{n} in force"
+      },
+      "undo": {
+        "saved": "Saved",
+        "go": "Undo",
+        "failed": "The undo did not work. Change it again."
+      },
+      "email2": {
+        "resend": "Send the message again",
+        "resent": "A new message is on its way. Its code replaces the old one."
+      },
+      "notifications": {
+        "channels": {
+          "push": "Phone"
+        }
+      },
+      "notifications2": {
+        "pushNeeded": "Phone: the TrustLinkTN app's notifications, once it is installed and signed in on your phone. Your choices apply from then on."
+      },
+      "delivery": {
+        "edit": "Edit"
+      },
+      "privacy": {
+        "looked": {
+          "all": "all recorded",
+          "none": "No store has looked at your record, number or address.",
+          "more": "See more",
+          "what": {
+            "record": "looked at your reliability record",
+            "phone": "looked at your number",
+            "address": "looked at your address",
+            "buyer_report": "checked your number"
+          }
+        }
+      },
+      "help2": {
+        "none": "Help is not available right now."
+      },
+      "tickets2": {
+        "more": "See more"
+      },
+      "shop": {
+        "numberRemove": {
+          "go": "Remove this number",
+          "confirm": "Remove {phone}? It will no longer show on your page. You can confirm another one.",
+          "yes": "Remove",
+          "no": "Keep it"
+        }
+      },
+      "appeal": {
+        "label": "Why this decision does not match the facts",
+        "ph": "The facts, and what shows them (at least 20 characters).",
+        "send": "Send the appeal",
+        "cancel": "Cancel",
+        "enough": "detailed enough",
+        "count": "{n} / {min} characters",
+        "who": "A moderator other than the one who decided reads your appeal. Once per decision.",
+        "failed": "The appeal was not sent. Try again."
+      },
+      "restrictions": {
+        "limited": {
+          "k": "Your account is limited right now",
+          "still": "You can still read, follow your orders, answer the disputes about you, write to the moderators and appeal below."
+        },
+        "none": "No restriction on your account right now.",
+        "listK": "Restrictions on your account",
+        "listNone": "No restriction, now or before.",
+        "window": "A restriction in force can be contested while it lasts. A decision on a dispute or a refused verification: within {n, plural, one {# day} other {# days}} after it.",
+        "windowSanction": "A restriction in force can be contested while it lasts.",
+        "appealsK": "My appeals",
+        "appealsNone": "No appeal yet.",
+        "kinds": {
+          "filing_suspended": {
+            "k": "Filing claims suspended",
+            "stops": "You can no longer file a claim. You can still answer the ones about you."
+          },
+          "lookups_suspended": {
+            "k": "Checks suspended",
+            "stops": "You can no longer check a number or a store."
+          },
+          "account_suspended": {
+            "k": "Account suspended",
+            "stops": "Your account can no longer act on the site. You can appeal."
+          }
+        },
+        "state": {
+          "active": "in force",
+          "lifted": "lifted",
+          "ended": "ended"
+        },
+        "reason": "Reason",
+        "since": "Since",
+        "until": "Until",
+        "liftedOn": "lifted on {date}",
+        "untilLifted": "until it is lifted",
+        "source": "Origin",
+        "sources": {
+          "staff": "A decision of the moderation team",
+          "strikes": "Automatic: several of your claims were dismissed"
+        },
+        "appealState": {
+          "open": "appeal under review",
+          "upheld": "appeal: decision kept",
+          "overturned": "appeal: decision undone"
+        },
+        "appeal": "Appeal",
+        "targets": {
+          "claim_outcome": "A decision on a dispute",
+          "ownership_rejection": "A refused store verification",
+          "sanction": "A restriction on your account"
+        },
+        "sent": "Sent on {date}",
+        "answer": "The moderator's answer",
+        "waiting": "Another moderator is reading it. The answer will come here and in your notifications.",
+        "openDispute": "Open the dispute",
+        "openSetup": "Open my store"
+      },
+      "accounts": {
+        "k": "Store verification",
+        "kept": "kept by TrustLinkTN",
+        "here": "On TrustLinkTN",
+        "never": "Verified by your number and your e-mail. It does not end.",
+        "until": "Verified until {date}",
+        "since": "Verified since {date}",
+        "lapsedOn": "Verification ended on {date}",
+        "lapsed": "Verification ended",
+        "state": {
+          "native": "verified on TrustLinkTN",
+          "valid": "ownership confirmed",
+          "soon": "ends soon",
+          "lapsed": "to verify again"
+        },
+        "reverify": "Verify again",
+        "attempt": {
+          "pending": "proof under way",
+          "review": "with a moderator",
+          "rejected": "refused"
+        },
+        "resume": "Resume",
+        "appeal": "Appeal",
+        "reason": "The moderator's reason: {reason}",
+        "appealed": "You appealed: the answer comes in “Restrictions and appeals”.",
+        "add": "Add an account",
+        "addPage": "Add a page elsewhere",
+        "linkPh": "Your page's link: facebook.com/…, instagram.com/…, tiktok.com/@…, tayara.tn/…",
+        "linkLabel": "Your page's link",
+        "prove": "Prove it is mine",
+        "proveNote": "You will get a code to publish on this page. It is the only proof accepted.",
+        "failed": "That did not work. Try again.",
+        "flow": {
+          "title": "{name}: prove it is yours",
+          "close": "Close",
+          "done": "Done: this account is verified.",
+          "review": "Your screenshot is with a moderator. An answer within 24 hours.",
+          "how": "Put this code in the page's bio (or description), save, then run the check.",
+          "copy": "Copy",
+          "copied": "Copied",
+          "valid": "Valid until {date}",
+          "check": "Check now",
+          "checking": "Reading the page…",
+          "screenshot": "Import a screenshot of the bio",
+          "failed": "That did not work. Try again.",
+          "results": {
+            "code_found": "Code found: the page is verified.",
+            "code_not_found": "The page opened, but the code is not there. Check the bio is saved and public, then run it again.",
+            "blocked": "The platform does not let us see the page. Import a screenshot of the bio with the code: a moderator looks at it.",
+            "not_found": "This page does not exist or is not public. Check the link.",
+            "error": "The check could not finish. Try again in a minute.",
+            "other_account": "This link now opens another account. A moderator needs to look at this store.",
+            "store_already_verified": "This page is already verified by another account. Moderators handle changes of owner."
+          }
+        }
+      }
+    }
+  }
+}

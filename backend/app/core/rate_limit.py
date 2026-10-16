@@ -18,6 +18,17 @@ class RateLimitedError(AppError):
         )
 
 
+async def used(redis: Redis, key: str, window_seconds: int) -> tuple[int, int | None]:
+    """How much of a `hit` window is used, without counting anything: the count so far and the
+    seconds left before the window resets (None when nothing was counted yet)."""
+    full = f"rl:{key}:{window_seconds}"
+    raw = await redis.get(full)
+    if raw is None:
+        return 0, None
+    ttl = int(await redis.ttl(full))
+    return int(raw), ttl if ttl > 0 else None
+
+
 async def hit(redis: Redis, key: str, limit: int, window_seconds: int) -> None:
     """Fixed-window counter. Raises once `limit` is exceeded within the window; the error
     carries how many seconds are left before the window resets."""

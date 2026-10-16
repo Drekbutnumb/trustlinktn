@@ -20,7 +20,6 @@ import {
   patchProduct,
   publish,
   putVariants,
-  removePhoto,
   type Product,
   type ProductPatch,
   type Reference,
@@ -37,6 +36,16 @@ import {
   type Cell,
   type Step,
 } from "../rules";
+import { completeLines, isUsed, type Line } from "../tools";
+import {
+  DraftButton,
+  ExtraLinesEditor,
+  FreeOptionEditor,
+  HistoryPanel,
+  PhotoTiles,
+  SizeGuideEditor,
+  UsedNote,
+} from "./EditorExtras";
 
 type Names = { fr: string; ar: string; en: string };
 type Governorate = { code: string; name: Names };
@@ -57,21 +66,40 @@ export function ProductEditor({
   reference,
   onClose,
   onCreated,
+  prefill,
 }: {
   id: string;
   reference: Reference;
   onClose: () => void;
   onCreated: (id: string) => void;
+  /** A new product's first words ("Créer ce produit" of the Marché tab): saved as a draft. */
+  prefill?: { name?: string; hashtags?: string[] };
 }) {
   const t = useTranslations("catalogue.editor");
+  const tx = useTranslations("catalogue.editor.extras");
   const errors = useTranslations("errors.codes");
   const locale = useLocale();
   const name = (n: Names | undefined, code: string) =>
     n ? (n[locale as keyof Names] ?? n.fr) : code;
+  const [given] = useState<ProductPatch>(() =>
+    id === "new" && prefill
+      ? {
+          ...(prefill.name ? { name: prefill.name } : {}),
+          ...(prefill.hashtags?.length ? { hashtags: prefill.hashtags } : {}),
+        }
+      : {},
+  );
 
   const [product, setProduct] = useState<Product | null>(null);
-  const [step, setStep] = useState<Step>("photos");
-  const [form, setForm] = useState<ProductPatch>({ category_code: reference.categories[0]?.code });
+  const [step, setStep] = useState<Step>(Object.keys(given).length ? "base" : "photos");
+  const [history, setHistory] = useState(false);
+  // the store's own lines as typed (only complete ones are sent), the assistant's draft shown
+  const [extras, setExtras] = useState<Line[]>([]);
+  const [aiDraft, setAiDraft] = useState(false);
+  const [form, setForm] = useState<ProductPatch>(() => ({
+    category_code: reference.categories[0]?.code,
+    ...given,
+  }));
   const [cells, setCells] = useState<Cell[]>([]);
   const [rows, setRows] = useState<string[]>([]);
   const [cols, setCols] = useState<string[]>([]);
@@ -82,7 +110,10 @@ export function ProductEditor({
   const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState<string[]>([]);
   const [governorates, setGovernorates] = useState<Governorate[]>([]);
-  const dirty = useRef<Set<keyof ProductPatch>>(new Set());
+  // a prefilled new product is sent at once (the draft is made with its words)
+  const dirty = useRef<Set<keyof ProductPatch>>(
+    new Set(Object.keys(given) as (keyof ProductPatch)[]),
+  );
   const gridDirty = useRef(false);
   const creating = useRef<Promise<string> | null>(null);
   // The draft this window made itself: the address then names it, but it is not loaded again
@@ -122,6 +153,7 @@ export function ProductEditor({
           setRows(unique(p.variants.map((v) => (v.options as Record<string, string>)[axes[0]])));
           setCols(unique(p.variants.map((v) => (v.options as Record<string, string>)[axes[1]])));
           setMissing(p.missing);
+          setExtras(p.extra_lines.map((l) => ({ label: l.label, value: l.value })));
         },
         (e: unknown) => {
           if (!c.signal.aborted) fail(e);
@@ -189,7 +221,10 @@ export function ProductEditor({
   const saveGrid = useCallback(async () => {
     if (!gridDirty.current) return;
     gridDirty.current = false;
+    // the free option first: its values are the grid's (the server drops cells that do not fit)
+    if (dirty.current.has("free_option")) await saveFields();
     const {
+      form: now,
       cells: next,
       axes: gridAxes,
       savedAxes: saved,
@@ -203,7 +238,7 @@ export function ProductEditor({
       }
       const out = await putVariants(
         pid,
-        (gridAxes.length ? next : next.slice(-1)).map((c) => ({
+        (gridAxes.length || now.free_option ? next : next.slice(-1)).map((c) => ({
           options: c.options,
           stock: c.stock,
         })),
@@ -213,7 +248,7 @@ export function ProductEditor({
     } catch (e) {
       oops(e);
     }
-  }, []);
+  }, [saveFields]);
 
   // Autosave: the fields 0.8 s after the last change, the grid 0.7 s after.
   useEffect(() => {
@@ -284,7 +319,7 @@ export function ProductEditor({
     name: form.name ?? "",
     typeCode: form.type_code ?? null,
     axes,
-    cells: axes.length ? cells : cells.slice(-1),
+    cells: axes.length || form.free_option ? cells : cells.slice(-1),
     price: String(form.price ?? ""),
     description: form.description ?? "",
     hashtags: form.hashtags ?? [],
@@ -296,6 +331,30 @@ export function ProductEditor({
   const status: ProductStatus = (STATUSES as readonly string[]).includes(product?.status ?? "")
     ? (product?.status as ProductStatus)
     : "draft";
+  // the history replaces the step in the middle while it is open
+  const shown: Step | null = history && productId ? null : step;
+  /** The store's own lines: kept as typed, the complete ones sent with the autosave. */
+  const editExtras = (next: Line[]) => {
+    const before = JSON.stringify(completeLines(extras));
+    setExtras(next);
+    const now = completeLines(next);
+    if (JSON.stringify(now) !== before) change({ extra_lines: now });
+  };
+  /** What the assistant writes from (never the buyer's data: the sheet the store filled). */
+  const draftNotes = [
+    name(category?.name, form.category_code ?? ""),
+    reference.types.find((ty) => ty.code === form.type_code)?.name
+      ? name(reference.types.find((ty) => ty.code === form.type_code)?.name, "")
+      : "",
+    name(reference.conditions.find((c) => c.code === (form.condition_code ?? "new"))?.name, ""),
+    ...facts.filter((f) => f.value.trim()).map((f) => `${f.label}: ${f.value}`),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const sizeNames =
+    formKind === "fashion" && axes[1]
+      ? cols.map((c) => name(axisRef(axes[1])?.values.find((v) => v.code === c)?.name, c))
+      : [];
 
   return (
     <div
@@ -325,11 +384,14 @@ export function ProductEditor({
             <button
               key={s}
               type="button"
-              aria-current={step === s ? "step" : undefined}
-              onClick={() => setStep(s)}
+              aria-current={shown === s ? "step" : undefined}
+              onClick={() => {
+                setStep(s);
+                setHistory(false);
+              }}
               className={cn(
                 "flex h-9 shrink-0 items-center gap-2 rounded-md border px-2 text-start text-[13px] font-bold",
-                step === s
+                shown === s
                   ? "border-warn-text bg-panel2 text-text"
                   : "border-transparent bg-transparent text-text-soft",
               )}
@@ -345,6 +407,23 @@ export function ProductEditor({
               {t(`steps.${s}.nav`)}
             </button>
           ))}
+          {productId ? (
+            <button
+              type="button"
+              aria-pressed={history}
+              onClick={() => setHistory((h) => !h)}
+              className={cn(
+                "mt-1 flex h-9 shrink-0 items-center gap-2 rounded-md border px-2 text-start text-[13px] font-bold",
+                history
+                  ? "border-warn-text bg-panel2 text-text"
+                  : "border-dashed border-line-hi bg-transparent text-text-soft",
+              )}
+              data-testid="editor-history"
+            >
+              <Icon name="clock" size={13} />
+              {history ? tx("history.close") : tx("history.open")}
+            </button>
+          ) : null}
           <span className="flex-1 max-[760px]:hidden" />
           <p
             className="m-0 shrink-0 font-display text-[22px] font-bold max-[760px]:ms-2 max-[760px]:text-[15px]"
@@ -377,11 +456,17 @@ export function ProductEditor({
         {/* middle: the step */}
         <div className="flex min-h-0 flex-col bg-panel">
           <header className="relative border-b border-line px-5 py-3.5 pe-14">
-            <h2 className="m-0 font-display text-[19px]">
-              <span className="me-2 font-mono text-[12px] text-warn-text">0{si + 1}</span>
-              {t(`steps.${step}.title`)}
-            </h2>
-            <p className="m-0 mt-0.5 text-[12.5px] text-muted">{t(`steps.${step}.sub`)}</p>
+            {shown ? (
+              <>
+                <h2 className="m-0 font-display text-[19px]">
+                  <span className="me-2 font-mono text-[12px] text-warn-text">0{si + 1}</span>
+                  {t(`steps.${step}.title`)}
+                </h2>
+                <p className="m-0 mt-0.5 text-[12.5px] text-muted">{t(`steps.${step}.sub`)}</p>
+              </>
+            ) : (
+              <h2 className="m-0 font-display text-[19px]">{tx("history.open")}</h2>
+            )}
             <button
               type="button"
               aria-label={t("close")}
@@ -392,58 +477,21 @@ export function ProductEditor({
             </button>
           </header>
           <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-            {step === "photos" ? (
+            {shown === null && productId ? <HistoryPanel productId={productId} /> : null}
+            {shown === "photos" ? (
               <>
-                <div className="flex flex-wrap items-end gap-2.5">
-                  {Array.from({ length: PHOTO_SLOTS }, (_, i) => product?.photos[i] ?? null).map(
-                    (p, i) =>
-                      p ? (
-                        <button
-                          key={p.id}
-                          type="button"
-                          title={t("removePhoto")}
-                          aria-label={t("removePhoto")}
-                          onClick={async () => {
-                            if (!productId) return;
-                            const out = await removePhoto(productId, p.id).catch((e: unknown) => {
-                              fail(e);
-                              return null;
-                            });
-                            if (out) setProduct(out);
-                          }}
-                          className="relative h-36 w-28 overflow-hidden rounded-md border border-line p-0"
-                        >
-                          <ProductPhoto
-                            url={p.thumb_url ?? p.url}
-                            seed={p.id}
-                            className="size-full"
-                          />
-                          {i === 0 ? (
-                            <span className="absolute top-1.5 left-1.5 rounded-xs bg-mask/70 px-1.5 font-mono text-[10px] text-on-photo uppercase">
-                              {t("cover")}
-                            </span>
-                          ) : null}
-                        </button>
-                      ) : (
-                        <label
-                          key={`empty-${i}`}
-                          className="grid h-36 w-28 cursor-pointer place-items-center rounded-md border border-dashed border-line-hi text-[22px] text-muted"
-                        >
-                          +<span className="sr-only">{t("addPhoto")}</span>
-                          <input
-                            type="file"
-                            accept="image/png,image/jpeg,image/webp"
-                            className="sr-only"
-                            data-testid="photo-input"
-                            onChange={(e) => {
-                              void addFiles(e.target.files);
-                              e.target.value = "";
-                            }}
-                          />
-                        </label>
-                      ),
-                  )}
-                </div>
+                <PhotoTiles
+                  productId={productId}
+                  photos={product?.photos ?? []}
+                  slots={PHOTO_SLOTS}
+                  onProduct={(out) => {
+                    setProduct(out);
+                    setMissing(out.missing);
+                  }}
+                  onFail={fail}
+                  onFiles={(files) => void addFiles(files)}
+                />
+                {isUsed(form.condition_code) ? <UsedNote /> : null}
                 <div className="mt-4 rounded-lg border border-line bg-bg p-3">
                   <p className="m-0 font-mono text-[11px] tracking-[0.12em] text-muted uppercase">
                     {t("tipsK")}
@@ -457,7 +505,7 @@ export function ProductEditor({
               </>
             ) : null}
 
-            {step === "base" ? (
+            {shown === "base" ? (
               <div className="flex flex-col gap-4">
                 <label className="block">
                   <span className={K}>{t("fields.name")}</span>
@@ -552,19 +600,32 @@ export function ProductEditor({
               </div>
             ) : null}
 
-            {step === "variants" ? (
+            {shown === "variants" ? (
               axes.length === 0 ? (
-                <label className="block">
-                  <span className={K}>{t("fields.stock")}</span>
-                  <input
-                    type="number"
-                    min={0}
-                    value={cells.at(-1)?.stock ?? 0}
-                    onChange={(e) => editCells([{ options: {}, stock: Number(e.target.value) }])}
-                    className={cn(INPUT, "w-32 font-mono")}
-                    data-testid="editor-stock"
+                <>
+                  {form.free_option ? null : (
+                    <label className="block">
+                      <span className={K}>{t("fields.stock")}</span>
+                      <input
+                        type="number"
+                        min={0}
+                        value={cells.at(-1)?.stock ?? 0}
+                        onChange={(e) =>
+                          editCells([{ options: {}, stock: Number(e.target.value) }])
+                        }
+                        className={cn(INPUT, "w-32 font-mono")}
+                        data-testid="editor-stock"
+                      />
+                    </label>
+                  )}
+                  <FreeOptionEditor
+                    key={product?.id ?? "new"}
+                    value={form.free_option ?? null}
+                    cells={cells}
+                    onOption={(next) => change({ free_option: next })}
+                    onCells={editCells}
                   />
-                </label>
+                </>
               ) : (
                 <div className="flex flex-col gap-4">
                   {axes.map((axis, ai) => {
@@ -675,7 +736,7 @@ export function ProductEditor({
               )
             ) : null}
 
-            {step === "price" ? (
+            {shown === "price" ? (
               <div className="flex flex-col gap-4">
                 <label className="flex items-center gap-2">
                   <span className={cn(K, "mb-0")}>{t("fields.price")}</span>
@@ -734,26 +795,63 @@ export function ProductEditor({
               </div>
             ) : null}
 
-            {step === "desc" ? (
+            {shown === "desc" ? (
               <div className="flex flex-col gap-4">
-                <label className="block">
-                  <span className={K}>{t("fields.description")}</span>
+                <div className="block">
+                  <div className="mb-1.5 flex flex-wrap items-center gap-2">
+                    <label htmlFor="editor-description" className={cn(K, "mb-0 flex-1")}>
+                      {t("fields.description")}
+                    </label>
+                    <DraftButton
+                      name={form.name ?? ""}
+                      notes={draftNotes}
+                      onDraft={(text) => {
+                        // shown, not sent: the store keeps it or changes it (then it saves)
+                        setForm((f) => ({
+                          ...f,
+                          description: text.slice(0, limitOf(reference, "description_max", 4000)),
+                        }));
+                        setAiDraft(true);
+                      }}
+                    />
+                  </div>
                   <textarea
+                    id="editor-description"
                     value={form.description ?? ""}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      setAiDraft(false);
                       change({
                         description: e.target.value.slice(
                           0,
                           limitOf(reference, "description_max", 4000),
                         ),
-                      })
-                    }
+                      });
+                    }}
                     rows={5}
                     placeholder={t("fields.descriptionPh")}
                     className={cn(INPUT, "h-auto py-2 leading-[1.55]")}
                     data-testid="editor-description"
                   />
-                </label>
+                  {aiDraft ? (
+                    <p
+                      className="m-0 mt-1 flex flex-wrap items-center gap-2 text-[12px] text-faint"
+                      data-testid="draft-note"
+                    >
+                      <span className="min-w-0 flex-1">{tx("draft.note")}</span>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => {
+                          setAiDraft(false);
+                          change({ description: form.description ?? "" });
+                        }}
+                        data-testid="draft-keep"
+                      >
+                        {tx("draft.keep")}
+                      </Button>
+                    </p>
+                  ) : null}
+                </div>
                 <div>
                   <span className={K}>
                     {t("sheet", { category: name(category?.name, form.category_code ?? "") })}
@@ -797,13 +895,30 @@ export function ProductEditor({
                           {name(f.name, f.code)}
                         </button>
                       ))}
+                    <button
+                      type="button"
+                      className="inline-flex h-8 items-center rounded-full border border-dashed border-line-hi bg-transparent px-3 text-[12.5px] font-bold text-muted"
+                      onClick={() => setExtras((l) => [...l, { label: "", value: "" }])}
+                      data-testid="extra-line-add"
+                    >
+                      {tx("lines.other")}
+                    </button>
                   </div>
+                  <ExtraLinesEditor lines={extras} onLines={editExtras} />
                   <p className="m-0 mt-1.5 text-[11.5px] text-muted">{t("factsNote")}</p>
+                  {formKind === "fashion" ? (
+                    <SizeGuideEditor
+                      key={product?.id ?? "new"}
+                      value={form.size_guide ?? null}
+                      sizes={sizeNames}
+                      onChange={(g) => change({ size_guide: g })}
+                    />
+                  ) : null}
                 </div>
               </div>
             ) : null}
 
-            {step === "tags" ? (
+            {shown === "tags" ? (
               <div className="flex flex-col gap-3">
                 <span className={K}>
                   {t("tagsCount", {
@@ -860,7 +975,7 @@ export function ProductEditor({
               </div>
             ) : null}
 
-            {step === "delivery" ? (
+            {shown === "delivery" ? (
               <div className="flex flex-col gap-4">
                 <div>
                   <span className={K}>{t("fields.parcel")}</span>
@@ -959,7 +1074,7 @@ export function ProductEditor({
               </div>
             ) : null}
 
-            {step === "publish" ? (
+            {shown === "publish" ? (
               <div className="flex flex-col gap-2.5">
                 {(["now", "later", "draft"] as const).map((w) => (
                   <label
@@ -1119,6 +1234,9 @@ function formOf(p: Product): ProductPatch {
     warranty_by: p.warranty_by as ProductPatch["warranty_by"],
     parcel_size_code: p.parcel_size_code,
     facts: p.facts,
+    free_option: p.free_option ?? null,
+    extra_lines: p.extra_lines,
+    size_guide: p.size_guide ?? null,
     hashtags: p.hashtags,
     excluded_governorates: p.excluded_governorates,
     preparation_code: p.preparation_code,

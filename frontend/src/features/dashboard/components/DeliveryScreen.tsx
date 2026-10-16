@@ -8,7 +8,7 @@ import { StoreDeliveryEditor } from "@/features/setup";
 import { DashboardFrame } from "@/features/shell";
 import { Link } from "@/i18n";
 import { formatDinars } from "@/lib/money";
-import { orderHref } from "@/lib/routes";
+import { orderHref, ROUTES } from "@/lib/routes";
 
 import {
   getBoard,
@@ -20,8 +20,28 @@ import {
   type Board,
   type CarrierRow,
 } from "../api";
+import { CASH_COLUMNS, LATE_DAYS } from "../data";
+import { csvOf } from "../tools";
 import { useSub } from "../useSub";
 import { StoreGate } from "./StoreGate";
+
+/** "Signaler cette société": the claim window about the delivery company of this order. */
+function reportHref(orderId: string): string {
+  return `${ROUTES.newClaim}?order=${encodeURIComponent(orderId)}&about=company`;
+}
+
+function ReportCompany({ orderId }: { orderId: string }) {
+  const t = useTranslations("dashboard.delivery.report");
+  return (
+    <Link
+      href={reportHref(orderId)}
+      className="text-[12.5px] font-bold text-muted underline-offset-[3px] hover:text-text hover:underline"
+      data-testid="report-company"
+    >
+      {t("company")}
+    </Link>
+  );
+}
 
 type Any = Record<string, unknown>;
 
@@ -161,6 +181,7 @@ function Transit({ board }: { board: Board | null }) {
             <span className="text-muted">{r.carrier?.name ?? t("noCarrier")}</span>
             <span className="text-muted">{nameOf(r.governorate?.name, locale)}</span>
             <span className="flex-1" />
+            {r.days >= LATE_DAYS ? <ReportCompany orderId={r.order_id} /> : null}
             <span
               className={
                 r.days >= 5
@@ -198,6 +219,7 @@ function Returns({ board, onDone }: { board: Board | null; onDone: () => void })
             </Link>
             <span className="text-muted">{nameOf(r.governorate?.name, locale)}</span>
             <span className="flex-1" />
+            <ReportCompany orderId={r.order_id} />
             {r.came_back ? (
               <span className="text-[12.5px] font-bold text-green">
                 {t("back", {
@@ -228,9 +250,41 @@ function Returns({ board, onDone }: { board: Board | null; onDone: () => void })
 
 function Cash({ board, onDone }: { board: Board | null; onDone: () => void }) {
   const t = useTranslations("dashboard.delivery.cash");
+  const te = useTranslations("dashboard.delivery.export");
   const locale = useLocale();
+  const format = useFormatter();
+  const [exported, setExported] = useState(false);
   const cash = board?.cash;
   const money = (v: unknown) => `${formatDinars(v as string, locale)} ${t("dt")}`;
+  /** "Exporter la liste": the parcels whose cash is waiting, as loaded, in a CSV file. */
+  const exportList = () => {
+    const rows = (cash?.orders ?? []).map((o) => [
+      o.reference,
+      o.carrier?.name ?? "",
+      String(o.amount),
+      o.delivered_at
+        ? format.dateTime(new Date(o.delivered_at), {
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+          })
+        : "",
+      o.days,
+    ]);
+    const text = csvOf(
+      CASH_COLUMNS.map((c) => te(`columns.${c}`)),
+      rows,
+    );
+    // a byte-order mark first: spreadsheets then read the accents right
+    const url = URL.createObjectURL(new Blob(["﻿", text], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = te("file");
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setExported(true);
+    window.setTimeout(() => setExported(false), 1500);
+  };
   return (
     <section className="flex flex-col gap-4" data-testid="delivery-cash">
       <dl className="m-0 grid grid-cols-3 overflow-hidden rounded-xl border border-line2 bg-input max-[700px]:grid-cols-1">
@@ -263,6 +317,13 @@ function Cash({ board, onDone }: { board: Board | null; onDone: () => void }) {
             </li>
           ))}
         </ul>
+      ) : null}
+      {(cash?.orders ?? []).length ? (
+        <div className="flex justify-end">
+          <Button size="sm" variant="secondary" onClick={exportList} data-testid="cash-export">
+            {exported ? te("done") : te("go")}
+          </Button>
+        </div>
       ) : null}
       <ul className="m-0 list-none divide-y divide-line2 overflow-hidden rounded-xl border border-line bg-panel p-0">
         {(cash?.orders ?? []).map((o) => (

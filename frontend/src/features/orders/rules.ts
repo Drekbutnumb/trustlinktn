@@ -4,6 +4,7 @@
  * order belongs to in a list (à vous / en route / terminées), and the one plain sentence that says
  * where it is, for the buyer or for the store.
  */
+import { ROUTES } from "@/lib/routes";
 
 export const STEPS = ["placed", "confirmed", "shipped", "on_the_way", "home"] as const;
 export type Step = (typeof STEPS)[number];
@@ -80,6 +81,79 @@ export function sentenceOf(o: OrderLike): Sentence {
   ];
   if (o.status === "pending_confirmation") return "placed";
   return known.includes(s) ? s : "placed";
+}
+
+/** What is left before a deadline (`confirm_by`), in whole minutes rounded up; `past` once it is
+ * over (the server cancels the order on its own); null when there is no deadline. */
+export function timeLeft(
+  until: string | null | undefined,
+  now: number,
+): { hours: number; minutes: number; past: boolean } | null {
+  if (!until) return null;
+  const end = new Date(until).getTime();
+  if (Number.isNaN(end)) return null;
+  const left = Math.ceil((end - now) / 60_000);
+  if (left <= 0) return { hours: 0, minutes: 0, past: true };
+  return { hours: Math.floor(left / 60), minutes: left % 60, past: false };
+}
+
+/** The buttons of a confirmed order on the store's page, from the moves the API allows
+ * (`actions`) and the delivery mode: "Remis au livreur" only when a carrier takes it (never for a
+ * pickup or the store's own delivery), "Remis à l'acheteur" for a pickup, "Remis en main propre"
+ * otherwise, "Non retiré" once the pickup hold is over. */
+export interface ConfirmedMoves {
+  ship: boolean;
+  handOver: "to_buyer" | "in_person" | null;
+  notPickedUp: boolean;
+  /** A pickup order still inside its hold: "Non retiré" comes later. */
+  pickupWaits: boolean;
+  cancel: boolean;
+}
+
+export function confirmedMoves(
+  actions: readonly string[],
+  mode: string | null | undefined,
+): ConfirmedMoves {
+  const pickup = mode === "pickup";
+  const own = mode === "own";
+  return {
+    ship: actions.includes("ship") && !pickup && !own,
+    handOver: actions.includes("delivered") ? (pickup ? "to_buyer" : "in_person") : null,
+    notPickedUp: pickup && actions.includes("not_picked_up"),
+    pickupWaits: pickup && !actions.includes("not_picked_up"),
+    cancel: actions.includes("cancel"),
+  };
+}
+
+/** A card of the Commandes board moved to its next column: the move it runs (the card's own
+ * button) and where it lands. Only the columns whose cards have a button; never backwards. */
+export interface BoardMove {
+  action: "confirm" | "ship" | "delivered";
+  to: "to_prepare" | "with_carrier" | "awaiting_buyer";
+}
+
+export function boardMove(
+  column: string,
+  o: { actions: readonly string[]; next_action?: string | null },
+): BoardMove | null {
+  if (column === "to_confirm")
+    return o.actions.includes("confirm") ? { action: "confirm", to: "to_prepare" } : null;
+  if (column === "to_prepare") {
+    // a pickup or the store's own delivery is handed over in person; a carrier takes the rest
+    if (o.next_action === "hand_over" && o.actions.includes("delivered"))
+      return { action: "delivered", to: "awaiting_buyer" };
+    if (o.actions.includes("ship")) return { action: "ship", to: "with_carrier" };
+  }
+  return null;
+}
+
+/** Who a claim from an order is about: the store (the buyer files), the buyer or the delivery
+ * company (the store files). */
+export type ClaimAbout = "store" | "buyer" | "company";
+
+/** The claim window, opened from an order: it reads the order and pre-fills the claim. */
+export function claimFromOrder(orderId: string, about: ClaimAbout): string {
+  return `${ROUTES.newClaim}?order=${encodeURIComponent(orderId)}&about=${about}`;
 }
 
 /** The day a parcel is expected, as the big date on the label ("02 VEN. oct."). */

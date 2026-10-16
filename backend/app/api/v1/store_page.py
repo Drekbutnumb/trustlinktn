@@ -121,8 +121,9 @@ async def get_public_store_page(
     the real shop with hours (`open_now`), returns, delivery by governorate, the counts (the
     followers' number only), its **facts record** (kept by TrustLinkTN: the store can neither edit
     nor hide it, and it carries no trust score) and the Vitrine (`showcase`: pinned, new, most
-    ordered, latest posts, in the store's block order). A paused store is shown with its `status`
-    and its products (no new order); a closed one with its `status`, its facts, reviews and
+    ordered, latest posts, in the store's block order) and "Quand elle répond" (`reply_week`: the
+    reply time day by day, null under the minimum of answers). A paused store is shown with its
+    `status` and its products (no new order); a closed one with its `status`, its facts, reviews and
     disputes, no shop and no products. `business_phone` carries the store's business number only
     when it switched "show the number without a click" on. The owner's view is this page with
     `viewer.is_owner`. A store still in preparation has no page for anyone but its signed-in owner,
@@ -329,7 +330,9 @@ async def patch_my_store_page(
 
     Errors: `404 no_store`, `403 store_not_verified`, `422 unknown_code` (`field`: layout_code,
     tint_code, showcase_blocks), `422 too_many_pins`, `422 pin_invalid`, `422 duplicate_pin`,
-    `422 duplicate_block`, `422 media_not_found`."""
+    `422 duplicate_block`, `422 media_not_found`, `422 media_flagged` (a phone number is visible
+    on the cover or the logo, as on a product photo: mask it, `POST /media/{id}/mask`, or send
+    another one)."""
     out = await OwnerPage(
         session,
         user,

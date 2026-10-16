@@ -1,33 +1,48 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { Dialog, DialogContent, DialogTitle, Icon } from "@/components/ui";
 import { useTicketWindow } from "@/features/shell";
 import { Link } from "@/i18n";
 import { api, TIERS, unwrap, useMe, type StoreLookup, type Tier } from "@/lib/api";
+import { signInHref } from "@/lib/auth/guard";
 import { useLookupWords } from "@/lib/lookups";
-import { disputeHref, ROUTES, scanReportHref } from "@/lib/routes";
+import { addReceiptHref, disputeHref, ROUTES, storeHref } from "@/lib/routes";
 import { TIER_LOOK } from "@/lib/tiers";
 import { cn } from "@/lib/utils";
 
+import { CLAIM_STATUSES, RECEIPT_CRITERIA } from "../data";
 import styles from "../verify.module.css";
+import { ReceiptWindow } from "./ReceiptWindow";
+import { ShareCard } from "./ShareCard";
 
 /**
  * A store's report (drawing "3 · the report: the page itself"): the state of the evidence and why,
- * the timeline, the reviewed reports (each public one opens its thread), identity and answers, photos,
- * orders and ratings — never mixed into one score. Facts only; it never says "arnaque".
+ * the timeline, the reviewed reports (each public one opens its thread) and their counts by type,
+ * status and outcome, identity and the store's answers, photos, orders and ratings — never mixed
+ * into one score. Facts only; it never says "arnaque". The sticky bar files a claim or adds a proof
+ * of purchase (`receiptOnOpen`: the window opens at once, from `?receipt=1`).
  */
-export function StoreReport({ result, input }: { result: StoreLookup; input: string }) {
+export function StoreReport({
+  result,
+  input,
+  receiptOnOpen = false,
+}: {
+  result: StoreLookup;
+  input: string;
+  receiptOnOpen?: boolean;
+}) {
   const { openTicket } = useTicketWindow();
   const t = useTranslations("verify.report");
   const tiers = useTranslations("tiers");
+  const statuses = useTranslations("verify.statuses");
   const lookups = useLookupWords();
   const format = useFormatter();
   const { isSignedIn } = useMe();
   const [why, setWhy] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [receipt, setReceipt] = useState<"auto" | "open" | "closed">("auto");
   const extra = result;
   const [followed, setFollowed] = useState(false);
   const side = result.claims_by_buyers;
@@ -41,7 +56,12 @@ export function StoreReport({ result, input }: { result: StoreLookup; input: str
   const name = store?.name ?? store?.current_handle ?? result.display;
   const initials = name.replace(/^@/, "").slice(0, 2).toUpperCase();
   const month = (iso: string) => format.dateTime(new Date(iso), { month: "long", year: "numeric" });
-  const share = scanReportHref(input);
+  const photosElsewhere = result.photos?.also_on_other_stores ?? 0;
+  const ordersConfirmed = result.commerce?.orders_delivered_confirmed ?? 0;
+
+  // "Ajouter une preuve d'achat" asked from elsewhere (the console, a sign-in) opens once signed
+  // in, until the reader closes it.
+  const receiptOpen = receipt === "open" || (receipt === "auto" && receiptOnOpen && isSignedIn);
 
   const brief: string[] = [
     reviewed > 0 ? t("brief.reports", { n: reviewed, under }) : t("brief.none"),
@@ -49,12 +69,38 @@ export function StoreReport({ result, input }: { result: StoreLookup; input: str
       ? t("brief.owner", { since: store.verified_since ? month(store.verified_since) : "—" })
       : t("brief.notOwner"),
     ...(reviewed > 0 ? [t("brief.answers", { answered, n: reviewed, settled })] : []),
-    ...(result.photos && result.photos.also_on_other_stores > 0
-      ? [t("brief.photos", { n: result.photos.also_on_other_stores })]
-      : []),
-    ...(result.commerce && result.commerce.orders_delivered_confirmed > 0
-      ? [t("brief.orders", { n: result.commerce.orders_delivered_confirmed })]
-      : []),
+    ...(photosElsewhere > 0 ? [t("brief.photos", { n: photosElsewhere })] : []),
+    ...(ordersConfirmed > 0 ? [t("brief.orders", { n: ordersConfirmed })] : []),
+  ];
+
+  // The share card's facts: what the report counts, never a person.
+  const shareFacts = [
+    t("shareFacts.reviewed", { n: reviewed }),
+    ...(reviewed > 0 ? [t("shareFacts.answers", { answered, n: reviewed })] : []),
+    ...(photosElsewhere > 0 ? [t("shareFacts.photos", { n: photosElsewhere })] : []),
+    ...(ordersConfirmed > 0 ? [t("shareFacts.orders", { n: ordersConfirmed })] : []),
+  ].join(" · ");
+
+  const statusName = (code: string) =>
+    (CLAIM_STATUSES as readonly string[]).includes(code)
+      ? statuses(code as (typeof CLAIM_STATUSES)[number])
+      : code.replace(/_/g, " ");
+  const counts = [
+    ...countsOf(side.by_type).map(([code, n]) => ({
+      key: `type-${code}`,
+      n,
+      label: code === "unclassified" ? t("untyped") : (lookups.type(code) ?? code),
+    })),
+    ...countsOf(side.by_status).map(([code, n]) => ({
+      key: `status-${code}`,
+      n,
+      label: statusName(code),
+    })),
+    ...countsOf(side.by_outcome).map(([code, n]) => ({
+      key: `outcome-${code}`,
+      n,
+      label: lookups.outcome(code) ?? code.replace(/_/g, " "),
+    })),
   ];
 
   return (
@@ -101,22 +147,13 @@ export function StoreReport({ result, input }: { result: StoreLookup; input: str
             {followed ? t("followed") : t("follow")}
           </button>
         ) : null}
-        <button
-          type="button"
-          className={styles.ghost}
-          onClick={async () => {
-            const code = await unwrap(
-              api.POST("/api/v1/lookup/store/share", { body: { q: input } }),
-            ).catch(() => null);
-            const link = code?.url ?? window.location.origin + share;
-            await navigator.clipboard?.writeText(link).catch(() => undefined);
-            setCopied(true);
-            window.setTimeout(() => setCopied(false), 1600);
-          }}
-        >
-          <Icon name="share" size={14} strokeWidth={2.2} />
-          {copied ? t("copied") : t("share")}
-        </button>
+        <ShareCard
+          input={input}
+          initials={initials}
+          name={name}
+          level={tiers(`${tier}.label`)}
+          facts={shareFacts}
+        />
         {isSignedIn ? (
           <button
             type="button"
@@ -260,37 +297,70 @@ export function StoreReport({ result, input }: { result: StoreLookup; input: str
         ) : reviewed === 0 && under === 0 ? (
           <p className="mt-3 mb-0 text-[13.5px] text-muted">{t("noReports")}</p>
         ) : null}
+        {counts.length > 0 ? (
+          <ul
+            aria-label={t("countsAria")}
+            className="m-0 mt-2.5 flex list-none flex-wrap gap-1.5 p-0"
+            data-testid="report-counts"
+          >
+            {counts.map((c) => (
+              <li key={c.key} className={styles.count}>
+                {t("countLine", { n: c.n, label: c.label })}
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <p className="mt-3 mb-0 text-[12.5px] leading-[1.5] text-muted">{t("reportsNote")}</p>
       </Block>
 
-      {/* d · identity + answers */}
+      {/* d · identity + the store's answers */}
       {store ? (
-        <Block id="rp-identite" k={t("identityK")} sub="Esm el boutique tbaddel ?">
-          <dl className="m-0 grid grid-cols-[minmax(0,180px)_1fr] gap-x-4 gap-y-2 text-[13.5px]">
-            <dt className="text-muted">{t("identity.handle")}</dt>
-            <dd className="m-0 font-mono">{store.current_handle ?? result.display}</dd>
-            <dt className="text-muted">{t("identity.previous")}</dt>
-            <dd className="m-0">
-              {store.previous_handles.length > 0
-                ? store.previous_handles.map((h) => `@${h}`).join(", ")
-                : t("identity.none")}
-            </dd>
-            <dt className="text-muted">{t("identity.phone")}</dt>
-            <dd className="m-0">{store.business_phone ? t("identity.phoneConfirmed") : "—"}</dd>
-            <dt className="text-muted">{t("identity.owner")}</dt>
-            <dd className="m-0">
-              {store.owner_verified
-                ? t("identity.ownerSince", {
-                    since: store.verified_since ? month(store.verified_since) : "—",
-                  })
-                : t("identity.ownerNot")}
-            </dd>
-            <dt className="text-muted">{t("identity.answered")}</dt>
-            <dd className="m-0">{reviewed > 0 ? `${answered}/${reviewed}` : "—"}</dd>
-            <dt className="text-muted">{t("identity.settled")}</dt>
-            <dd className="m-0">{settled}</dd>
-          </dl>
-        </Block>
+        <section
+          aria-labelledby="rp-identite"
+          className={cn(styles.block, "grid grid-cols-2 gap-5 max-[760px]:grid-cols-1")}
+        >
+          <div>
+            <BlockHead id="rp-identite" k={t("identityK")} sub="Esm el boutique tbaddel ?" />
+            <dl className="m-0 grid grid-cols-[minmax(0,160px)_1fr] gap-x-4 gap-y-2 text-[13.5px]">
+              <dt className="text-muted">{t("identity.handle")}</dt>
+              <dd className="m-0 font-mono">{store.current_handle ?? result.display}</dd>
+              <dt className="text-muted">{t("identity.previous")}</dt>
+              <dd className="m-0">
+                {store.previous_handles.length > 0
+                  ? store.previous_handles.map((h) => `@${h}`).join(", ")
+                  : t("identity.none")}
+              </dd>
+              <dt className="text-muted">{t("identity.phone")}</dt>
+              <dd className="m-0">{store.business_phone ? t("identity.phoneConfirmed") : "—"}</dd>
+              <dt className="text-muted">{t("identity.owner")}</dt>
+              <dd className="m-0">
+                {store.owner_verified
+                  ? t("identity.ownerSince", {
+                      since: store.verified_since ? month(store.verified_since) : "—",
+                    })
+                  : t("identity.ownerNot")}
+              </dd>
+            </dl>
+          </div>
+          <div data-testid="report-answers">
+            <BlockHead id="rp-reponses" k={t("answersK")} sub="Jewbet wala la ?" />
+            <div className="flex flex-col gap-2.5">
+              <BarRow
+                k={t("identity.answered")}
+                v={reviewed > 0 ? `${answered}/${reviewed}` : "—"}
+                ratio={reviewed > 0 ? answered / reviewed : 0}
+                color={answered > 0 ? "var(--green)" : "var(--faint)"}
+              />
+              <BarRow
+                k={t("identity.settled")}
+                v={reviewed > 0 ? String(settled) : "—"}
+                ratio={reviewed > 0 ? settled / reviewed : 0}
+                color="var(--green)"
+              />
+            </div>
+            <p className="mt-2.5 mb-0 text-[12px] leading-[1.5] text-faint">{t("answersNote")}</p>
+          </div>
+        </section>
       ) : null}
 
       {/* e · photos */}
@@ -298,34 +368,75 @@ export function StoreReport({ result, input }: { result: StoreLookup; input: str
 
       {/* f · orders and ratings */}
       {result.commerce ? (
-        <Block id="rp-commandes" k={t("ordersK")} sub="Chkoun chra w wsel ?">
-          <div className="grid grid-cols-3 gap-2 max-[640px]:grid-cols-2">
-            <Tile
-              v={String(result.commerce.orders_delivered_confirmed)}
-              l={t("orders.confirmed")}
-            />
-            <Tile v={String(result.commerce.distinct_buyers)} l={t("orders.buyers")} />
-            <Tile v={String(result.commerce.ratings.count)} l={t("orders.ratings")} />
-          </div>
-          <p className="mt-3 mb-0 text-[12.5px] text-muted">{t("ordersNote")}</p>
-        </Block>
+        <Commerce commerce={result.commerce} profileId={store?.profile_id} />
       ) : null}
 
       <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line2 pt-4 text-[13px] text-muted">
         <span className="flex-1">{t("footer")}</span>
       </div>
 
-      {/* sticky actions while reading */}
-      <div className={styles.sticky}>
-        <span className="min-w-0 flex-1 truncate text-[13px] text-muted">{t("actionsLine")}</span>
-        <Link
-          href={isSignedIn ? `${ROUTES.newClaim}?about=store` : `${ROUTES.signIn}`}
-          className={cn(styles.go, "no-underline")}
-        >
-          {t("file")}
-        </Link>
+      {/* sticky actions while reading: the sentence on top, both actions under it */}
+      <div className={cn(styles.sticky, styles.stickyCol)}>
+        <span className="text-[13px] leading-[1.45] text-text-soft">{t("actionsLine")}</span>
+        <span className="flex flex-wrap gap-2">
+          <Link
+            href={isSignedIn ? `${ROUTES.newClaim}?about=store` : `${ROUTES.signIn}`}
+            className={cn(styles.go, "no-underline")}
+          >
+            {t("file")}
+          </Link>
+          {isSignedIn ? (
+            <button
+              type="button"
+              className={styles.ghost}
+              onClick={() => setReceipt("open")}
+              data-testid="add-receipt"
+            >
+              <Icon name="picture" size={14} strokeWidth={2.2} />
+              {t("addReceipt")}
+            </button>
+          ) : (
+            <Link
+              href={signInHref(addReceiptHref(input))}
+              className={cn(styles.ghost, "no-underline")}
+              data-testid="add-receipt"
+            >
+              <Icon name="picture" size={14} strokeWidth={2.2} />
+              {t("addReceipt")}
+            </Link>
+          )}
+        </span>
       </div>
+      <ReceiptWindow
+        open={receiptOpen}
+        onOpenChange={(next) => setReceipt(next ? "open" : "closed")}
+        input={input}
+        storeName={name}
+        known={!!store?.profile_id}
+      />
     </section>
+  );
+}
+
+/** A count map's non-zero entries, the biggest first. */
+function countsOf(map: Record<string, number> | undefined): [string, number][] {
+  return Object.entries(map ?? {})
+    .filter(([, n]) => n > 0)
+    .sort((a, b) => b[1] - a[1]);
+}
+
+function BlockHead({ id, k, sub }: { id: string; k: string; sub?: string }) {
+  return (
+    <div className="mb-3 flex items-baseline gap-2.5">
+      <h3 id={id} className={cn(styles.k, "m-0")}>
+        {k}
+      </h3>
+      {sub ? (
+        <span lang="aeb" className="text-[12px] text-faint italic">
+          {sub}
+        </span>
+      ) : null}
+    </div>
   );
 }
 
@@ -342,16 +453,7 @@ function Block({
 }) {
   return (
     <section aria-labelledby={id} className={styles.block}>
-      <div className="mb-3 flex items-baseline gap-2.5">
-        <h3 id={id} className={cn(styles.k, "m-0")}>
-          {k}
-        </h3>
-        {sub ? (
-          <span lang="aeb" className="text-[12px] text-faint italic">
-            {sub}
-          </span>
-        ) : null}
-      </div>
+      <BlockHead id={id} k={k} sub={sub} />
       {children}
     </section>
   );
@@ -366,25 +468,132 @@ function Tile({ v, l }: { v: string; l: string }) {
   );
 }
 
+/** A label, a bar for the share it stands for, the value (drawing: "RÉPONSES DE LA BOUTIQUE"). */
+function BarRow({ k, v, ratio, color }: { k: string; v: string; ratio: number; color: string }) {
+  return (
+    <div className="flex items-center gap-2.5 text-[13.5px]">
+      <span className="min-w-[130px] text-muted">{k}</span>
+      <span className={cn(styles.bar, "flex-1")} aria-hidden="true">
+        <span
+          style={{
+            width: `${Math.round(Math.min(1, Math.max(0, ratio)) * 100)}%`,
+            background: color,
+          }}
+        />
+      </span>
+      <span className="min-w-9 text-end font-mono font-semibold">{v}</span>
+    </div>
+  );
+}
+
+/** Orders and ratings (drawing block f): confirmed orders, buyers, ratings by criterion, "Voir les avis". */
+function Commerce({
+  commerce,
+  profileId,
+}: {
+  commerce: NonNullable<StoreLookup["commerce"]>;
+  profileId: string | null | undefined;
+}) {
+  const t = useTranslations("verify.report");
+  const criteria = useTranslations("verify.criteria");
+  const format = useFormatter();
+  const [slug, setSlug] = useState<string | null>(null);
+  const averages = commerce.ratings.averages;
+
+  // Its page shows the reviews: only a store with a page (verified, open) has a short name.
+  useEffect(() => {
+    if (!profileId || commerce.ratings.count === 0) return;
+    let alive = true;
+    unwrap(
+      api.GET("/api/v1/public/stores/by-profile/{profile_id}", {
+        params: { path: { profile_id: profileId } },
+      }),
+    ).then(
+      (out) => alive && setSlug(out.slug),
+      () => undefined,
+    );
+    return () => {
+      alive = false;
+    };
+  }, [profileId, commerce.ratings.count]);
+
+  return (
+    <section aria-labelledby="rp-commandes" className={styles.block}>
+      <div className="flex items-baseline justify-between gap-3">
+        <BlockHead id="rp-commandes" k={t("ordersK")} sub="Chkoun chra w wsel ?" />
+        {slug ? (
+          <Link
+            href={storeHref(slug)}
+            className={cn(styles.quietLink, "shrink-0")}
+            data-testid="see-reviews"
+          >
+            {t("seeReviews")} ›
+          </Link>
+        ) : null}
+      </div>
+      <div className="grid grid-cols-3 gap-2 max-[640px]:grid-cols-2">
+        <Tile v={String(commerce.orders_delivered_confirmed)} l={t("orders.confirmed")} />
+        <Tile v={String(commerce.distinct_buyers)} l={t("orders.buyers")} />
+        <Tile v={String(commerce.ratings.count)} l={t("orders.ratings")} />
+      </div>
+      {averages ? (
+        <div className="mt-3 grid grid-cols-2 gap-x-5 gap-y-2 max-[640px]:grid-cols-1">
+          {RECEIPT_CRITERIA.filter((c) => typeof averages[c] === "number").map((c) => (
+            <BarRow
+              key={c}
+              k={criteria(c)}
+              v={format.number(averages[c], { maximumFractionDigits: 1 })}
+              ratio={averages[c] / 5}
+              color="var(--text)"
+            />
+          ))}
+        </div>
+      ) : null}
+      <p className="mt-3 mb-0 text-[12.5px] text-muted">{t("ordersNote")}</p>
+    </section>
+  );
+}
+
 /** Photos: indexed, also elsewhere, originals; examples side by side (the only window). */
 function Photos({ photos }: { photos: NonNullable<StoreLookup["photos"]> }) {
   const t = useTranslations("verify.report.photos");
   const [open, setOpen] = useState<number | null>(null);
   const example = open !== null ? photos.examples[open] : null;
+  const indexed = photos.photos_indexed;
+  const elsewhere = photos.also_on_other_stores;
+  const originals = photos.originals_registered;
+  // The summary lines (drawing: "4 photos sur 12 vues sur d'autres boutiques").
+  const [line, sub] =
+    elsewhere > 0
+      ? [t("line.elsewhere", { n: elsewhere, of: indexed }), t("sub.elsewhere")]
+      : originals > 0
+        ? [t("line.originals", { of: indexed, originals }), t("sub.originals")]
+        : indexed > 0
+          ? [t("line.indexed", { n: indexed }), t("sub.indexed")]
+          : [t("line.none"), t("sub.indexed")];
   return (
     <section aria-labelledby="rp-photos" className={styles.block}>
-      <div className="mb-3 flex items-baseline gap-2.5">
-        <h3 id="rp-photos" className={cn(styles.k, "m-0")}>
-          {t("k")}
-        </h3>
-        <span lang="aeb" className="text-[12px] text-faint italic">
-          Taswira mte3hom wala mta3 ghirhom ?
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <span className="flex items-baseline gap-2.5">
+          <h3 id="rp-photos" className={cn(styles.k, "m-0")}>
+            {t("k")}
+          </h3>
+          <span lang="aeb" className="text-[12px] text-faint italic">
+            Taswira mte3hom wala mta3 ghirhom ?
+          </span>
+        </span>
+        <span className="text-[12px] text-faint">
+          {originals > 0 ? t("note.originals") : t("note.index")}
         </span>
       </div>
+      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1" data-testid="photos-line">
+        <span className="text-[15px] font-bold">{line}</span>
+        <span className="text-[12.5px] text-muted">{sub}</span>
+      </div>
       <div className="grid grid-cols-3 gap-2 max-[640px]:grid-cols-2">
-        <Tile v={String(photos.photos_indexed)} l={t("indexed")} />
-        <Tile v={String(photos.also_on_other_stores)} l={t("elsewhere")} />
-        <Tile v={String(photos.originals_registered)} l={t("originals")} />
+        <Tile v={String(indexed)} l={t("indexed")} />
+        <Tile v={String(elsewhere)} l={t("elsewhere")} />
+        <Tile v={String(originals)} l={t("originals")} />
       </div>
       {photos.examples.length > 0 ? (
         <div className="mt-3 flex flex-wrap gap-2.5">
@@ -438,6 +647,7 @@ function Photos({ photos }: { photos: NonNullable<StoreLookup["photos"]> }) {
             <p className="mt-3 mb-0 text-[12.5px] text-muted">
               {example ? t(`match.${example.match}`) : ""}
             </p>
+            <p className="mt-1.5 mb-0 text-[12px] text-faint">{t("notCopy")}</p>
           </div>
         </DialogContent>
       </Dialog>

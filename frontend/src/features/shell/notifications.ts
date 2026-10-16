@@ -1,11 +1,21 @@
 /**
  * How the bell words each notification (api map 5.2): payloads carry ids only, so the app writes
- * one neutral sentence per kind (messages `shell.notifications.kinds.<key>`) and links by the ids
- * present. Unknown kinds read "Mise à jour". Adding a kind = one entry.
+ * one neutral sentence per kind (messages `shell.notifications.<key>`) and links by the kind and
+ * the ids present. Unknown kinds read "Mise à jour". Adding a kind = one entry of `KINDS`; every
+ * kind the backend sends (backend/app/services/preferences/data/notification_groups.json) has
+ * one (`__tests__/notifications.test.ts` compares the two).
  */
 import type { IconName } from "@/components/ui";
 import type { AppNotification } from "@/lib/api";
-import { disputeHref, orderHref, postHref, productHref, ROUTES } from "@/lib/routes";
+import {
+  dashboardHref,
+  disputeHref,
+  orderHref,
+  postHref,
+  productHref,
+  ROUTES,
+  settingsHref,
+} from "@/lib/routes";
 
 export type NotificationKey =
   | "claimApproved"
@@ -62,6 +72,24 @@ export type NotificationKey =
   | "productRemoved"
   | "productComment"
   | "productReply"
+  | "accountNewSignIn"
+  | "dataExportReady"
+  | "animateurNamed"
+  | "animateurRemoved"
+  | "proposalDecided"
+  | "closeCheaper"
+  | "orderAnotherDay"
+  | "orderCancelledByStore"
+  | "orderExpectedChanged"
+  | "orderRefused"
+  | "reviewPhotoHidden"
+  | "storeDailySummary"
+  | "storeNewProduct"
+  | "storeWeeklySummary"
+  | "productLowStock"
+  | "storeCashWaiting"
+  | "storeVerificationEnding"
+  | "storeVerificationLapsed"
   | "unknown";
 
 interface KindLook {
@@ -69,7 +97,8 @@ interface KindLook {
   icon: IconName;
 }
 
-const KINDS: Record<string, KindLook> = {
+/** Every kind the backend sends (its code -> the sentence key and the icon). */
+export const KINDS: Readonly<Record<string, KindLook>> = {
   "claim.approved": { key: "claimApproved", icon: "claims" },
   "claim.response": { key: "claimResponse", icon: "message" },
   "claim.proposal": { key: "claimProposal", icon: "check" },
@@ -123,6 +152,24 @@ const KINDS: Record<string, KindLook> = {
   "product.removed": { key: "productRemoved", icon: "moderator" },
   "product.comment": { key: "productComment", icon: "chat" },
   "product.reply": { key: "productReply", icon: "chat" },
+  "account.new_sign_in": { key: "accountNewSignIn", icon: "lock" },
+  "account.data_export_ready": { key: "dataExportReady", icon: "box" },
+  "community.animateur_named": { key: "animateurNamed", icon: "users" },
+  "community.animateur_removed": { key: "animateurRemoved", icon: "users" },
+  "community.proposal_decided": { key: "proposalDecided", icon: "users" },
+  "market.close_cheaper": { key: "closeCheaper", icon: "tag" },
+  "order.another_day": { key: "orderAnotherDay", icon: "calendar" },
+  "order.cancelled_by_store": { key: "orderCancelledByStore", icon: "orders" },
+  "order.expected_changed": { key: "orderExpectedChanged", icon: "calendar" },
+  "order.refused": { key: "orderRefused", icon: "returns" },
+  "review.photo_hidden": { key: "reviewPhotoHidden", icon: "eyeOff" },
+  "store.daily_summary": { key: "storeDailySummary", icon: "list" },
+  "store.new_product": { key: "storeNewProduct", icon: "storefront" },
+  "store.weekly_summary": { key: "storeWeeklySummary", icon: "list" },
+  "product.low_stock": { key: "productLowStock", icon: "box" },
+  "store.cash_waiting": { key: "storeCashWaiting", icon: "van" },
+  "store.verification_ending": { key: "storeVerificationEnding", icon: "shield" },
+  "store.verification_lapsed": { key: "storeVerificationLapsed", icon: "shield" },
 };
 
 export interface NotificationView {
@@ -140,30 +187,99 @@ function text(payload: Record<string, unknown>, field: string): string | null {
   return typeof value === "string" && value !== "" ? value : null;
 }
 
-/** The page a notification opens, from the ids its payload carries. */
-export function notificationHref(payload: Record<string, unknown>): string | null {
-  // the store's verification (store.verified / store.refused): the new-store page
-  if (text(payload, "profile_id")) return ROUTES.setup;
+/** A line of the tables below: the payload field that holds the id ("" = none needed), the page. */
+type Line = readonly [field: string, href: (id: string) => string];
+
+/** The communities view of the home, on one community when its slug is given. */
+function communityFeed(slug?: string): string {
+  const base = `${ROUTES.home}?feed=community`;
+  return slug ? `${base}&community=${encodeURIComponent(slug)}` : base;
+}
+
+const COMMUNITY_SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
+
+/**
+ * Kinds that open one page of their own whatever ids they carry (backend services/push/links.py
+ * `KIND_LINKS`, the same table): a store's summaries open "Ma boutique", a review of the store its
+ * reviews, the buyer's own review her order.
+ */
+const KIND_LINKS: Readonly<Record<string, readonly Line[]>> = {
+  "store.daily_summary": [["", () => ROUTES.dashboard]],
+  "store.weekly_summary": [["", () => ROUTES.dashboard]],
+  "rating.new": [["", () => `${dashboardHref("reputation")}?sub=reviews`]],
+  "rating.replied": [
+    ["order_id", orderHref],
+    ["", () => ROUTES.orders],
+  ],
+  "rating.decided": [
+    ["order_id", orderHref],
+    ["", () => ROUTES.orders],
+  ],
+  "review.photo_hidden": [
+    ["order_id", orderHref],
+    ["", () => ROUTES.orders],
+  ],
+  "account.data_export_ready": [["", () => settingsHref("privacy")]],
+  "product.low_stock": [["", () => dashboardHref("stock")]],
+  "store.cash_waiting": [["", () => dashboardHref("delivery")]],
+  "store.verification_ending": [["", () => ROUTES.setup]],
+  "store.verification_lapsed": [["", () => ROUTES.setup]],
+  "community.proposal_decided": [
+    ["slug", communityFeed],
+    ["", () => communityFeed()],
+  ],
+  "community.animateur_named": [
+    ["slug", communityFeed],
+    ["", () => communityFeed()],
+  ],
+  "community.animateur_removed": [["", () => communityFeed()]],
+};
+
+/** Otherwise the first id of the payload that names a page wins (the same order as the backend). */
+const LINKS: readonly Line[] = [
   // a conversation (message.new): the Messages page, that conversation open
-  const conversation = text(payload, "conversation_id");
-  if (conversation) return `${ROUTES.messages}?c=${encodeURIComponent(conversation)}`;
+  ["conversation_id", (id) => `${ROUTES.messages}?c=${encodeURIComponent(id)}`],
   // a saved search's new results: the saved page
-  if (text(payload, "search_id")) return ROUTES.saved;
-  const claim = text(payload, "claim_id");
-  if (claim) return disputeHref(claim);
-  const post = text(payload, "post_id");
-  if (post) return postHref(post);
-  // A public dispute (followed, or shared in a community): its public case number.
-  const publicCase = text(payload, "case_number");
-  if (publicCase) return disputeHref(publicCase);
-  // An order: the buyer's view; a store that is not the buyer is sent on to its view there.
-  const order = text(payload, "order_id");
-  if (order) return orderHref(order);
-  const product = text(payload, "product_id");
-  if (product) return productHref(product);
-  // Sanctions, appeals, ratings, photos: their pages come with Paramètres and Ma boutique
-  // (build map sections 8-9); until then the row reads as a plain line.
+  ["search_id", () => ROUTES.saved],
+  ["claim_id", disputeHref],
+  ["post_id", postHref],
+  // a public dispute (followed, or shared in a community): its public case number
+  ["case_number", disputeHref],
+  // an order: one page for both sides (the buyer's and the store's view)
+  ["order_id", orderHref],
+  // a product (a followed store's new product carries the store too: the product wins)
+  ["product_id", productHref],
+  // the store's verification (store.verified / store.refused): the new-store page
+  ["profile_id", () => ROUTES.setup],
+  ["ticket_id", () => settingsHref("tickets")],
+  // a restriction or an appeal: her restrictions in Paramètres
+  ["sanction_id", () => settingsHref("restrictions")],
+  ["appeal_id", () => settingsHref("restrictions")],
+  // a registered photo seen on another store: the store's products
+  ["original_image_id", () => dashboardHref("products")],
+  ["export_id", () => settingsHref("privacy")],
+  ["proposal_id", () => communityFeed()],
+];
+
+function first(lines: readonly Line[], payload: Record<string, unknown>): string | null {
+  for (const [field, href] of lines) {
+    if (field === "") return href("");
+    const id = text(payload, field);
+    if (id === null) continue;
+    if (field === "slug" && !COMMUNITY_SLUG.test(id)) continue;
+    return href(id);
+  }
   return null;
+}
+
+/** The page a notification opens, from its kind and the ids its payload carries. */
+export function notificationHref(
+  payload: Record<string, unknown>,
+  kind?: string | null,
+): string | null {
+  const own = kind ? KIND_LINKS[kind] : undefined;
+  if (own) return first(own, payload);
+  return first(LINKS, payload);
 }
 
 export function viewOf(n: AppNotification): NotificationView {
@@ -173,7 +289,7 @@ export function viewOf(n: AppNotification): NotificationView {
     id: n.id,
     key: fast ? "claimApprovedFast" : look.key,
     icon: look.icon,
-    href: notificationHref(n.payload),
+    href: notificationHref(n.payload, n.kind),
     read: n.read,
     createdAt: new Date(n.created_at),
   };
@@ -201,4 +317,27 @@ export function groupByDay(
   return order
     .map((group) => ({ group, items: items.filter((n) => dayGroup(n.createdAt, now) === group) }))
     .filter((g) => g.items.length > 0);
+}
+
+/** The Tunisian day of a date (YYYY-MM-DD): the full page groups by day. */
+export function tunisDay(at: Date): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Tunis" }).format(at);
+}
+
+/**
+ * The full page's groups: one per Tunisian day, newest first, in the order the list arrived
+ * (newest first). `today` / `yesterday` keep their words; the older days show their date.
+ */
+export function groupByDate(
+  items: NotificationView[],
+  now: Date,
+): { day: string; group: DayGroup; items: NotificationView[] }[] {
+  const out: { day: string; group: DayGroup; items: NotificationView[] }[] = [];
+  for (const item of items) {
+    const day = tunisDay(item.createdAt);
+    const last = out[out.length - 1];
+    if (last && last.day === day) last.items.push(item);
+    else out.push({ day, group: dayGroup(item.createdAt, now), items: [item] });
+  }
+  return out;
 }

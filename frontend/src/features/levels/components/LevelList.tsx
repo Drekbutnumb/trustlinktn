@@ -1,7 +1,10 @@
+"use client";
+
 import { useTranslations } from "next-intl";
 import { Fragment } from "react";
 
 import type { CSSVarStyle } from "@/components/brand";
+import { useThresholds } from "@/lib/thresholds";
 import { cn } from "@/lib/utils";
 
 import {
@@ -84,6 +87,8 @@ export function LevelList({ resultCode, className }: LevelListProps) {
 function ListItem({ tier, result }: { tier: LevelTier; result: boolean }) {
   const t = useTranslations("levels");
   const tTiers = useTranslations("tiers");
+  // "≥ {minReporters} indépendants": the setting of the moment (GET /reference)
+  const thresholds = useThresholds();
   const branch = tier.kind === "branch";
   const style: CSSVarStyle = { "--tier-color": `var(${tier.color})` };
 
@@ -125,7 +130,7 @@ function ListItem({ tier, result }: { tier: LevelTier; result: boolean }) {
           </span>
           {tier.kind === "main" && (
             <span className="font-mono text-[10.5px] text-faint">
-              {t(`tiers.${tier.code}.count`)}
+              {t(`tiers.${tier.code}.count`, thresholds)}
             </span>
           )}
           {result && (
@@ -138,7 +143,7 @@ function ListItem({ tier, result }: { tier: LevelTier; result: boolean }) {
           )}
         </span>
         <span className="text-[12.5px] leading-[1.45] text-muted">
-          {t(`tiers.${tier.code}.text`)}
+          {t(`tiers.${tier.code}.text`, thresholds)}
         </span>
       </div>
     </li>

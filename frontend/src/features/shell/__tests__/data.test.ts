@@ -86,10 +86,17 @@ describe("hrefFor", () => {
     expect(hrefFor(dashboard, null)).toBe(ROUTES.dashboard);
   });
   it("sends Profil to the member's own profile", () => {
-    expect(hrefFor({ id: "profile", href: "/profile" }, { nickname: "@amira" })).toBe(
+    expect(hrefFor({ id: "profile", href: "/profile" }, { handle: "amira" })).toBe(
       "/profile/amira",
     );
     expect(hrefFor({ id: "profile", href: "/profile" }, null)).toBe("/profile");
+  });
+  it("sends Profil of an account without nickname to Paramètres > Compte, never to a name", () => {
+    for (const handle of [null, undefined, ""]) {
+      expect(hrefFor({ id: "profile", href: "/profile" }, { handle, kind: "buyer" })).toBe(
+        "/settings/account",
+      );
+    }
   });
 });
 

@@ -70,6 +70,7 @@ async def test_a_store_that_saved_nothing_has_every_rule_off_and_the_summary_on(
         "photo_before_ship": False,
         "weekly_summary": True,
         "preparation_default": "h24",
+        "night_reply": False,
     }
 
 

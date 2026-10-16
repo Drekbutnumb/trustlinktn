@@ -1,33 +1,43 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui";
 import { DashboardFrame } from "@/features/shell";
 import { Link } from "@/i18n";
 import { ApiError } from "@/lib/api";
+import { formatDinars } from "@/lib/money";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import {
   addReply,
+  cancelHolidays,
   getDetails,
   getRules,
   getStoreSettings,
   listChallenges,
   listReplies,
+  pauseStore,
+  planHolidays,
   removeReply,
+  resumeStore,
   saveDetails,
   saveRules,
   storeReference,
+  updateReply,
+  weeklyPreview,
   type Rules,
+  type StoreSettings,
+  type WeeklyPreview,
   acceptFaq,
   dismissFaq,
   faqProposals,
   type FaqProposal,
   preparationDelays,
 } from "../api";
+import { dayOf } from "../tools";
 import { useSub } from "../useSub";
 import { StoreGate } from "./StoreGate";
 
@@ -55,9 +65,15 @@ function SettingsTab() {
         {sub === "shop" ? (
           <Shop />
         ) : sub === "rules" ? (
-          <RulesBox />
+          <div className="grid grid-cols-2 items-start gap-4 max-[1000px]:grid-cols-1">
+            <OpeningBox />
+            <RulesBox />
+          </div>
         ) : sub === "alerts" ? (
-          <Alerts />
+          <div className="grid grid-cols-2 items-start gap-4 max-[1000px]:grid-cols-1">
+            <Alerts />
+            <MondayBox />
+          </div>
         ) : (
           <Replies />
         )}
@@ -370,19 +386,7 @@ function Replies() {
       <p className="m-0 text-[13.5px] text-muted">{t("lead")}</p>
       <ul className="m-0 list-none divide-y divide-line2 overflow-hidden rounded-xl border border-line bg-panel p-0">
         {items.map((r) => (
-          <li key={r.id} className="flex items-start gap-3 px-4 py-3 text-[13.5px]">
-            <span className="min-w-0 flex-1">
-              <strong className="block">{r.title}</strong>
-              <span className="text-muted">{r.body}</span>
-            </span>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => void removeReply(r.id).then(reload, () => undefined)}
-            >
-              {t("remove")}
-            </Button>
-          </li>
+          <ReplyRow key={r.id} reply={r} onChanged={reload} />
         ))}
       </ul>
       <form
@@ -421,6 +425,424 @@ function Replies() {
           </Button>
         </div>
       </form>
+    </section>
+  );
+}
+
+/** One ready reply: "Modifier" in place (the same guards as a new one), "Retirer". */
+function ReplyRow({
+  reply,
+  onChanged,
+}: {
+  reply: { id: string; title: string; body: string };
+  onChanged: () => void;
+}) {
+  const t = useTranslations("dashboard.settings.replies");
+  const te = useTranslations("dashboard.settings.replyEdit");
+  const errors = useTranslations("errors.codes");
+  const [editing, setEditing] = useState(false);
+  const [title, setTitle] = useState(reply.title);
+  const [body, setBody] = useState(reply.body);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!editing)
+    return (
+      <li className="flex items-start gap-3 px-4 py-3 text-[13.5px]" data-testid="ready-reply">
+        <span className="min-w-0 flex-1">
+          <strong className="block">{reply.title}</strong>
+          <span className="text-muted">{reply.body}</span>
+        </span>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => {
+            setTitle(reply.title);
+            setBody(reply.body);
+            setError(null);
+            setEditing(true);
+          }}
+          data-testid="ready-reply-edit"
+        >
+          {te("edit")}
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => void removeReply(reply.id).then(onChanged, () => undefined)}
+        >
+          {t("remove")}
+        </Button>
+      </li>
+    );
+  return (
+    <li className="px-4 py-3 text-[13.5px]" data-testid="ready-reply">
+      <form
+        className="flex flex-col gap-2"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!title.trim() || !body.trim()) return;
+          setBusy(true);
+          setError(null);
+          try {
+            await updateReply(reply.id, { title: title.trim(), body: body.trim() });
+            setEditing(false);
+            onChanged();
+          } catch (er) {
+            setError(
+              er instanceof ApiError && errors.has(er.code as never)
+                ? errors(er.code as never)
+                : te("failed"),
+            );
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <input
+          value={title}
+          onChange={(e) => setTitle(e.target.value.slice(0, 64))}
+          aria-label={t("titlePh")}
+          className="h-9 rounded-md border border-line bg-input px-3 text-[13.5px] text-text"
+        />
+        <textarea
+          rows={2}
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          aria-label={t("bodyPh")}
+          className="rounded-md border border-line bg-input px-3 py-2 text-[13.5px] text-text"
+        />
+        {error ? (
+          <p role="alert" className="m-0 text-[12.5px] text-red-text">
+            {error}
+          </p>
+        ) : null}
+        <div className="flex gap-2">
+          <Button
+            type="submit"
+            size="sm"
+            disabled={busy || !title.trim() || !body.trim()}
+            data-testid="ready-reply-save"
+          >
+            {te("save")}
+          </Button>
+          <Button size="sm" variant="ghost" disabled={busy} onClick={() => setEditing(false)}>
+            {te("cancel")}
+          </Button>
+        </div>
+      </form>
+    </li>
+  );
+}
+
+/** A switch as drawn in Réglages (role switch, the green when on). */
+function Switch({
+  on,
+  label,
+  disabled,
+  onFlip,
+  testId,
+}: {
+  on: boolean;
+  label: string;
+  disabled?: boolean;
+  onFlip: () => void;
+  testId?: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      disabled={disabled}
+      onClick={onFlip}
+      className={cn(
+        "relative h-6 w-10 shrink-0 rounded-full border border-line-hi disabled:opacity-60",
+        on ? "bg-green" : "bg-panel2",
+      )}
+      data-testid={testId}
+    >
+      <span
+        className={cn(
+          "absolute top-[2px] size-[18px] rounded-full bg-text transition-[inset-inline-start] duration-normal",
+          on ? "start-[18px]" : "start-[2px]",
+        )}
+      />
+    </button>
+  );
+}
+
+/** A card's head as drawn: the tab's dot, the mono kicker, a rule fading out. */
+function Head({ children }: { children: ReactNode }) {
+  return (
+    <div className="mb-1 flex items-center gap-2.5">
+      <span aria-hidden className="size-[7px] shrink-0 rounded-full bg-(--tint)" />
+      <h2 className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase">
+        {children}
+      </h2>
+      <span aria-hidden className="h-px flex-1 bg-linear-to-r from-line to-transparent" />
+    </div>
+  );
+}
+
+/**
+ * "Ouverture" (drawing dashboard-desktop, Réglages › Règles, left card; holes 2026-10-16): the pause
+ * switch, the night reply (one automatic answer per conversation and night, never counted as the
+ * store's answer) and "Congés prévus": the store pauses itself on the first day and reopens after
+ * the last; the orders already placed go on.
+ */
+function OpeningBox() {
+  const t = useTranslations("dashboard.settings.opening");
+  const errors = useTranslations("errors.codes");
+  const format = useFormatter();
+  const [s, setS] = useState<StoreSettings | null>(null);
+  const [rules, setRules] = useState<Rules | null>(null);
+  const [first, setFirst] = useState("");
+  const [last, setLast] = useState("");
+  const [say, setSay] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const c = new AbortController();
+    getStoreSettings(c.signal).then(
+      (x) => {
+        setS(x);
+        setFirst(x.holidays?.first_day ?? dayOf(new Date()));
+        setLast(x.holidays?.last_day ?? dayOf(new Date(), 3));
+      },
+      () => undefined,
+    );
+    getRules(c.signal).then(setRules, () => undefined);
+    return () => c.abort();
+  }, []);
+  const run = async (work: () => Promise<StoreSettings>) => {
+    setBusy(true);
+    setSay(null);
+    try {
+      setS(await work());
+    } catch (e) {
+      setSay(
+        e instanceof ApiError && errors.has(e.code as never)
+          ? errors(e.code as never)
+          : t("failed"),
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+  const date = (d: string) =>
+    format.dateTime(new Date(`${d}T12:00:00`), { day: "numeric", month: "long" });
+  const paused = s?.status === "paused";
+  const canPause = s?.status === "open" || s?.status === "paused";
+  return (
+    <section
+      className="rounded-xl border border-line bg-panel px-4 py-4"
+      data-testid="settings-opening"
+    >
+      <Head>{t("k")}</Head>
+      <div className="flex items-center gap-3 border-b border-line2 py-3">
+        <span className="min-w-0 flex-1">
+          <strong className="block text-[13.5px]">{t("pause.k")}</strong>
+          <span className="text-[12.5px] text-muted">
+            {paused && s?.paused_by === "holiday" && s.holidays
+              ? t("pause.holiday", { last: date(s.holidays.last_day) })
+              : t("pause.sub")}
+          </span>
+        </span>
+        <Switch
+          on={paused}
+          label={t("pause.k")}
+          disabled={!canPause || busy}
+          onFlip={() => void run(paused ? resumeStore : pauseStore)}
+          testId="opening-pause"
+        />
+      </div>
+      <div className="flex items-center gap-3 border-b border-line2 py-3">
+        <span className="min-w-0 flex-1">
+          <strong className="block text-[13.5px]">{t("night.k")}</strong>
+          <span className="text-[12.5px] text-muted">{t("night.sub")}</span>
+        </span>
+        <Switch
+          on={!!rules?.night_reply}
+          label={t("night.k")}
+          disabled={!rules}
+          onFlip={() => {
+            const before = rules;
+            void saveRules({ night_reply: !rules?.night_reply }).then(setRules, () =>
+              setRules(before),
+            );
+          }}
+          testId="opening-night"
+        />
+      </div>
+      <p className="m-0 mt-3.5 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+        {t("holidays.k")}
+      </p>
+      <div className="mt-2 flex flex-wrap items-center gap-1.5" data-testid="opening-holidays">
+        <button
+          type="button"
+          aria-pressed={!s?.holidays}
+          disabled={!s || busy}
+          onClick={() => void run(cancelHolidays)}
+          className={chipOf(!s?.holidays)}
+        >
+          {t("holidays.none")}
+        </button>
+        {s?.holidays ? (
+          <span className={chipOf(true)} data-testid="opening-holidays-planned">
+            {t("holidays.range", {
+              first: date(s.holidays.first_day),
+              last: date(s.holidays.last_day),
+            })}
+          </span>
+        ) : null}
+      </div>
+      <form
+        className="mt-2.5 flex flex-wrap items-end gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (first && last) void run(() => planHolidays(first, last));
+        }}
+      >
+        <label className="flex flex-col gap-1 text-[12px] text-muted">
+          {t("holidays.from")}
+          <input
+            type="date"
+            value={first}
+            min={dayOf(new Date())}
+            onChange={(e) => setFirst(e.target.value)}
+            className="h-9 rounded-md border border-line bg-input px-2 text-[13px] text-text"
+            data-testid="holidays-first"
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-[12px] text-muted">
+          {t("holidays.to")}
+          <input
+            type="date"
+            value={last}
+            min={first || dayOf(new Date())}
+            onChange={(e) => setLast(e.target.value)}
+            className="h-9 rounded-md border border-line bg-input px-2 text-[13px] text-text"
+            data-testid="holidays-last"
+          />
+        </label>
+        <Button
+          type="submit"
+          size="sm"
+          variant="secondary"
+          className="h-9"
+          disabled={!canPause || busy || !first || !last}
+          data-testid="holidays-save"
+        >
+          {t("holidays.save")}
+        </Button>
+      </form>
+      {say ? (
+        <p role="alert" className="m-0 mt-2 text-[12.5px] text-red-text">
+          {say}
+        </p>
+      ) : null}
+      <p className="m-0 mt-2 text-[12px] leading-[1.45] text-faint">{t("holidays.note")}</p>
+    </section>
+  );
+}
+
+const chipOf = (on: boolean) =>
+  cn(
+    "inline-flex h-8 items-center rounded-full border px-3 text-[12.5px] font-bold",
+    on ? "border-text bg-text text-bg" : "border-line bg-transparent text-text",
+  );
+
+/**
+ * "Le résumé du lundi" (drawing dashboard-desktop, Réglages › Alertes, right card): the switch and
+ * "Ce que vous recevrez lundi à 9 h", the five lines as the summary words them, with the numbers of
+ * the last whole week. Facts only.
+ */
+function MondayBox() {
+  const t = useTranslations("dashboard.settings.monday");
+  const tr = useTranslations("dashboard.settings.rules");
+  const format = useFormatter();
+  const locale = useLocale();
+  const [p, setP] = useState<WeeklyPreview | null>(null);
+  const [rules, setRules] = useState<Rules | null>(null);
+  useEffect(() => {
+    const c = new AbortController();
+    weeklyPreview(c.signal).then(setP, () => undefined);
+    getRules(c.signal).then(setRules, () => undefined);
+    return () => c.abort();
+  }, []);
+  const diff = p ? p.orders - p.orders_before : 0;
+  const lines = p
+    ? [
+        diff > 0
+          ? t("lines.ordersMore", { n: p.orders, diff })
+          : diff < 0
+            ? t("lines.ordersLess", { n: p.orders, diff: -diff })
+            : t("lines.ordersSame", { n: p.orders }),
+        p.returned
+          ? p.returned_top_governorate
+            ? t("lines.returnedFrom", {
+                n: p.returned,
+                place: nameOf(p.returned_top_governorate.name, locale),
+              })
+            : t("lines.returned", { n: p.returned })
+          : t("lines.returnedNone"),
+        p.best_product ? t("lines.best", { product: p.best_product.name }) : t("lines.bestNone"),
+        p.answer_hours_avg != null
+          ? t("lines.answer", { h: Math.max(1, Math.round(p.answer_hours_avg)) })
+          : t("lines.answerNone"),
+        Number(p.cash_waiting) > 0
+          ? t("lines.cash", { v: formatDinars(p.cash_waiting, locale) })
+          : t("lines.cashNone"),
+      ]
+    : [];
+  const day = (d: string) =>
+    format.dateTime(new Date(`${d}T12:00:00`), { day: "numeric", month: "long" });
+  return (
+    <section
+      className="rounded-xl border border-line bg-panel px-4 py-4"
+      data-testid="settings-monday"
+    >
+      <Head>{t("k")}</Head>
+      <div className="flex items-center gap-3 py-3">
+        <span className="min-w-0 flex-1">
+          <strong className="block text-[13.5px]">{tr("weekly_summary.k")}</strong>
+          <span className="text-[12.5px] text-muted">{tr("weekly_summary.sub")}</span>
+        </span>
+        <Switch
+          on={!!rules?.weekly_summary}
+          label={tr("weekly_summary.k")}
+          disabled={!rules}
+          onFlip={() => {
+            const before = rules;
+            void saveRules({ weekly_summary: !rules?.weekly_summary }).then(setRules, () =>
+              setRules(before),
+            );
+          }}
+          testId="monday-switch"
+        />
+      </div>
+      {p ? (
+        <div
+          className="rounded-lg border border-line2 bg-input px-3.5 py-3"
+          data-testid="monday-preview"
+        >
+          <p className="m-0 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+            {t("previewK")}
+          </p>
+          <ol className="m-0 list-none p-0">
+            {lines.map((line, i) => (
+              <li key={i} className="mt-2 flex gap-2.5 text-[13px] leading-[1.45]">
+                <span className="font-mono text-[11px] font-bold text-(--tint)">{i + 1}</span>
+                <span>{line}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="m-0 mt-2.5 text-[11.5px] text-faint">
+            {t("week", { from: day(p.week_start), to: day(p.week_end) })}{" "}
+            {!rules?.weekly_summary ? t("off") : !p.would_send ? t("nothing") : ""}
+          </p>
+        </div>
+      ) : null}
     </section>
   );
 }

@@ -49,6 +49,13 @@ from app.models.identity import IdentifierLink, Profile
 from app.models.ownership import OwnershipPeriod
 from app.models.stores import Governorate, StoreDetails
 from app.models.users import User
+from app.services.catalogue.card_facts import (
+    as_pictured_counts,
+    as_pictured_minimum,
+    as_pictured_out,
+    first_words,
+    originals_of,
+)
 from app.services.catalogue.lookups import lookup_rows
 from app.services.catalogue.terms import terms_of
 from app.services.catalogue.visibility import promo_is_live
@@ -503,6 +510,11 @@ class MarketCards:
         states = await store_states(self.s, [p.profile_id for p in products])
         terms = await terms_of(self.s, products)
         excerpt_chars = int(await get_setting(self.s, "market_card_excerpt_chars"))
+        # facts from orders, comments and the photo registry (card_facts.py)
+        minimum = await as_pictured_minimum(self.s)
+        pictured = await as_pictured_counts(self.s, ids)
+        words = await first_words(self.s, ids, self.viewer, excerpt_chars)
+        originals = await originals_of(self.s, products, media)
         now = datetime.now(UTC)
         out = []
         for p in products:
@@ -533,6 +545,9 @@ class MarketCards:
                     viewer=viewer[p.id],
                     terms=terms[p.id],
                     excerpt=excerpt_of(p.description, excerpt_chars),
+                    originals=p.id in originals,
+                    as_pictured=as_pictured_out(pictured.get(p.id), minimum),
+                    first_words=words.get(p.id),
                 )
             )
         return out

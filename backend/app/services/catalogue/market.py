@@ -6,10 +6,12 @@ Sorts are neutral: newest, price low to high, price high to low. Nothing is paid
 now (the promotion price while it lasts).
 
 Filters (all optional, all combined): category, type, condition, price range, a size, a colour,
-in stock, a store, the store's type, a hashtag. A size or a colour means "in stock in that size or
-colour" (one cell of the stock grid with both when both are asked); `in_stock` means "any stock".
-The reader's governorate only adds the delivery totals to the cards: it never hides a product (a
-product the store does not deliver there says so on its card and can't be ordered).
+in stock, a store, the store's type, a hashtag, an option of the stock grid ("Stockage: 128 Go"),
+a line of the sheet ("Marque: Samsung", any case). A size, a colour or an option means "in stock
+in it" (one cell of the stock grid with all of them when several are asked); `in_stock` means
+"any stock". The reader's governorate adds the delivery totals to the cards and hides nothing,
+unless she asks for it: "livré chez moi" (`delivers`: the store delivers this product there) and
+"livraison en 48 h" (`fast`: delivered there within `market_fast_delivery_days`).
 
 Search (search.py) reuses these filters and adds the words.
 """
@@ -20,12 +22,14 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Literal
 
-from sqlalchemy import and_, exists, func, or_, select
+from sqlalchemy import and_, case, column, exists, func, literal, or_, select
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.catalogue import Product, ProductOptionAxis, ProductVariant
+from app.core.errors import ValidationFailedError
+from app.models.catalogue import Product, ProductField, ProductOptionAxis, ProductVariant
 from app.models.community import StoreFollow
-from app.models.stores import StoreDetails
+from app.models.stores import StoreDelivery, StoreDeliveryZone, StoreDetails
 from app.models.users import User
 from app.services.auth import AuthError
 from app.services.catalogue.cards import MarketCards, reader_governorate
@@ -67,6 +71,14 @@ class Filters:
     hashtag: str | None = None  # a shop hashtag key (hashtag_key)
     # Search words: a product must match every word.
     words: list[SearchWord] = field(default_factory=list)
+    # Options of the stock grid, in stock: [("storage", "128")] (one cell with all of them).
+    options: list[tuple[str, str]] = field(default_factory=list)
+    # Lines of the sheet: [("brand", "Samsung")], the value compared without case.
+    facts: list[tuple[str, str]] = field(default_factory=list)
+    # Only what the store delivers to this governorate ("livré chez moi")...
+    delivers_to: str | None = None
+    # ...within this many days ("livraison en 48 h"); needs `delivers_to`.
+    delivery_max_days: int | None = None
 
     def merged(self, other: "Filters") -> "Filters":
         """These filters, then what `other` adds (what `other` sets wins)."""
@@ -75,6 +87,97 @@ class Filters:
             if value not in (None, False, []):
                 setattr(out, name, value)
         return out
+
+
+FILTER_PAIRS_MAX = 6
+
+
+def pairs_of(values: list[str] | None, what: str) -> list[tuple[str, str]]:
+    """The `code:value` strings of a query (`option=storage:128`, `fact=brand:Samsung`) as pairs;
+    `422 invalid_filter` for one without its two parts, or more than `FILTER_PAIRS_MAX`."""
+    out: list[tuple[str, str]] = []
+    for raw in values or []:
+        code, sep, value = (raw or "").partition(":")
+        code, value = code.strip().lower(), " ".join(value.split())
+        if not sep or not code or not value:
+            raise ValidationFailedError(
+                f"a {what} filter is code:value, got {raw!r}", code="invalid_filter"
+            )
+        out.append((code, value))
+    if len(out) > FILTER_PAIRS_MAX:
+        raise ValidationFailedError(
+            f"at most {FILTER_PAIRS_MAX} {what} filters", code="invalid_filter"
+        )
+    return out
+
+
+async def check_filter_codes(session: AsyncSession, f: Filters) -> None:
+    """The option axes and sheet lines asked for exist: `422 unknown_option`, `unknown_field`."""
+    if f.options:
+        known = set(await session.scalars(select(ProductOptionAxis.code)))
+        for axis, _ in f.options:
+            if axis not in known:
+                raise ValidationFailedError(f"unknown option: {axis}", code="unknown_option")
+    if f.facts:
+        known = set(await session.scalars(select(ProductField.code)))
+        for name, _ in f.facts:
+            if name not in known:
+                raise ValidationFailedError(f"unknown sheet line: {name}", code="unknown_field")
+
+
+async def delivery_filters(
+    session: AsyncSession, f: Filters, governorate: str | None, *, delivers: bool, fast: bool
+) -> Filters:
+    """`f` with "livré chez moi" (`delivers`) and "livraison en 48 h" (`fast`) for the reader's
+    governorate: `422 governorate_required` without one."""
+    if not (delivers or fast):
+        return f
+    if governorate is None:
+        raise ValidationFailedError(
+            "choose the governorate you are delivered to first", code="governorate_required"
+        )
+    f.delivers_to = governorate
+    if fast:
+        f.delivery_max_days = max(0, int(await get_setting(session, "market_fast_delivery_days")))
+    return f
+
+
+def delivers_clause(governorate: str, max_days: int | None = None):
+    """SQL: the store delivers this product to the governorate (its fee plan serves it, the product
+    does not leave it out) and, with `max_days`, within that many days. The rules of the store's
+    delivery quote (`StoreDeliveryService.quote`), in SQL."""
+    zone = StoreDeliveryZone
+    here = and_(zone.profile_id == StoreDelivery.profile_id, zone.governorate_code == governorate)
+    per_zone = StoreDelivery.fee_plan_code == "per_governorate"
+    served = or_(
+        StoreDelivery.fee_plan_code.in_(("flat", "flat_south")),
+        and_(per_zone, exists().where(here, zone.served.is_(True))),
+    )
+    stores = select(StoreDelivery.profile_id).where(served)
+    if max_days is not None:
+        zone_days = select(zone.delay_days).where(here).scalar_subquery()
+        delay = case(
+            (per_zone, func.coalesce(zone_days, StoreDelivery.default_delay_days)),
+            else_=StoreDelivery.default_delay_days,
+        )
+        stores = stores.where(delay <= max_days)
+    left_out = literal(governorate) == func.any(Product.excluded_governorates)
+    return and_(Product.profile_id.in_(stores), ~func.coalesce(left_out, False))
+
+
+def fact_clause(name: str, value: str):
+    """SQL: a line of the product's sheet is this field with this value (any case, spaces around
+    left out)."""
+    line = func.jsonb_array_elements(Product.facts).table_valued(column("value", JSONB)).alias()
+    return (
+        select(1)
+        .select_from(line)
+        .where(
+            line.c.value["field"].astext == name,
+            func.lower(func.btrim(line.c.value["value"].astext)) == value.lower(),
+        )
+        .exists()
+    )
 
 
 async def axes_of_kind(session: AsyncSession, kind: str) -> list[str]:
@@ -110,9 +213,15 @@ async def filter_clauses(session: AsyncSession, f: Filters) -> list:
     colour_axes = await axes_of_kind(session, "colour") if any(w.colour for w in f.words) else []
     for word in f.words:
         conds.append(_word_clause(word, colour_axes))
-    if f.size or f.colour or f.in_stock:
+    for name, value in f.facts:
+        conds.append(fact_clause(name, value))
+    if f.delivers_to:
+        conds.append(delivers_clause(f.delivers_to, f.delivery_max_days))
+    if f.size or f.colour or f.in_stock or f.options:
         cell = [ProductVariant.product_id == Product.id, ProductVariant.removed_at.is_(None)]
         cell.append(ProductVariant.stock > 0)
+        for axis, value in f.options:
+            cell.append(ProductVariant.options[axis].astext == value.lower())
         if f.size:
             axes = await axes_of_kind(session, "size")
             cell.append(or_(*[ProductVariant.options[a].astext == f.size for a in axes]))
@@ -192,6 +301,7 @@ class MarketService:
         """One page of public products. `followed`: only the stores the reader follows (a signed-in
         reader: `401` otherwise), newest first."""
         order, key, value = order_for(sort)
+        await check_filter_codes(self.s, f)
         conds = await filter_clauses(self.s, f)
         if sort == "followed":
             if self.viewer is None:

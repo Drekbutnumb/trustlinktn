@@ -242,6 +242,7 @@ export const REFERENCE: Reference = {
   payment_methods: [],
   label_words: [],
   limits: { default_response_window_days: 14 },
+  rating_proof_kinds: [],
   names: {
     claim_types: {
       different_product: { fr: "Produit différent", ar: "منتج مختلف", en: "Different product" },

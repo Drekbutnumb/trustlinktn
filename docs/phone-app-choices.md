@@ -100,10 +100,12 @@ Taken by the helpers without the user (rule: never stop to ask). Each one can be
 - The website's CSS colour variables in its data arrays ('var(--red-text)') are turned into theme tokens by tokenOfVar(), so TASK_LOOK, GROUP_COLOR, TINT_VAR and BOARD_DOT are reused as they are
 - The verified-store gate (has_verified_store) lives inside DashboardFrame, so the other dashboard agent only wraps its content in the frame
 - Aujourd'hui lives at /dashboard; /dashboard/today redirects there so the website's links and the tour's ?tour= still work. I added this route file myself, beyond the list I was given
-- Words: the website's namespaces (dashboard.*, shell.dashboard.*, orders.board / store / todo / decline / storeCancel / back, catalogue.*, errors.*) are used for everything they cover. App-only words in messages.json under app.dashboard: back, signIn, more, camera, gallery, uploading, pause, resume, datePh, dateTimePh, badDate, notPickedUp, selected, tourOn (fr/ar/en)
+- Words: the website's namespaces (dashboard.*, shell.dashboard.*, orders.board / store / todo / decline / storeCancel / back, catalogue.*, errors.*) are used for everything they cover. App-only words in messages.json under app.dashboard: back, signIn, more, camera, gallery, uploading, pause, resume, datePh, dateTimePh, badDate, notPickedUp, selected, tourOn, and the date sheet's words pickDay, pickMoment, today, tomorrow, inWeek, prevMonth, nextMonth, hour, minute, done, changeDay, clearDate, typeDate, useCalendar, pickRelease (fr/ar/en)
 - Order moves come from the board row's server actions list rather than a hard-coded copy of the rules. 'not_picked_up' had no website word, so I added app.dashboard.notPickedUp
 - Printing labels became the share sheet (no print package); the label words and their 'Imprimer…' names are kept
-- Release date/time and promotion end date are typed text fields (AAAA-MM-JJ HH:MM / AAAA-MM-JJ) because there is no date-picker package. 'Programmer une sortie' without a valid date shows an error; the website publishes immediately in that case
+- Release date/time and promotion end date open the kit's DateSheet (extended 2026-10-16 with min/max and an hour/minute step; no date-picker package): the promotion's last day from today on (quick picks today, tomorrow, in 7 days), the release from the next minute up to 365 days ahead (limits.release_max_days if the API ever sends it), minutes every 15, quick picks today and tomorrow. The same values are sent as on the website (promo `<day>T23:59:00Z`, release the phone's local time as an ISO instant). The typed fields (AAAA-MM-JJ / AAAA-MM-JJ HH:MM) stay behind a 'Écrire la date au clavier' link as a fallback. 'Programmer une sortie' without a moment ahead shows 'Choisissez un jour et une heure à venir pour la sortie.' (a typed date the wrong way keeps 'Écrivez la date comme ceci'); the website publishes immediately in that case
+- 'Partager dans une communauté' (Produits) opens the Communautés tab with the product in the composer (/communities?share=<id>); the website goes to /home?feed=community&share=<id>, a feed the phone's Accueil does not read
+- The product editor's keyboard avoidance uses 'padding' on Android too (a full-screen Modal is not resized by the Android keyboard)
 - Pause / resume buttons in the Publication step use the website's catalogue api pause(): an addition, since the website's editor has no button for it
 - Fixed a website bug in my own copy: the store chip's initials split on /s+/ (the letter s) instead of whitespace
 - The search is a search button opening a sheet with the field focused (Ctrl K has no meaning on a phone)
@@ -127,10 +129,10 @@ Taken by the helpers without the user (rule: never stop to ask). Each one can be
 - Messages: the website opens the first thread automatically next to the list; on the phone nothing opens until a thread is tapped.
 - Réputation › Avis: the website's sort dropdown became a two-option Segmented.
 - Marché › Hashtags: tapping a tag runs /market?q=%23tag, as the website's note says ('un clic lance la recherche'); the website table itself has no link there.
-- The 'getting started' link in Réglages › La boutique opens the website's /setup in the browser (with a 'opens on the website' line), because the app has no /setup route. Note that dashboard-a's denied screen pushes /setup inside the app.
+- The 'getting started' link in Réglages › La boutique opens the app's own /setup (the "Mise en route" page), like the website's link and dashboard-a's denied screen. (Before 2026-10-16 it opened the website in the browser with an 'opens on the website' line; that line and the openWeb helper are gone.)
 - The section in the address (?sub=) uses dashboard-a's useDashSub. Answers and reviews call refreshDashboardCounts() so the tab numbers follow.
 - Tab colours come from the website's groups: Messages amber, Analyse and Marché blue, Livraison, Réputation and Réglages mint.
-- A few new app-only words went into messages.json (fr, ar, en) under app.dashboardB: load failed, action failed, the toasts, Share and Copy the link, the month hint, the tag-search label, 'opens on the website', and 'open the thread'. Everything else uses the website's own words.
+- A few new app-only words went into messages.json (fr, ar, en) under app.dashboardB: load failed, action failed, the toasts, Share and Copy the link, the month hint, the tag-search label and 'open the thread'. Everything else uses the website's own words.
 
 **Not done:**
 
@@ -338,7 +340,8 @@ Taken by the helpers without the user (rule: never stop to ask). Each one can be
 - Three small website lists live again in logic.ts: STEP_ERROR_CODES / stepErrorKey and SHOWN_FIELDS. Their website file (steps/parts.tsx) uses next-intl and CSS classes, so it cannot be synced. The step summaries (summaries.ts) were rewritten as pure functions with injected words for the same reason.
 - storePathOf parses the open page's /stores/<slug> with a regex instead of new URL().pathname, to be safe on the phone's URL implementation.
 - Platform names: the reference's word in the reader's language, then its name, then the code capitalised (the website's lookups helper is not in the phone's lib).
-- Links to screens other agents are building use the website paths through router.push: /dashboard, /dashboard/products?product=new, /dashboard/posts, /settings/tickets, /settings/shop, /settings/notifications, /dashboard/settings, /market, /communities.
+- 'Publier un premier post' on the open screen goes to the Communautés tab (/communities), where a verified store posts, like the store page's 'Publier depuis votre page'. The synced OPEN_LINKS.firstPost (/dashboard/posts) is a route neither the app nor the website has, so it is not used.
+- Links to screens other agents are building use the website paths through router.push: /dashboard, /dashboard/products?product=new, /settings/tickets, /settings/shop, /settings/notifications, /dashboard/settings, /market, /communities.
 - The store's tint comes from theme tokens (tint<Code> / tint<Code>Deep). On the light theme, tint-coloured text is the deep tint mixed 80/20 with the text token (the website's color-mix), done with a small hex mix helper; no raw colours.
 - Animated values are kept in useState(() => new Animated.Value()) instead of useRef().current. The project's react-hooks/refs lint rule refuses the ref form.
 

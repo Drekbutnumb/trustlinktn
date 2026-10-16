@@ -4,7 +4,8 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { Icon } from "@/components/ui";
-import { useMe } from "@/lib/api";
+import { undoHidePost } from "@/features/post";
+import { ApiError, useMe } from "@/lib/api";
 
 import {
   getCommunityWeek,
@@ -91,14 +92,53 @@ export function CommunityHeader({ community }: { community: Community }) {
         ) : null}
       </section>
       {hidden.map((h) => (
-        <div
+        <HiddenLine
           key={h.post_id}
-          className="mt-2.5 flex items-center gap-2.5 rounded-md border border-dashed border-line px-4 py-2.5 text-[13px] text-muted"
-        >
-          <Icon name="eyeOff" size={14} strokeWidth={2.2} />
-          {t(`hidden.${h.hidden_by}`)}
-        </div>
+          line={h}
+          onRestored={() => setHidden((prev) => prev.filter((x) => x.post_id !== h.post_id))}
+        />
       ))}
     </>
+  );
+}
+
+/** Codes that mean the hide is no longer hers to take back (another's, or decided). */
+const RESTORE_GONE = ["not_hidden_by_you", "not_visible", "not_animateur", "conflict"];
+
+/**
+ * A post hidden while a moderator decides: one line, no text, no author. The animateur who hid it
+ * may take it back ("Annuler le masquage") until a moderator decided.
+ */
+function HiddenLine({ line, onRestored }: { line: HiddenPost; onRestored: () => void }) {
+  const t = useTranslations("home.community.open");
+  const [canRestore, setCanRestore] = useState(line.can_restore);
+  const [failed, setFailed] = useState(false);
+  return (
+    <div
+      className="mt-2.5 flex flex-wrap items-center gap-2.5 rounded-md border border-dashed border-line px-4 py-2.5 text-[13px] text-muted"
+      data-testid="community-hidden-line"
+    >
+      <Icon name="eyeOff" size={14} strokeWidth={2.2} />
+      <span className="min-w-[200px] flex-1">{t(`hidden.${line.hidden_by}`)}</span>
+      {canRestore ? (
+        <button
+          type="button"
+          className="border-0 bg-transparent p-0 text-[13px] font-bold text-text underline-offset-2 hover:underline"
+          onClick={async () => {
+            setFailed(false);
+            try {
+              await undoHidePost(line.post_id);
+              onRestored();
+            } catch (e) {
+              if (e instanceof ApiError && e.is(...RESTORE_GONE)) setCanRestore(false);
+              setFailed(true);
+            }
+          }}
+        >
+          {t("restore")}
+        </button>
+      ) : null}
+      {failed ? <span className="w-full text-[12.5px]">{t("restoreFailed")}</span> : null}
+    </div>
   );
 }

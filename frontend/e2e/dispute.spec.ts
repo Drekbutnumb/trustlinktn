@@ -63,7 +63,10 @@ test("a guest reads a decided public dispute: masked, no composer, the store's o
 test("a proof opens in the viewer, P by P", async ({ page, request }) => {
   const card = await findCase(request, "Mode Sfax", "closed_by_moderation");
   await page.goto(`/disputes/${card.case_number}`);
-  await page.getByRole("button", { name: /Ouvrir la preuve P1/ }).first().click();
+  await page
+    .getByRole("button", { name: /Ouvrir la preuve P1/ })
+    .first()
+    .click();
   const viewer = page.getByRole("dialog");
   await expect(viewer).toContainText("PREUVE · P1");
   await viewer.getByRole("button", { name: "Preuve suivante" }).click();
@@ -97,4 +100,81 @@ test("the store reads its own dispute: originals, the public view, the appeal", 
 test("an unknown case says the dispute is not public", async ({ page }) => {
   await page.goto("/disputes/TL-2000-0001");
   await expect(page.getByText("Ce litige n'est pas public")).toBeVisible();
+});
+
+/* ---- website holes 2026-10-16: the thread menu, sharing, the outside card, translating ---- */
+
+test("a guest's thread menu: copy the link, how we verify, and a sign-in to report", async ({
+  page,
+  request,
+}) => {
+  const card = await findCase(request, "Mode Sfax", "closed_by_moderation");
+  await page.goto(`/disputes/${card.case_number}`);
+  await page.getByRole("button", { name: "Plus d'options" }).click();
+  const menu = page.getByRole("menu");
+  await expect(menu.getByRole("menuitem", { name: "Copier le lien" })).toBeVisible();
+  await expect(menu.getByRole("menuitem", { name: "Comment on vérifie" })).toHaveAttribute(
+    "href",
+    /#verif$/,
+  );
+  await menu.getByRole("menuitem", { name: "Signaler une info personnelle visible" }).click();
+  await expect(page).toHaveURL(/\/sign-in\?next=/);
+});
+
+test("a signed-in reader reports a visible personal detail: the ticket window names the dispute", async ({
+  page,
+  request,
+}) => {
+  await requireDevTools(request);
+  const card = await findCase(request, "Mode Sfax", "closed_by_moderation");
+  await signInAs(page, "chic_owner"); // not a party of Mode Sfax's dispute
+  await page.goto(`/disputes/${card.case_number}`);
+  await page.getByRole("button", { name: "Plus d'options" }).click();
+  await page.getByTestId("dispute-report-personal").click();
+  const window = page.getByTestId("ticket-window");
+  await expect(window).toBeVisible();
+  // straight to "why": the dispute is already named, by its public link
+  await expect(page.getByTestId("ticket-slip")).toContainText(`Litige ${card.case_number}`);
+  await expect(window.getByTestId("ticket-reason").first()).toBeVisible();
+  await expect(window.getByText("Un numéro de téléphone")).toBeVisible();
+});
+
+test("the share menu offers the community composer, the outside card the store's page", async ({
+  page,
+  request,
+}) => {
+  const card = await findCase(request, "Mode Sfax", "closed_by_moderation");
+  await page.goto(`/disputes/${card.case_number}`);
+  await page.getByRole("button", { name: "Partager le lien du litige" }).click();
+  await expect(page.getByTestId("dispute-share-community")).toHaveAttribute(
+    "href",
+    new RegExp(`share_dispute(=|%3D)${card.case_number}`),
+  );
+  const store = page.getByTestId("dispute-outside-store");
+  if ((await store.count()) > 0) await expect(store).toHaveAttribute("href", /\/stores\//);
+});
+
+test("Traduire shows a reading under the entry when the AI module is on", async ({
+  page,
+  request,
+}) => {
+  const card = await findCase(request, "Mode Sfax", "closed_by_moderation");
+  await page.goto(`/disputes/${card.case_number}`);
+  const translate = page.getByTestId("entry-translate").first();
+  await expect(translate).toBeVisible();
+  await translate.click();
+  // a reading (or "nothing could be translated") under the original; a 404 (module off) takes
+  // the button away instead
+  const boxes = page.getByTestId("entry-translation");
+  await expect
+    .poll(
+      async () =>
+        (await boxes.count()) > 0 || (await page.getByTestId("entry-translate").count()) === 0,
+    )
+    .toBe(true);
+  if ((await boxes.count()) > 0) {
+    await expect(boxes.first()).not.toContainText("Traduction en cours", { timeout: 15_000 });
+  } else {
+    await expect(page.getByTestId("entry-translate")).toHaveCount(0);
+  }
 });

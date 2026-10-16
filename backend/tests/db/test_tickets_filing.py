@@ -80,7 +80,8 @@ async def test_the_reference_lists_subjects_with_reasons_and_statuses(api):
     ref = r.json()
     subjects = {s["code"]: s for s in ref["subjects"]}
     assert list(subjects) == [
-        "product", "store", "buyer", "post", "review", "message", "delivery", "account", "idea",
+        "product", "store", "buyer", "post", "review", "message", "delivery", "personal_info",
+        "account", "idea",
     ]  # fmt: skip
     assert {c: s["proof_required"] for c, s in subjects.items() if s["proof_required"]} == {
         "store": True,

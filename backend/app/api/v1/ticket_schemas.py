@@ -35,7 +35,8 @@ class TicketSubjectRef(BaseModel):
     code: str
     name: NamesOut
     # The kind of thing "which one" points at (product, store, user, content, rating, message,
-    # delivery_company); null: nothing to point at (my account, a bug or an idea).
+    # delivery_company, dispute: a public dispute, by its id or its public link); null: nothing
+    # to point at (my account, a bug or an idea).
     target_type: str | None
     proof_required: bool
     reasons: list[TicketReasonRef]
@@ -59,7 +60,15 @@ class TicketTargetOut(BaseModel):
     """Something the account met recently, offered as the thing a ticket is about."""
 
     type: Literal[
-        "product", "store", "user", "post", "comment", "rating", "message", "delivery_company"
+        "product",
+        "store",
+        "user",
+        "post",
+        "comment",
+        "rating",
+        "message",
+        "delivery_company",
+        "dispute",
     ]
     id: uuid.UUID  # send it back as `target_id` (a delivery company's is a stable derived id)
     name: str
@@ -87,7 +96,10 @@ class TicketIn(BaseModel):
     )
     target_id: uuid.UUID | None = Field(default=None, description="one of GET .../targets")
     target_url: str | None = Field(
-        default=None, max_length=1000, description="a pasted link, instead of `target_id`"
+        default=None,
+        max_length=1000,
+        description="a pasted link, instead of `target_id`; a public dispute's page "
+        "(`.../disputes/TL-2026-0143`) names that dispute",
     )
     body: str = Field(max_length=10_000, description="at least `ticket_body_min_chars` characters")
     evidence_ids: list[uuid.UUID] = Field(

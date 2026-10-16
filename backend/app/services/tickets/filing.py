@@ -37,7 +37,12 @@ from app.models.users import User
 from app.services.community.moderation import ConflictError, ContentModerationService
 from app.services.settings import get_setting
 from app.services.tickets.common import RECEIVED, clean, guard_text
-from app.services.tickets.targets import accepted_types, check_target, describe_many
+from app.services.tickets.targets import (
+    accepted_types,
+    check_target,
+    describe_many,
+    resolve_target_url,
+)
 
 _URL = re.compile(r"^https?://\S+$", re.IGNORECASE)
 _URL_MAX = 500
@@ -98,7 +103,9 @@ class TicketFiling:
         if len(url) > _URL_MAX or not _URL.match(url):
             raise ValidationFailedError("this is not a link", code="invalid_target_url")
         kind = body.target_type if body.target_type in types else None
-        return (kind or (types[0] if len(types) == 1 else None)), None, url
+        kind = kind or (types[0] if len(types) == 1 else None)
+        # a link that names a known thing (a public dispute's page) becomes that thing
+        return kind, await resolve_target_url(self.s, kind, url), url
 
     async def _proofs(
         self, user: User, subject: TicketSubject, ids: list[uuid.UUID]

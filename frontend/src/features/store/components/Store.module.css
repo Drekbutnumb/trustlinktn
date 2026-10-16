@@ -34,7 +34,11 @@
 .coverShade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, transparent 40%, color-mix(in srgb, var(--bg) 50%, transparent));
+  background: linear-gradient(
+    180deg,
+    transparent 40%,
+    color-mix(in srgb, var(--bg) 50%, transparent)
+  );
   pointer-events: none;
 }
 
@@ -174,6 +178,204 @@
   .factsGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* ---- the three page structures (drawing .sp-journal / .sp-catalogue) ---- */
+
+/* the name, the tag and the handle (centred in "Journal") */
+.who {
+  min-width: 0;
+}
+
+/* the logo's place in the id grid: the owner's "Changer" hangs under it */
+.logoWrap {
+  position: relative;
+  width: max-content;
+}
+
+/* "Journal": like a profile, centred, a round logo, a lower cover */
+.journal .cover {
+  height: 170px;
+}
+.journal .id {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 6px;
+  margin-top: -58px;
+  text-align: center;
+}
+.journal .logo {
+  border-radius: 50%;
+}
+.journal .who {
+  padding-top: 8px;
+}
+.journal .who > div,
+.journal .acts > div {
+  justify-content: center;
+}
+.journal .acts {
+  grid-row: auto;
+  grid-column: 1;
+  order: 3;
+  align-items: center;
+  padding-top: 10px;
+}
+.journal .more {
+  display: flex;
+  grid-column: 1;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+.journal .more > * {
+  justify-content: center;
+}
+
+/* "Catalogue": dense, a thin cover, a smaller logo, the actions in one row */
+.catalogue .cover {
+  height: 96px;
+  border-radius: calc(var(--r-xl) + 2px);
+}
+.catalogue .coverArt {
+  transform: scale(0.5);
+  transform-origin: right center;
+}
+.catalogue .id {
+  gap: 12px 16px;
+  margin-top: -30px;
+}
+.catalogue .logo {
+  width: 76px;
+  height: 76px;
+  border-radius: calc(var(--r-xl) + 4px);
+  font-size: 23px;
+}
+.catalogue .who {
+  padding-top: 38px;
+}
+.catalogue .acts {
+  flex-direction: row;
+  align-items: center;
+  gap: 18px;
+  padding-top: 40px;
+}
+.catalogue .more {
+  grid-column: 1 / -1;
+}
+
+/* ---- the owner's tools ("Modifier", "Vue acheteur") ---- */
+
+.coverTools {
+  position: absolute;
+  inset-inline-start: 16px;
+  top: 14px;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.coverButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 13px;
+  border: 1px solid color-mix(in srgb, var(--on-photo) 40%, transparent);
+  border-radius: calc(var(--r-tile) - 1px);
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  color: var(--on-photo);
+  font-size: 12.5px;
+  font-weight: 700;
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+}
+.coverButton:hover {
+  background: color-mix(in srgb, var(--bg) 75%, transparent);
+}
+.coverButton:disabled {
+  opacity: 0.6;
+}
+
+.coverHint {
+  color: color-mix(in srgb, var(--on-photo) 85%, transparent);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-shadow: 0 1px 8px color-mix(in srgb, var(--bg) 60%, transparent);
+}
+
+.logoChange {
+  position: absolute;
+  inset-inline-start: 50%;
+  bottom: -10px;
+  z-index: 2;
+  height: 24px;
+  padding: 0 9px;
+  transform: translateX(-50%);
+  border: 1px solid var(--line-hi);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+[dir="rtl"] .logoChange {
+  transform: translateX(50%);
+}
+
+/* "Vous voyez votre page comme un acheteur" (drawing .sp-float) */
+.float {
+  position: fixed;
+  inset-inline-start: 50%;
+  bottom: 22px;
+  z-index: 42;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 46px;
+  padding-inline: 16px 8px;
+  transform: translateX(-50%);
+  border: 1px solid var(--line-hi);
+  border-radius: 999px;
+  background: var(--bg);
+  box-shadow: var(--shadow-md);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+[dir="rtl"] .float {
+  transform: translateX(50%);
+}
+
+/* "Mise en page": one wireframe per layout (drawing .sp-wire / .sp-opt) */
+.wire {
+  position: relative;
+  display: block;
+  height: 78px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--input);
+}
+.wire i {
+  position: absolute;
+  border-radius: var(--r-bar);
+  background: var(--line-hi);
+}
+
+/* a masked part of a public text: a bar nobody sees through */
+.maskBar {
+  display: inline-block;
+  width: 84px;
+  height: 1em;
+  margin: 0 2px;
+  border-radius: var(--r-tag);
+  background: var(--mask);
+  vertical-align: -0.15em;
 }
 
 @media (max-width: 820px) {

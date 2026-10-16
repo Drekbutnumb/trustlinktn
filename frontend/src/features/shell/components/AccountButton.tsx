@@ -15,6 +15,11 @@ import { useTicketWindow } from "../tickets/TicketWindow";
 export interface AccountInfo {
   /** "@amira" (the public nickname), or the masked phone for an account made before nicknames. */
   nickname: string;
+  /**
+   * The public nickname itself ("amira"), or null for an account without one: "Profil" then
+   * opens Paramètres > Compte (where she picks one), never a path built from a name or a phone.
+   */
+  handle?: string | null;
   kind: "buyer" | "storeVerified" | "storeUnverified" | "staffModerator" | "staffAdmin";
   /** A moderator or an admin: the menu also shows "Modération". */
   staff?: boolean;

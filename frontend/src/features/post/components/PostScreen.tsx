@@ -1,21 +1,23 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { SharedProduct } from "@/components/brand";
-import { Icon, useDismiss } from "@/components/ui";
+import { Button, Icon, useDismiss } from "@/components/ui";
 import { AppPage } from "@/features/shell";
 import { Link, useRouter } from "@/i18n";
 import { ApiError } from "@/lib/api";
 import { useMe } from "@/lib/api/hooks";
 import { useAuth } from "@/lib/auth";
-import { toSegments, type Segment } from "@/lib/masked-text";
-import { disputeHref, postHref, ROUTES } from "@/lib/routes";
+import { postHref, ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import {
   acceptAnswer,
+  deletePost,
+  editPost,
   followCommunity,
   followPost,
   getComments,
@@ -26,15 +28,17 @@ import {
   report,
   type Comment,
   type Community,
-  type DisputeCard,
   type Post,
   type PostCard,
   type Sort,
 } from "../api";
-import { peopleOf, REPORT_REASONS } from "../rules";
+import { useReportReasons, useTextCheck } from "../hooks";
+import { citableNames, peopleOf } from "../rules";
 import { CommentItem } from "./CommentItem";
+import { AuthorName, EditedMark, StoreMentions, TextCheckLine } from "./community-parts";
 import { Composer } from "./Composer";
 import { Chip, initials, nameOf, Picture, useAgo } from "./parts";
+import { SharedDispute } from "./SharedDispute";
 
 const SORTS: readonly Sort[] = ["best", "new"];
 const COUNTS = ["told", "notCounted", "counted"] as const;
@@ -59,6 +63,10 @@ export function PostScreen({ id }: { id: string }) {
   const [cursor, setCursor] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>("best");
   const [loaded, setLoaded] = useState<string | null>(null);
+  // "Modifier" in the feed's menu opens the page with `?edit=1` (only the author gets the form)
+  const editParam = useSearchParams().get("edit") === "1";
+  const [editing, setEditing] = useState(editParam);
+  const [deleted, setDeleted] = useState(false);
 
   useEffect(() => {
     if (!ready) return;
@@ -142,6 +150,21 @@ export function PostScreen({ id }: { id: string }) {
   const names = comments
     .flatMap((c) => [c, ...(c.replies ?? [])])
     .map((c) => c.author?.display_name ?? "");
+  const respondent = post.shared_dispute?.card?.respondent;
+  // the "@" button cites names already on the page: the author, the animateurs, the shared
+  // dispute's store (a verified store by its handle), never a suggestion of anyone else
+  const citable = citableNames(
+    [
+      post.author.kind === "user"
+        ? post.author.display_name
+        : post.author.store?.verified
+          ? post.author.store.handle
+          : null,
+      ...animateurs,
+      respondent?.kind === "store" && respondent.owner_verified ? respondent.handle : null,
+    ],
+    me?.nickname ?? "",
+  );
   const ctx = {
     post,
     animateurs,
@@ -149,6 +172,7 @@ export function PostScreen({ id }: { id: string }) {
     signedIn,
     now,
     sort,
+    citable,
     onPosted,
     onAccept: async (commentId: string | null) => {
       const next = await acceptAnswer(post.id, commentId).catch(() => null);
@@ -189,9 +213,7 @@ export function PostScreen({ id }: { id: string }) {
               onClick={() => void join(!community.viewer.following)}
               className={cn(
                 "h-[34px] shrink-0 rounded-full border bg-transparent px-[13px] text-[13px] font-bold hover:bg-panel2",
-                community.viewer.following
-                  ? "border-line text-muted"
-                  : "border-line-hi text-text",
+                community.viewer.following ? "border-line text-muted" : "border-line-hi text-text",
               )}
             >
               {community.viewer.following ? t("member") : t("join")}
@@ -210,71 +232,105 @@ export function PostScreen({ id }: { id: string }) {
         />
       }
     >
-      <article
-        className="relative mt-[18px] overflow-hidden rounded-xl border border-line bg-panel"
-        data-testid="post"
-        aria-label={post.title || t("title")}
-      >
-        <PostHead post={post} now={now} signedIn={signedIn} />
-        <div className="px-[22px] pb-3 max-[640px]:px-3.5">
-          {post.title ? (
-            <h2 className="m-0 mt-5 font-display text-[25px] leading-[1.22] font-bold tracking-[-0.02em]">
-              {post.title}
-            </h2>
-          ) : null}
-          {post.body ? (
-            <p
-              className={cn(
-                "mb-0 whitespace-pre-line",
-                post.title
-                  ? "mt-2.5 text-[15.5px] leading-[1.6] text-text-soft"
-                  : "mt-5 text-[19px] leading-[1.5] tracking-[-0.005em] text-text",
-              )}
-            >
-              {post.body}
-            </p>
-          ) : null}
-          {post.shared_product ? <SharedProduct shared={post.shared_product} /> : null}
-          {post.price ? (
-            <p className="mt-2 mb-0 font-mono text-[15px] font-bold">
-              {post.price} {post.currency}
-            </p>
-          ) : null}
-          {post.media.length > 0 ? (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {post.media.map((m) => (
-                <Picture key={m.id} url={m.thumb_url ?? m.url} />
-              ))}
-            </div>
-          ) : null}
-          {post.shared_dispute ? <SharedDispute shared={post.shared_dispute} /> : null}
-          {pinned.map((c) => (
-            <div key={c.id} className="mt-3">
-              <CommentItem comment={c} ctx={ctx} boxed />
-            </div>
-          ))}
-          <PostActions
+      {deleted ? (
+        <p
+          role="status"
+          className="mt-[18px] mb-0 rounded-xl border border-dashed border-line-hi px-5 py-6 text-[14px] text-muted"
+          data-testid="post-deleted"
+        >
+          {t("own.deleted")}{" "}
+          <Link href={`${ROUTES.home}?feed=community`} className="font-bold text-text">
+            {t("own.back")} ›
+          </Link>
+        </p>
+      ) : (
+        <article
+          className="relative mt-[18px] overflow-hidden rounded-xl border border-line bg-panel"
+          data-testid="post"
+          aria-label={post.title || t("title")}
+        >
+          <PostHead
             post={post}
-            people={peopleOf(post.author.display_name, names)}
+            now={now}
             signedIn={signedIn}
+            onEdit={() => setEditing(true)}
+            onDeleted={() => setDeleted(true)}
           />
-        </div>
-        {me ? (
-          <div className="border-t border-line2 bg-input py-2.5 ps-4 pe-3">
-            <Composer
-              postId={post.id}
-              me={`@${(me.nickname ?? me.display_name ?? "").replace(/^@/, "")}`}
-              onPosted={onPosted}
+          <div className="px-[22px] pb-3 max-[640px]:px-3.5">
+            {editing && post.viewer.is_author && post.status === "visible" ? (
+              <PostEdit
+                post={post}
+                onCancel={() => setEditing(false)}
+                onSaved={(next) => {
+                  setPost(next);
+                  setEditing(false);
+                }}
+              />
+            ) : (
+              <>
+                {post.title ? (
+                  <h2 className="m-0 mt-5 font-display text-[25px] leading-[1.22] font-bold tracking-[-0.02em]">
+                    {post.title}
+                  </h2>
+                ) : null}
+                {post.body ? (
+                  <p
+                    className={cn(
+                      "mb-0 whitespace-pre-line",
+                      post.title
+                        ? "mt-2.5 text-[15.5px] leading-[1.6] text-text-soft"
+                        : "mt-5 text-[19px] leading-[1.5] tracking-[-0.005em] text-text",
+                    )}
+                  >
+                    {post.body}
+                  </p>
+                ) : null}
+              </>
+            )}
+            <StoreMentions mentions={post.mentions} />
+            {post.shared_product ? <SharedProduct shared={post.shared_product} /> : null}
+            {post.price ? (
+              <p className="mt-2 mb-0 font-mono text-[15px] font-bold">
+                {post.price} {post.currency}
+              </p>
+            ) : null}
+            {post.media.length > 0 ? (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {post.media.map((m) => (
+                  <Picture key={m.id} url={m.thumb_url ?? m.url} />
+                ))}
+              </div>
+            ) : null}
+            {post.shared_dispute ? <SharedDispute shared={post.shared_dispute} /> : null}
+            {pinned.map((c) => (
+              <div key={c.id} className="mt-3">
+                <CommentItem comment={c} ctx={ctx} boxed />
+              </div>
+            ))}
+            <PostActions
+              post={post}
+              people={peopleOf(post.author.display_name, names)}
+              signedIn={signedIn}
             />
           </div>
-        ) : (
-          <p className="m-0 border-t border-line2 bg-input px-[22px] py-3 text-[13.5px] text-muted">
-            <Link href={`${ROUTES.signIn}?next=${encodeURIComponent(postHref(post.id))}`}>
-              {t("signInToReply")}
-            </Link>
-          </p>
-        )}
-      </article>
+          {me ? (
+            <div className="border-t border-line2 bg-input py-2.5 ps-4 pe-3">
+              <Composer
+                postId={post.id}
+                me={`@${(me.nickname ?? me.display_name ?? "").replace(/^@/, "")}`}
+                citable={citable}
+                onPosted={onPosted}
+              />
+            </div>
+          ) : (
+            <p className="m-0 border-t border-line2 bg-input px-[22px] py-3 text-[13.5px] text-muted">
+              <Link href={`${ROUTES.signIn}?next=${encodeURIComponent(postHref(post.id))}`}>
+                {t("signInToReply")}
+              </Link>
+            </p>
+          )}
+        </article>
+      )}
 
       <section className="mt-[26px]" aria-labelledby="comments-title" data-testid="comments">
         <div className="flex items-center gap-3 border-b border-line2 pb-2.5">
@@ -338,7 +394,19 @@ export function PostScreen({ id }: { id: string }) {
   );
 }
 
-function PostHead({ post, now, signedIn }: { post: Post; now: number; signedIn: boolean }) {
+function PostHead({
+  post,
+  now,
+  signedIn,
+  onEdit,
+  onDeleted,
+}: {
+  post: Post;
+  now: number;
+  signedIn: boolean;
+  onEdit: () => void;
+  onDeleted: () => void;
+}) {
   const t = useTranslations("post");
   const ago = useAgo();
   const isStore = post.author.kind === "store";
@@ -359,6 +427,7 @@ function PostHead({ post, now, signedIn }: { post: Post; now: number; signedIn: 
         <span className={cn(kicker, "text-muted")}>{t("kicker")}</span>
         <span className={cn(kicker, "text-text")}>· #{post.community.name}</span>
         <span className="font-mono text-[11.5px] text-faint">· {ago(post.created_at, now)}</span>
+        <EditedMark at={post.edited_at} />
         <span className="flex-1" />
         {badge ? (
           <span
@@ -391,9 +460,11 @@ function PostHead({ post, now, signedIn }: { post: Post; now: number; signedIn: 
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-[7px]">
-            <strong className={cn("text-[15.5px]", isStore ? "text-seller" : "text-buyer")}>
-              {nameOf(post.author)}
-            </strong>
+            <AuthorName
+              author={post.author}
+              label={nameOf(post.author)}
+              className={cn("text-[15.5px]", isStore ? "text-seller" : "text-buyer")}
+            />
             {role === "reporter" ? <Chip tone="warn">{t("role.reporter")}</Chip> : null}
             {role === "store" ? <Chip tone="seller">{t("role.store")}</Chip> : null}
             {post.viewer.is_author ? <Chip tone="red">{t("yours")}</Chip> : null}
@@ -404,17 +475,31 @@ function PostHead({ post, now, signedIn }: { post: Post; now: number; signedIn: 
             </p>
           ) : null}
         </div>
-        <PostMenu post={post} signedIn={signedIn} />
+        <PostMenu post={post} signedIn={signedIn} onEdit={onEdit} onDeleted={onDeleted} />
       </div>
     </header>
   );
 }
 
-/** The "…" of the post: report it (a reason, never free blame) and copy its link. */
-function PostMenu({ post, signedIn }: { post: Post; signedIn: boolean }) {
+/**
+ * The "…" of the post: report it (a reason, never free blame) and copy its link; its author edits
+ * or deletes it.
+ */
+function PostMenu({
+  post,
+  signedIn,
+  onEdit,
+  onDeleted,
+}: {
+  post: Post;
+  signedIn: boolean;
+  onEdit: () => void;
+  onDeleted: () => void;
+}) {
   const t = useTranslations("post");
   const tc = useTranslations("post.comment");
-  const [open, setOpen] = useState<null | "menu" | "report">(null);
+  const reasons = useReportReasons();
+  const [open, setOpen] = useState<null | "menu" | "report" | "delete">(null);
   const [notice, setNotice] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(null), []);
@@ -425,6 +510,7 @@ function PostMenu({ post, signedIn }: { post: Post; signedIn: boolean }) {
   useDismiss(open !== null, close, ref);
   const item =
     "flex min-h-[38px] items-center rounded-sm border-0 bg-transparent px-2.5 text-start text-[13.5px] font-semibold text-text hover:bg-panel2";
+  const mine = signedIn && post.viewer.is_author;
   return (
     <div ref={ref} className="relative shrink-0 self-start">
       <button
@@ -441,8 +527,45 @@ function PostMenu({ post, signedIn }: { post: Post; signedIn: boolean }) {
           role="group"
           className="absolute end-0 top-[38px] z-20 flex w-[236px] flex-col rounded-tile border border-line-hi bg-pop p-1.5 shadow-lg"
         >
-          {open === "menu" ? (
+          {open === "delete" ? (
             <>
+              <p className="m-0 px-2.5 py-1.5 text-[12.5px] leading-[1.45] text-muted">
+                {t("own.deleteWhy")}
+              </p>
+              <button
+                type="button"
+                className={cn(item, "text-red-text")}
+                data-testid="post-delete-confirm"
+                onClick={async () => {
+                  await deletePost(post.id).then(onDeleted, () => say(tc("failed")));
+                  setOpen(null);
+                }}
+              >
+                {t("own.deleteConfirm")}
+              </button>
+              <button type="button" className={item} onClick={() => setOpen("menu")}>
+                {t("own.keep")}
+              </button>
+            </>
+          ) : open === "menu" ? (
+            <>
+              {mine && post.status === "visible" ? (
+                <button
+                  type="button"
+                  className={item}
+                  onClick={() => {
+                    setOpen(null);
+                    onEdit();
+                  }}
+                >
+                  {t("own.edit")}
+                </button>
+              ) : null}
+              {mine ? (
+                <button type="button" className={item} onClick={() => setOpen("delete")}>
+                  {t("own.delete")}
+                </button>
+              ) : null}
               {signedIn && !post.viewer.is_author ? (
                 <button type="button" className={item} onClick={() => setOpen("report")}>
                   {tc("report")}
@@ -465,20 +588,20 @@ function PostMenu({ post, signedIn }: { post: Post; signedIn: boolean }) {
           ) : (
             <>
               <p className="m-0 px-2.5 py-1.5 text-[12.5px] text-muted">{tc("reportWhy")}</p>
-              {REPORT_REASONS.map((r) => (
+              {reasons.map((r) => (
                 <button
-                  key={r}
+                  key={r.code}
                   type="button"
                   className={item}
                   onClick={async () => {
-                    await report("post", post.id, r).then(
+                    await report("post", post.id, r.code).then(
                       () => say(tc("reported")),
                       () => say(tc("failed")),
                     );
                     setOpen(null);
                   }}
                 >
-                  {tc(`reasons.${r}`)}
+                  {r.label}
                 </button>
               ))}
             </>
@@ -497,71 +620,116 @@ function PostMenu({ post, signedIn }: { post: Post; signedIn: boolean }) {
   );
 }
 
-function Masked({ segments }: { segments: Segment[] }) {
-  const t = useTranslations("post.mask");
+/**
+ * The author edits her post in place (title, text, the price of a store post): same rules as
+ * publishing, checked live; a post hidden by moderators can't be edited (`post_not_editable`).
+ */
+function PostEdit({
+  post,
+  onSaved,
+  onCancel,
+}: {
+  post: Post;
+  onSaved: (p: Post) => void;
+  onCancel: () => void;
+}) {
+  const t = useTranslations("post.edit");
+  const errors = useTranslations("errors.codes");
+  const [title, setTitle] = useState(post.title);
+  const [body, setBody] = useState(post.body);
+  const [price, setPrice] = useState(post.price ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const isStorePost = post.kind === "store_post";
+  const check = useTextCheck(`${title}\n${body}`);
+  const save = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const next = await editPost(post.id, {
+        ...(title !== post.title ? { title: title.trim() } : {}),
+        ...(body !== post.body ? { body: body.trim() } : {}),
+        ...(isStorePost && price !== (post.price ?? "")
+          ? { price: price.trim() ? price.trim().replace(",", ".") : null }
+          : {}),
+      });
+      onSaved(next);
+    } catch (e) {
+      setError(
+        e instanceof ApiError && errors.has(e.code as never)
+          ? errors(e.code as never)
+          : t("failed"),
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+  const field =
+    "w-full rounded-md border border-line bg-input px-3 text-text outline-none focus:border-line-hi";
   return (
-    <>
-      {segments.map((s, i) =>
-        s.kind === "text" ? (
-          <span key={i}>{s.text}</span>
-        ) : (
-          <span
-            key={i}
-            role="img"
-            aria-label={t(s.what)}
-            title={t(s.what)}
-            className="mx-0.5 inline-block h-[1em] w-16 rounded-xs bg-mask align-[-0.15em]"
-          />
-        ),
-      )}
-    </>
-  );
-}
-
-/** The public dispute a post shares: its masked card, never the originals. */
-function SharedDispute({ shared }: { shared: NonNullable<Post["shared_dispute"]> }) {
-  const t = useTranslations("post.dispute");
-  if (!shared.available || !shared.card)
-    return (
-      <p className="mt-3 mb-0 rounded-lg border border-dashed border-line px-4 py-3 text-[13.5px] text-muted">
-        {t("unavailable")}
-      </p>
-    );
-  const card: DisputeCard = shared.card;
-  return (
-    <Link
-      href={disputeHref(card.case_number)}
-      className="mt-3 block rounded-lg border border-line bg-bg px-4 py-3 text-text no-underline hover:border-line-hi"
-      style={{ boxShadow: "inset 3px 0 0 var(--seller)" }}
-      data-testid="shared-dispute"
+    <form
+      className="mt-5 flex flex-col gap-2.5"
+      data-testid="post-edit"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void save();
+      }}
     >
-      <span className="flex flex-wrap items-center gap-2 text-[13px]">
-        <strong>{card.respondent.name}</strong>
-        <span className="font-mono text-[11.5px] text-muted">{card.case_number}</span>
-        <span className="flex-1" />
-        <Chip tone={card.public_state === "verified" ? "ok" : "plain"}>
-          {t(`state.${card.public_state as "unverified" | "final_review" | "verified"}`)}
-        </Chip>
-      </span>
-      <strong className="mt-1.5 block text-[15.5px]">
-        <Masked segments={toSegments(card.title)} />
-      </strong>
-      <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted">
-        <span>
-          <span className="font-bold text-warn-text">{t("buyer")}</span>{" "}
-          {t("side", { entries: card.claimant_side.entries, proofs: card.claimant_side.proofs })}
-        </span>
-        <span>
-          <span className="font-bold text-seller">{t("store")}</span>{" "}
-          {t("side", {
-            entries: card.respondent_side.entries,
-            proofs: card.respondent_side.proofs,
-          })}
-        </span>
-        <span className="flex-1" />
-        <span className="font-bold text-text">{t("open")} ›</span>
-      </span>
-    </Link>
+      {post.title || !post.shared_dispute ? (
+        <label className="flex flex-col gap-1 text-[12.5px] font-bold text-muted">
+          {t("title")}
+          <input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            maxLength={200}
+            className={cn(field, "h-11 font-display text-[18px] font-bold")}
+          />
+        </label>
+      ) : null}
+      <label className="flex flex-col gap-1 text-[12.5px] font-bold text-muted">
+        {t("body")}
+        <textarea
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) void save();
+          }}
+          rows={5}
+          className={cn(field, "py-2 text-[15px] leading-[1.6] font-normal")}
+        />
+      </label>
+      {isStorePost ? (
+        <label className="flex max-w-[220px] flex-col gap-1 text-[12.5px] font-bold text-muted">
+          {t("price")}
+          <input
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+            inputMode="decimal"
+            className={cn(field, "h-10 font-mono text-[14px]")}
+          />
+        </label>
+      ) : null}
+      <TextCheckLine check={check} title={title} text={`${title}\n${body}`} />
+      {error ? (
+        <p role="alert" className="m-0 text-[13px] text-red-text">
+          {error}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="flex-1 text-[12px] text-faint">{t("note")}</span>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="h-[34px] rounded-sm border-0 bg-transparent px-2.5 text-[13px] font-bold text-muted hover:bg-panel2 hover:text-text"
+        >
+          {t("cancel")}
+        </button>
+        <Button type="submit" size="sm" disabled={busy || (check !== null && !check.allowed)}>
+          {t("save")}
+        </Button>
+      </div>
+    </form>
   );
 }
 
@@ -661,7 +829,12 @@ function Aside({
   );
   const lines =
     post.kind === "question"
-      ? GOOD.map((k) => ({ k, ok: k !== "noLabel", b: t(`good.${k}.b`), text: t(`good.${k}.text`) }))
+      ? GOOD.map((k) => ({
+          k,
+          ok: k !== "noLabel",
+          b: t(`good.${k}.b`),
+          text: t(`good.${k}.text`),
+        }))
       : COUNTS.map((k) => ({
           k,
           ok: k === "counted",
@@ -686,7 +859,7 @@ function Aside({
           ).map(([k, n]) => (
             <div
               key={k}
-              className="flex flex-col-reverse border-s border-line2 pt-[9px] pe-1.5 pb-2 ps-[11px] first:border-s-0"
+              className="flex flex-col-reverse border-s border-line2 ps-[11px] pe-1.5 pt-[9px] pb-2 first:border-s-0"
             >
               <dt className="mt-px text-[11px] text-muted">{t(`stats.${k}`)}</dt>
               <dd className="m-0 font-display text-[20px] font-bold tracking-[-0.02em]">
@@ -739,8 +912,7 @@ function Aside({
                   <Icon name={ok ? "check" : "close"} size={11} />
                 </span>
                 <span>
-                  <strong>{b}</strong>{" "}
-                  <span className="text-muted">{text}</span>
+                  <strong>{b}</strong> <span className="text-muted">{text}</span>
                 </span>
               </li>
             );

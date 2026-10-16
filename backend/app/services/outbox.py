@@ -36,6 +36,7 @@ from app.services.email_verification import OUTBOX as _EMAIL_OUTBOX
 from app.services.preferences.events import OUTBOX as _NOTIFICATION_OUTBOX
 from app.services.saved_alerts.events import OUTBOX as _SAVED_ALERTS_OUTBOX
 from app.services.store_market.events import OUTBOX as _STORE_MARKET_OUTBOX
+from app.services.store_notices.events import OUTBOX as _STORE_NOTICES_OUTBOX
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +67,7 @@ HANDLERS.update(_NOTIFICATION_OUTBOX)
 HANDLERS.update(_SAVED_ALERTS_OUTBOX)
 HANDLERS.update(_ACCOUNT_DATA_OUTBOX)
 HANDLERS.update(_STORE_MARKET_OUTBOX)
+HANDLERS.update(_STORE_NOTICES_OUTBOX)
 
 Enqueue = Callable[..., Awaitable[Any]]
 

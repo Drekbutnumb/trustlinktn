@@ -28,17 +28,23 @@ from decimal import Decimal
 from sqlalchemy import exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.v1.store_page_schemas import CodeNameOut
+from app.api.v1.store_today_schemas import WeeklyProductOut, WeeklySummaryPreviewOut
 from app.core.tz import TUNIS
+from app.models.catalogue import Product
 from app.models.commerce import Order, OrderLine
 from app.models.images import Notification
 from app.models.messaging import Conversation, ConversationMessage
 from app.models.ownership import OwnershipPeriod
-from app.models.stores import StoreDetails
+from app.models.stores import Governorate, StoreDetails
+from app.models.users import User
 from app.services.conversations.reply_time import waits
 from app.services.inbox import notify_user
+from app.services.my_store import require_my_verified_store
 from app.services.order_flow import CLOSED
 from app.services.settings import get_setting
 from app.services.store_board.common import BACK_STATUSES, cash_waiting_sql
+from app.services.store_page.common import code_name
 
 KIND = "store.weekly_summary"
 SUMMARISED = ("open", "paused")  # a closed store or one in preparation gets none
@@ -228,3 +234,52 @@ async def run_weekly_summary(
         told += 1
     await session.flush()
     return told
+
+
+def next_summary_at(now: datetime, hour: int) -> datetime:
+    """The next Monday at `hour`, Tunis time (today when it is Monday before that hour)."""
+    local = now.astimezone(TUNIS)
+    monday = local.date() - timedelta(days=local.weekday())
+    at = datetime.combine(monday, time(hour), tzinfo=TUNIS)
+    return at if at > local else at + timedelta(days=7)
+
+
+async def preview(
+    session: AsyncSession, user: User, now: datetime | None = None
+) -> WeeklySummaryPreviewOut:
+    """'Ce que vous recevrez lundi à 9 h' (Réglages; holes 2026-10-16): the summary as the job
+    would write it now, with the numbers of the last whole week, and the names the page needs.
+    Reads only. `404 no_store`, `403 store_not_verified`."""
+    ref = await require_my_verified_store(session, user)
+    pid = ref.profile.id
+    local = (now or datetime.now(TUNIS)).astimezone(TUNIS)
+    start, end = week_before(local)
+    mine = (await numbers(session, [pid], start, end))[pid]
+    details = await session.get(StoreDetails, pid)
+    governorate = None
+    if mine["returned_top_governorate"]:
+        row = await session.get(Governorate, mine["returned_top_governorate"])
+        if row is not None:
+            governorate = CodeNameOut.model_validate(code_name(row))
+    best = None
+    if mine["best_product_id"]:
+        product = await session.get(Product, uuid.UUID(mine["best_product_id"]))
+        if product is not None:
+            best = WeeklyProductOut(id=product.id, name=product.name)
+    cash = Decimal(mine["cash_waiting"])
+    return WeeklySummaryPreviewOut(
+        on=True if details is None else bool(details.weekly_summary),
+        next_at=next_summary_at(
+            local, int(await get_setting(session, "store_weekly_summary_hour"))
+        ),
+        week_start=start.date(),
+        week_end=(end - timedelta(days=1)).date(),
+        would_send=bool(mine["orders"] or mine["orders_before"] or mine["returned"] or cash > 0),
+        orders=mine["orders"],
+        orders_before=mine["orders_before"],
+        returned=mine["returned"],
+        returned_top_governorate=governorate,
+        best_product=best,
+        answer_hours_avg=mine["answer_hours_avg"],
+        cash_waiting=cash,
+    )

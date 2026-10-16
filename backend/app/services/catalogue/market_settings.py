@@ -15,6 +15,17 @@ DEFAULTS: dict[str, Any] = {
     "product_exchange_days": 7,
     # A card's excerpt: the first characters of the description, cut at a word.
     "market_card_excerpt_chars": 120,
+    # "Reçu comme sur la photo" on a card and in a product's window: the numbers show from this many
+    # shown answers ("pas encore assez de commandes" before).
+    "market_as_pictured_min_answers": 3,
+    # "Les acheteurs" in a product's window: checked photos of buyers' reviews shown, newest first.
+    "market_buyer_photos_max": 12,
+    # The filter "livraison en 48 h": delivered to the reader's governorate within this many days.
+    "market_fast_delivery_days": 2,
+    # The filter rows of a category (GET /market/facets): the sheet lines offered as filters (codes
+    # of `product_fields`, when the field belongs to the category), and the values shown per line.
+    "market_filter_fields": ["brand", "material"],
+    "market_filter_values_max": 10,
     # The Marché's right column: product questions shown, products opened shown.
     "market_side_questions": 5,
     "market_side_recent": 8,

@@ -56,6 +56,22 @@
         "en": "The copy of your data is ready to download.",
         "ar": "نسخة بياناتك جاهزة للتنزيل."
       }
+    },
+    "store.verification_ending": {
+      "defaults": {"app": true, "whatsapp": true, "email": true, "push": true},
+      "text": {
+        "fr": "La vérification de votre boutique arrive à son terme : vérifiez-la de nouveau pour la garder.",
+        "en": "Your store's verification is about to end: verify it again to keep it.",
+        "ar": "يقترب انتهاء التحقق من متجرك: تحقّق منه من جديد للاحتفاظ به."
+      }
+    },
+    "store.verification_lapsed": {
+      "defaults": {"app": true, "whatsapp": true, "email": true, "push": true},
+      "text": {
+        "fr": "La vérification de votre boutique a pris fin : vérifiez-la de nouveau pour retrouver les actions de boutique.",
+        "en": "Your store's verification has ended: verify it again to get the store's actions back.",
+        "ar": "انتهى التحقق من متجرك: تحقّق منه من جديد لاستعادة إجراءات المتجر."
+      }
     }
   },
   "bell_only": {
@@ -279,8 +295,16 @@
         "code": "stock",
         "defaults": {"app": true, "whatsapp": false, "email": true, "push": true},
         "locked": [],
-        "kinds": ["market.close_cheaper", "product.approved", "product.refused", "product.removed"],
+        "kinds": [
+          "market.close_cheaper", "product.approved", "product.refused", "product.removed",
+          "product.low_stock"
+        ],
         "kind_text": {
+          "product.low_stock": {
+            "fr": "Un de vos produits arrive bientôt au bout de son stock : il en reste {left}.",
+            "en": "One of your products is nearly out of stock: {left} left.",
+            "ar": "أحد منتجاتك يقترب من نفاد مخزونه: بقي منه {left}."
+          },
           "product.approved": {
             "fr": "Un modérateur a approuvé l'un de vos produits.",
             "en": "A moderator approved one of your products.",
@@ -318,7 +342,14 @@
         "code": "cash",
         "defaults": {"app": true, "whatsapp": false, "email": true, "push": true},
         "locked": [],
-        "kinds": [],
+        "kinds": ["store.cash_waiting"],
+        "kind_text": {
+          "store.cash_waiting": {
+            "fr": "L'argent de {parcels} colis livré(s) attend le reversement du livreur depuis plus de {days} jours.",
+            "en": "The cash of {parcels} delivered parcel(s) has waited more than {days} days for the carrier to pay it back.",
+            "ar": "مال {parcels} طرد(ود) مُسلَّم(ة) ينتظر تحويل شركة التوصيل منذ أكثر من {days} يومًا."
+          }
+        },
         "text": {
           "fr": "Un reversement du livreur est arrivé.",
           "en": "A delivery remittance has arrived.",

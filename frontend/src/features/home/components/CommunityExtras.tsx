@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { Button, Icon } from "@/components/ui";
@@ -13,10 +13,12 @@ import { cn } from "@/lib/utils";
 import {
   getForYou,
   getMyCommunities,
+  getMyProposals,
   getSubjects,
   proposeCommunity,
   type ForYou as ForYouData,
   type MyCommunity,
+  type Proposal,
   type Subject,
 } from "../api";
 import { SideSection } from "./LitigesSide";
@@ -192,6 +194,7 @@ export function ProposeCommunity() {
   const [reason, setReason] = useState("");
   const [state, setState] = useState<"idle" | "busy" | "sent">("idle");
   const [error, setError] = useState<string | null>(null);
+  const [round, setRound] = useState(0);
   if (!isSignedIn) return null;
 
   const submit = async (event: FormEvent) => {
@@ -205,6 +208,7 @@ export function ProposeCommunity() {
         reason: reason.trim(),
       });
       setState("sent");
+      setRound((n) => n + 1);
     } catch (e) {
       const code = e instanceof ApiError ? e.code : "";
       setError(errors.has(code as never) ? errors(code as never) : t("error"));
@@ -278,7 +282,71 @@ export function ProposeCommunity() {
           </button>
         )}
       </div>
+      <MyProposals key={round} />
     </section>
+  );
+}
+
+const PROPOSAL_TONE: Record<Proposal["status"], string> = {
+  pending: "border-line text-muted",
+  accepted: "border-ok-line text-green",
+  refused: "border-line-hi text-text",
+};
+
+/**
+ * "Mes propositions": what she proposed, where it stands, and once decided the admin's written
+ * reason and the community that was created (decisions "Communities proposed by members").
+ */
+function MyProposals() {
+  const t = useTranslations("home.side.propose.mine");
+  const format = useFormatter();
+  const [items, setItems] = useState<Proposal[]>([]);
+  useEffect(() => {
+    const controller = new AbortController();
+    getMyProposals(controller.signal).then(setItems, () => undefined);
+    return () => controller.abort();
+  }, []);
+  if (items.length === 0) return null;
+  const date = (iso: string) => format.dateTime(new Date(iso), { day: "numeric", month: "short" });
+  return (
+    <div className="mt-3 px-1" data-testid="my-proposals">
+      <h3 className="m-0 text-[11.5px] font-normal text-faint">{t("title")}</h3>
+      <ul className="m-0 mt-1.5 flex list-none flex-col gap-2 p-0">
+        {items.map((p) => (
+          <li key={p.id} className="rounded-tile border border-line2 px-3 py-2">
+            <div className="flex items-center gap-2">
+              <strong className="min-w-0 flex-1 truncate text-[13px]">#{p.name}</strong>
+              <span
+                className={cn(
+                  "inline-flex h-5 items-center rounded-xs border px-1.5 text-[11px] font-bold",
+                  PROPOSAL_TONE[p.status],
+                )}
+              >
+                {t(`status.${p.status}`)}
+              </span>
+            </div>
+            <p className="m-0 mt-0.5 font-mono text-[11px] text-faint">
+              {p.decided_at
+                ? t("decidedOn", { sent: date(p.created_at), decided: date(p.decided_at) })
+                : t("sentOn", { date: date(p.created_at) })}
+            </p>
+            {p.decision_reason ? (
+              <p className="m-0 mt-1 text-[12px] leading-[1.45] text-text-soft">
+                <span className="text-muted">{t("reason")}</span> {p.decision_reason}
+              </p>
+            ) : null}
+            {p.community ? (
+              <Link
+                href={`${ROUTES.home}?feed=community&community=${encodeURIComponent(p.community.slug)}`}
+                className="mt-1 inline-block text-[12px] font-bold text-text"
+              >
+                {t("open", { name: p.community.name })} ›
+              </Link>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

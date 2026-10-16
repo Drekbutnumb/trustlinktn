@@ -3,10 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
   ANCHORS,
   BUILT_ROUTES,
+  DASHBOARD_TABS,
   inPageHash,
   isBuiltRoute,
   ROUTES,
   scanReportHref,
+  SETTINGS_SECTIONS,
 } from "@/lib/routes";
 import { APP_PAGES_DIR, appPagePaths } from "@/test/app-pages";
 
@@ -85,5 +87,22 @@ describe("BUILT_ROUTES", () => {
     expect(isBuiltRoute("")).toBe(false);
     expect(isBuiltRoute("/?q=x")).toBe(false);
     expect(isBuiltRoute("/ar")).toBe(false);
+  });
+
+  it("also answers for a tab of Ma boutique and a section of Paramètres", () => {
+    const pages = appPagePaths();
+    // every tab is a page folder of its own
+    for (const tab of DASHBOARD_TABS) {
+      expect(pages.has(`${ROUTES.dashboard}/${tab}`), tab).toBe(true);
+      expect(isBuiltRoute(`${ROUTES.dashboard}/${tab}`), tab).toBe(true);
+    }
+    // the sections share one page (`settings/[section]`)
+    for (const section of SETTINGS_SECTIONS) {
+      expect(isBuiltRoute(`${ROUTES.settings}/${section}`), section).toBe(true);
+    }
+    expect(isBuiltRoute("/dashboard/nowhere")).toBe(false);
+    expect(isBuiltRoute("/dashboard/products/x")).toBe(false);
+    expect(isBuiltRoute("/settings/")).toBe(false);
+    expect(isBuiltRoute("/orders/today")).toBe(false);
   });
 });

@@ -41,6 +41,10 @@ Code in `app/services/store_page/` (a package), routes `app/api/v1/store_page.py
   (conversations' `reply_hours`), ratings {average, count, spread {1..5}}, last_active_at, delivery_days_median,
   photos_elsewhere (registered originals seen on other stores), disputes {public, answered, resolved}, since
   (first verification)}`. Never the trust score; nothing the store can write.
+  The page also carries `reply_week` (holes 2026-10-16, "Quand elle répond" in Infos): `[{day mon…sun, hours |
+  null, answers}]` from the same waits as `reply_hours`, each wait on the day the buyer wrote (Tunis time); null
+  under `reply_time_min_samples`. A cover or a logo set with `PATCH /me/store/page` is checked like a product photo
+  (`422 media_flagged` while a phone number is visible).
 - **SPG-3** `PUT /stores/{profile_id}/follow` keeps its route and gains `{notify_products?: bool}`; followers count
   is public in `counts`. When a store publishes a product, followers with `notify_products` get `store.new_product
   {profile_id, product_id}` (through the outbox, once per product).

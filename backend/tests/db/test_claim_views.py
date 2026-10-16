@@ -21,6 +21,10 @@ ZERO = {
     "drafts": 0,
     "moved_since_visit": 0,
     "followed": 0,
+    # the daily filing limit (setting claims_per_user_per_day, default 5)
+    "filed_today": 0,
+    "claims_per_user_per_day": 5,
+    "limit_resets_in_seconds": None,
 }
 
 
@@ -62,7 +66,14 @@ async def approve(api, mod, claim_id):
 async def test_the_numbers_cover_every_claim_once(api, parties, session):
     buyer, seller, claim_id = parties
     # a claim in review: open for the reporter; the reported side only knows it exists
-    assert await counts(api, buyer) == {**ZERO, "open": 1}
+    mine = await counts(api, buyer)
+    assert mine["limit_resets_in_seconds"] > 0  # the buyer filed one: the window runs
+    assert mine == {
+        **ZERO,
+        "open": 1,
+        "filed_today": 1,
+        "limit_resets_in_seconds": mine["limit_resets_in_seconds"],
+    }
     assert await counts(api, seller) == {**ZERO, "open": 1, "moved_since_visit": 1}
 
     await session.execute(

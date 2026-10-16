@@ -332,5 +332,6 @@ class ItemBuilder:
                     changes=SavedItemSearchChangesOut(
                         new_results=self.unseen.search_new.get(search.id, 0)
                     ),
+                    alert_new=bool(search.alert_new),
                 ),
             )

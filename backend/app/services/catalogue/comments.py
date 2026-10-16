@@ -1,10 +1,10 @@
 """Comments and questions under a product (CAT-8).
 
-One thread per product holds comments, questions and (later) buyers' words; the reader filters
-Tous / Questions / Acheteurs. Anyone with an account writes; the product's own store answers as
-the store (in its colour). A reply sits under a top-level comment (one level: a reply to a reply
-goes under the same comment). A reply is always a comment; only a reader (not the store) asks a
-question.
+One thread per product holds comments, questions and buyers' words; the reader filters
+Tous / Questions / Acheteurs (the comments of people who ordered it and received it). Anyone with
+an account writes; the product's own store answers as the store (in its colour). A reply sits
+under a top-level comment (one level: a reply to a reply goes under the same comment). A reply is
+always a comment; only a reader (not the store) asks a question.
 
 Rules, the same as everywhere people write in public:
 - text guard: no phone numbers, no label words ("describe what happened, or file a claim");
@@ -17,7 +17,8 @@ Rules, the same as everywhere people write in public:
   comments, brand-new accounts and repeat devices are kept but do not count (as in communities);
 - reports go through `POST /content-reports` (`pcomment`), and enough of them hide the comment
   until a moderator decides (moderation.py);
-- `ordered` ("a commandé · reçue le 21/09") is null until orders exist.
+- `ordered` ("a commandé · reçue le 21/09"): set on the comment of a member who has a finished
+  order of this product (the day of her latest one); null on everyone else's and the store's.
 
 Notifications: a comment or question on a product tells its owner (`product.comment`), a reply
 tells the author of the comment it answers (`product.reply`); payloads carry ids only.
@@ -26,11 +27,11 @@ tells the author of the comment it answers (`product.reply`); payloads carry ids
 import uuid
 from collections import defaultdict
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Literal
 
 from redis.asyncio import Redis
-from sqlalchemy import and_, false, func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.market_schemas import (
@@ -40,6 +41,7 @@ from app.api.v1.market_schemas import (
     MarketCommentOut,
     MarketCommentTabsOut,
     MarketCommentViewerOut,
+    MarketOrderedOut,
 )
 from app.core.errors import NotFoundError, ValidationFailedError
 from app.models.catalogue import ProductComment
@@ -49,6 +51,7 @@ from app.models.stores import StoreDetails
 from app.models.users import User
 from app.services.account_data.hides import not_hidden
 from app.services.auth import ForbiddenError
+from app.services.catalogue.card_facts import bought_by_author_sql, received_on
 from app.services.catalogue.pay_first import detect_pay_first
 from app.services.catalogue.visibility import get_public_product, owns_store
 from app.services.claims import ConflictError
@@ -97,8 +100,8 @@ class ProductCommentService:
     # ---------- read ----------
 
     async def counts(self, product_id: uuid.UUID) -> MarketCommentTabsOut:
-        """The tabs: all visible comments, the questions among them, and the buyers' words (0 until
-        orders exist)."""
+        """The tabs: all visible comments, the questions among them, and the buyers' words (the
+        top-level comments of members who ordered it and received it)."""
         visible = and_(ProductComment.product_id == product_id, ProductComment.status == "visible")
         total = await self.s.scalar(select(func.count()).select_from(ProductComment).where(visible))
         questions = await self.s.scalar(
@@ -106,7 +109,17 @@ class ProductCommentService:
             .select_from(ProductComment)
             .where(visible, ProductComment.kind == "question", ProductComment.parent_id.is_(None))
         )
-        return MarketCommentTabsOut(all=total or 0, questions=questions or 0, buyers=0)
+        buyers = await self.s.scalar(
+            select(func.count())
+            .select_from(ProductComment)
+            .where(
+                visible,
+                ProductComment.parent_id.is_(None),
+                ProductComment.store_profile_id.is_(None),
+                bought_by_author_sql(),
+            )
+        )
+        return MarketCommentTabsOut(all=total or 0, questions=questions or 0, buyers=buyers or 0)
 
     async def thread(
         self,
@@ -119,7 +132,7 @@ class ProductCommentService:
         limit: int | None = None,
     ) -> tuple[list[ProductComment], list[ProductComment], str | None]:
         """(top-level comments of this page, their replies, next cursor). `buyers`: the words of
-        people who ordered it: none until orders exist."""
+        people who ordered it and received it (a finished order)."""
         await get_public_product(self.s, product_id)
         stmt = select(ProductComment).where(
             ProductComment.product_id == product_id,
@@ -129,7 +142,7 @@ class ProductCommentService:
         if filter == "questions":
             stmt = stmt.where(ProductComment.kind == "question")
         elif filter == "buyers":
-            stmt = stmt.where(false())
+            stmt = stmt.where(ProductComment.store_profile_id.is_(None), bought_by_author_sql())
         if sort == "new":
             order = [(ProductComment.created_at, True), (ProductComment.id, True)]
             key = lambda c: [c.created_at, c.id]  # noqa: E731
@@ -466,10 +479,16 @@ class MarketCommentPresenter:
                     store_slug=slug,
                 )
             else:
+                user = users.get(c.author_user_id)
+                shown_name = member_name(user, words)
                 out[key] = MarketCommentAuthorOut(
                     kind="user",
-                    display_name=member_name(users.get(c.author_user_id), words),
+                    display_name=shown_name,
                     user_id=c.author_user_id,
+                    # her profile's address, only when the name shown is her nickname
+                    nickname=user.nickname
+                    if user is not None and user.nickname and shown_name == user.nickname
+                    else None,
                 )
         return out
 
@@ -505,6 +524,15 @@ class MarketCommentPresenter:
                 )
             )
             reported = await reported_by(self.s, self.viewer.id, "pcomment", ids)
+        # "a commandé · reçue le …": members with a finished order of the product they comment on
+        members: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
+        for c in everything:
+            if c.store_profile_id is None:
+                members[c.product_id].add(c.author_user_id)
+        ordered: dict[tuple[uuid.UUID, uuid.UUID], date | None] = {}
+        for pid, uids in members.items():
+            for uid, day in (await received_on(self.s, pid, list(uids))).items():
+                ordered[(pid, uid)] = day
         children: dict[uuid.UUID, list[ProductComment]] = defaultdict(list)
         for c in replies:
             children[c.parent_id].append(c)  # type: ignore[index]
@@ -525,7 +553,11 @@ class MarketCommentPresenter:
                 media=media_out.get(c.id, []) if full else [],
                 flags=MarketCommentFlagsOut(pay_first=pay_first),
                 warning="pay_first" if pay_first else None,
-                ordered=None,  # until orders exist (section 7)
+                ordered=MarketOrderedOut(received_at=ordered[(c.product_id, c.author_user_id)])
+                if full
+                and c.store_profile_id is None
+                and (c.product_id, c.author_user_id) in ordered
+                else None,
                 counts=MarketCommentCountsOut(upvotes=c.upvote_count, replies=c.reply_count),
                 viewer=MarketCommentViewerOut(
                     upvoted=c.id in upvoted,

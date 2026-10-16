@@ -1,11 +1,12 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { useState, type ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 
-import { Icon } from "@/components/ui";
+import { Icon, useDismiss, type IconName } from "@/components/ui";
 import { Link } from "@/i18n";
 import { useLookupWords } from "@/lib/lookups";
+import { ANCHORS, ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import { CHECK_CODES, edgeColor } from "../data";
@@ -16,9 +17,19 @@ import type {
   Proposal,
   PublicState,
   Segment,
+  StoryEvent,
   SystemLine,
   ThreadView,
+  Translation,
 } from "../types";
+
+/** The thread card's "⋯" menu (drawing: copy the link, a visible personal detail, how we verify). */
+export interface ThreadMenu {
+  /** The link "Copier le lien" copies (null: not offered). */
+  copyUrl: string | null;
+  /** "Signaler une info personnelle visible" (null: not offered, e.g. a private claim). */
+  onReportPersonal: (() => void) | null;
+}
 
 export interface ThreadProps {
   view: ThreadView;
@@ -26,7 +37,11 @@ export interface ThreadProps {
   asPublic: boolean;
   onOpenProof: (proof: Proof) => void;
   onAnswerProposal: ((accept: boolean) => void) | null;
-  onTranslate: ((entry: Entry) => void) | null;
+  /** "Traduire" an entry (null when the AI module is off: not offered). */
+  onTranslate: ((entry: Entry) => Promise<Translation | null>) | null;
+  menu?: ThreadMenu;
+  /** "Signaler la société de livraison" under the claim (null: not offered). */
+  deliveryHref?: string | null;
   /** The composer, the last block of the thread (null when the reader can't write). */
   composer: ReactNode;
   /** The block that closes the thread (null while it is open). */
@@ -47,7 +62,24 @@ const SIDE_TONE = { buyer: "var(--buyer)", seller: "var(--seller)" } as const;
 export function Thread(props: ThreadProps) {
   const { view, asPublic } = props;
   const t = useTranslations("dispute.thread");
+  const tb = useTranslations("dispute.band");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const menuRef = useRef<HTMLElement>(null);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
+  useDismiss(menuOpen, closeMenu, menuRef);
+  const copyUrl = props.menu?.copyUrl ?? null;
+  const reportPersonal = props.menu?.onReportPersonal ?? null;
+  const copy = () => {
+    if (!copyUrl) return;
+    void navigator.clipboard
+      ?.writeText(copyUrl)
+      .then(() => {
+        setCopied(true);
+        window.setTimeout(() => setMenuOpen(false), 900);
+      })
+      .catch(() => undefined);
+  };
   const [now] = useState(() => Date.now());
   const hidden = view.state === "private" && view.viewer !== "reporter";
   const target = view.target;
@@ -62,7 +94,10 @@ export function Thread(props: ThreadProps) {
       data-testid="dispute-thread"
     >
       {target ? (
-        <header className="relative flex items-center gap-3 border-b border-line2 pb-3">
+        <header
+          ref={menuRef}
+          className="relative flex items-center gap-3 border-b border-line2 pb-3"
+        >
           <span
             aria-hidden="true"
             className="flex size-[46px] shrink-0 items-center justify-center rounded-[13px] bg-panel2 font-display text-[15px] font-bold"
@@ -116,7 +151,10 @@ export function Thread(props: ThreadProps) {
           ) : null}
           <button
             type="button"
-            onClick={() => setMenuOpen((open) => !open)}
+            onClick={() => {
+              setMenuOpen((open) => !open);
+              setCopied(false);
+            }}
             aria-expanded={menuOpen}
             aria-label={t("more")}
             className={cn(
@@ -135,8 +173,32 @@ export function Thread(props: ThreadProps) {
                 "absolute end-0 top-11 z-20 w-[290px] rounded-tile border border-line-hi bg-pop p-1.5 shadow-lg backdrop-blur-md",
               )}
             >
-              <MenuItem icon="flag" label={t("menu.personal")} onClick={() => setMenuOpen(false)} />
-              <MenuItem icon="info" label={t("menu.how")} onClick={() => setMenuOpen(false)} />
+              {copyUrl ? (
+                <MenuItem icon={copied ? "check" : "copy"} onClick={copy}>
+                  {copied ? tb("copied") : tb("copy")}
+                </MenuItem>
+              ) : null}
+              {reportPersonal ? (
+                <MenuItem
+                  icon="flag"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    reportPersonal();
+                  }}
+                  testId="dispute-report-personal"
+                >
+                  {t("menu.personal")}
+                </MenuItem>
+              ) : null}
+              <Link
+                role="menuitem"
+                href={{ pathname: ROUTES.landing, hash: ANCHORS.verify }}
+                onClick={() => setMenuOpen(false)}
+                className={MENU_ITEM}
+              >
+                <Icon name="info" size={15} strokeWidth={2.2} />
+                {t("menu.how")}
+              </Link>
             </div>
           ) : null}
         </header>
@@ -175,8 +237,7 @@ export function Thread(props: ThreadProps) {
       {!hidden ? (
         <div className="mt-4">
           {view.blocks.map((block, i) => {
-            const last =
-              i === view.blocks.length - 1 && !props.composer && !view.ending && !tail;
+            const last = i === view.blocks.length - 1 && !props.composer && !view.ending && !tail;
             switch (block.type) {
               case "rule":
                 return <RuleLine key={`rule-${i}`} label={block.label} turn={block.turn} />;
@@ -202,6 +263,9 @@ export function Thread(props: ThreadProps) {
                     asPublic={asPublic}
                     onOpenProof={props.onOpenProof}
                     onTranslate={props.onTranslate}
+                    deliveryHref={
+                      block.entry.kind === "claim" ? (props.deliveryHref ?? null) : null
+                    }
                     last={last}
                   />
                 );
@@ -231,24 +295,30 @@ function LegendKey({ color, label }: { color: string; label: string }) {
   );
 }
 
+const MENU_ITEM =
+  "flex h-10 w-full items-center gap-2.5 rounded-md bg-transparent px-2.5 text-start text-[13.5px] font-semibold text-text no-underline hover:bg-panel2";
+
 function MenuItem({
   icon,
-  label,
+  children,
   onClick,
+  testId,
 }: {
-  icon: "flag" | "info";
-  label: string;
+  icon: IconName;
+  children: ReactNode;
   onClick: () => void;
+  testId?: string;
 }) {
   return (
     <button
       type="button"
       role="menuitem"
       onClick={onClick}
-      className="flex h-10 w-full items-center gap-2.5 rounded-md bg-transparent px-2.5 text-start text-[13.5px] font-semibold text-text hover:bg-panel2"
+      className={MENU_ITEM}
+      data-testid={testId}
     >
       <Icon name={icon} size={15} strokeWidth={2.2} />
-      {label}
+      {children}
     </button>
   );
 }
@@ -430,10 +500,7 @@ function SystemRow({ line, last }: { line: SystemLine; last: boolean }) {
 }
 
 /** Whether the thread ends on "waiting for the other side" (drawing `waitNode`), and its TOUR 1. */
-function blocksTail(
-  view: ThreadView,
-  composer: ReactNode,
-): { rule: boolean } | null {
+function blocksTail(view: ThreadView, composer: ReactNode): { rule: boolean } | null {
   const turn = view.turn;
   if (composer || view.ending || !turn?.awaited || turn.canWrite) return null;
   if (view.state === "private" || view.status === "unanswered") return null;
@@ -451,11 +518,7 @@ function WaitRow({ view }: { view: ThreadView }) {
   const turn = view.turn;
   if (!turn?.awaited) return null;
   const seller = turn.awaited === "seller";
-  const who = !seller
-    ? t("buyer")
-    : view.target?.kind === "company"
-      ? t("company")
-      : t("store");
+  const who = !seller ? t("buyer") : view.target?.kind === "company" ? t("company") : t("store");
   const text = seller
     ? view.viewer === "reporter"
       ? t("text.reporter")
@@ -502,13 +565,28 @@ function EntryRow(props: {
   view: ThreadView;
   asPublic: boolean;
   onOpenProof: (proof: Proof) => void;
-  onTranslate: ((entry: Entry) => void) | null;
+  onTranslate: ((entry: Entry) => Promise<Translation | null>) | null;
+  deliveryHref: string | null;
   last: boolean;
 }) {
   const { entry, view, asPublic } = props;
   const t = useTranslations("dispute");
   const format = useFormatter();
   const tone = SIDE_TONE[entry.side];
+  // "Traduire": read once, then shown or hidden under the original (null = being read)
+  const [translation, setTranslation] = useState<Translation | null | undefined>(undefined);
+  const [shown, setShown] = useState(false);
+  const translate = props.onTranslate;
+  const flipTranslation = () => {
+    if (!translate) return;
+    if (translation !== undefined) return setShown((open) => !open);
+    setShown(true);
+    setTranslation(null);
+    void translate(entry).then(
+      (out) => setTranslation(out ?? { text: null, simple: false }),
+      () => setTranslation({ text: null, simple: false }),
+    );
+  };
   const mine =
     !asPublic &&
     ((view.viewer === "reporter" && entry.side === "buyer") ||
@@ -568,16 +646,18 @@ function EntryRow(props: {
               {t("thread.since", { year: view.claimantSince })}
             </span>
           ) : null}
-          {props.onTranslate ? (
+          {translate ? (
             <>
               <span className="flex-1" />
               <button
                 type="button"
                 title={t("thread.translateTitle")}
-                onClick={() => props.onTranslate?.(entry)}
+                onClick={flipTranslation}
+                aria-expanded={shown}
                 className="bg-transparent p-0 text-[12.5px] font-semibold text-muted underline-offset-2 hover:text-text hover:underline"
+                data-testid="entry-translate"
               >
-                {t("thread.translate")}
+                {shown ? t("thread.translateHide") : t("thread.translate")}
               </button>
             </>
           ) : null}
@@ -596,10 +676,108 @@ function EntryRow(props: {
         >
           <Segments segments={entry.text} />
         </p>
+        {translate && shown ? <TranslationBox translation={translation ?? null} /> : null}
+        {entry.kind === "claim" && view.timeline?.length ? (
+          <Storyline events={view.timeline} />
+        ) : null}
         {entry.proofs.length > 0 ? (
           <ProofRail proofs={entry.proofs} onOpen={props.onOpenProof} />
         ) : null}
+        {props.deliveryHref ? <DeliveryReport href={props.deliveryHref} /> : null}
       </div>
+    </div>
+  );
+}
+
+/** An entry read in the reader's language, under the original (never instead of it). */
+function TranslationBox({ translation }: { translation: Translation | null }) {
+  const t = useTranslations("dispute.thread");
+  return (
+    <div
+      className={cn(
+        styles.rise,
+        "mt-2.5 max-w-[760px] rounded-strip border border-dashed border-line-hi px-3.5 py-2.5",
+      )}
+      aria-live="polite"
+      data-testid="entry-translation"
+    >
+      <span className={styles.k}>{t("translationK")}</span>
+      <p className="mt-1 mb-0 text-[14px] leading-[1.6] whitespace-pre-line text-text-soft">
+        {translation === null ? t("translating") : (translation.text ?? t("translationNone"))}
+      </p>
+      {translation?.text && translation.simple ? (
+        <p className="mt-1 mb-0 text-[12px] leading-[1.45] text-faint">{t("translationSimple")}</p>
+      ) : null}
+    </div>
+  );
+}
+
+/** The reporter's dated storyline (claims.timeline), read-only: masked for the public. */
+function Storyline({ events }: { events: StoryEvent[] }) {
+  const t = useTranslations("dispute.thread.story");
+  const format = useFormatter();
+  const when = (at: string) => {
+    const date = new Date(at);
+    return Number.isNaN(date.getTime())
+      ? at
+      : format.dateTime(date, {
+          day: "2-digit",
+          month: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+  };
+  return (
+    <section
+      aria-label={t("aria")}
+      className="mt-3 max-w-[760px] rounded-tile border border-line2 px-3.5 pt-2.5 pb-3"
+      data-testid="dispute-storyline"
+    >
+      <div className="flex items-center gap-2.5">
+        <span className={styles.k}>{t("k", { n: events.length })}</span>
+        <span aria-hidden="true" className={styles.rule} />
+      </div>
+      <ol className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
+        {events.map((event, i) => (
+          <li key={`${event.at}-${i}`} className="flex items-start gap-3">
+            <span
+              aria-hidden="true"
+              className="mt-[7px] size-[7px] shrink-0 rounded-full bg-line-hi"
+            />
+            <span className="w-[92px] shrink-0 pt-px font-mono text-[11.5px] text-faint">
+              {when(event.at)}
+            </span>
+            <span className="min-w-0 flex-1 text-[13.5px] leading-[1.5] text-text-soft">
+              {event.withheld ? (
+                <em className="text-muted">{t("withheld")}</em>
+              ) : (
+                <Segments segments={event.text} />
+              )}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/** A party of a dispute about a parcel on its way: the delivery company is reported apart. */
+function DeliveryReport({ href }: { href: string }) {
+  const t = useTranslations("dispute.thread.delivery");
+  return (
+    <div className="mt-3 flex max-w-[760px] flex-wrap items-center gap-3 rounded-tile border border-dashed border-line-hi px-3.5 py-2.5">
+      <Icon name="truck" size={16} strokeWidth={2.2} className="shrink-0 text-muted" />
+      <span className="min-w-[200px] flex-1 text-[13px] leading-[1.5] text-text-soft">
+        {t("text")}
+      </span>
+      <Link
+        href={href}
+        className="inline-flex h-[30px] shrink-0 items-center gap-1 rounded-sm border border-transparent ps-2.5 pe-1.5 text-[13px] font-semibold whitespace-nowrap text-text no-underline hover:border-line hover:bg-panel2 rtl:[&_svg]:-scale-x-100"
+        data-testid="dispute-delivery-report"
+      >
+        {t("cta")}
+        <Icon name="chevronRight" size={13} strokeWidth={2.6} />
+      </Link>
     </div>
   );
 }

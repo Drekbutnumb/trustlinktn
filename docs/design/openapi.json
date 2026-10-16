@@ -2872,7 +2872,7 @@
      "claims"
     ],
     "summary": "My dispute numbers",
-    "description": "Signed-in user (a suspended account too). The numbers of the \"Mes litiges\" tiles:\n`to_answer` + `open` + `finished` cover every claim you filed or answer for; `drafts` counts\nyour saved drafts; `moved_since_visit` is what \"Depuis votre dernière visite\" shows.\n\nErrors: `401 unauthorized`.",
+    "description": "Signed-in user (a suspended account too). The numbers of the \"Mes litiges\" tiles:\n`to_answer` + `open` + `finished` cover every claim you filed or answer for; `drafts` counts\nyour saved drafts; `moved_since_visit` is what \"Depuis votre dernière visite\" shows.\n`filed_today` / `claims_per_user_per_day`: the daily filing limit (the claim window disables\nsending once it is reached; `POST /claims` answers `429 rate_limited` past it).\n\nErrors: `401 unauthorized`.",
     "operationId": "myClaimCounts",
     "responses": {
      "200": {
@@ -9299,7 +9299,7 @@
      "tickets"
     ],
     "summary": "Lequel, exactement ? The things you met recently",
-    "description": "Signed in. At most `ticket_targets_max` (5) things the account met, newest first, for one\nsubject: products of its orders, basket and comments; stores of its orders, follows and checks;\nbuyers (a verified store's: nicknames of its orders; anyone's: accounts that commented under its\nposts); posts and comments around it; reviews on its store and its own; the last message of its\norder conversations; delivery companies of its orders. Empty for \"account\" and \"idea\". A\npasted link stays possible (`target_url`).\n\nErrors: `422 invalid_subject`.",
+    "description": "Signed in. At most `ticket_targets_max` (5) things the account met, newest first, for one\nsubject: products of its orders, basket and comments; stores of its orders, follows and checks;\nbuyers (a verified store's: nicknames of its orders; anyone's: accounts that commented under its\nposts); posts and comments around it; reviews on its store and its own; the last message of its\norder conversations; delivery companies of its orders; public disputes it filed or follows\n(`personal_info`, by case number). Empty for \"account\" and \"idea\". A pasted link stays\npossible (`target_url`): a public dispute's page names that dispute.\n\nErrors: `422 invalid_subject`.",
     "operationId": "suggestTicketTargets",
     "security": [
      {
@@ -9360,7 +9360,7 @@
      "tickets"
     ],
     "summary": "Send a ticket to the moderators",
-    "description": "Signed in. A subject, one of its reasons, which one it is about, what happened (at least\n`ticket_body_min_chars` = 20 characters, no label words: describe facts), and proof files\n(`evidence_ids`, uploaded with `POST /evidence/uploads`: yours, attached to nothing else).\nA ticket about a post, a comment or a product's comment also files a content report. Phone\nnumbers are allowed in the text: only the moderators read a ticket.\n\nErrors: `422 invalid_subject`, `422 invalid_reason`, `422 reason_mismatch` (the reason is of\nanother subject), `422 target_required` (which one? pick it or paste its link),\n`422 invalid_target` (it does not exist, is yours, or this subject points at nothing),\n`422 invalid_target_url`, `404 not_found` (a message you are not a side of),\n`403 own_content` (your own post or comment), `422 body_too_short`, `422 body_too_long`,\n`422 accusation_not_allowed` (a label word: `suggest: file_claim`), `422 proof_required`,\n`422 evidence_invalid`, `422 too_much_evidence`, `429 rate_limited` (`tickets_per_day`).",
+    "description": "Signed in. A subject, one of its reasons, which one it is about, what happened (at least\n`ticket_body_min_chars` = 20 characters, no label words: describe facts), and proof files\n(`evidence_ids`, uploaded with `POST /evidence/uploads`: yours, attached to nothing else).\nA ticket about a post, a comment or a product's comment also files a content report. Phone\nnumbers are allowed in the text: only the moderators read a ticket. \"Une info personnelle\nvisible\" (`personal_info`) names a public dispute by its id or by its public link\n(`target_url` = `.../disputes/TL-2026-0143`: no claim id is public).\n\nErrors: `422 invalid_subject`, `422 invalid_reason`, `422 reason_mismatch` (the reason is of\nanother subject), `422 target_required` (which one? pick it or paste its link),\n`422 invalid_target` (it does not exist, is yours, this subject points at nothing, or the\ndispute or its link is not a public dispute),\n`422 invalid_target_url`, `404 not_found` (a message you are not a side of),\n`403 own_content` (your own post or comment), `422 body_too_short`, `422 body_too_long`,\n`422 accusation_not_allowed` (a label word: `suggest: file_claim`), `422 proof_required`,\n`422 evidence_invalid`, `422 too_much_evidence`, `429 rate_limited` (`tickets_per_day`).",
     "operationId": "sendTicket",
     "security": [
      {
@@ -10198,7 +10198,7 @@
      "market"
     ],
     "summary": "The Marché: products to buy",
-    "description": "Public, no sign-in. Published products of verified stores that are open, newest first or by\nprice (`sort`: `newest`, `price_asc`, `price_desc`: nothing is paid, boosted or recommended).\n`sort=followed` is \"Suivies\": only the products of the stores you follow, newest first (a\nfilter, not a rank; needs sign-in). Each card has `terms` (preparation delay, free delivery,\nexchange, the store's own delivery and pick-up for it) and `excerpt` (the description's first\ncharacters, cut at a word). Filters: `category`, `type`, `condition`, `price_min`,\n`price_max` (the price now, the promotion price while it lasts), `size` and `colour` (in stock\nin that size / colour; both = one cell with both), `in_stock`, `store` (a profile id),\n`store_type`, `hashtag` (any spelling: \"kattan\" and \"lin\" are the same one). A page ends with\n`next_cursor` (\"Voir plus\"), never endless.\n\nWith a governorate (`governorate`, else the reader's saved one, `PUT /me/market/governorate`)\neach card carries what delivery there costs and the total given to the delivery person;\nwithout one, `delivery` is null. A product the store does not deliver there says so and is\nstill listed.\n\nErrors: `401` (`sort=followed` without signing in), `422 unknown_governorate`,\n`invalid_cursor`.",
+    "description": "Public, no sign-in. Published products of verified stores that are open, newest first or by\nprice (`sort`: `newest`, `price_asc`, `price_desc`: nothing is paid, boosted or recommended).\n`sort=followed` is \"Suivies\": only the products of the stores you follow, newest first (a\nfilter, not a rank; needs sign-in). Each card has `terms` (preparation delay, free delivery,\nexchange, the store's own delivery and pick-up for it) and `excerpt` (the description's first\ncharacters, cut at a word). Filters: `category`, `type`, `condition`, `price_min`,\n`price_max` (the price now, the promotion price while it lasts), `size` and `colour` (in stock\nin that size / colour; both = one cell with both), `in_stock`, `store` (a profile id),\n`store_type`, `hashtag` (any spelling: \"kattan\" and \"lin\" are the same one), `option`\n(`storage:128`: in stock in it) and `fact` (`brand:Samsung`: a line of the sheet, any case;\nboth from `GET /market/facets`). A page ends with `next_cursor` (\"Voir plus\"), never endless.\n\nWith a governorate (`governorate`, else the reader's saved one, `PUT /me/market/governorate`)\neach card carries what delivery there costs and the total given to the delivery person;\nwithout one, `delivery` is null. A product the store does not deliver there says so and is\nstill listed, unless `delivers` (\"livré chez moi\": only what is delivered there) or `fast`\n(\"livraison en 48 h\": delivered there within `market_fast_delivery_days`) is asked. Each card\nalso carries `as_pictured` (\"reçu comme sur la photo\", from `market_as_pictured_min_answers`\nshown answers), `originals` (its photos are originals the store registered) and\n`first_words` (the first comment of someone who ordered it and received it).\n\nErrors: `401` (`sort=followed` without signing in), `422 unknown_governorate`,\n`governorate_required` (`delivers` / `fast` without a governorate), `invalid_filter`,\n`unknown_option`, `unknown_field`, `invalid_cursor`.",
     "operationId": "listMarketProducts",
     "security": [
      {
@@ -10477,6 +10477,72 @@
        "title": "Hashtag"
       },
       "description": "a hashtag: any spelling of it"
+     },
+     {
+      "name": "option",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "an option of the stock grid in stock, `axis:value` (`storage:128`, GET /market/facets); repeat for more",
+       "title": "Option"
+      },
+      "description": "an option of the stock grid in stock, `axis:value` (`storage:128`, GET /market/facets); repeat for more"
+     },
+     {
+      "name": "fact",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "a line of the product sheet, `field:value` (`brand:Samsung`, any case; GET /market/facets); repeat for more",
+       "title": "Fact"
+      },
+      "description": "a line of the product sheet, `field:value` (`brand:Samsung`, any case; GET /market/facets); repeat for more"
+     },
+     {
+      "name": "delivers",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "description": "\"livré chez moi\": only what the store delivers to the governorate",
+       "default": false,
+       "title": "Delivers"
+      },
+      "description": "\"livré chez moi\": only what the store delivers to the governorate"
+     },
+     {
+      "name": "fast",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "description": "\"livraison en 48 h\": delivered to the governorate within `market_fast_delivery_days`",
+       "default": false,
+       "title": "Fast"
+      },
+      "description": "\"livraison en 48 h\": delivered to the governorate within `market_fast_delivery_days`"
      }
     ],
     "responses": {
@@ -10581,13 +10647,76 @@
     }
    }
   },
+  "/api/v1/market/facets": {
+   "get": {
+    "tags": [
+     "market"
+    ],
+    "summary": "The filter rows of a category",
+    "description": "Public. What the filter panel can offer for a category, from what is on sale now:\n`options` (the list options of the stock grid, \"Stockage\", with the values some product has in\nstock; filter with `option=<code>:<value>`) and `facts` (the sheet lines of the setting\n`market_filter_fields` that belong to the category, \"Marque\", \"Matière\", with the values stores\nwrote, the most common ones in alphabetical order; filter with `fact=<code>:<value>`). Colours\nand sizes have their own filters. Without a category: empty lists.",
+    "operationId": "getMarketFacets",
+    "parameters": [
+     {
+      "name": "category",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 32
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "a category code",
+       "title": "Category"
+      },
+      "description": "a category code"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MarketFacetsOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/market/search": {
    "get": {
     "tags": [
      "market"
     ],
     "summary": "Search the Marché",
-    "description": "Public. Words become filters: \"moins de 100\", \"< 100\", \"taht 100\" (a price), \"taille M\",\n\"pointure 42\", \"xl\" (a size), a colour or a category in French, Arabic, English, Derja or\nArabizi (\"a7mar\", \"أحمر\"). Every other word finds the products that carry it as a hashtag\n(any spelling: \"kattan\", \"كتان\" and \"lin\" are one hashtag; \"lin\" never finds \"Maison Lina\"),\nor have it in their name or description; a product must match every word. `understood` says\nwhat was read (shown as removable chips). `stores`: the stores that carry the word as one of\ntheir own shop hashtags. The filters of the list (`category`, `colour`...) can be added; they\nwin over what the words say. Newest first (or by price): nothing is ranked.\n\nA phone number is never searched: `422 phone_number_not_allowed` (a number is checked with\nVérifier, signed in). At most `search_per_minute` searches a minute per reader. The first page\nof a search is logged for the stores' \"La demande\" (the words, how many products it found, the\ncategory and the governorate; never an account, a device or an address).\n\nErrors: `422 unknown_governorate`, `invalid_cursor`, `phone_number_not_allowed`;\n`429 rate_limited`.",
+    "description": "Public. Words become filters: \"moins de 100\", \"< 100\", \"taht 100\" (a price), \"taille M\",\n\"pointure 42\", \"xl\" (a size), a colour or a category in French, Arabic, English, Derja or\nArabizi (\"a7mar\", \"أحمر\"). Every other word finds the products that carry it as a hashtag\n(any spelling: \"kattan\", \"كتان\" and \"lin\" are one hashtag; \"lin\" never finds \"Maison Lina\"),\nor have it in their name or description; a product must match every word. `understood` says\nwhat was read (shown as removable chips). `stores`: the stores that carry the word as one of\ntheir own shop hashtags. The filters of the list (`category`, `colour`...) can be added; they\nwin over what the words say. Newest first (or by price): nothing is ranked.\n\nA phone number is never searched: `422 phone_number_not_allowed` (a number is checked with\nVérifier, signed in). At most `search_per_minute` searches a minute per reader. The first page\nof a search is logged for the stores' \"La demande\" (the words, how many products it found, the\ncategory and the governorate; never an account, a device or an address), except the answers\nwhile typing (`typeahead`).\n\nErrors: `422 unknown_governorate`, `governorate_required`, `invalid_filter`,\n`unknown_option`, `unknown_field`, `invalid_cursor`, `phone_number_not_allowed`;\n`429 rate_limited`.",
     "operationId": "searchMarket",
     "security": [
      {
@@ -10679,6 +10808,18 @@
        "title": "Limit"
       },
       "description": "items per page (default: the setting market_page_size)"
+     },
+     {
+      "name": "typeahead",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "description": "the answers while typing: not logged for the stores' \"La demande\"",
+       "default": false,
+       "title": "Typeahead"
+      },
+      "description": "the answers while typing: not logged for the stores' \"La demande\""
      },
      {
       "name": "category",
@@ -10877,6 +11018,72 @@
        "title": "Hashtag"
       },
       "description": "a hashtag: any spelling of it"
+     },
+     {
+      "name": "option",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "an option of the stock grid in stock, `axis:value` (`storage:128`, GET /market/facets); repeat for more",
+       "title": "Option"
+      },
+      "description": "an option of the stock grid in stock, `axis:value` (`storage:128`, GET /market/facets); repeat for more"
+     },
+     {
+      "name": "fact",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "a line of the product sheet, `field:value` (`brand:Samsung`, any case; GET /market/facets); repeat for more",
+       "title": "Fact"
+      },
+      "description": "a line of the product sheet, `field:value` (`brand:Samsung`, any case; GET /market/facets); repeat for more"
+     },
+     {
+      "name": "delivers",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "description": "\"livré chez moi\": only what the store delivers to the governorate",
+       "default": false,
+       "title": "Delivers"
+      },
+      "description": "\"livré chez moi\": only what the store delivers to the governorate"
+     },
+     {
+      "name": "fast",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "description": "\"livraison en 48 h\": delivered to the governorate within `market_fast_delivery_days`",
+       "default": false,
+       "title": "Fast"
+      },
+      "description": "\"livraison en 48 h\": delivered to the governorate within `market_fast_delivery_days`"
      }
     ],
     "responses": {
@@ -10997,7 +11204,7 @@
      "market"
     ],
     "summary": "A product",
-    "description": "Public. One product: all its photos (with where else the same photo was seen, when it was),\nthe sheet, the options with what is in stock (`low_stock`: \"plus que 2\"; never the exact\nstock), the price history and the promotion, what delivery to the reader's governorate costs\nand the total given to the delivery person (no money passes through the site), the store (its\npage, how it was verified, its evidence tier, its numbers), the number of comments and six\nother products of the store. `terms`: the preparation delay, free delivery, exchange (and its\ndays) and whether the store's own delivery and pick-up apply to this product. `as_pictured`\n(\"reçu comme sur la photo\") is not available until orders exist. Comments:\n`GET /market/products/{id}/comments`.\n\nErrors: `404 product_not_found` (a draft, a paused or removed product, a store that is not\nopen), `422 unknown_governorate`.",
+    "description": "Public. One product: all its photos (with where else the same photo was seen, when it was),\nthe sheet, the options with what is in stock (`low_stock`: \"plus que 2\"; never the exact\nstock), the price history and the promotion, what delivery to the reader's governorate costs\nand the total given to the delivery person (no money passes through the site), the store (its\npage, how it was verified, its evidence tier, its numbers), the number of comments and six\nother products of the store. `terms`: the preparation delay, free delivery, exchange (and its\ndays) and whether the store's own delivery and pick-up apply to this product. `as_pictured`\n(\"reçu comme sur la photo\"): the shown answers of the buyers who received it, from\n`market_as_pictured_min_answers` answers (`available` false and no numbers before).\n`buyer_photos` (\"Les acheteurs\"): photos of buyers' reviews a moderator checked, with the\nreviewer's nickname, the day she received it and her \"comme annoncé ?\". Comments:\n`GET /market/products/{id}/comments`.\n\nErrors: `404 product_not_found` (a draft, a paused or removed product, a store that is not\nopen), `422 unknown_governorate`.",
     "operationId": "getMarketProduct",
     "security": [
      {
@@ -16956,7 +17163,7 @@
      "orders, ratings, trust cards"
     ],
     "summary": "My orders (as a buyer)",
-    "description": "Signed-in, active user. Your orders as a buyer (placed on the Marché, or recorded for your\nphone number by a store), newest first. Each card has the store, the first product and the\nnumber of lines, the state's name in three languages, the expected day, the total (the lines\nplus the delivery fee: given to the delivery person), the tracking number, the last event and\n`next_action`: `answer_received` (it says delivered: did you get it?), `answer_as_pictured`\n(\"comme sur la photo ?\"), `cancel_possible` (the store has not confirmed yet), or null.\n\nThe groups (`tab`): `to_do` is what waits for you, `done` is closed orders and delivered ones\nwith nothing left to answer, `on_the_way` is the rest. `q` finds a product, a store's name or\nan order number.",
+    "description": "Signed-in, active user. Your orders as a buyer (placed on the Marché, or recorded for your\nphone number by a store), newest first. Each card has the store, the first product and the\nnumber of lines, the state's name in three languages, the expected day, the total (the lines\nplus the delivery fee: given to the delivery person), the tracking number, the last event and\n`next_action`: `answer_received` (it says delivered: did you get it?), `answer_as_pictured`\n(\"comme sur la photo ?\"), `confirm` (a store typed this order for your number: confirm it with\n`POST /me/orders/{id}/confirm`), `cancel_possible` (the store has not confirmed yet), or null.\n`confirm_by` is when an unconfirmed Marché order cancels itself; `receipt_number` is set once\nthe store issued the receipt.\n\nThe groups (`tab`): `to_do` is what waits for you, `done` is closed orders and delivered ones\nwith nothing left to answer, `on_the_way` is the rest. `q` finds a product, a store's name or\nan order number.",
     "operationId": "listMyOrders",
     "security": [
      {
@@ -17150,6 +17357,65 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/MyOrderDetailOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/orders/{order_id}/receipt": {
+   "get": {
+    "tags": [
+     "orders, ratings, trust cards"
+    ],
+    "summary": "The receipt of my order",
+    "description": "The buyer. \"Mon reçu\": the receipt the store issued for this order (its number, a\nshort-lived link to the PDF, the public check of the number). `pdf_url` is null when the\nnumber exists without a rendered file.\n\nErrors: `404 not_found`, `404 no_receipt` (the store has not issued it).",
+    "operationId": "getMyOrderReceipt",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Order Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MyReceiptOut"
         }
        }
       }
@@ -19482,6 +19748,60 @@
     }
    }
   },
+  "/api/v1/public/cards/{slug}/post.png": {
+   "get": {
+    "tags": [
+     "public pages"
+    ],
+    "summary": "Trust card as a square post image",
+    "description": "Anyone, no sign-in. The card as a square post (1080x1080 PNG) for the store's page: store,\nbadge, facts, QR to the card. The same facts as the card and the story.\n\nErrors: `404 not_found`.",
+    "operationId": "getTrustCardPost",
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Slug"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "image/png": {
+        "schema": {
+         "type": "string",
+         "format": "binary"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/public/cards/{slug}/check": {
    "post": {
     "tags": [
@@ -19664,7 +19984,7 @@
      "store page"
     ],
     "summary": "A store's page",
-    "description": "Anyone, no sign-in (a token makes `viewer` richer: whether you follow it, \"me prévenir des\nnouveaux produits\", whether it is your store, and \"Vous et cette boutique\": your own orders and\ndisputes with it, private). Who the store is and how it was verified (`social`: \"Vérifiée\", a\ncode on its page elsewhere; `native`: \"Vérifiée sur TrustLinkTN\", a store born here), its look,\nthe real shop with hours (`open_now`), returns, delivery by governorate, the counts (the\nfollowers' number only), its **facts record** (kept by TrustLinkTN: the store can neither edit\nnor hide it, and it carries no trust score) and the Vitrine (`showcase`: pinned, new, most\nordered, latest posts, in the store's block order). A paused store is shown with its `status`\nand its products (no new order); a closed one with its `status`, its facts, reviews and\ndisputes, no shop and no products. `business_phone` carries the store's business number only\nwhen it switched \"show the number without a click\" on. The owner's view is this page with\n`viewer.is_owner`. A store still in preparation has no page for anyone but its signed-in owner,\nwho gets it as a preview (`viewer.preview: true`; nothing is recorded, nobody can follow or\norder).\n\nErrors: `404 store_not_found` (not verified, or not open yet and not yours), `422\nunknown_governorate`.",
+    "description": "Anyone, no sign-in (a token makes `viewer` richer: whether you follow it, \"me prévenir des\nnouveaux produits\", whether it is your store, and \"Vous et cette boutique\": your own orders and\ndisputes with it, private). Who the store is and how it was verified (`social`: \"Vérifiée\", a\ncode on its page elsewhere; `native`: \"Vérifiée sur TrustLinkTN\", a store born here), its look,\nthe real shop with hours (`open_now`), returns, delivery by governorate, the counts (the\nfollowers' number only), its **facts record** (kept by TrustLinkTN: the store can neither edit\nnor hide it, and it carries no trust score) and the Vitrine (`showcase`: pinned, new, most\nordered, latest posts, in the store's block order) and \"Quand elle répond\" (`reply_week`: the\nreply time day by day, null under the minimum of answers). A paused store is shown with its\n`status` and its products (no new order); a closed one with its `status`, its facts, reviews and\ndisputes, no shop and no products. `business_phone` carries the store's business number only\nwhen it switched \"show the number without a click\" on. The owner's view is this page with\n`viewer.is_owner`. A store still in preparation has no page for anyone but its signed-in owner,\nwho gets it as a preview (`viewer.preview: true`; nothing is recorded, nobody can follow or\norder).\n\nErrors: `404 store_not_found` (not verified, or not open yet and not yours), `422\nunknown_governorate`.",
     "operationId": "getPublicStorePage",
     "security": [
      {
@@ -20312,7 +20632,7 @@
      "store page"
     ],
     "summary": "Change my store's page",
-    "description": "The store owner. Saves the fields sent (every change is logged) and answers the page as the\nowner sees it: the layout and the tint (lookup tables), up to `store_page_pins_max` pinned\nproducts (the store's own published ones, in order), the blocks shown and their order (an empty\nlist = the default order), the cover and the logo (finished uploads of the owner). The facts\nrecord, the reviews and the disputes are not the owner's to change.\n\nErrors: `404 no_store`, `403 store_not_verified`, `422 unknown_code` (`field`: layout_code,\ntint_code, showcase_blocks), `422 too_many_pins`, `422 pin_invalid`, `422 duplicate_pin`,\n`422 duplicate_block`, `422 media_not_found`.",
+    "description": "The store owner. Saves the fields sent (every change is logged) and answers the page as the\nowner sees it: the layout and the tint (lookup tables), up to `store_page_pins_max` pinned\nproducts (the store's own published ones, in order), the blocks shown and their order (an empty\nlist = the default order), the cover and the logo (finished uploads of the owner). The facts\nrecord, the reviews and the disputes are not the owner's to change.\n\nErrors: `404 no_store`, `403 store_not_verified`, `422 unknown_code` (`field`: layout_code,\ntint_code, showcase_blocks), `422 too_many_pins`, `422 pin_invalid`, `422 duplicate_pin`,\n`422 duplicate_block`, `422 media_not_found`, `422 media_flagged` (a phone number is visible\non the cover or the logo, as on a product photo: mask it, `POST /media/{id}/mask`, or send\nanother one).",
     "operationId": "patchMyStorePage",
     "requestBody": {
      "content": {
@@ -20757,6 +21077,108 @@
     ]
    }
   },
+  "/api/v1/me/store/holidays": {
+   "put": {
+    "tags": [
+     "my store"
+    ],
+    "summary": "Plan my store's holidays",
+    "description": "The verified store owner. \"Congés prévus\": from `first_day` to `last_day` (Tunis days, both\nincluded) the store pauses itself (`paused_by: holiday`): it stays visible, nobody can place a\nnew order, the orders already placed go on; it reopens by itself the day after. A range that\nholds today pauses an open store at once. A store the owner paused herself stays paused when\nthe holidays end. Replaces the planned holidays; logged. Returns the settings.\n\nErrors: `404 no_store`, `403 store_not_verified`, `409 store_not_open` (in preparation or\nclosed), `422 holidays_invalid` (the last day before the first or already over, more than\n`store_holiday_max_days` days, a first day in the past).",
+    "operationId": "planMyStoreHolidays",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StoreHolidaysIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StoreSettingsOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "delete": {
+    "tags": [
+     "my store"
+    ],
+    "summary": "Cancel my store's holidays",
+    "description": "The verified store owner. No holidays any more; a store they paused reopens now. Returns\nthe settings.\n\nErrors: `404 no_store`, `403 store_not_verified`.",
+    "operationId": "cancelMyStoreHolidays",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StoreSettingsOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
   "/api/v1/me/store/today": {
    "get": {
     "tags": [
@@ -21029,6 +21451,161 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/StoreTabCountsOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/me/store/today/tasks/{task_key}/snooze": {
+   "post": {
+    "tags": [
+     "my store"
+    ],
+    "summary": "Put a task off until tomorrow",
+    "description": "The verified store owner. \"Rappeler demain\": the task leaves the queue of the day until\ntomorrow morning (`store_task_snooze_hour`, Tunis time), then comes back by itself. Only the\nkinds without a hard deadline (`store_task_snooze_kinds`: a question, a review, low stock); the\ntiles still count it. Nothing public changes. Put off again: the same answer.\n\nErrors: `404 no_store`, `403 store_not_verified`, `422 task_not_snoozable`, `404\ntask_not_found` (not in the queue now).",
+    "operationId": "snoozeMyStoreTask",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "task_key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "maxLength": 120,
+       "description": "a task's `key` (`<kind>:<id>`)",
+       "title": "Task Key"
+      },
+      "description": "a task's `key` (`<kind>:<id>`)"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TaskSnoozeOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/store/today/snoozes": {
+   "delete": {
+    "tags": [
+     "my store"
+    ],
+    "summary": "Bring the put-off tasks back",
+    "description": "The verified store owner. \"Les remettre\": every task put off comes back in the queue now\n(the rows stay, with `cleared_at`).\n\nErrors: `404 no_store`, `403 store_not_verified`.",
+    "operationId": "restoreMyStoreTasks",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TaskSnoozesClearedOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/me/store/weekly-summary/preview": {
+   "get": {
+    "tags": [
+     "my store"
+    ],
+    "summary": "What my Monday summary says",
+    "description": "The verified store owner. \"Ce que vous recevrez lundi à 9 h\": the Monday summary with the\nnumbers of the last whole week (Monday to Sunday, Tunis days), when the next one goes out,\nwhether the switch is on and whether there would be anything to send. Numbers, ids and names.\n\nErrors: `404 no_store`, `403 store_not_verified`.",
+    "operationId": "previewMyWeeklySummary",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WeeklySummaryPreviewOut"
         }
        }
       }
@@ -24302,7 +24879,7 @@
      "home"
     ],
     "summary": "My next days' deadlines",
-    "description": "Signed in. The next `days` Tunis days with what is due in the reader's open disputes:\nthe reported side's first answer (`dispute_first_answer`) and every later turn\n(`dispute_turn`). `mine`: the reader must write; otherwise they wait for the other side. A turn\nalready late shows today. Orders join later.\n\nErrors: `422 invalid_input` (`days` not between 1 and 14).",
+    "description": "Signed in. The next `days` Tunis days with what is due in the reader's open disputes:\nthe reported side's first answer (`dispute_first_answer`) and every later turn\n(`dispute_turn`); and in the reader's Marché orders, on their own timers: the store's\nconfirmation (`order_confirm`), the buyer's pickup (`order_pickup`), \"received?\"\n(`order_received`) and \"how it went\" (`order_how_it_went`), plus the store's parcels to hand\nover today (`orders_to_hand_over`, a count). `mine`: the reader must act; otherwise they wait\nfor the other side. Something already late shows today. `link` is the page where it is done.\n\nErrors: `422 invalid_input` (`days` not between 1 and 14).",
     "operationId": "getMyDeadlines",
     "security": [
      {
@@ -24407,7 +24984,7 @@
      "home"
     ],
     "summary": "What changed at the stores I follow",
-    "description": "Signed in. The last `days` days on the public disputes of the stores the reader follows,\nnewest first: a dispute went public, the store answered, both sides settled, a moderator\ndecided. Public disputes only (a private, pulled-back or dismissed claim never shows).\nProducts join later.\n\nErrors: `422 invalid_input` (`days` not between 1 and 60).",
+    "description": "Signed in. The last `days` days at the stores the reader follows, newest first, at most\n`home_news_max_items`: their public disputes (a dispute went public, the store answered,\nboth sides settled, a moderator decided; a private, pulled-back or dismissed claim never\nshows), their Marché products (put online, a new price or a promotion, back in stock; public\nproducts only) and their finished orders (one line per store: the count it reached). Facts\nonly: never a buyer, a number or a mark.\n\nErrors: `422 invalid_input` (`days` not between 1 and 60).",
     "operationId": "getFollowedStoresNews",
     "security": [
      {
@@ -24973,7 +25550,7 @@
      "reference"
     ],
     "summary": "Form reference data",
-    "description": "Anyone, no sign-in. Active claim types (with required evidence), evidence kinds,\nplatforms, delivery companies, claim outcomes, payment methods, order channels (where an\norder of the order book was taken), label words and form limits. Build forms from this, never\nfrom hardcoded lists.\n\nClaim types, outcomes and evidence kinds carry their words in fr / ar / en (`name`,\n`descriptions`; `description` is the English one); platforms and payment methods their name\n(`names` / `name`; the older `name` / `label` is the English one). `names` has the name of\nevery code of every worded list, inactive ones included (report reasons, post and reaction\nkinds, roles, store states, verification kinds, identifier types, edge reasons too), and\n`descriptions` the description of the worded lists without rows here.",
+    "description": "Anyone, no sign-in. Active claim types (with required evidence), evidence kinds,\nplatforms, delivery companies, claim outcomes, payment methods, order channels (where an\norder of the order book was taken), label words, form limits and the evidence kinds a proof\nof purchase may be (`rating_proof_kinds`). Build forms from this, never from hardcoded lists.\n\nClaim types, outcomes and evidence kinds carry their words in fr / ar / en (`name`,\n`descriptions`; `description` is the English one); platforms and payment methods their name\n(`names` / `name`; the older `name` / `label` is the English one). `names` has the name of\nevery code of every worded list, inactive ones included (report reasons, post and reaction\nkinds, roles, store states, verification kinds, identifier types, edge reasons too), and\n`descriptions` the description of the worded lists without rows here.",
     "operationId": "getReference",
     "responses": {
      "200": {
@@ -40178,6 +40755,28 @@
       "type": "integer",
       "title": "Followed",
       "description": "the public disputes you follow (GET /me/followed-disputes): Suivis"
+     },
+     "filed_today": {
+      "type": "integer",
+      "title": "Filed Today",
+      "description": "claims you filed in the current window of the daily limit (24 hours from the first one): the claim window's 'Limite du jour atteinte' when it reaches `claims_per_user_per_day`"
+     },
+     "claims_per_user_per_day": {
+      "type": "integer",
+      "title": "Claims Per User Per Day",
+      "description": "the daily limit (setting claims_per_user_per_day)"
+     },
+     "limit_resets_in_seconds": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Limit Resets In Seconds",
+      "description": "seconds before the window ends and the count starts again; null when nothing was filed in it"
      }
     },
     "type": "object",
@@ -40187,7 +40786,10 @@
      "finished",
      "drafts",
      "moved_since_visit",
-     "followed"
+     "followed",
+     "filed_today",
+     "claims_per_user_per_day",
+     "limit_resets_in_seconds"
     ],
     "title": "ClaimCountsOut",
     "description": "The four numbers of \"Mes litiges\" (my claims = filed by me + about me, no overlap: a\nclaim is in exactly one of to_answer, open, finished)."
@@ -44189,24 +44791,59 @@
       "type": "string",
       "enum": [
        "dispute_first_answer",
-       "dispute_turn"
+       "dispute_turn",
+       "order_confirm",
+       "orders_to_hand_over",
+       "order_pickup",
+       "order_received",
+       "order_how_it_went"
       ],
-      "title": "Kind"
+      "title": "Kind",
+      "description": "dispute_first_answer: the reported side's first answer; dispute_turn: a later turn; order_confirm: the store confirms a placed order before it cancels itself; orders_to_hand_over: the store's confirmed orders not shipped yet (count, today); order_pickup: the buyer collects a pickup order before it counts as not picked up; order_received: the buyer says a delivered order arrived (or not) before it counts as received; order_how_it_went: each side says how it went before the silent side counts as 'went well'"
+     },
+     "side": {
+      "type": "string",
+      "enum": [
+       "claimant",
+       "respondent",
+       "buyer",
+       "store"
+      ],
+      "title": "Side",
+      "description": "your side: of the dispute (claimant, respondent) or of the order"
      },
      "mine": {
       "type": "boolean",
       "title": "Mine",
-      "description": "you must write (à vous); false: you wait for the other side"
+      "description": "you must act (à vous); false: you wait for the other side"
      },
      "deadline": {
       "type": "string",
       "format": "date-time",
       "title": "Deadline"
      },
-     "claim_id": {
+     "all_day": {
+      "type": "boolean",
+      "title": "All Day",
+      "description": "due that day, no hour (the parcels to hand over today)"
+     },
+     "link": {
       "type": "string",
-      "format": "uuid",
-      "title": "Claim Id"
+      "title": "Link",
+      "description": "the website path of the page where it is done"
+     },
+     "claim_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Claim Id",
+      "description": "a dispute's (null for an order)"
      },
      "case_number": {
       "anyOf": [
@@ -44228,17 +44865,71 @@
         "type": "null"
        }
       ],
-      "title": "Title"
+      "title": "Title",
+      "description": "a dispute's title, an order's first item"
+     },
+     "order_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Order Id"
+     },
+     "order_reference": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Order Reference"
+     },
+     "store": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/HomeStoreOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the order's store (null for a dispute)"
+     },
+     "count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Count",
+      "description": "orders_to_hand_over: how many"
      }
     },
     "type": "object",
     "required": [
      "kind",
+     "side",
      "mine",
      "deadline",
+     "all_day",
+     "link",
      "claim_id",
      "case_number",
-     "title"
+     "title",
+     "order_id",
+     "order_reference",
+     "store",
+     "count"
     ],
     "title": "DeadlineItemOut"
    },
@@ -49557,11 +50248,38 @@
       "type": "boolean",
       "title": "Available",
       "default": false
+     },
+     "yes": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Yes"
+     },
+     "answered": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answered"
+     },
+     "minimum": {
+      "type": "integer",
+      "title": "Minimum",
+      "default": 3
      }
     },
     "type": "object",
     "title": "MarketAsPicturedOut",
-    "description": "\"Reçu comme sur la photo\": what buyers who received it answered. Not available until orders\nexist; shown from 3 answers, and the store can't change it."
+    "description": "\"Reçu comme sur la photo\": the answers of the buyers who received this product (shown\nanswers only: both sides answered, or the 7-day timer). The numbers show from `minimum`\nanswers (setting `market_as_pictured_min_answers`); below it `available` is false and the\nnumbers are null (\"pas encore assez de commandes\"). The store can neither change it nor take\nan answer back."
    },
    "MarketAxisOut": {
     "properties": {
@@ -49768,6 +50486,69 @@
     "title": "MarketBenchRowOut",
     "description": "One number of the store against the stores of its category."
    },
+   "MarketBuyerPhotoOut": {
+    "properties": {
+     "url": {
+      "type": "string",
+      "title": "Url"
+     },
+     "thumb_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Thumb Url"
+     },
+     "author": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Author"
+     },
+     "received_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Received On"
+     },
+     "as_described": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Described"
+     }
+    },
+    "type": "object",
+    "required": [
+     "url",
+     "thumb_url",
+     "author",
+     "received_on",
+     "as_described"
+    ],
+    "title": "MarketBuyerPhotoOut",
+    "description": "\"Les acheteurs\": a photo a buyer took of what she received (a photo of her review, shown\nonly once a moderator checked its masking), next to what was announced."
+   },
    "MarketCardOut": {
     "properties": {
      "id": {
@@ -49885,6 +50666,23 @@
      "excerpt": {
       "type": "string",
       "title": "Excerpt"
+     },
+     "originals": {
+      "type": "boolean",
+      "title": "Originals"
+     },
+     "as_pictured": {
+      "$ref": "#/components/schemas/MarketAsPicturedOut"
+     },
+     "first_words": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MarketFirstWordsOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "type": "object",
@@ -49984,6 +50782,17 @@
        }
       ],
       "title": "User Id"
+     },
+     "nickname": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nickname"
      },
      "store_profile_id": {
       "anyOf": [
@@ -50488,6 +51297,112 @@
     ],
     "title": "MarketExtraLineOut"
    },
+   "MarketFacetFactOut": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "name": {
+      "$ref": "#/components/schemas/Labels"
+     },
+     "values": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Values"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "name",
+     "values"
+    ],
+    "title": "MarketFacetFactOut",
+    "description": "A line of the product sheet (\"Marque\", \"Matière\"): the values stores wrote on public products\nof the category (the most common ones, then in alphabetical order; any case). Filter with\n`fact=<code>:<value>`."
+   },
+   "MarketFacetOptionOut": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "name": {
+      "$ref": "#/components/schemas/Labels"
+     },
+     "values": {
+      "items": {
+       "$ref": "#/components/schemas/MarketFacetValueOut"
+      },
+      "type": "array",
+      "title": "Values"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "name",
+     "values"
+    ],
+    "title": "MarketFacetOptionOut",
+    "description": "An option of the stock grid a category's products are sold in (\"Stockage\": 64 Go, 128 Go):\nthe values some public product of the category has in stock. Filter with\n`option=<code>:<value>`."
+   },
+   "MarketFacetValueOut": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "name": {
+      "$ref": "#/components/schemas/Labels"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "name"
+    ],
+    "title": "MarketFacetValueOut"
+   },
+   "MarketFacetsOut": {
+    "properties": {
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     },
+     "options": {
+      "items": {
+       "$ref": "#/components/schemas/MarketFacetOptionOut"
+      },
+      "type": "array",
+      "title": "Options"
+     },
+     "facts": {
+      "items": {
+       "$ref": "#/components/schemas/MarketFacetFactOut"
+      },
+      "type": "array",
+      "title": "Facts"
+     }
+    },
+    "type": "object",
+    "required": [
+     "category",
+     "options",
+     "facts"
+    ],
+    "title": "MarketFacetsOut",
+    "description": "The filter rows of one category, from what is on sale now (facts, nothing ranked)."
+   },
    "MarketFactOut": {
     "properties": {
      "field": {
@@ -50518,6 +51433,44 @@
     ],
     "title": "MarketFactOut",
     "description": "One line of the product sheet: a ready field (\"material\") or the store's own line (null)."
+   },
+   "MarketFirstWordsOut": {
+    "properties": {
+     "comment_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Comment Id"
+     },
+     "author": {
+      "type": "string",
+      "title": "Author"
+     },
+     "received_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Received On"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     }
+    },
+    "type": "object",
+    "required": [
+     "comment_id",
+     "author",
+     "received_on",
+     "text"
+    ],
+    "title": "MarketFirstWordsOut",
+    "description": "The first words of someone who ordered this product and received it: the earliest visible\ncomment under it by such a buyer (a fact, \"a commandé\", never a rating)."
    },
    "MarketFreeOptionOut": {
     "properties": {
@@ -51100,6 +52053,7 @@
         "enum": [
          "answer_received",
          "answer_as_pictured",
+         "confirm",
          "cancel_possible"
         ]
        },
@@ -51108,7 +52062,32 @@
        }
       ],
       "title": "Next Action",
-      "description": "what waits for the buyer now: answer 'received?', answer 'comme sur la photo ?', or cancel (still possible until the store confirms)"
+      "description": "what waits for the buyer now: answer 'received?', answer 'comme sur la photo ?', confirm an order a store typed for your number (POST /me/orders/{id}/confirm), or cancel (still possible until the store confirms)"
+     },
+     "confirm_by": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confirm By",
+      "description": "a Marché order not confirmed by the store yet: it cancels itself after this"
+     },
+     "receipt_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Receipt Number",
+      "description": "the receipt the store issued: its number (GET /me/orders/{id}/receipt)"
      },
      "last_event": {
       "anyOf": [
@@ -51293,7 +52272,7 @@
     },
     "type": "object",
     "title": "MarketOrderedOut",
-    "description": "\"A commandé · reçue le 21/09\": a fact next to a buyer's comment. Null until orders exist."
+    "description": "\"A commandé · reçue le 21/09\": a fact next to the comment of someone who ordered this\nproduct and received it (a finished order); null on everyone else's."
    },
    "MarketPageOut": {
     "properties": {
@@ -51773,6 +52752,18 @@
      },
      "as_pictured": {
       "$ref": "#/components/schemas/MarketAsPicturedOut"
+     },
+     "buyer_photos": {
+      "items": {
+       "$ref": "#/components/schemas/MarketBuyerPhotoOut"
+      },
+      "type": "array",
+      "title": "Buyer Photos"
+     },
+     "originals": {
+      "type": "boolean",
+      "title": "Originals",
+      "default": false
      },
      "comments": {
       "type": "integer",
@@ -55303,6 +56294,7 @@
         "enum": [
          "answer_received",
          "answer_as_pictured",
+         "confirm",
          "cancel_possible"
         ]
        },
@@ -55311,7 +56303,32 @@
        }
       ],
       "title": "Next Action",
-      "description": "what waits for the buyer now: answer 'received?', answer 'comme sur la photo ?', or cancel (still possible until the store confirms)"
+      "description": "what waits for the buyer now: answer 'received?', answer 'comme sur la photo ?', confirm an order a store typed for your number (POST /me/orders/{id}/confirm), or cancel (still possible until the store confirms)"
+     },
+     "confirm_by": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confirm By",
+      "description": "a Marché order not confirmed by the store yet: it cancels itself after this"
+     },
+     "receipt_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Receipt Number",
+      "description": "the receipt the store issued: its number (GET /me/orders/{id}/receipt)"
      },
      "last_event": {
       "anyOf": [
@@ -55607,6 +56624,7 @@
         "enum": [
          "answer_received",
          "answer_as_pictured",
+         "confirm",
          "cancel_possible"
         ]
        },
@@ -55615,7 +56633,32 @@
        }
       ],
       "title": "Next Action",
-      "description": "what waits for the buyer now: answer 'received?', answer 'comme sur la photo ?', or cancel (still possible until the store confirms)"
+      "description": "what waits for the buyer now: answer 'received?', answer 'comme sur la photo ?', confirm an order a store typed for your number (POST /me/orders/{id}/confirm), or cancel (still possible until the store confirms)"
+     },
+     "confirm_by": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confirm By",
+      "description": "a Marché order not confirmed by the store yet: it cancels itself after this"
+     },
+     "receipt_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Receipt Number",
+      "description": "the receipt the store issued: its number (GET /me/orders/{id}/receipt)"
      },
      "last_event": {
       "anyOf": [
@@ -55949,6 +56992,39 @@
      "public_kind"
     ],
     "title": "MyProfileOut"
+   },
+   "MyReceiptOut": {
+    "properties": {
+     "receipt_number": {
+      "type": "string",
+      "title": "Receipt Number"
+     },
+     "pdf_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pdf Url",
+      "description": "short-lived link to the PDF; null when the store issued the number without rendering the file"
+     },
+     "verify_url": {
+      "type": "string",
+      "title": "Verify Url",
+      "description": "the public check of the receipt (/r/{number})"
+     }
+    },
+    "type": "object",
+    "required": [
+     "receipt_number",
+     "pdf_url",
+     "verify_url"
+    ],
+    "title": "MyReceiptOut",
+    "description": "\"Mon reçu\": the receipt the store issued for the order."
    },
    "MyReviewOut": {
     "properties": {
@@ -56454,6 +57530,94 @@
       ],
       "title": "Sort",
       "default": "newest"
+     },
+     "condition": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 32
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Condition",
+      "description": "a condition code"
+     },
+     "type": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 32
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Type",
+      "description": "a product type code"
+     },
+     "size": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 32
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Size",
+      "description": "a size code, in stock"
+     },
+     "colour": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 32
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Colour",
+      "description": "a colour code, in stock"
+     },
+     "store_type": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 32
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Store Type",
+      "description": "a store type code"
+     },
+     "in_stock": {
+      "type": "boolean",
+      "title": "In Stock",
+      "default": false
+     },
+     "option": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 6,
+      "title": "Option",
+      "description": "`axis:value`, as on the search"
+     },
+     "fact": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 6,
+      "title": "Fact",
+      "description": "`field:value`, as on the search"
      }
     },
     "type": "object",
@@ -56527,6 +57691,80 @@
        "price_desc"
       ],
       "title": "Sort"
+     },
+     "condition": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Condition"
+     },
+     "type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Type"
+     },
+     "size": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Size"
+     },
+     "colour": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Colour"
+     },
+     "store_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Store Type"
+     },
+     "in_stock": {
+      "type": "boolean",
+      "title": "In Stock",
+      "default": false
+     },
+     "option": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Option"
+     },
+     "fact": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Fact"
      }
     },
     "type": "object",
@@ -56929,6 +58167,26 @@
      "communities"
     ],
     "title": "NewInMyCommunitiesOut"
+   },
+   "NewsProductOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name",
+      "description": "as the store wrote it"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name"
+    ],
+    "title": "NewsProductOut"
    },
    "NicknameAvailableOut": {
     "properties": {
@@ -57348,12 +58606,24 @@
       ],
       "title": "Case Number",
       "description": "its public code when it is a public dispute (GET /public/disputes/{case})"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title",
+      "description": "its title (your own words: it is your claim)"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status",
+      "description": "where it stands (submitted, awaiting_response, disputed...): the notice words it, with a link to the thread (GET /claims/{claim_id})"
      }
     },
     "type": "object",
     "required": [
      "claim_id",
-     "case_number"
+     "case_number",
+     "title",
+     "status"
     ],
     "title": "OpenDisputeOut",
     "description": "Your other claim on the same target that is still open (CLM-1: said, never blocked: it may\nbe another order or another problem)."
@@ -64040,6 +65310,11 @@
      "story_url": {
       "type": "string",
       "title": "Story Url"
+     },
+     "post_url": {
+      "type": "string",
+      "title": "Post Url",
+      "default": ""
      }
     },
     "type": "object",
@@ -64919,6 +66194,20 @@
      },
      "viewer": {
       "$ref": "#/components/schemas/PageViewerOut"
+     },
+     "reply_week": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/ReplyDayOut"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reply Week"
      }
     },
     "type": "object",
@@ -66509,6 +67798,14 @@
       "type": "object",
       "title": "Limits"
      },
+     "rating_proof_kinds": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Rating Proof Kinds",
+      "default": []
+     },
      "names": {
       "$ref": "#/components/schemas/LookupNamesOut"
      },
@@ -66766,6 +68063,48 @@
      "reason"
     ],
     "title": "RemoveEdgeIn"
+   },
+   "ReplyDayOut": {
+    "properties": {
+     "day": {
+      "type": "string",
+      "enum": [
+       "mon",
+       "tue",
+       "wed",
+       "thu",
+       "fri",
+       "sat",
+       "sun"
+      ],
+      "title": "Day"
+     },
+     "hours": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hours",
+      "description": "median reply time in hours of the buyers who wrote that day; null: nobody waited for an answer that day"
+     },
+     "answers": {
+      "type": "integer",
+      "title": "Answers",
+      "description": "how many answers the median is over"
+     }
+    },
+    "type": "object",
+    "required": [
+     "day",
+     "hours",
+     "answers"
+    ],
+    "title": "ReplyDayOut",
+    "description": "One day of \"Quand elle répond\" (Infos tab): how fast the store answered the buyers who\nwrote that day of the week (Tunis time), over the same window as `facts.reply_hours`."
    },
    "ReplyIn": {
     "properties": {
@@ -69567,6 +70906,11 @@
      },
      "changes": {
       "$ref": "#/components/schemas/SavedItemSearchChangesOut"
+     },
+     "alert_new": {
+      "type": "boolean",
+      "title": "Alert New",
+      "description": "\"alerte nouveautés\" is on (`PATCH /me/saved/searches/{id}` switches it)"
      }
     },
     "type": "object",
@@ -69579,7 +70923,8 @@
      "available",
      "type",
      "item",
-     "changes"
+     "changes",
+     "alert_new"
     ],
     "title": "SavedItemSearchOut"
    },
@@ -73328,6 +74673,12 @@
       "type": "boolean",
       "title": "Parcel Photo"
      },
+     "has_note": {
+      "type": "boolean",
+      "title": "Has Note",
+      "description": "the store wrote its private note on the order",
+      "default": false
+     },
      "went_well": {
       "anyOf": [
        {
@@ -74571,6 +75922,51 @@
     "title": "StoreHeaderOut",
     "description": "The store chip at the top of every \"Ma boutique\" tab."
    },
+   "StoreHolidaysIn": {
+    "properties": {
+     "first_day": {
+      "type": "string",
+      "format": "date",
+      "title": "First Day",
+      "description": "today or later (or the planned first day, unchanged)"
+     },
+     "last_day": {
+      "type": "string",
+      "format": "date",
+      "title": "Last Day",
+      "description": "not before the first day; `store_holiday_max_days` at most"
+     }
+    },
+    "type": "object",
+    "required": [
+     "first_day",
+     "last_day"
+    ],
+    "title": "StoreHolidaysIn"
+   },
+   "StoreHolidaysOut": {
+    "properties": {
+     "first_day": {
+      "type": "string",
+      "format": "date",
+      "title": "First Day",
+      "description": "the store pauses itself that day"
+     },
+     "last_day": {
+      "type": "string",
+      "format": "date",
+      "title": "Last Day",
+      "description": "it reopens by itself the day after"
+     }
+    },
+    "type": "object",
+    "required": [
+     "first_day",
+     "last_day"
+    ],
+    "title": "StoreHolidaysOut",
+    "description": "'Congés prévus' (Ma boutique > Réglages): Tunis days, both included."
+   },
    "StoreLookupIn": {
     "properties": {
      "url": {
@@ -74626,27 +76022,117 @@
        "dispute_new",
        "dispute_answered",
        "dispute_resolved",
-       "dispute_decided"
+       "dispute_decided",
+       "product_new",
+       "product_price",
+       "product_back",
+       "order_milestone"
       ],
       "title": "Kind",
-      "description": "a dispute went public | the store answered | both sides settled | a moderator decided"
-     },
-     "case_number": {
-      "type": "string",
-      "title": "Case Number"
+      "description": "dispute_new: a dispute went public | dispute_answered: the store answered | dispute_resolved: both sides settled | dispute_decided: a moderator decided | product_new: products put online that day (count, the newest in product) | product_price: a new price or a promotion (price_old -> price_new) | product_back: a product back in stock | order_milestone: the store's finished orders reached `count` (delivered and received, its facts record's count)"
      },
      "at": {
       "type": "string",
       "format": "date-time",
       "title": "At"
+     },
+     "link": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Link",
+      "description": "the website path it opens (a dispute, a product, the store's page); null: a store without a page on TrustLinkTN"
+     },
+     "case_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Case Number",
+      "description": "dispute_*: the public code"
+     },
+     "product": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/NewsProductOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "product_*"
+     },
+     "count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Count",
+      "description": "product_new: how many products that day; order_milestone: the Nth"
+     },
+     "price_old": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Price Old",
+      "description": "product_price: from"
+     },
+     "price_new": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Price New",
+      "description": "product_price: to"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Currency"
      }
     },
     "type": "object",
     "required": [
      "store",
      "kind",
+     "at",
+     "link",
      "case_number",
-     "at"
+     "product",
+     "count",
+     "price_old",
+     "price_new",
+     "currency"
     ],
     "title": "StoreNewsItemOut"
    },
@@ -75142,6 +76628,18 @@
       ],
       "title": "Note",
       "description": "the store's private note"
+     },
+     "receipt_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Receipt Number",
+      "description": "the receipt issued for the order (POST /orders/{id}/receipt); null before"
      },
      "tracking": {
       "anyOf": [
@@ -76853,6 +78351,17 @@
        }
       ],
       "title": "Preparation Default"
+     },
+     "night_reply": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Night Reply"
      }
     },
     "type": "object",
@@ -76894,6 +78403,12 @@
       "type": "boolean",
       "title": "Weekly Summary",
       "description": "the Monday summary"
+     },
+     "night_reply": {
+      "type": "boolean",
+      "title": "Night Reply",
+      "description": "a buyer who writes during the quiet window (22 h to 8 h, settings) gets one automatic answer per conversation and night; it never counts as the store's answer",
+      "default": false
      }
     },
     "type": "object",
@@ -76917,6 +78432,12 @@
      "saves": {
       "type": "integer",
       "title": "Saves"
+     },
+     "saves_previous_week": {
+      "type": "integer",
+      "title": "Saves Previous Week",
+      "description": "the same count over the 7 days before `week_start` (the band's change)",
+      "default": 0
      },
      "by_product": {
       "items": {
@@ -77189,6 +78710,33 @@
       ],
       "title": "Business Phone",
       "description": "its own SMS-confirmed business number, E.164 (never the owner's phone)"
+     },
+     "paused_by": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "owner",
+         "holiday"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Paused By",
+      "description": "status `paused`: by the owner's switch, or by its planned holidays"
+     },
+     "holidays": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/StoreHolidaysOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "its planned holidays (null: none planned)"
      }
     },
     "type": "object",
@@ -77910,6 +79458,41 @@
     ],
     "title": "TargetOut"
    },
+   "TaskSnoozeOut": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "until": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Until",
+      "description": "when it comes back in the queue"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "until"
+    ],
+    "title": "TaskSnoozeOut",
+    "description": "A task put off (\"Rappeler demain\")."
+   },
+   "TaskSnoozesClearedOut": {
+    "properties": {
+     "restored": {
+      "type": "integer",
+      "title": "Restored"
+     }
+    },
+    "type": "object",
+    "required": [
+     "restored"
+    ],
+    "title": "TaskSnoozesClearedOut",
+    "description": "'Les remettre': how many put-off tasks came back."
+   },
    "TextCheckIn": {
     "properties": {
      "text": {
@@ -78122,7 +79705,7 @@
        }
       ],
       "title": "Target Url",
-      "description": "a pasted link, instead of `target_id`"
+      "description": "a pasted link, instead of `target_id`; a public dispute's page (`.../disputes/TL-2026-0143`) names that dispute"
      },
      "body": {
       "type": "string",
@@ -78573,7 +80156,8 @@
        "comment",
        "rating",
        "message",
-       "delivery_company"
+       "delivery_company",
+       "dispute"
       ],
       "title": "Type"
      },
@@ -79053,6 +80637,25 @@
      },
      "tiles": {
       "$ref": "#/components/schemas/TodayTilesOut"
+     },
+     "snoozed": {
+      "type": "integer",
+      "title": "Snoozed",
+      "description": "tasks the owner put off, out of the groups until they come back",
+      "default": 0
+     },
+     "snoozed_until": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Snoozed Until",
+      "description": "when the first put-off task comes back"
      }
     },
     "type": "object",
@@ -79381,6 +80984,12 @@
         "type": "null"
        }
       ]
+     },
+     "snoozable": {
+      "type": "boolean",
+      "title": "Snoozable",
+      "description": "'Rappeler demain' is offered (kinds of `store_task_snooze_kinds`)",
+      "default": false
      }
     },
     "type": "object",
@@ -80837,6 +82446,131 @@
      "days"
     ],
     "title": "WeekStatsOut"
+   },
+   "WeeklyProductOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name"
+    ],
+    "title": "WeeklyProductOut"
+   },
+   "WeeklySummaryPreviewOut": {
+    "properties": {
+     "on": {
+      "type": "boolean",
+      "title": "On",
+      "description": "the owner kept the Monday summary on"
+     },
+     "next_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Next At",
+      "description": "the next Monday at `store_weekly_summary_hour`, Tunis"
+     },
+     "week_start": {
+      "type": "string",
+      "format": "date",
+      "title": "Week Start"
+     },
+     "week_end": {
+      "type": "string",
+      "format": "date",
+      "title": "Week End",
+      "description": "the Sunday of that week"
+     },
+     "would_send": {
+      "type": "boolean",
+      "title": "Would Send",
+      "description": "false when nothing happened or waits: no summary is sent then"
+     },
+     "orders": {
+      "type": "integer",
+      "title": "Orders"
+     },
+     "orders_before": {
+      "type": "integer",
+      "title": "Orders Before",
+      "description": "orders the week before"
+     },
+     "returned": {
+      "type": "integer",
+      "title": "Returned",
+      "description": "parcels that came back that week"
+     },
+     "returned_top_governorate": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CodeNameOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "best_product": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/WeeklyProductOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the most units sold that week"
+     },
+     "answer_hours_avg": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answer Hours Avg",
+      "description": "average wait of a buyer's message before the store's next one, in hours"
+     },
+     "cash_waiting": {
+      "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+      "title": "Cash Waiting",
+      "description": "what carriers still owe for delivered parcels"
+     },
+     "currency": {
+      "type": "string",
+      "title": "Currency",
+      "default": "TND"
+     }
+    },
+    "type": "object",
+    "required": [
+     "on",
+     "next_at",
+     "week_start",
+     "week_end",
+     "would_send",
+     "orders",
+     "orders_before",
+     "returned",
+     "returned_top_governorate",
+     "best_product",
+     "answer_hours_avg",
+     "cash_waiting"
+    ],
+    "title": "WeeklySummaryPreviewOut",
+    "description": "'Ce que vous recevrez lundi à 9 h': the Monday summary as it reads now, with the numbers of\nthe last whole week (Monday to Sunday, Tunis days). Numbers, ids and names only."
    },
    "WhatsAppMessageOut": {
     "properties": {

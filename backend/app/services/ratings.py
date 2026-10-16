@@ -80,6 +80,15 @@ def uses_label_words(text: str | None, words: list[str]) -> bool:
     return any(re.search(rf"(?<!\w){re.escape(w.lower())}(?!\w)", low) for w in words)
 
 
+def rater_ids(rating: StoreRating) -> dict[str, str]:
+    """The ids a notice to the review's author carries: the review, and its order when it has one
+    (the notice opens her order: services/push/links.py)."""
+    ids = {"rating_id": str(rating.id)}
+    if rating.order_id is not None:
+        ids["order_id"] = str(rating.order_id)
+    return ids
+
+
 class RatingService:
     def __init__(self, session: AsyncSession, crypto: IdentifierCrypto):
         self.s = session
@@ -216,9 +225,7 @@ class RatingService:
         if rating.store_reply:
             raise ConflictError("you already replied", code="already_replied")
         rating.store_reply, rating.replied_at = text.strip(), datetime.now(UTC)
-        await notify_user(
-            self.s, rating.rater_user_id, "rating.replied", {"rating_id": str(rating.id)}
-        )
+        await notify_user(self.s, rating.rater_user_id, "rating.replied", rater_ids(rating))
         await self.s.flush()
         return rating
 
@@ -260,7 +267,7 @@ class RatingService:
             self.s,
             rating.rater_user_id,
             "rating.decided",
-            {"rating_id": str(rating.id), "status": rating.status},
+            {**rater_ids(rating), "status": rating.status},
         )
         if publish:
             await self.notify_store(rating)

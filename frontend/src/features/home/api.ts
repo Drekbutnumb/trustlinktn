@@ -5,7 +5,7 @@
  * - the public disputes feed (`GET /public/disputes`), one thread for "Voir plus";
  * - the reader's marks: "pas intéressé" (and undo), "pourquoi je vois ça", follow a store.
  */
-import { api, unwrap } from "@/lib/api";
+import { api, ApiError, unwrap } from "@/lib/api";
 import type { components } from "@/lib/api";
 import { getDeviceKey } from "@/lib/auth";
 import { scanReportHref } from "@/lib/routes";
@@ -14,6 +14,8 @@ import { FEED_PAGE } from "./data";
 import type { FeedTab, PlatformFilter } from "./types";
 
 type Schemas = components["schemas"];
+
+const CAPTION_LANGUAGES = ["ar", "fr", "en", "derja"] as const;
 
 export type DisputeCard = Schemas["DisputeCardOut"];
 export type DisputeThread = Schemas["DisputeThreadOut"];
@@ -67,7 +69,7 @@ export async function getSuggestedStores(signal?: AbortSignal): Promise<StoreCar
 
 export type PostCard = Schemas["PostCardOut"];
 export type Community = Schemas["CommunityOut"];
-export type CommunityTab = "for_you" | "latest" | "unanswered" | "following";
+export type CommunityTab = "for_you" | "latest" | "unanswered" | "shared" | "following";
 
 export async function getCommunityFeed(
   tab: CommunityTab,
@@ -121,8 +123,116 @@ export async function createPost(body: {
   /** kind `shared_product`: the Marché product and its card (big or mini). */
   product_id?: string;
   product_card?: "big" | "mini";
+  /** kind `store_post`: as this verified store she owns (the post shows the store, never her). */
+  store_profile_id?: string;
+  /** store posts only (DT). */
+  price?: string;
+  /** pictures uploaded first (`uploadPicture`), masked when the check asked. */
+  media_ids?: string[];
+  /** ar | derja | fr | en (left out: detected). */
+  language?: string;
+  /** kind `shared_dispute`: the public dispute she is a party to. */
+  case_number?: string;
 }): Promise<PostCard> {
   return unwrap(api.POST("/api/v1/posts", { body }));
+}
+
+// ---------- the composer's helpers ----------
+
+export type PostTarget = Schemas["PostTargetOut"];
+export type ComposerHints = Schemas["ComposerHintsOut"];
+export type MyClaim = Schemas["MyClaimOut"];
+export type Proposal = Schemas["ProposalOut"];
+export type FeedReason = Schemas["FeedReasonOut"];
+
+/** Her verified store, to post as it ("Publier en tant que …"); null without one. */
+export async function getMyStore(
+  signal?: AbortSignal,
+): Promise<{ profileId: string; name: string } | null> {
+  const out = await unwrap(api.GET("/api/v1/me/store", { signal }));
+  if (!out.profile || out.verification.state !== "verified") return null;
+  return {
+    profileId: out.profile.profile_id,
+    name: out.profile.name ?? (out.profile.handle ? `@${out.profile.handle}` : out.profile.url),
+  };
+}
+
+/** The category communities her store posts in, with what is left today. */
+export async function getPostTargets(signal?: AbortSignal): Promise<PostTarget[]> {
+  return (await unwrap(api.GET("/api/v1/me/store/post-targets", { signal }))).items;
+}
+
+/**
+ * "Rédiger la légende": a caption for a store post (facts, no number, no label). `null` when the AI
+ * module is off (404: the button hides).
+ */
+export async function draftCaption(
+  title: string,
+  notes: string,
+  language: string | null,
+): Promise<{ caption: string; hashtags: string[] } | null> {
+  try {
+    const out = await unwrap(
+      api.POST("/api/v1/ai/post-caption", {
+        body: {
+          title,
+          notes: notes || null,
+          // the API reads these four; anything else lets it pick
+          language: CAPTION_LANGUAGES.find((l) => l === language) ?? null,
+        },
+      }),
+    );
+    return { caption: out.caption, hashtags: out.hashtags };
+  } catch (e) {
+    if (e instanceof ApiError && e.isModuleOff) return null;
+    throw e;
+  }
+}
+
+/** While writing: similar posts already written (answered first) and where they live. */
+export function getComposerHints(
+  title: string,
+  body: string,
+  signal?: AbortSignal,
+): Promise<ComposerHints> {
+  return unwrap(api.POST("/api/v1/community/composer-hints", { body: { title, body }, signal }));
+}
+
+/** Her own claims and the ones about her (a store answers for them): the disputes she may share. */
+export async function getMyDisputes(
+  signal?: AbortSignal,
+): Promise<{ mine: MyClaim[]; against: MyClaim[] }> {
+  const [mine, against] = await Promise.all([
+    unwrap(api.GET("/api/v1/me/claims", { signal })),
+    unwrap(api.GET("/api/v1/me/claims-against", { signal })).catch(() => [] as MyClaim[]),
+  ]);
+  return { mine, against };
+}
+
+// ---------- the reader's marks on a post ----------
+
+/** "Pas intéressé" (and its undo): the post leaves her feed; nobody else is affected. */
+export async function setPostNotInterested(postId: string, on: boolean): Promise<void> {
+  await unwrap(
+    on
+      ? api.POST("/api/v1/feed/not-interested", { body: { post_id: postId } })
+      : api.DELETE("/api/v1/feed/not-interested/{post_id}", {
+          params: { path: { post_id: postId } },
+        }),
+  );
+}
+
+/** "Pourquoi je vois ça": facts about her follows and activity and about the post. */
+export async function explainPost(postId: string): Promise<FeedReason[]> {
+  const out = await unwrap(
+    api.GET("/api/v1/feed/explain/{post_id}", { params: { path: { post_id: postId } } }),
+  );
+  return out.reasons;
+}
+
+/** "Mes propositions": her community proposals, newest first, with the admin's reason. */
+export function getMyProposals(signal?: AbortSignal): Promise<Proposal[]> {
+  return unwrap(api.GET("/api/v1/me/community-proposals", { signal }));
 }
 
 /** Toggle the reader's reaction on a post ("upvote" = Utile, "save" = Enregistrer). */
@@ -138,7 +248,7 @@ export async function reactToPost(postId: string, kind: "upvote" | "save" | "sha
 /** What the hub's words find: verified stores, communities and posts (never people). */
 export interface SearchResult {
   stores: { id: string; name: string; href: string }[];
-  communities: { id: string; name: string }[];
+  communities: { id: string; name: string; slug: string }[];
   posts: { id: string; title: string; community: string }[];
 }
 
@@ -150,7 +260,11 @@ export async function search(q: string, signal?: AbortSignal): Promise<SearchRes
       name: s.display_name,
       href: scanReportHref(s.url),
     })),
-    communities: (out.communities?.items ?? []).map((c) => ({ id: c.id, name: c.name })),
+    communities: (out.communities?.items ?? []).map((c) => ({
+      id: c.id,
+      name: c.name,
+      slug: c.slug,
+    })),
     posts: (out.posts?.items ?? []).map((p) => ({
       id: p.id,
       title: p.title,

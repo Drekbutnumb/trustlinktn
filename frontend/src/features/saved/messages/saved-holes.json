@@ -1,0 +1,110 @@
+{
+  "fr": {
+    "saved": {
+      "holes": {
+        "more": "Voir plus",
+        "alertNew": "Alerte nouveautés",
+        "rename": "Renommer",
+        "renameLabel": "Nom de la recherche",
+        "undo": {
+          "removed": "Retiré de vos enregistrés",
+          "go": "Annuler",
+          "failed": "Il n'a pas pu revenir. Enregistrez-le de nouveau.",
+          "removeFailed": "Il n'a pas pu être retiré. Réessayez."
+        },
+        "lists": {
+          "manage": "Gérer la liste « {name} »",
+          "renameLabel": "Nom de la liste",
+          "rename": "Renommer",
+          "delete": "Supprimer la liste",
+          "deleteNote": "Ce qu'elle contient revient hors liste. Rien de ce que vous avez enregistré n'est perdu.",
+          "deleteYes": "Supprimer",
+          "keep": "Garder",
+          "failed": "Ça n'a pas marché. Réessayez."
+        },
+        "home": {
+          "k": "Chez vous",
+          "count": "{n, plural, =0 {Aucun enregistrement de vos produits cette semaine} one {# enregistrement de vos produits cette semaine} other {# enregistrements de vos produits cette semaine}}",
+          "up": "+{n}",
+          "down": "−{n}",
+          "same": "=",
+          "vs": "par rapport à la semaine d'avant",
+          "never": "le nombre seulement, jamais qui",
+          "go": "Voir dans Ma boutique"
+        }
+      }
+    }
+  },
+  "ar": {
+    "saved": {
+      "holes": {
+        "more": "عرض المزيد",
+        "alertNew": "تنبيه بالجديد",
+        "rename": "إعادة التسمية",
+        "renameLabel": "اسم البحث",
+        "undo": {
+          "removed": "أُزيل من محفوظاتك",
+          "go": "تراجع",
+          "failed": "تعذّرت إعادته. احفظه من جديد.",
+          "removeFailed": "تعذّرت إزالته. أعد المحاولة."
+        },
+        "lists": {
+          "manage": "إدارة القائمة «{name}»",
+          "renameLabel": "اسم القائمة",
+          "rename": "إعادة التسمية",
+          "delete": "حذف القائمة",
+          "deleteNote": "ما فيها يعود خارج القوائم. لا يضيع شيء مما حفظته.",
+          "deleteYes": "حذف",
+          "keep": "الإبقاء عليها",
+          "failed": "لم ينجح ذلك. أعد المحاولة."
+        },
+        "home": {
+          "k": "عندك",
+          "count": "{n, plural, =0 {لا حفظ لمنتجاتك هذا الأسبوع} one {حفظ واحد لمنتجاتك هذا الأسبوع} other {# حفظ لمنتجاتك هذا الأسبوع}}",
+          "up": "+{n}",
+          "down": "−{n}",
+          "same": "=",
+          "vs": "مقارنة بالأسبوع السابق",
+          "never": "العدد فقط، وليس من",
+          "go": "عرض في متجري"
+        }
+      }
+    }
+  },
+  "en": {
+    "saved": {
+      "holes": {
+        "more": "See more",
+        "alertNew": "New results alert",
+        "rename": "Rename",
+        "renameLabel": "The search's name",
+        "undo": {
+          "removed": "Taken off your saved things",
+          "go": "Undo",
+          "failed": "It could not come back. Save it again.",
+          "removeFailed": "It could not be taken off. Try again."
+        },
+        "lists": {
+          "manage": "Manage the list “{name}”",
+          "renameLabel": "The list's name",
+          "rename": "Rename",
+          "delete": "Delete the list",
+          "deleteNote": "What is in it goes back to no list. Nothing you saved is lost.",
+          "deleteYes": "Delete",
+          "keep": "Keep it",
+          "failed": "That did not work. Try again."
+        },
+        "home": {
+          "k": "At your store",
+          "count": "{n, plural, =0 {No saves of your products this week} one {# save of your products this week} other {# saves of your products this week}}",
+          "up": "+{n}",
+          "down": "−{n}",
+          "same": "=",
+          "vs": "compared with the week before",
+          "never": "the number only, never who",
+          "go": "See in My store"
+        }
+      }
+    }
+  }
+}

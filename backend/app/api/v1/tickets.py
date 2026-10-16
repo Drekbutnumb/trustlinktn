@@ -73,8 +73,9 @@ async def suggest_ticket_targets(
     subject: products of its orders, basket and comments; stores of its orders, follows and checks;
     buyers (a verified store's: nicknames of its orders; anyone's: accounts that commented under its
     posts); posts and comments around it; reviews on its store and its own; the last message of its
-    order conversations; delivery companies of its orders. Empty for "account" and "idea". A
-    pasted link stays possible (`target_url`).
+    order conversations; delivery companies of its orders; public disputes it filed or follows
+    (`personal_info`, by case number). Empty for "account" and "idea". A pasted link stays
+    possible (`target_url`): a public dispute's page names that dispute.
 
     Errors: `422 invalid_subject`."""
     row = await session.get(TicketSubject, subject)
@@ -96,11 +97,14 @@ async def send_ticket(
     `ticket_body_min_chars` = 20 characters, no label words: describe facts), and proof files
     (`evidence_ids`, uploaded with `POST /evidence/uploads`: yours, attached to nothing else).
     A ticket about a post, a comment or a product's comment also files a content report. Phone
-    numbers are allowed in the text: only the moderators read a ticket.
+    numbers are allowed in the text: only the moderators read a ticket. "Une info personnelle
+    visible" (`personal_info`) names a public dispute by its id or by its public link
+    (`target_url` = `.../disputes/TL-2026-0143`: no claim id is public).
 
     Errors: `422 invalid_subject`, `422 invalid_reason`, `422 reason_mismatch` (the reason is of
     another subject), `422 target_required` (which one? pick it or paste its link),
-    `422 invalid_target` (it does not exist, is yours, or this subject points at nothing),
+    `422 invalid_target` (it does not exist, is yours, this subject points at nothing, or the
+    dispute or its link is not a public dispute),
     `422 invalid_target_url`, `404 not_found` (a message you are not a side of),
     `403 own_content` (your own post or comment), `422 body_too_short`, `422 body_too_long`,
     `422 accusation_not_allowed` (a label word: `suggest: file_claim`), `422 proof_required`,

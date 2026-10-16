@@ -8,8 +8,9 @@
  * roles `ROLE_ROUTES`) but never spell a path. `BUILT_ROUTES` below says which of these routes
  * have a page yet (docs/frontend-architecture.md section 15 lists who links to the others).
  *
- * Pages the backend links to (`/c/{slug}`, `/r/{number}`, `/o/{token}`) are built by the backend
- * and are not listed here.
+ * Pages the backend links to (`/c/{slug}`, `/r/{number}`, `/o/{token}`, `/check/s/{code}`,
+ * `/verify-email?token=`): the backend builds their links from `PUBLIC_BASE_URL`, the web app
+ * serves them (`src/features/public-links`); the helpers at the bottom spell them once.
  */
 export const ROUTES = {
   /** The landing page and its scanner (visitors). */
@@ -18,9 +19,11 @@ export const ROUTES = {
   signIn: "/sign-in",
   /** Account creation (api map 2.1, 4.1). */
   signUp: "/sign-up",
+  /** The e-mail confirmation link (`?token=`, api map 4.0): the backend's e-mail opens it. */
+  verifyEmail: "/verify-email",
 
   /* ---- the app (signed-in pages and their guest versions), inside the app frame ---- */
-  /** "Accueil": the two feeds (Litiges, `?feed=communities`) (drawing home-desktop). */
+  /** "Accueil": the two feeds (Litiges, `?feed=community`) (drawing home-desktop). */
   home: "/home",
   /** "Vérifier": a store link or a number, the scan and the report (drawing verify-desktop).
    * A store link may travel as `?q=` (`checkReportHref()`); a number never does (api map 2.7). */
@@ -34,9 +37,10 @@ export const ROUTES = {
   /** Conversations (drawing messages-desktop). */
   messages: "/messages",
   moderation: "/moderation",
-  /** Every notification ("Voir toutes les notifications" under the bell). */
+  /** Every notification ("Voir toutes les notifications" under the bell, e-mails, push notices). */
   notifications: "/notifications",
-  /** Communities (api map 3.7); also the home's `?feed=communities`. */
+  /** Communities (api map 3.7): merged into the home, so the page sends on to `?feed=community`
+   * (`?community=<slug>` and `?subject=` kept; decisions "Communautés merged into the home"). */
   communities: "/communities",
   /** "Enregistrés" (drawing saved-desktop). */
   saved: "/saved",
@@ -131,6 +135,7 @@ export const BUILT_ROUTES: ReadonlySet<RoutePath> = new Set<RoutePath>([
   ROUTES.landing,
   ROUTES.signIn,
   ROUTES.signUp,
+  ROUTES.verifyEmail,
   ROUTES.home,
   ROUTES.setup,
   ROUTES.check,
@@ -144,11 +149,58 @@ export const BUILT_ROUTES: ReadonlySet<RoutePath> = new Set<RoutePath>([
   ROUTES.moderation,
   ROUTES.settings,
   ROUTES.saved,
+  ROUTES.notifications,
+  ROUTES.communities,
+  ROUTES.delivery,
 ]);
 
-/** Does this app path (locale-free, no query, no hash) have a page today? */
+/** The tabs of "Ma boutique" that have a page (`/dashboard/<tab>`, drawing dashboard-desktop). */
+export const DASHBOARD_TABS = [
+  "today",
+  "orders",
+  "products",
+  "analysis",
+  "market",
+  "delivery",
+  "reputation",
+  "settings",
+  "stock",
+  "releases",
+  "inbox",
+] as const;
+
+/** The sections of "Paramètres" (`/settings/<section>`, drawing settings-desktop). */
+export const SETTINGS_SECTIONS = [
+  "account",
+  "shop",
+  "privacy",
+  "notifications",
+  "delivery",
+  "selling",
+  "security",
+  "tickets",
+  "help",
+  "restrictions",
+] as const;
+
+export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
+
+/** The pages under a built route, by their parent: `/dashboard/<tab>`, `/settings/<section>`. */
+const SUB_PAGES: Readonly<Record<string, readonly string[]>> = {
+  [ROUTES.dashboard]: DASHBOARD_TABS,
+  [ROUTES.settings]: SETTINGS_SECTIONS,
+};
+
+/**
+ * Does this app path (locale-free, no query, no hash) have a page today? A route of
+ * `BUILT_ROUTES`, or one tab of "Ma boutique" / one section of "Paramètres".
+ */
 export function isBuiltRoute(pathname: string): boolean {
-  return (BUILT_ROUTES as ReadonlySet<string>).has(pathname);
+  if ((BUILT_ROUTES as ReadonlySet<string>).has(pathname)) return true;
+  const at = pathname.lastIndexOf("/");
+  if (at <= 0) return false;
+  const children = SUB_PAGES[pathname.slice(0, at)];
+  return children !== undefined && children.includes(pathname.slice(at + 1));
 }
 
 /**
@@ -160,12 +212,26 @@ export function scanReportHref(input: string): string {
   return `${ROUTES.check}?q=${encodeURIComponent(input)}`;
 }
 
+/** The query key that opens "Ajouter une preuve d'achat" over a store's report. */
+export const RECEIPT_PARAM = "receipt";
+
+/**
+ * "Ajouter une preuve d'achat" for a store bought from outside the Marché: its report with the
+ * proof-of-purchase window open (`/check?q=<store link>&receipt=1`). Store links only.
+ */
+export function addReceiptHref(input: string): string {
+  return `${scanReportHref(input)}&${RECEIPT_PARAM}=1`;
+}
+
+/** A delivery company's public page: `/delivery?company=<code>` (a code of `GET /reference` carriers). */
+export function deliveryCompanyHref(code: string): string {
+  return `${ROUTES.delivery}?company=${encodeURIComponent(code)}`;
+}
+
 /* ---- sections of a page (build map: `/settings/{section}`, `/dashboard/{tab}`) ---- */
 
 /** One section of "Paramètres" (drawing settings-desktop): `tickets` holds "Contacter un modérateur". */
-export function settingsHref(
-  section: "tickets" | "shop" | "privacy" | "notifications" | "account",
-): string {
+export function settingsHref(section: SettingsSection): string {
   return `${ROUTES.settings}/${section}`;
 }
 
@@ -223,6 +289,28 @@ export function productHref(id: string): string {
 /** The ordering page for one store of the basket (drawing order-desktop; opens in a new tab). */
 export function checkoutHref(storeProfileId: string): string {
   return `${ROUTES.checkout}?store=${encodeURIComponent(storeProfileId)}`;
+}
+
+/* ---- pages behind links the backend sends (api map 1 "Pages the backend links to") ---- */
+
+/** The neutral preview behind "Partager" on a store's report (`POST /lookup/store/share`). */
+export function sharedReportHref(code: string): string {
+  return `${ROUTES.check}/s/${encodeURIComponent(code)}`;
+}
+
+/** A store's trust card (api map 3.3): its link, QR code and story image open it. */
+export function trustCardHref(slug: string): string {
+  return `/c/${encodeURIComponent(slug)}`;
+}
+
+/** The receipt check (api map 3.5): the QR code printed on a receipt opens it. */
+export function receiptHref(number: string): string {
+  return `/r/${encodeURIComponent(number)}`;
+}
+
+/** The order of a WhatsApp message (api map 3.6): what the buyer opens to confirm or answer. */
+export function orderLinkHref(token: string): string {
+  return `/o/${encodeURIComponent(token)}`;
 }
 
 /** A moderator page: a section (`/moderation/claims`) or one item of it (`/moderation/claims/<id>`). */

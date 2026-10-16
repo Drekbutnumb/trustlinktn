@@ -8,7 +8,7 @@
  */
 import type { IconName } from "@/components/ui";
 import type { Counters } from "@/lib/api";
-import { profileHref, ROUTES } from "@/lib/routes";
+import { profileHref, ROUTES, settingsHref } from "@/lib/routes";
 
 /** Who the frame is drawn for. */
 export type FrameAudience = "guest" | "buyer" | "store";
@@ -135,14 +135,18 @@ export function badgeCount(item: { badge?: BadgeSource }, counters: Counters | n
 }
 
 /**
- * Where a menu entry goes for this account: "Profil" to the member's own profile, "Ma boutique"
- * to the new-store page while the store is not verified (option A, decisions "Build section 0").
+ * Where a menu entry goes for this account: "Profil" to the member's own profile (by her public
+ * nickname, `handle`; an account without one goes to Paramètres > Compte, where she picks it: a
+ * path is never built from a display name or a phone), "Ma boutique" to the new-store page while
+ * the store is not verified (option A, decisions "Build section 0").
  */
 export function hrefFor(
   item: { id: string; href: string },
-  account: { nickname?: string | null; kind?: string } | null,
+  account: { handle?: string | null; kind?: string } | null,
 ): string {
-  if (item.id === "profile" && account?.nickname) return profileHref(account.nickname);
+  if (item.id === "profile" && account) {
+    return account.handle ? profileHref(account.handle) : settingsHref("account");
+  }
   if (item.id === "dashboard" && account?.kind === "storeUnverified") return ROUTES.setup;
   return item.href;
 }

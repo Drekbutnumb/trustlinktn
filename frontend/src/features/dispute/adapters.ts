@@ -257,6 +257,7 @@ export function fromClaim(
     state,
     status,
     typeLabel: detail.type ? ctx.labels.type(detail.type) : null,
+    typeCode: detail.type ?? null,
     title: hidden ? [] : plain(detail.title),
     amount: detail.amount,
     currency: detail.currency,
@@ -276,6 +277,10 @@ export function fromClaim(
       : ctx.target,
     order: ctx.order ?? null,
     claimantSince: ctx.claimantSince ?? null,
+    // the parties read the storyline as written (the server sends none while it is hidden)
+    timeline: hidden
+      ? []
+      : (detail.timeline ?? []).map((e) => ({ at: e.at, text: plain(e.event), withheld: false })),
     blocks,
     turn,
     ending: endingOf(detail, status, viewer),
@@ -375,6 +380,7 @@ export function fromPublic(
     state,
     status,
     typeLabel: thread.type ? ctx.labels.type(thread.type) : null,
+    typeCode: thread.type ?? null,
     title: toSegments(thread.title),
     amount: thread.amount,
     currency: thread.currency,
@@ -390,6 +396,12 @@ export function fromPublic(
         }
       : null,
     claimantSince: thread.claimant.member_since,
+    // the storyline as the public reads it: masked, a step with a label word withheld
+    timeline: (thread.timeline ?? []).map((e) => ({
+      at: e.at,
+      text: toSegments(e.text),
+      withheld: e.text.withheld || !e.text.text,
+    })),
     blocks,
     // The server says whose turn it is and until when; the public never writes.
     turn: thread.turn_holder

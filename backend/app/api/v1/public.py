@@ -26,7 +26,7 @@ from app.services.receipts import qr_png
 from app.services.reviews.present import shape_extras
 from app.services.reviews.shape import criteria_of, stars_of
 from app.services.settings import get_setting
-from app.services.trust_cards import TrustCardService, card_url, render_story
+from app.services.trust_cards import TrustCardService, card_url, render_post, render_story
 
 router = APIRouter(prefix="/api/v1/public", tags=["public pages"])
 
@@ -308,6 +308,7 @@ class PublicCardOut(BaseModel):
     generated_at: datetime  # live: this page is built at every view
     url: str
     story_url: str  # 1080x1920 PNG for an Instagram story (QR to this card)
+    post_url: str = ""  # 1080x1080 PNG for a square post (QR to this card)
 
 
 class CheckIn(BaseModel):
@@ -352,6 +353,7 @@ async def get_trust_card(slug: str, session: DbSession, redis: RedisDep) -> Publ
         generated_at=v.generated_at,
         url=card_url(v.card.slug),
         story_url=f"/api/v1/public/cards/{v.card.slug}/story.png",
+        post_url=f"/api/v1/public/cards/{v.card.slug}/post.png",
     )
 
 
@@ -368,6 +370,22 @@ async def get_trust_card_story(slug: str, session: DbSession, redis: RedisDep) -
     Errors: `404 not_found`."""
     v = await TrustCardService(session, redis, get_crypto()).view(slug, count_view=False)
     png = await asyncio.to_thread(render_story, v)
+    return Response(png, media_type="image/png", headers={"Cache-Control": "no-store"})
+
+
+@router.get(
+    "/cards/{slug}/post.png",
+    response_class=Response,
+    responses=PNG,
+    summary="Trust card as a square post image",
+)
+async def get_trust_card_post(slug: str, session: DbSession, redis: RedisDep) -> Response:
+    """Anyone, no sign-in. The card as a square post (1080x1080 PNG) for the store's page: store,
+    badge, facts, QR to the card. The same facts as the card and the story.
+
+    Errors: `404 not_found`."""
+    v = await TrustCardService(session, redis, get_crypto()).view(slug, count_view=False)
+    png = await asyncio.to_thread(render_post, v)
     return Response(png, media_type="image/png", headers={"Cache-Control": "no-store"})
 
 

@@ -154,6 +154,10 @@ class StoreOrderDetailOut(StoreOrderItemOut):
     delivery: StoreOrderDeliveryOut
     steps: list[StoreOrderStepOut]  # every state change (and the store's own notes), oldest first
     note: str | None = Field(description="the store's private note")
+    receipt_number: str | None = Field(
+        default=None,
+        description="the receipt issued for the order (POST /orders/{id}/receipt); null before",
+    )
     tracking: StoreOrderTrackingOut | None
     parcel_photo: StoreOrderParcelPhotoOut | None = Field(
         default=None, description="the store's photo of the packed parcel, if it took one"
@@ -298,6 +302,9 @@ class StoreBoardRowOut(StoreOrderItemOut):
     city: str | None
     channel: CodeNameOut | None  # where an order of the order book was taken; null on the Marché
     parcel_photo: bool  # the photo of the packed parcel is taken
+    has_note: bool = Field(
+        default=False, description="the store wrote its private note on the order"
+    )
     went_well: StoreBoardWentWellOut | None = Field(
         description="a Marché order the buyer received: the two answers; null otherwise"
     )

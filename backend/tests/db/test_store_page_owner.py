@@ -269,6 +269,30 @@ async def test_the_cover_and_the_logo_are_finished_uploads_of_the_owner(api, ses
     assert (await patch(api, chic, cover_media_id=None)).json()["cover"] is None
 
 
+async def test_a_cover_or_a_logo_is_checked_like_a_product_photo(api, session, chic):
+    """A visible phone number on the cover or the logo is refused until it is masked (the page
+    shows the business number only); a file that is not a picture is not a cover."""
+    flagged = await make_picture(session, chic.user_id)
+    flagged.facts = {"check": {"checked": True, "phones": [{"x": 1, "y": 1, "w": 10, "h": 4}]}}
+    masked = await make_picture(session, chic.user_id)
+    box = {"x": 1, "y": 1, "w": 10, "h": 4}
+    masked.facts = {"check": {"checked": True, "phones": [box], "masked": ["phone"]}}
+    pdf = await make_picture(session, chic.user_id)
+    pdf.mime = "application/pdf"
+    await session.commit()
+    for field in ("cover_media_id", "logo_media_id"):
+        r = await patch(api, chic, **{field: str(flagged.id)})
+        assert r.status_code == 422 and err(r)["code"] == "media_flagged", (field, r.text)
+        assert err(r)["field"] == field
+        r = await patch(api, chic, **{field: str(pdf.id)})
+        assert r.status_code == 422 and err(r)["code"] == "media_not_found", field
+    # once masked, the same picture is accepted
+    r = await patch(api, chic, cover_media_id=str(masked.id))
+    assert r.status_code == 200 and r.json()["cover"]["id"] == str(masked.id)
+    details = await session.get(StoreDetails, chic.profile.id, populate_existing=True)
+    assert details.cover_media_id == masked.id and details.logo_media_id is None
+
+
 async def test_only_a_verified_store_s_own_owner_writes(
     api, session, signup, verified_stores, chic
 ):

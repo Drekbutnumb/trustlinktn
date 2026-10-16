@@ -1,0 +1,686 @@
+{
+  "fr": {
+    "market": {
+      "originals": "originales",
+      "originalsTitle": "Photos enregistrées comme originales par la boutique",
+      "excerptMore": "… plus",
+      "firstWords": "a commandé :",
+      "firstWordsOn": "a commandé · reçue le {date} :",
+      "askOwn": "Questions reçues",
+      "totalShort": "{total} DT au livreur",
+      "filtersN": "Filtres · {n}",
+      "storesWith": "Boutiques avec {tags}",
+      "storesRow": "Boutiques",
+      "empty": {
+        "alert": "Me prévenir quand ça arrive",
+        "alertOn": "Vous serez prévenu"
+      },
+      "photo": {
+        "original": "Cette photo est enregistrée comme originale par {store}.",
+        "same": "La même photo est en vente chez {store}.",
+        "where": "Voir où",
+        "dropHint": "Chercher avec une photo : cliquez, collez ou glissez une image"
+      },
+      "store": {
+        "page": "Voir la page de la boutique"
+      },
+      "cta": {
+        "order": "Commander",
+        "soldOut": "Épuisé",
+        "notify": "Me prévenir quand il revient",
+        "notifyShort": "Me prévenir",
+        "notified": "Vous serez prévenu ✓",
+        "edit": "Modifier",
+        "own": "Votre produit"
+      },
+      "pictured": {
+        "label": "Reçu comme sur la photo :",
+        "sub": "{yes} acheteurs sur {answered}",
+        "none": "Pas encore assez de commandes",
+        "noneSub": "pour dire si c'est comme sur la photo",
+        "noneShort": "pour le dire",
+        "aria": "{yes} acheteurs sur {answered} l'ont reçu comme sur la photo",
+        "short": "{yes} sur {answered} l'ont reçu comme sur la photo",
+        "shortNone": "pas encore d'avis",
+        "why": "D'où vient ce chiffre ?",
+        "whyHide": "Masquer l'explication",
+        "whyB": "D'où vient ce chiffre.",
+        "whyText": "Quand un acheteur confirme qu'il a reçu sa commande, on lui pose une seule question : « Est-ce comme sur la photo ? ». Il répond oui ou non, et peut ajouter sa photo. Le chiffre s'affiche à partir de {n} réponses. La boutique ne peut ni le modifier ni retirer une réponse."
+      },
+      "menu": {
+        "aria": "Plus d'options",
+        "community": "En parler dans une communauté",
+        "copy": "Copier le lien",
+        "copied": "Lien copié ✓",
+        "follow": "Suivre {store}",
+        "unfollow": "Ne plus suivre {store}",
+        "report": "Signaler ce produit"
+      },
+      "report": {
+        "title": "Pourquoi signaler ?",
+        "note": "Dites en quelques mots ce qui ne va pas",
+        "send": "Envoyer",
+        "cancel": "Annuler",
+        "failed": "Le signalement n'est pas parti. Réessayez.",
+        "done": "Signalé. Un modérateur regarde ; vous serez prévenu de sa décision.",
+        "doneShort": "Signalé. Un modérateur regarde."
+      },
+      "compare": {
+        "toggle": "Comparer ce produit",
+        "untoggle": "Retirer de la comparaison",
+        "full": "Trois produits au plus à comparer",
+        "k": "Comparer",
+        "title": "Comparer des produits",
+        "sub": "des faits, côte à côte. Rien n'est classé.",
+        "hint": "{n} sur {max}",
+        "remove": "Retirer {name} de la comparaison",
+        "clear": "Vider",
+        "open": "Comparer",
+        "close": "Fermer",
+        "see": "Voir le produit",
+        "dt": "DT",
+        "noGov": "choisissez « Livré à »",
+        "notDelivered": "pas livré chez vous",
+        "days": "{n, plural, =0 {délai à confirmer} one {# jour} other {# jours}}",
+        "pictured": "{yes} sur {answered}",
+        "noPictured": "pas encore d'avis",
+        "oneSize": "taille unique",
+        "soldOut": "épuisé",
+        "rows": {
+          "price": "Prix",
+          "toCourier": "Au livreur",
+          "delivery": "Livraison",
+          "store": "Boutique",
+          "level": "Niveau",
+          "asPictured": "Comme sur la photo",
+          "sizes": "Tailles en stock",
+          "condition": "État",
+          "preparation": "Préparation"
+        }
+      },
+      "filterPanel": {
+        "type": "Type",
+        "storeType": "Boutique",
+        "price": "Prix",
+        "priceMin": "Prix min",
+        "delivery": "Livraison",
+        "fast": "en 48 h ou moins",
+        "delivers": "livré chez moi",
+        "needGov": "choisissez d'abord « Livré à »",
+        "remove": "Retirer ce filtre",
+        "clearAll": "Tout effacer",
+        "active": {
+          "condition": "état : {value}",
+          "storeType": "boutique : {value}",
+          "size": "taille {value}",
+          "colour": "couleur {value}",
+          "priceMin": "plus de {value} DT",
+          "priceMax": "moins de {value} DT",
+          "inStock": "en stock",
+          "delivers": "livré chez moi",
+          "fast": "livraison en 48 h"
+        }
+      },
+      "panel": {
+        "understood": "Compris",
+        "searches": "Vos recherches",
+        "savedAlert": "enregistrée · alerte activée",
+        "saved": "enregistrée",
+        "products": "Produits · {n}",
+        "stores": "Boutiques",
+        "empty": "Rien pour ces mots. Essayez un autre mot, ou cherchez avec une photo.",
+        "hint": "Écrivez comme vous parlez : « moins de 100 », « taille M », « kattan », « sabbat »",
+        "enter": "Entrée",
+        "enterText": "tout voir",
+        "esc": "Échap",
+        "escText": "fermer"
+      },
+      "order": {
+        "k": "Votre commande",
+        "arrives": "Elle arrive {day}.",
+        "onTheWay": "Elle est en route.",
+        "arrived": "Elle est chez vous.",
+        "line": "{product} · {store} · {total} DT au livreur",
+        "journeyAria": "{done} étapes sur {total}",
+        "steps": {
+          "placed": "Passée",
+          "confirmed": "Confirmée",
+          "shipped": "Remise au livreur",
+          "home": "Chez vous"
+        },
+        "follow": "Suivre la commande",
+        "all": "Mes commandes"
+      },
+      "todo": {
+        "k": "À vous · {n}",
+        "dashboard": "Tableau de bord",
+        "empty": "Rien ne vous attend pour le moment.",
+        "kinds": {
+          "order_confirm": "Une commande à confirmer",
+          "orders_to_ship": "{n, plural, one {# commande à remettre au livreur} other {# commandes à remettre au livreur}}",
+          "rating_unanswered": "{n, plural, one {# avis sans réponse} other {# avis sans réponse}}",
+          "photo_elsewhere": "Une de vos photos vue ailleurs"
+        }
+      },
+      "window": {
+        "share": "Partager",
+        "shareCommunity": "En parler dans une communauté",
+        "report": "Signaler ce produit",
+        "reported": "Produit signalé. Un modérateur regarde ; vous serez prévenu de sa décision.",
+        "pos": "{pos} / {total}",
+        "prev": "Produit précédent",
+        "next": "Produit suivant",
+        "prevKey": "Produit précédent (←)",
+        "nextKey": "Produit suivant (→)",
+        "prevPhoto": "Photo précédente",
+        "nextPhoto": "Photo suivante",
+        "follow": "Suivre",
+        "followed": "Suivie",
+        "storeNumbers": "{orders, plural, =0 {aucune commande confirmée} one {# commande confirmée} other {# commandes confirmées}} · {buyers, plural, =0 {aucun acheteur} one {# acheteur} other {# acheteurs}} · {ratings, plural, =0 {aucun avis} one {# avis} other {# avis}}",
+        "storeReport": "Son rapport complet",
+        "storePage": "Voir la page de la boutique",
+        "storeDisputes": "Ses litiges publics",
+        "storeNoDisputes": "Aucun litige public",
+        "buyersLink": "leurs photos",
+        "buyersNone": "aucune photo",
+        "gallery": {
+          "aria": "Quelles photos",
+          "shop": "La boutique · {n}",
+          "buyers": "Les acheteurs · {n}",
+          "announced": "annoncé",
+          "received": "reçu",
+          "asDescribed": "comme annoncé",
+          "notAsDescribed": "pas comme annoncé",
+          "noBuyer": "Pas encore de photo d'acheteur",
+          "buyerN": "{n} / {total} · photo d'un acheteur",
+          "factShop": "Photos enregistrées comme originales par la boutique",
+          "factOriginalOf": "Photo enregistrée comme originale par {store}",
+          "factSeenEarlier": "Photo vue plus tôt chez {store}",
+          "factBuyer": "Photo de l'acheteur à la réception, vérifiée par un modérateur"
+        },
+        "guide": {
+          "title": "Guide des tailles",
+          "shoes": "Guide des pointures",
+          "note": "Mesures en {unit}."
+        }
+      },
+      "thread": {
+        "removed": "Message supprimé par son auteur.",
+        "ordered": "a commandé · reçue le {date}",
+        "orderedPlain": "a commandé",
+        "edited": "modifié",
+        "editAria": "Modifier votre message",
+        "edit": "Modifier",
+        "save": "Enregistrer",
+        "delete": "Supprimer",
+        "confirmDelete": "Supprimer ce message ? Les réponses restent.",
+        "report": "Signaler",
+        "reported": "Signalé",
+        "reportedNote": "Signalé. Un modérateur regarde."
+      },
+      "basket": {
+        "quantity": "Quantité",
+        "less": "Un de moins",
+        "more": "Un de plus",
+        "open": "Ouvrir le produit",
+        "failed": "Ça n'a pas marché. Réessayez."
+      }
+    }
+  },
+  "ar": {
+    "market": {
+      "originals": "أصلية",
+      "originalsTitle": "صور سجّلها المتجر على أنها أصلية",
+      "excerptMore": "… المزيد",
+      "firstWords": "طلبه:",
+      "firstWordsOn": "طلبه · استلمه في {date}:",
+      "askOwn": "الأسئلة الواردة",
+      "totalShort": "{total} د.ت للموزّع",
+      "filtersN": "المرشّحات · {n}",
+      "storesWith": "متاجر تحمل {tags}",
+      "storesRow": "المتاجر",
+      "empty": {
+        "alert": "أعلمني عند وصول منتج",
+        "alertOn": "سيتم إعلامك"
+      },
+      "photo": {
+        "original": "هذه الصورة مسجّلة كصورة أصلية لدى {store}.",
+        "same": "الصورة نفسها معروضة للبيع لدى {store}.",
+        "where": "أين؟",
+        "dropHint": "ابحث بصورة: انقر أو الصق أو اسحب صورة"
+      },
+      "store": {
+        "page": "عرض صفحة المتجر"
+      },
+      "cta": {
+        "order": "اطلب",
+        "soldOut": "نفد",
+        "notify": "أعلمني عند توفّره",
+        "notifyShort": "أعلمني",
+        "notified": "سيتم إعلامك ✓",
+        "edit": "تعديل",
+        "own": "منتجك"
+      },
+      "pictured": {
+        "label": "وصل كما في الصورة:",
+        "sub": "{yes} مشترين من {answered}",
+        "none": "ليست هناك طلبيات كافية بعد",
+        "noneSub": "لمعرفة إن كان كما في الصورة",
+        "noneShort": "لقول ذلك",
+        "aria": "{yes} مشترين من {answered} استلموه كما في الصورة",
+        "short": "{yes} من {answered} استلموه كما في الصورة",
+        "shortNone": "لا آراء بعد",
+        "why": "من أين يأتي هذا الرقم؟",
+        "whyHide": "إخفاء الشرح",
+        "whyB": "من أين يأتي هذا الرقم.",
+        "whyText": "عندما يؤكد المشتري استلام طلبيته، نطرح عليه سؤالًا واحدًا: «هل هو كما في الصورة؟». يجيب بنعم أو لا، ويمكنه إضافة صورته. يظهر الرقم ابتداءً من {n} إجابات. لا يستطيع المتجر تغييره ولا سحب أي إجابة."
+      },
+      "menu": {
+        "aria": "خيارات أخرى",
+        "community": "تحدّث عنه في مجتمع",
+        "copy": "نسخ الرابط",
+        "copied": "نُسخ الرابط ✓",
+        "follow": "متابعة {store}",
+        "unfollow": "إلغاء متابعة {store}",
+        "report": "الإبلاغ عن هذا المنتج"
+      },
+      "report": {
+        "title": "لماذا الإبلاغ؟",
+        "note": "قل في كلمات قليلة ما المشكلة",
+        "send": "إرسال",
+        "cancel": "إلغاء",
+        "failed": "لم يُرسل البلاغ. أعد المحاولة.",
+        "done": "تم الإبلاغ. يراجعه مشرف، وستُعلَم بقراره.",
+        "doneShort": "تم الإبلاغ. يراجعه مشرف."
+      },
+      "compare": {
+        "toggle": "قارن هذا المنتج",
+        "untoggle": "إزالة من المقارنة",
+        "full": "ثلاثة منتجات على الأكثر للمقارنة",
+        "k": "مقارنة",
+        "title": "مقارنة المنتجات",
+        "sub": "وقائع، جنبًا إلى جنب. لا ترتيب.",
+        "hint": "{n} من {max}",
+        "remove": "إزالة {name} من المقارنة",
+        "clear": "إفراغ",
+        "open": "قارن",
+        "close": "إغلاق",
+        "see": "عرض المنتج",
+        "dt": "د.ت",
+        "noGov": "اختر «التوصيل إلى»",
+        "notDelivered": "لا يوصل إليك",
+        "days": "{n, plural, =0 {المدة تُحدَّد لاحقًا} one {يوم واحد} other {# أيام}}",
+        "pictured": "{yes} من {answered}",
+        "noPictured": "لا آراء بعد",
+        "oneSize": "مقاس واحد",
+        "soldOut": "نفد",
+        "rows": {
+          "price": "السعر",
+          "toCourier": "للموزّع",
+          "delivery": "التوصيل",
+          "store": "المتجر",
+          "level": "المستوى",
+          "asPictured": "كما في الصورة",
+          "sizes": "المقاسات المتوفّرة",
+          "condition": "الحالة",
+          "preparation": "التحضير"
+        }
+      },
+      "filterPanel": {
+        "type": "النوع",
+        "storeType": "المتجر",
+        "price": "السعر",
+        "priceMin": "أدنى سعر",
+        "delivery": "التوصيل",
+        "fast": "في 48 ساعة أو أقل",
+        "delivers": "يوصل إليّ",
+        "needGov": "اختر أولًا «التوصيل إلى»",
+        "remove": "إزالة هذا المرشّح",
+        "clearAll": "مسح الكل",
+        "active": {
+          "condition": "الحالة: {value}",
+          "storeType": "المتجر: {value}",
+          "size": "المقاس {value}",
+          "colour": "اللون {value}",
+          "priceMin": "أكثر من {value} د.ت",
+          "priceMax": "أقل من {value} د.ت",
+          "inStock": "متوفّر",
+          "delivers": "يوصل إليّ",
+          "fast": "توصيل في 48 ساعة"
+        }
+      },
+      "panel": {
+        "understood": "فهمنا",
+        "searches": "عمليات بحثك",
+        "savedAlert": "محفوظ · التنبيه مفعّل",
+        "saved": "محفوظ",
+        "products": "المنتجات · {n}",
+        "stores": "المتاجر",
+        "empty": "لا شيء لهذه الكلمات. جرّب كلمة أخرى، أو ابحث بصورة.",
+        "hint": "اكتب كما تتكلّم: «أقل من 100»، «مقاس M»، «كتان»، «صباط»",
+        "enter": "Enter",
+        "enterText": "عرض الكل",
+        "esc": "Esc",
+        "escText": "إغلاق"
+      },
+      "order": {
+        "k": "طلبيتك",
+        "arrives": "تصل يوم {day}.",
+        "onTheWay": "في الطريق.",
+        "arrived": "وصلت إليك.",
+        "line": "{product} · {store} · {total} د.ت للموزّع",
+        "journeyAria": "{done} مراحل من {total}",
+        "steps": {
+          "placed": "مُرسلة",
+          "confirmed": "مؤكَّدة",
+          "shipped": "عند الموزّع",
+          "home": "عندك"
+        },
+        "follow": "متابعة الطلبية",
+        "all": "طلبياتي"
+      },
+      "todo": {
+        "k": "مطلوب منك · {n}",
+        "dashboard": "لوحة التحكم",
+        "empty": "لا شيء ينتظرك حاليًا.",
+        "kinds": {
+          "order_confirm": "طلبية للتأكيد",
+          "orders_to_ship": "{n, plural, one {طلبية واحدة للتسليم إلى الموزّع} other {# طلبيات للتسليم إلى الموزّع}}",
+          "rating_unanswered": "{n, plural, one {رأي واحد دون رد} other {# آراء دون رد}}",
+          "photo_elsewhere": "إحدى صورك ظهرت في مكان آخر"
+        }
+      },
+      "window": {
+        "share": "مشاركة",
+        "shareCommunity": "تحدّث عنه في مجتمع",
+        "report": "الإبلاغ عن هذا المنتج",
+        "reported": "تم الإبلاغ عن المنتج. يراجعه مشرف، وستُعلَم بقراره.",
+        "pos": "{pos} / {total}",
+        "prev": "المنتج السابق",
+        "next": "المنتج التالي",
+        "prevKey": "المنتج السابق (←)",
+        "nextKey": "المنتج التالي (→)",
+        "prevPhoto": "الصورة السابقة",
+        "nextPhoto": "الصورة التالية",
+        "follow": "متابعة",
+        "followed": "متابَع",
+        "storeNumbers": "{orders, plural, =0 {لا طلبيات مؤكَّدة} one {طلبية مؤكَّدة واحدة} other {# طلبيات مؤكَّدة}} · {buyers, plural, =0 {لا مشترين} one {مشترٍ واحد} other {# مشترين}} · {ratings, plural, =0 {لا آراء} one {رأي واحد} other {# آراء}}",
+        "storeReport": "تقريره الكامل",
+        "storePage": "عرض صفحة المتجر",
+        "storeDisputes": "نزاعاته العلنية",
+        "storeNoDisputes": "لا نزاعات علنية",
+        "buyersLink": "صورهم",
+        "buyersNone": "لا صور",
+        "gallery": {
+          "aria": "أي صور",
+          "shop": "المتجر · {n}",
+          "buyers": "المشترون · {n}",
+          "announced": "المعلَن",
+          "received": "المستلَم",
+          "asDescribed": "كما أُعلن",
+          "notAsDescribed": "ليس كما أُعلن",
+          "noBuyer": "لا صورة من مشترٍ بعد",
+          "buyerN": "{n} / {total} · صورة مشترٍ",
+          "factShop": "صور سجّلها المتجر على أنها أصلية",
+          "factOriginalOf": "صورة مسجّلة كأصلية لدى {store}",
+          "factSeenEarlier": "صورة شوهدت سابقًا لدى {store}",
+          "factBuyer": "صورة المشتري عند الاستلام، راجعها مشرف"
+        },
+        "guide": {
+          "title": "دليل المقاسات",
+          "shoes": "دليل مقاسات الأحذية",
+          "note": "القياسات بـ{unit}."
+        }
+      },
+      "thread": {
+        "removed": "حذف كاتبه هذه الرسالة.",
+        "ordered": "طلبه · استلمه في {date}",
+        "orderedPlain": "طلبه",
+        "edited": "معدّلة",
+        "editAria": "تعديل رسالتك",
+        "edit": "تعديل",
+        "save": "حفظ",
+        "delete": "حذف",
+        "confirmDelete": "حذف هذه الرسالة؟ تبقى الردود.",
+        "report": "إبلاغ",
+        "reported": "تم الإبلاغ",
+        "reportedNote": "تم الإبلاغ. يراجعه مشرف."
+      },
+      "basket": {
+        "quantity": "الكمية",
+        "less": "واحد أقل",
+        "more": "واحد أكثر",
+        "open": "فتح المنتج",
+        "failed": "لم ينجح ذلك. أعد المحاولة."
+      }
+    }
+  },
+  "en": {
+    "market": {
+      "originals": "originals",
+      "originalsTitle": "Photos the store registered as its originals",
+      "excerptMore": "… more",
+      "firstWords": "ordered it:",
+      "firstWordsOn": "ordered it · received on {date}:",
+      "askOwn": "Questions received",
+      "totalShort": "{total} DT to the courier",
+      "filtersN": "Filters · {n}",
+      "storesWith": "Stores with {tags}",
+      "storesRow": "Stores",
+      "empty": {
+        "alert": "Tell me when it arrives",
+        "alertOn": "You will be told"
+      },
+      "photo": {
+        "original": "This photo is registered as an original by {store}.",
+        "same": "The same photo is for sale at {store}.",
+        "where": "See where",
+        "dropHint": "Search with a photo: click, paste or drop an image"
+      },
+      "store": {
+        "page": "See the store's page"
+      },
+      "cta": {
+        "order": "Order",
+        "soldOut": "Sold out",
+        "notify": "Tell me when it's back",
+        "notifyShort": "Tell me",
+        "notified": "You will be told ✓",
+        "edit": "Edit",
+        "own": "Your product"
+      },
+      "pictured": {
+        "label": "Received as pictured:",
+        "sub": "{yes} buyers out of {answered}",
+        "none": "Not enough orders yet",
+        "noneSub": "to say if it's as pictured",
+        "noneShort": "to say",
+        "aria": "{yes} buyers out of {answered} received it as pictured",
+        "short": "{yes} out of {answered} received it as pictured",
+        "shortNone": "no answers yet",
+        "why": "Where does this number come from?",
+        "whyHide": "Hide the explanation",
+        "whyB": "Where this number comes from.",
+        "whyText": "When a buyer confirms she received her order, we ask one question only: \"Is it as pictured?\". She answers yes or no, and may add her photo. The number shows from {n} answers. The store can neither change it nor take an answer back."
+      },
+      "menu": {
+        "aria": "More options",
+        "community": "Talk about it in a community",
+        "copy": "Copy the link",
+        "copied": "Link copied ✓",
+        "follow": "Follow {store}",
+        "unfollow": "Unfollow {store}",
+        "report": "Report this product"
+      },
+      "report": {
+        "title": "Why report?",
+        "note": "Say in a few words what is wrong",
+        "send": "Send",
+        "cancel": "Cancel",
+        "failed": "The report didn't go through. Try again.",
+        "done": "Reported. A moderator is looking; you will be told of the decision.",
+        "doneShort": "Reported. A moderator is looking."
+      },
+      "compare": {
+        "toggle": "Compare this product",
+        "untoggle": "Take out of the comparison",
+        "full": "Three products at most to compare",
+        "k": "Compare",
+        "title": "Compare products",
+        "sub": "facts, side by side. Nothing is ranked.",
+        "hint": "{n} of {max}",
+        "remove": "Take {name} out of the comparison",
+        "clear": "Empty",
+        "open": "Compare",
+        "close": "Close",
+        "see": "See the product",
+        "dt": "DT",
+        "noGov": "choose \"Delivered to\"",
+        "notDelivered": "not delivered to you",
+        "days": "{n, plural, =0 {delay to be confirmed} one {# day} other {# days}}",
+        "pictured": "{yes} out of {answered}",
+        "noPictured": "no answers yet",
+        "oneSize": "one size",
+        "soldOut": "sold out",
+        "rows": {
+          "price": "Price",
+          "toCourier": "To the courier",
+          "delivery": "Delivery",
+          "store": "Store",
+          "level": "Level",
+          "asPictured": "As pictured",
+          "sizes": "Sizes in stock",
+          "condition": "Condition",
+          "preparation": "Preparation"
+        }
+      },
+      "filterPanel": {
+        "type": "Type",
+        "storeType": "Store",
+        "price": "Price",
+        "priceMin": "Min price",
+        "delivery": "Delivery",
+        "fast": "in 48 h or less",
+        "delivers": "delivered to me",
+        "needGov": "choose \"Delivered to\" first",
+        "remove": "Remove this filter",
+        "clearAll": "Clear all",
+        "active": {
+          "condition": "condition: {value}",
+          "storeType": "store: {value}",
+          "size": "size {value}",
+          "colour": "colour {value}",
+          "priceMin": "over {value} DT",
+          "priceMax": "under {value} DT",
+          "inStock": "in stock",
+          "delivers": "delivered to me",
+          "fast": "delivery in 48 h"
+        }
+      },
+      "panel": {
+        "understood": "Understood",
+        "searches": "Your searches",
+        "savedAlert": "saved · alert on",
+        "saved": "saved",
+        "products": "Products · {n}",
+        "stores": "Stores",
+        "empty": "Nothing for these words. Try another word, or search with a photo.",
+        "hint": "Write as you speak: \"under 100\", \"size M\", \"kattan\", \"sabbat\"",
+        "enter": "Enter",
+        "enterText": "see all",
+        "esc": "Esc",
+        "escText": "close"
+      },
+      "order": {
+        "k": "Your order",
+        "arrives": "It arrives on {day}.",
+        "onTheWay": "It is on its way.",
+        "arrived": "It is with you.",
+        "line": "{product} · {store} · {total} DT to the courier",
+        "journeyAria": "{done} steps of {total}",
+        "steps": {
+          "placed": "Placed",
+          "confirmed": "Confirmed",
+          "shipped": "With the courier",
+          "home": "At yours"
+        },
+        "follow": "Follow the order",
+        "all": "My orders"
+      },
+      "todo": {
+        "k": "For you · {n}",
+        "dashboard": "Dashboard",
+        "empty": "Nothing waits for you right now.",
+        "kinds": {
+          "order_confirm": "An order to confirm",
+          "orders_to_ship": "{n, plural, one {# order to hand to the courier} other {# orders to hand to the courier}}",
+          "rating_unanswered": "{n, plural, one {# review without an answer} other {# reviews without an answer}}",
+          "photo_elsewhere": "One of your photos seen elsewhere"
+        }
+      },
+      "window": {
+        "share": "Share",
+        "shareCommunity": "Talk about it in a community",
+        "report": "Report this product",
+        "reported": "Product reported. A moderator is looking; you will be told of the decision.",
+        "pos": "{pos} / {total}",
+        "prev": "Previous product",
+        "next": "Next product",
+        "prevKey": "Previous product (←)",
+        "nextKey": "Next product (→)",
+        "prevPhoto": "Previous photo",
+        "nextPhoto": "Next photo",
+        "follow": "Follow",
+        "followed": "Following",
+        "storeNumbers": "{orders, plural, =0 {no confirmed order} one {# confirmed order} other {# confirmed orders}} · {buyers, plural, =0 {no buyer} one {# buyer} other {# buyers}} · {ratings, plural, =0 {no review} one {# review} other {# reviews}}",
+        "storeReport": "Its full report",
+        "storePage": "See the store's page",
+        "storeDisputes": "Its public disputes",
+        "storeNoDisputes": "No public dispute",
+        "buyersLink": "their photos",
+        "buyersNone": "no photo",
+        "gallery": {
+          "aria": "Which photos",
+          "shop": "The store · {n}",
+          "buyers": "The buyers · {n}",
+          "announced": "announced",
+          "received": "received",
+          "asDescribed": "as described",
+          "notAsDescribed": "not as described",
+          "noBuyer": "No buyer's photo yet",
+          "buyerN": "{n} / {total} · a buyer's photo",
+          "factShop": "Photos the store registered as its originals",
+          "factOriginalOf": "Photo registered as an original by {store}",
+          "factSeenEarlier": "Photo seen earlier at {store}",
+          "factBuyer": "The buyer's photo on receipt, checked by a moderator"
+        },
+        "guide": {
+          "title": "Size guide",
+          "shoes": "Shoe size guide",
+          "note": "Measures in {unit}."
+        }
+      },
+      "thread": {
+        "removed": "Message deleted by its author.",
+        "ordered": "ordered it · received on {date}",
+        "orderedPlain": "ordered it",
+        "edited": "edited",
+        "editAria": "Edit your message",
+        "edit": "Edit",
+        "save": "Save",
+        "delete": "Delete",
+        "confirmDelete": "Delete this message? The replies stay.",
+        "report": "Report",
+        "reported": "Reported",
+        "reportedNote": "Reported. A moderator is looking."
+      },
+      "basket": {
+        "quantity": "Quantity",
+        "less": "One less",
+        "more": "One more",
+        "open": "Open the product",
+        "failed": "That didn't work. Try again."
+      }
+    }
+  }
+}

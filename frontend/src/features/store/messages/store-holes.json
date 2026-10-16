@@ -1,0 +1,641 @@
+{
+  "fr": {
+    "store": {
+      "layoutTab": {
+        "journal": "Journal",
+        "catalogue": "Catalogue"
+      },
+      "menu": {
+        "report": "Signaler la page"
+      },
+      "moreList": {
+        "label": "Voir plus",
+        "loading": "Chargement…"
+      },
+      "mask": {
+        "phone": "Numéro masqué",
+        "email": "E-mail masqué",
+        "address": "Adresse masquée",
+        "name": "Nom masqué",
+        "other": "Info masquée"
+      },
+      "owner": {
+        "modesAria": "Votre page : comment vous la voyez",
+        "modes": {
+          "mine": "Ma vue",
+          "edit": "Modifier",
+          "buyer": "Vue acheteur"
+        },
+        "asBuyer": "Vous voyez votre page comme un acheteur",
+        "backToMine": "Revenir à ma vue",
+        "dashboard": "Tableau de bord",
+        "product": "Produit",
+        "write": "Publier",
+        "waiting": "{n, plural, one {# attend son retour} other {# attendent son retour}}",
+        "edit": "Modifier",
+        "publish": "Publier"
+      },
+      "display": {
+        "layout": "Mise en page",
+        "layouts": {
+          "vitrine": {
+            "k": "Vitrine",
+            "sub": "grande couverture, vos produits d'abord"
+          },
+          "journal": {
+            "k": "Journal",
+            "sub": "comme un profil : vos publications d'abord"
+          },
+          "catalogue": {
+            "k": "Catalogue",
+            "sub": "dense, avec filtres : pour un grand choix"
+          }
+        },
+        "savedNote": "Enregistré. Les acheteurs voient déjà ce réglage.",
+        "preview": "Voir comme un acheteur"
+      },
+      "edit": {
+        "saved": "Enregistré.",
+        "failed": "Le changement n'a pas été enregistré.",
+        "badWords": "Retirez le numéro ou le mot signalé : seul votre numéro professionnel confirmé s'affiche sur la page.",
+        "hint": "{n} / {max} · s'enregistre quand vous sortez du champ",
+        "sending": "Envoi…",
+        "coverChange": "Changer l'image",
+        "coverRemove": "Retirer",
+        "coverHint": "1600 × 500 px · vérifiée comme vos photos de produit",
+        "logoChange": "Changer",
+        "logoRetry": "Réessayer",
+        "picture": {
+          "flagged": "Un numéro est visible sur cette image : envoyez-en une autre. Seul votre numéro professionnel s'affiche sur la page.",
+          "notPicture": "Ce fichier n'est pas une image (PNG, JPEG ou WebP).",
+          "failed": "L'image n'a pas été enregistrée. Réessayez."
+        },
+        "bioAria": "Votre boutique en une phrase",
+        "bioPlaceholder": "Votre boutique en une phrase",
+        "bioHint": "Une phrase sous votre nom. Pas de numéro, pas de mot sur quelqu'un."
+      },
+      "view": {
+        "aria": "Affichage des produits",
+        "views": {
+          "grid": "Grille",
+          "time": "Fil",
+          "list": "Liste",
+          "look": "Lookbook"
+        },
+        "sizeAria": "Taille des cartes",
+        "sizes": {
+          "large": "Grandes",
+          "small": "Petites"
+        },
+        "inStock": "En stock",
+        "clearQ": "Effacer la recherche",
+        "showAll": "Tout afficher",
+        "count": "{n, plural, one {# produit} other {# produits}}",
+        "undated": "Sans date",
+        "priceDrop": "Prix baissé",
+        "soldOut": "Épuisé",
+        "online": "En ligne",
+        "rail": {
+          "categories": "Catégories",
+          "prices": "Prix"
+        },
+        "bands": {
+          "under50": "Moins de 50 DT",
+          "50to100": "50 à 100 DT",
+          "over100": "Plus de 100 DT"
+        }
+      },
+      "disputes": {
+        "stats": {
+          "resolved": {
+            "k": "Résolus avec l'acheteur",
+            "sub": "{n, plural, =0 {aucun pour l'instant} other {les deux ont accepté l'issue}}"
+          },
+          "answered": {
+            "k": "La boutique a répondu",
+            "sub": "{n, plural, =0 {pas encore de réponse dans un fil} other {dans le fil, avec ses preuves}}"
+          },
+          "unanswered": {
+            "k": "Sans réponse de la boutique",
+            "sub": "{n, plural, =0 {rien qui attende sa réponse} one {un fil attend sa réponse} other {des fils attendent sa réponse}}"
+          }
+        },
+        "note": "Chaque litige est un fil public : le récit, les captures masquées, la réponse de la boutique et l'issue. Les noms, numéros et visages sont masqués.",
+        "noteOwner": "Vous ne pouvez pas retirer un litige de votre page. Vous pouvez y répondre avec vos preuves, dans le fil.",
+        "file": "Déposer un litige avec preuve",
+        "noneSub": "S'il y en avait un, il serait ici, avec la réponse de la boutique.",
+        "noneNative": "Cette boutique ne vend que sur TrustLinkTN : s'il y avait un litige, il serait ici.",
+        "states": {
+          "unverified": "Non vérifié",
+          "final_review": "Revue finale",
+          "verified": "Vérifié par un modérateur"
+        },
+        "rows": {
+          "said": "Ce que dit l'acheteur",
+          "answer": "La boutique a répondu",
+          "outcome": "Issue"
+        },
+        "withheld": "Texte non public : il emploie un mot qui désigne quelqu'un.",
+        "withProofs": "{n, plural, one {avec # preuve} other {avec # preuves}}",
+        "answered": "oui, dans le fil",
+        "notYet": "pas encore",
+        "by": {
+          "both": "Résolu : {outcome}",
+          "other": "{outcome}"
+        },
+        "status": {
+          "waiting": "en attente de la réponse de la boutique",
+          "disputed": "en cours : chacun a donné ses preuves",
+          "unanswered": "sans réponse dans le délai",
+          "open": "en cours"
+        },
+        "foot": "L'acheteur apparaît comme « Acheteur ». Les originaux des preuves restent privés.",
+        "read": "Lire le fil"
+      },
+      "infos": {
+        "aboutAria": "Description de la boutique",
+        "returnsAria": "Retours et échanges",
+        "returnsReady": "Vous suivez une règle toute prête : écrire vos propres mots la remplace.",
+        "shop": {
+          "k": "Le magasin",
+          "open": "ouvert maintenant",
+          "closed": "fermé maintenant",
+          "online": "Boutique en ligne seulement : pas de magasin où venir.",
+          "days": "Les jours d'ouverture",
+          "closedDay": "fermé",
+          "copy": "Copier l'adresse",
+          "copied": "Adresse copiée ✓",
+          "maps": "Ouvrir dans Maps",
+          "declared": "Adresse déclarée par la boutique.",
+          "edit": "Modifier"
+        },
+        "delivery": {
+          "k": "Livraison",
+          "kFrom": "Livraison · depuis {gov}",
+          "none": "La boutique n'a pas encore donné ses zones de livraison.",
+          "regions": {
+            "north": "Nord",
+            "centre": "Centre",
+            "south": "Sud"
+          },
+          "fee": "{fee} DT",
+          "days": "{days} j",
+          "notServed": "pas livré",
+          "off": "Non livré : {govs}.",
+          "note": "Ces frais sont ceux de la boutique ; vous payez au livreur, jamais avant."
+        },
+        "reply": {
+          "k": "Quand elle répond",
+          "average": "en moyenne ~{h} h",
+          "noneThatDay": "personne n'a attendu de réponse ce jour-là",
+          "thatDay": "~{h} h, sur {n, plural, one {# réponse} other {# réponses}}",
+          "note": "Une barre haute = une réponse rapide. Les messages passent toujours par une commande ou par les commentaires d'un produit.",
+          "notEnough": "Pas encore assez de réponses pour le dire.",
+          "days": {
+            "mon": "lun",
+            "tue": "mar",
+            "wed": "mer",
+            "thu": "jeu",
+            "fri": "ven",
+            "sat": "sam",
+            "sun": "dim"
+          }
+        },
+        "contact": {
+          "k": "Contact",
+          "confirmed": "confirmé par SMS",
+          "noNumber": "Pas de numéro professionnel à montrer.",
+          "show": "Afficher le numéro",
+          "pickup": "retrait possible",
+          "note": "Seul le numéro professionnel de la boutique, confirmé par SMS, s'affiche. Chaque affichage est enregistré."
+        }
+      }
+    }
+  },
+  "ar": {
+    "store": {
+      "layoutTab": {
+        "journal": "اليوميات",
+        "catalogue": "الكتالوج"
+      },
+      "menu": {
+        "report": "الإبلاغ عن الصفحة"
+      },
+      "moreList": {
+        "label": "عرض المزيد",
+        "loading": "جارٍ التحميل…"
+      },
+      "mask": {
+        "phone": "رقم مُخفى",
+        "email": "بريد مُخفى",
+        "address": "عنوان مُخفى",
+        "name": "اسم مُخفى",
+        "other": "معلومة مُخفاة"
+      },
+      "owner": {
+        "modesAria": "صفحتك: كيف تراها",
+        "modes": {
+          "mine": "عرضي",
+          "edit": "تعديل",
+          "buyer": "عرض المشتري"
+        },
+        "asBuyer": "أنت ترى صفحتك كما يراها المشتري",
+        "backToMine": "العودة إلى عرضي",
+        "dashboard": "لوحة التحكم",
+        "product": "منتج",
+        "write": "نشر",
+        "waiting": "{n, plural, one {# ينتظر عودته} other {# ينتظرون عودته}}",
+        "edit": "تعديل",
+        "publish": "نشر"
+      },
+      "display": {
+        "layout": "التخطيط",
+        "layouts": {
+          "vitrine": {
+            "k": "الواجهة",
+            "sub": "غلاف كبير، منتجاتك أولًا"
+          },
+          "journal": {
+            "k": "اليوميات",
+            "sub": "مثل الملف الشخصي: منشوراتك أولًا"
+          },
+          "catalogue": {
+            "k": "الكتالوج",
+            "sub": "كثيف، مع مرشّحات: لاختيار واسع"
+          }
+        },
+        "savedNote": "تم الحفظ. المشترون يرون هذا الإعداد الآن.",
+        "preview": "العرض كمشترٍ"
+      },
+      "edit": {
+        "saved": "تم الحفظ.",
+        "failed": "لم يُحفظ التغيير.",
+        "badWords": "احذف الرقم أو الكلمة المُشار إليها: لا يظهر على الصفحة إلا رقمك المهني المؤكَّد.",
+        "hint": "{n} / {max} · يُحفظ عند الخروج من الحقل",
+        "sending": "جارٍ الإرسال…",
+        "coverChange": "تغيير الصورة",
+        "coverRemove": "إزالة",
+        "coverHint": "1600 × 500 بكسل · تُفحص مثل صور منتجاتك",
+        "logoChange": "تغيير",
+        "logoRetry": "إعادة المحاولة",
+        "picture": {
+          "flagged": "يظهر رقم على هذه الصورة: أرسل صورة أخرى. لا يظهر على الصفحة إلا رقمك المهني.",
+          "notPicture": "هذا الملف ليس صورة (PNG أو JPEG أو WebP).",
+          "failed": "لم تُحفظ الصورة. حاول مجددًا."
+        },
+        "bioAria": "متجرك في جملة واحدة",
+        "bioPlaceholder": "متجرك في جملة واحدة",
+        "bioHint": "جملة تحت اسمك. لا أرقام، ولا كلمة عن أحد."
+      },
+      "view": {
+        "aria": "عرض المنتجات",
+        "views": {
+          "grid": "شبكة",
+          "time": "تسلسل",
+          "list": "قائمة",
+          "look": "معرض"
+        },
+        "sizeAria": "حجم البطاقات",
+        "sizes": {
+          "large": "كبيرة",
+          "small": "صغيرة"
+        },
+        "inStock": "متوفر",
+        "clearQ": "مسح البحث",
+        "showAll": "عرض الكل",
+        "count": "{n, plural, one {# منتج} other {# منتجات}}",
+        "undated": "بدون تاريخ",
+        "priceDrop": "انخفض السعر",
+        "soldOut": "نفد",
+        "online": "معروض",
+        "rail": {
+          "categories": "الفئات",
+          "prices": "الأسعار"
+        },
+        "bands": {
+          "under50": "أقل من 50 د.ت",
+          "50to100": "من 50 إلى 100 د.ت",
+          "over100": "أكثر من 100 د.ت"
+        }
+      },
+      "disputes": {
+        "stats": {
+          "resolved": {
+            "k": "حُلّت مع المشتري",
+            "sub": "{n, plural, =0 {لا شيء حتى الآن} other {قبل الطرفان النتيجة}}"
+          },
+          "answered": {
+            "k": "ردّ المتجر",
+            "sub": "{n, plural, =0 {لا ردّ في أي ملف بعد} other {في الملف، مع أدلّته}}"
+          },
+          "unanswered": {
+            "k": "بلا ردّ من المتجر",
+            "sub": "{n, plural, =0 {لا شيء ينتظر ردّه} one {ملف ينتظر ردّه} other {ملفات تنتظر ردّه}}"
+          }
+        },
+        "note": "كل نزاع ملف علني: الرواية، اللقطات المُخفاة، ردّ المتجر والنتيجة. الأسماء والأرقام والوجوه مُخفاة.",
+        "noteOwner": "لا يمكنك إزالة نزاع من صفحتك. يمكنك الردّ عليه بأدلّتك، في الملف.",
+        "file": "تقديم نزاع مع دليل",
+        "noneSub": "لو كان هناك نزاع لكان هنا، مع ردّ المتجر.",
+        "noneNative": "هذا المتجر يبيع على TrustLinkTN فقط: لو كان هناك نزاع لكان هنا.",
+        "states": {
+          "unverified": "غير مُتحقَّق منه",
+          "final_review": "مراجعة نهائية",
+          "verified": "تحقّق منه مشرف"
+        },
+        "rows": {
+          "said": "ما يقوله المشتري",
+          "answer": "ردّ المتجر",
+          "outcome": "النتيجة"
+        },
+        "withheld": "نص غير علني: يستعمل كلمة تصف شخصًا.",
+        "withProofs": "{n, plural, one {مع دليل واحد} other {مع # أدلة}}",
+        "answered": "نعم، في الملف",
+        "notYet": "ليس بعد",
+        "by": {
+          "both": "حُلّ: {outcome}",
+          "other": "{outcome}"
+        },
+        "status": {
+          "waiting": "في انتظار ردّ المتجر",
+          "disputed": "جارٍ: قدّم كل طرف أدلّته",
+          "unanswered": "بلا ردّ في الأجل",
+          "open": "جارٍ"
+        },
+        "foot": "يظهر المشتري باسم «مشترٍ». أصول الأدلة تبقى خاصة.",
+        "read": "قراءة الملف"
+      },
+      "infos": {
+        "aboutAria": "وصف المتجر",
+        "returnsAria": "الإرجاع والاستبدال",
+        "returnsReady": "تتبع قاعدة جاهزة: كتابة كلماتك الخاصة تعوّضها.",
+        "shop": {
+          "k": "المحلّ",
+          "open": "مفتوح الآن",
+          "closed": "مغلق الآن",
+          "online": "متجر على الإنترنت فقط: لا محلّ للزيارة.",
+          "days": "أيام الفتح",
+          "closedDay": "مغلق",
+          "copy": "نسخ العنوان",
+          "copied": "تم نسخ العنوان ✓",
+          "maps": "فتح في الخرائط",
+          "declared": "عنوان صرّح به المتجر.",
+          "edit": "تعديل"
+        },
+        "delivery": {
+          "k": "التوصيل",
+          "kFrom": "التوصيل · من {gov}",
+          "none": "لم يحدّد المتجر مناطق التوصيل بعد.",
+          "regions": {
+            "north": "الشمال",
+            "centre": "الوسط",
+            "south": "الجنوب"
+          },
+          "fee": "{fee} د.ت",
+          "days": "{days} يوم",
+          "notServed": "لا توصيل",
+          "off": "لا توصيل إلى: {govs}.",
+          "note": "هذه معاليم المتجر؛ تدفع لعون التوصيل، أبدًا قبل ذلك."
+        },
+        "reply": {
+          "k": "متى يردّ",
+          "average": "في المعدّل ~{h} س",
+          "noneThatDay": "لم ينتظر أحد ردًّا في ذلك اليوم",
+          "thatDay": "~{h} س، على {n, plural, one {# ردّ} other {# ردود}}",
+          "note": "العمود العالي = ردّ سريع. تمرّ الرسائل دائمًا عبر طلب أو عبر تعليقات منتج.",
+          "notEnough": "لا توجد ردود كافية بعد للحكم.",
+          "days": {
+            "mon": "إث",
+            "tue": "ثلا",
+            "wed": "أرب",
+            "thu": "خم",
+            "fri": "جم",
+            "sat": "سب",
+            "sun": "أح"
+          }
+        },
+        "contact": {
+          "k": "التواصل",
+          "confirmed": "مؤكَّد بالرسائل القصيرة",
+          "noNumber": "لا رقم مهني للعرض.",
+          "show": "إظهار الرقم",
+          "pickup": "الاستلام ممكن",
+          "note": "لا يظهر إلا الرقم المهني للمتجر، المؤكَّد برسالة قصيرة. كل عرض يُسجَّل."
+        }
+      }
+    }
+  },
+  "en": {
+    "store": {
+      "layoutTab": {
+        "journal": "Journal",
+        "catalogue": "Catalogue"
+      },
+      "menu": {
+        "report": "Report the page"
+      },
+      "moreList": {
+        "label": "See more",
+        "loading": "Loading…"
+      },
+      "mask": {
+        "phone": "Number hidden",
+        "email": "E-mail hidden",
+        "address": "Address hidden",
+        "name": "Name hidden",
+        "other": "Detail hidden"
+      },
+      "owner": {
+        "modesAria": "Your page: how you see it",
+        "modes": {
+          "mine": "My view",
+          "edit": "Edit",
+          "buyer": "Buyer view"
+        },
+        "asBuyer": "You see your page as a buyer does",
+        "backToMine": "Back to my view",
+        "dashboard": "Dashboard",
+        "product": "Product",
+        "write": "Post",
+        "waiting": "{n, plural, one {# waits for it} other {# wait for it}}",
+        "edit": "Edit",
+        "publish": "Post"
+      },
+      "display": {
+        "layout": "Layout",
+        "layouts": {
+          "vitrine": {
+            "k": "Showcase",
+            "sub": "big cover, your products first"
+          },
+          "journal": {
+            "k": "Journal",
+            "sub": "like a profile: your posts first"
+          },
+          "catalogue": {
+            "k": "Catalogue",
+            "sub": "dense, with filters: for a wide range"
+          }
+        },
+        "savedNote": "Saved. Buyers already see this setting.",
+        "preview": "See as a buyer"
+      },
+      "edit": {
+        "saved": "Saved.",
+        "failed": "The change was not saved.",
+        "badWords": "Remove the number or the flagged word: only your confirmed business number shows on the page.",
+        "hint": "{n} / {max} · saved when you leave the box",
+        "sending": "Sending…",
+        "coverChange": "Change the picture",
+        "coverRemove": "Remove",
+        "coverHint": "1600 × 500 px · checked like your product photos",
+        "logoChange": "Change",
+        "logoRetry": "Try again",
+        "picture": {
+          "flagged": "A number is visible on this picture: send another one. Only your business number shows on the page.",
+          "notPicture": "This file is not a picture (PNG, JPEG or WebP).",
+          "failed": "The picture was not saved. Try again."
+        },
+        "bioAria": "Your store in one sentence",
+        "bioPlaceholder": "Your store in one sentence",
+        "bioHint": "One sentence under your name. No number, no word about anyone."
+      },
+      "view": {
+        "aria": "How the products show",
+        "views": {
+          "grid": "Grid",
+          "time": "Timeline",
+          "list": "List",
+          "look": "Lookbook"
+        },
+        "sizeAria": "Card size",
+        "sizes": {
+          "large": "Large",
+          "small": "Small"
+        },
+        "inStock": "In stock",
+        "clearQ": "Clear the search",
+        "showAll": "Show everything",
+        "count": "{n, plural, one {# product} other {# products}}",
+        "undated": "No date",
+        "priceDrop": "Price dropped",
+        "soldOut": "Sold out",
+        "online": "Online",
+        "rail": {
+          "categories": "Categories",
+          "prices": "Price"
+        },
+        "bands": {
+          "under50": "Under 50 DT",
+          "50to100": "50 to 100 DT",
+          "over100": "Over 100 DT"
+        }
+      },
+      "disputes": {
+        "stats": {
+          "resolved": {
+            "k": "Resolved with the buyer",
+            "sub": "{n, plural, =0 {none so far} other {both accepted the outcome}}"
+          },
+          "answered": {
+            "k": "The store answered",
+            "sub": "{n, plural, =0 {no answer in a thread yet} other {in the thread, with its proofs}}"
+          },
+          "unanswered": {
+            "k": "No answer from the store",
+            "sub": "{n, plural, =0 {nothing waits for its answer} one {a thread waits for its answer} other {threads wait for its answer}}"
+          }
+        },
+        "note": "Each dispute is a public thread: the story, the masked screenshots, the store's answer and the outcome. Names, numbers and faces are hidden.",
+        "noteOwner": "You cannot remove a dispute from your page. You can answer it with your proofs, in the thread.",
+        "file": "File a dispute with proof",
+        "noneSub": "If there were one, it would be here, with the store's answer.",
+        "noneNative": "This store sells on TrustLinkTN only: if there were a dispute, it would be here.",
+        "states": {
+          "unverified": "Not verified",
+          "final_review": "Final review",
+          "verified": "Verified by a moderator"
+        },
+        "rows": {
+          "said": "What the buyer says",
+          "answer": "The store answered",
+          "outcome": "Outcome"
+        },
+        "withheld": "Text not public: it uses a word that labels someone.",
+        "withProofs": "{n, plural, one {with # proof} other {with # proofs}}",
+        "answered": "yes, in the thread",
+        "notYet": "not yet",
+        "by": {
+          "both": "Resolved: {outcome}",
+          "other": "{outcome}"
+        },
+        "status": {
+          "waiting": "waiting for the store's answer",
+          "disputed": "ongoing: each side gave its proofs",
+          "unanswered": "no answer in time",
+          "open": "ongoing"
+        },
+        "foot": "The buyer shows as \"Buyer\". The original proofs stay private.",
+        "read": "Read the thread"
+      },
+      "infos": {
+        "aboutAria": "The store's description",
+        "returnsAria": "Returns and exchanges",
+        "returnsReady": "You follow a ready rule: writing your own words replaces it.",
+        "shop": {
+          "k": "The shop",
+          "open": "open now",
+          "closed": "closed now",
+          "online": "Online store only: no shop to visit.",
+          "days": "Opening days",
+          "closedDay": "closed",
+          "copy": "Copy the address",
+          "copied": "Address copied ✓",
+          "maps": "Open in Maps",
+          "declared": "Address declared by the store.",
+          "edit": "Edit"
+        },
+        "delivery": {
+          "k": "Delivery",
+          "kFrom": "Delivery · from {gov}",
+          "none": "The store has not set its delivery zones yet.",
+          "regions": {
+            "north": "North",
+            "centre": "Centre",
+            "south": "South"
+          },
+          "fee": "{fee} DT",
+          "days": "{days} d",
+          "notServed": "not delivered",
+          "off": "Not delivered: {govs}.",
+          "note": "These fees are the store's; you pay the courier, never before."
+        },
+        "reply": {
+          "k": "When it answers",
+          "average": "~{h} h on average",
+          "noneThatDay": "nobody waited for an answer that day",
+          "thatDay": "~{h} h, over {n, plural, one {# answer} other {# answers}}",
+          "note": "A high bar = a quick answer. Messages always go through an order or a product's comments.",
+          "notEnough": "Not enough answers yet to tell.",
+          "days": {
+            "mon": "Mon",
+            "tue": "Tue",
+            "wed": "Wed",
+            "thu": "Thu",
+            "fri": "Fri",
+            "sat": "Sat",
+            "sun": "Sun"
+          }
+        },
+        "contact": {
+          "k": "Contact",
+          "confirmed": "confirmed by SMS",
+          "noNumber": "No business number to show.",
+          "show": "Show the number",
+          "pickup": "pick-up possible",
+          "note": "Only the store's business number, confirmed by SMS, shows. Every display is logged."
+        }
+      }
+    }
+  }
+}

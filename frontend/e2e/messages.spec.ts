@@ -128,6 +128,35 @@ test("a store answers with a ready reply; the buyer's record stays locked on a q
   await expect(page.getByTestId("composer-input")).not.toHaveValue("");
 });
 
+test("every ready reply is offered, with 'Gérer'; older conversations come with 'Voir plus'", async ({
+  page,
+  request,
+}) => {
+  await requireDevTools(request);
+  await signInAs(page, demo.personas.verifiedStoreOwner);
+  await page.goto("/messages");
+  await expect(page.getByTestId("messages")).toBeVisible();
+  await page.getByTestId("conversation-row").first().click();
+  await expect(page.getByTestId("composer")).toBeVisible();
+  const ready = page.getByTestId("ready-replies");
+  if (await ready.count()) {
+    // all of the store's ready replies (no cut at three), and the way to change them
+    await expect(page.getByTestId("ready-replies-manage")).toHaveAttribute(
+      "href",
+      /\/dashboard\/settings\?sub=replies$/,
+    );
+  }
+  // a long list ends with "Voir plus": the next rows come under the first ones, none twice
+  const more = page.getByTestId("conversations-more");
+  if (await more.count()) {
+    const before = await page.getByTestId("conversation-row").count();
+    await more.click();
+    await expect
+      .poll(async () => page.getByTestId("conversation-row").count())
+      .toBeGreaterThan(before);
+  }
+});
+
 test("'Écrire à la boutique' in the product window opens a question conversation", async ({
   page,
   request,

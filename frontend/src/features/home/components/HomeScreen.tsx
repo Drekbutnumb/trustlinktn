@@ -1,19 +1,20 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, type ReadonlyURLSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
-import { AppPage } from "@/features/shell";
+import { AppPage, useTicketWindow } from "@/features/shell";
 import { Link } from "@/i18n";
 import { useMe } from "@/lib/api";
 import { useLookupWords } from "@/lib/lookups";
-import { ROUTES } from "@/lib/routes";
+import { disputeHref, ROUTES } from "@/lib/routes";
 
 import type { CardLabels } from "../adapters";
-import { followStore, getStoreBrief, getWhy, setNotInterested } from "../api";
+import { getStoreBrief, getWhy, setNotInterested } from "../api";
 import { FEED_TABS } from "../data";
 import styles from "../home.module.css";
+import { DISPUTE_REPORT } from "../litiges-data";
 import type { FeedCard, FeedTab, HomeView } from "../types";
 import { AVous } from "./AVous";
 import { ForYou, ProposeCommunity, Pulse, Subjects } from "./CommunityExtras";
@@ -21,35 +22,60 @@ import { CommunitySide } from "./CommunitySide";
 import { CommunityView } from "./CommunityView";
 import { DisputesFeed } from "./DisputesFeed";
 import type { CardActions } from "./FeedCard";
+import { FollowedStoresProvider, useFollowedStores } from "./FollowedStores";
 import { Hub, type StoreBrief } from "./Hub";
 import { LitigesSide, type FeedFilter } from "./LitigesSide";
-import { Agenda, FirstVisit, StoreNews, WeekStats } from "./SideParts";
-
-const NO_STORES: ReadonlySet<string> = new Set();
+import { MiniScan } from "./MiniScan";
+import { Agenda, StoreNews, WeekStats } from "./SideParts";
+import { Welcome } from "./Welcome";
 
 /**
  * "Accueil" (docs/design/home-desktop.dc.html, build map 2.3): the Litiges view (the public disputes,
  * what is due, the right column) and the Communautés view (`?feed=community`). "Marché" leads to its own
- * page (`/market`, the same header).
+ * page (`/market`, the same header). The stores the reader follows are one list for the whole page.
  */
 export function HomeScreen() {
+  return (
+    <FollowedStoresProvider>
+      <Home />
+    </FollowedStoresProvider>
+  );
+}
+
+function Home() {
   const t = useTranslations("home");
   const kinds = useTranslations("evidenceKinds");
   const types = useTranslations("claimTypes");
   const tiers = useTranslations("tiers");
   const why = useTranslations("home.why");
   const hub = useTranslations("home.hub");
+  const card = useTranslations("home.card");
   const { isSignedIn } = useMe();
+  const { openTicket } = useTicketWindow();
+  const followed = useFollowedStores();
+  const hubBox = useRef<HTMLDivElement>(null);
   const params = useSearchParams();
-  const [view, setView] = useState<HomeView>(() =>
-    params.get("feed") === "community" ? "communities" : "disputes",
-  );
+  // `?feed=community` (and the composer's openers `?compose=`, `?share_dispute=`) open the
+  // Communautés view; `&community=<slug>` opens one community (a search result, a proposal)
+  const urlView = viewOf(params);
+  const urlCommunity = params.get("community");
+  const [view, setView] = useState<HomeView>(urlView);
   // signed in, the feed opens on "Pour vous" (drawing) until she picks a tab
   const [picked, setTab] = useState<FeedTab | null>(null);
   const tab: FeedTab = picked ?? (isSignedIn ? "for_you" : "latest");
   const [filter, setFilter] = useState<FeedFilter>({ state: null, status: null });
   const [cards, setCards] = useState<FeedCard[]>([]);
-  const [community, setCommunity] = useState<string | null>(null);
+  const [community, setCommunity] = useState<string | null>(urlCommunity);
+  // A link to this same page with other words (a hub result) follows the URL without a reload.
+  const urlKey = `${urlView}|${urlCommunity ?? ""}`;
+  const [seenUrl, setSeenUrl] = useState(urlKey);
+  if (seenUrl !== urlKey) {
+    setSeenUrl(urlKey);
+    if (urlView === "communities") {
+      setView("communities");
+      setCommunity(urlCommunity);
+    }
+  }
 
   // the database's names in the page's locale (src/lib/lookups), else "other"
   const lookups = useLookupWords();
@@ -63,14 +89,29 @@ export function HomeScreen() {
 
   const actions: CardActions = useMemo(
     () => ({
-      follow: isSignedIn ? followStore : null,
+      follow: followed.follow,
       notInterested: isSignedIn ? setNotInterested : null,
       why: async (caseNumber) => {
         const reasons = await getWhy(caseNumber);
         return reasons.map((r) => why(r.code)).join(" · ");
       },
+      // "Dans une communauté": the composer opens with this dispute (the communities view reads it)
+      shareTo: isSignedIn
+        ? (caseNumber) =>
+            `${ROUTES.home}?feed=community&share_dispute=${encodeURIComponent(caseNumber)}`
+        : null,
+      // "Signaler": a public dispute is named by its public page (no claim id is ever public)
+      report: isSignedIn
+        ? (c) =>
+            openTicket({
+              subject: DISPUTE_REPORT.subject,
+              targetType: DISPUTE_REPORT.targetType,
+              targetUrl: `${window.location.origin}${disputeHref(c.caseNumber)}`,
+              targetLabel: card("reportLabel", { case: c.caseNumber }),
+            })
+        : null,
     }),
-    [isSignedIn, why],
+    [isSignedIn, why, followed.follow, openTicket, card],
   );
 
   // The hub's one-line answer for a known store (a number never answers in place).
@@ -147,14 +188,18 @@ export function HomeScreen() {
               </button>
             ))}
           </div>
-          <FirstVisit />
-          <Hub brief={brief} />
+          {/* the scan box follows the feed once the big one is out of sight */}
+          <MiniScan hub={hubBox} />
+          <Welcome />
+          <div ref={hubBox} data-tour="hub">
+            <Hub brief={brief} />
+          </div>
           <AVous />
           <DisputesFeed
             tab={tab}
             labels={labels}
             actions={actions}
-            followedStores={NO_STORES}
+            followedStores={followed.ids}
             filter={filter}
             onCards={setCards}
           />
@@ -164,6 +209,16 @@ export function HomeScreen() {
       )}
     </AppPage>
   );
+}
+
+/** Which view the URL opens. */
+function viewOf(params: URLSearchParams | ReadonlyURLSearchParams): HomeView {
+  return params.get("feed") === "community" ||
+    params.has("compose") ||
+    params.has("share_dispute") ||
+    params.has("community")
+    ? "communities"
+    : "disputes";
 }
 
 /** Litiges / Communautés / Marché (the Marché is its own page). */

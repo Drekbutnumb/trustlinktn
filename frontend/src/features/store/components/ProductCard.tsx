@@ -23,6 +23,7 @@ export function ProductCard({
   pinned,
   onPin,
   names,
+  actions,
 }: {
   p: Any;
   /** Category names by code (the page's categories: {fr, ar, en}). */
@@ -31,6 +32,8 @@ export function ProductCard({
   badge?: string | null;
   pinned?: boolean;
   onPin?: () => void;
+  /** The owner's tools under the card ("Modifier", "Publier", who waits for it). */
+  actions?: React.ReactNode;
 }) {
   const t = useTranslations("store");
   const locale = useLocale();
@@ -46,7 +49,7 @@ export function ProductCard({
         size === "row"
           ? "flex-row items-center gap-3 p-2.5"
           : size === "wide" || size === "post"
-            ? "flex-row"
+            ? "flex-row flex-wrap"
             : "flex-col",
       )}
       data-testid="store-product"
@@ -63,7 +66,7 @@ export function ProductCard({
                 ? "aspect-square w-[46%] shrink-0"
                 : size === "post"
                   ? "aspect-[4/5] w-[104px] shrink-0"
-                : "aspect-square",
+                  : "aspect-square",
         )}
         aria-label={t("openProduct", { name: str(p.name) })}
       >
@@ -108,6 +111,17 @@ export function ProductCard({
           unit={t("dt")}
           size="sm"
         />
+      ) : null}
+      {actions ? (
+        <div
+          className={cn(
+            "flex flex-wrap items-center gap-1.5",
+            size === "row" ? "shrink-0" : "w-full px-3 pb-3",
+          )}
+          data-testid="store-product-tools"
+        >
+          {actions}
+        </div>
       ) : null}
       {onPin ? (
         <button

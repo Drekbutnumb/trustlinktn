@@ -17,8 +17,9 @@ groups by Tunis time: `tonight` (a deadline before the end of today, late ones i
 
 Rules that bite: a buyer's phone and address are never here (a task points to its order, where they
 are shown, logged); a dispute's title is the masked public one; the queue only reads: nothing is
-hidden, snoozed or curated on the server. Each kind lists at most `store_today_tasks_per_kind`
-tasks; the tiles count them all.
+hidden or curated on the server, except the tasks the owner herself put off until tomorrow
+("Rappeler demain", `snooze.py`: kinds without a hard deadline only; `snoozed` counts them). Each
+kind lists at most `store_today_tasks_per_kind` tasks; the tiles count them all.
 """
 
 import uuid
@@ -63,6 +64,7 @@ from app.services.reviews.shape import criteria_of, shape_of, stars_of
 from app.services.settings import get_setting
 from app.services.store_page.common import code_name
 from app.services.store_today.rules import rules_of
+from app.services.store_today.snooze import live_snoozes, snoozable_kinds
 
 THREE = Decimal("0.001")
 GROUPS: tuple[GroupKey, ...] = ("tonight", "tomorrow", "anytime")
@@ -156,8 +158,15 @@ class TodayService:
             *stock,
         ]
         tasks.sort(key=order_key)
+        # "Rappeler demain": the tasks the owner put off leave the groups until they come back
+        live = await live_snoozes(self.s, pid, now)
+        can_wait = await snoozable_kinds(self.s)
+        put_off = [t for t in tasks if t.key in live]
         by_group: dict[str, list[TodayTaskOut]] = defaultdict(list)
         for task in tasks:
+            if task.key in live:
+                continue
+            task.snoozable = task.kind in can_wait
             by_group[group_of(task.deadline, now)].append(task)
         return TodayOut(
             now=now,
@@ -168,6 +177,8 @@ class TodayService:
                 to_answer=len(disputes) + n_reviews,
                 questions=n_questions,
             ),
+            snoozed=len(put_off),
+            snoozed_until=min((live[t.key] for t in put_off), default=None),
         )
 
     # ---------- orders ----------

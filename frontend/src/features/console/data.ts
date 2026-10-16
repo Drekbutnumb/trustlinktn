@@ -8,7 +8,7 @@
 import type { IconName } from "@/components/ui";
 import { TIERS, type Tier } from "@/lib/api";
 import { DEMO_NUMBERS, DEMO_STORES } from "@/lib/demo";
-import { ROUTES, scanReportHref } from "@/lib/routes";
+import { addReceiptHref, ROUTES, scanReportHref } from "@/lib/routes";
 import { TIER_LOOK } from "@/lib/tiers";
 
 import type { ReportView, ScanMode, ScanStepId } from "./types";
@@ -48,8 +48,11 @@ export const CONSOLE_ROUTES = {
   checkNumber: ROUTES.check,
   /** Store gate, signed in without a verified store: "Vérifier ma boutique" (api map 6.1). */
   storeVerification: ROUTES.setup,
-  /** "Vous avez commandé ici ? Ajoutez votre reçu" (api map 5.6, my orders). */
-  addReceipt: ROUTES.orders,
+  /**
+   * "Vous avez commandé ici ? Ajoutez votre reçu": the store's full report with the proof-of-purchase
+   * window open (`POST /ratings` with a receipt photo, api map 5.6). Store links only.
+   */
+  addReceipt: addReceiptHref,
   /** "Déposez une réclamation" / "Envoyer une capture" (api map 5.4, file a claim). */
   fileClaim: ROUTES.newClaim,
   /**

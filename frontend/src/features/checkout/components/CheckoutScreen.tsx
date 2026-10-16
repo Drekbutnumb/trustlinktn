@@ -7,17 +7,21 @@ import { useEffect, useMemo, useState } from "react";
 import { LogoMark, PriceTag, ProductPhoto } from "@/components/brand";
 import { Button, Icon } from "@/components/ui";
 import { Link, useRouter } from "@/i18n";
-import { ApiError } from "@/lib/api";
+import { ApiError, type Tier } from "@/lib/api";
 import { RequireAuth } from "@/lib/auth/guard";
 import { groupGovernorates } from "@/lib/governorates";
 import { formatDinars, totalOf } from "@/lib/money";
-import { orderHref, ROUTES } from "@/lib/routes";
+import { orderHref, ROUTES, storeHref } from "@/lib/routes";
+import { TIER_LOOK } from "@/lib/tiers";
 import { cn } from "@/lib/utils";
 
 import {
+  addToBasket,
   getBasket,
   getCatalogueReference,
   getProduct,
+  getStorePage,
+  getStoreProducts,
   getStoreReference,
   patchLine,
   placeOrder,
@@ -25,9 +29,20 @@ import {
   type Basket,
   type BasketGroup,
   type PlacedOrder,
+  type StoreProduct,
+  type StoreShop,
 } from "../api";
 import { NOTE_CHOICES, NEXT_STEPS, SEES, NEVER_SEES, RULES } from "../data";
-import { slipFilled, stepReady, STEPS, type CheckoutState, type Step } from "../rules";
+import {
+  hoursGroups,
+  slipFilled,
+  stepReady,
+  STEPS,
+  WEEK,
+  type CheckoutState,
+  type Day,
+  type Step,
+} from "../rules";
 
 type Names = { fr: string; ar: string; en: string };
 type Gov = { code: string; name: Names };
@@ -76,6 +91,11 @@ function Checkout() {
   const [error, setError] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [now] = useState(() => Date.now());
+  // the store's level (from its products' answer), its other products, its shop for a pick-up
+  const [storeTier, setStoreTier] = useState<string | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+  const [others, setOthers] = useState<StoreProduct[] | null>(null);
+  const [shop, setShop] = useState<StoreShop | null>(null);
   const name = (n: Names | undefined, code: string) =>
     n ? (n[locale as keyof Names] ?? n.fr) : code;
 
@@ -128,7 +148,10 @@ function Checkout() {
     Promise.all(
       productIds.split(",").map((id) =>
         getProduct(id, c.signal).then(
-          (p) => [id, p.axes as Axis[]] as const,
+          (p) => {
+            setStoreTier(p.store.tier);
+            return [id, p.axes as Axis[]] as const;
+          },
           () => [id, [] as Axis[]] as const,
         ),
       ),
@@ -138,6 +161,27 @@ function Checkout() {
     );
     return () => c.abort();
   }, [productIds]);
+
+  // "Ajouter un autre produit de <boutique>": its products on the Marché, once asked
+  const groupStore = group?.store.profile_id ?? null;
+  useEffect(() => {
+    if (!addOpen || !groupStore) return;
+    const c = new AbortController();
+    getStoreProducts(groupStore, c.signal).then(setOthers, () => setOthers([]));
+    return () => c.abort();
+  }, [addOpen, groupStore]);
+
+  // the shop's address and hours, for a pick-up
+  const storeSlug = group?.store.slug ?? null;
+  useEffect(() => {
+    if (mode !== "pickup" || !storeSlug) return;
+    const c = new AbortController();
+    getStorePage(storeSlug, c.signal).then(
+      (s) => setShop(s.shop ?? null),
+      () => setShop(null),
+    );
+    return () => c.abort();
+  }, [mode, storeSlug]);
 
   const modes = (group?.modes ?? []) as {
     code: string;
@@ -172,6 +216,11 @@ function Checkout() {
   const dayWord = expected ? format.dateTime(expected, { weekday: "long" }) : t("dayUnknown");
 
   const reload = () => getBasket(gov).then(setBasket, () => undefined);
+  /** The store's products one can still add: not in this order yet, in stock, orderable. */
+  const addable = (list: StoreProduct[]) => {
+    const already = new Set((group?.lines ?? []).map((l) => l.product.id));
+    return list.filter((p) => !already.has(p.id) && !p.sold_out && p.orderable !== false);
+  };
   const fail = (e: unknown) =>
     setError(
       e instanceof ApiError && errors.has(e.code as never) ? errors(e.code as never) : t("failed"),
@@ -269,8 +318,12 @@ function Checkout() {
               {placed ? t("thanksSub") : t("sub")}
             </p>
           </div>
-          <span className="inline-flex items-center gap-2 rounded-full border border-line bg-panel px-3 py-1.5 text-[12.5px] font-bold">
-            {group.store.name}
+          <span
+            className="inline-flex items-center gap-2 rounded-full border border-line bg-panel px-3 py-1.5 text-[12.5px] font-bold"
+            data-testid="checkout-store"
+          >
+            <StoreLink store={group.store} />
+            <LevelDot tier={storeTier} />
           </span>
         </div>
 
@@ -369,7 +422,10 @@ function Checkout() {
             </p>
             <dl className="m-0 mt-4 grid grid-cols-[52px_minmax(0,1fr)] gap-x-3 gap-y-3 text-[13px]">
               <dt className="font-mono text-[11px] text-muted uppercase">{t("slip.from")}</dt>
-              <dd className="m-0 font-bold">{group.store.name}</dd>
+              <dd className="m-0 flex items-center gap-1.5 font-bold">
+                <StoreLink store={group.store} />
+                <LevelDot tier={storeTier} />
+              </dd>
               <dt className="font-mono text-[11px] text-muted uppercase">{t("slip.to")}</dt>
               <dd className="m-0">
                 {recipient || address || city ? (
@@ -661,6 +717,65 @@ function Checkout() {
               </div>
             </div>
           ))}
+          <div>
+            <button
+              type="button"
+              aria-expanded={addOpen}
+              onClick={() => setAddOpen(!addOpen)}
+              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-dashed border-line-hi bg-transparent px-3 text-[13px] font-bold text-text"
+              data-testid="checkout-add-other"
+            >
+              <Icon name="plus" size={14} strokeWidth={2.4} />
+              {t("addOther", { store: group!.store.name })}
+            </button>
+            {addOpen ? (
+              <div
+                className="mt-2 flex flex-col rounded-lg border border-line bg-bg p-1.5"
+                data-testid="checkout-others"
+              >
+                {others === null ? null : addable(others).length === 0 ? (
+                  <p className="m-0 px-2 py-1.5 text-[12.5px] text-muted">
+                    {t("addNone", { store: group!.store.name })}
+                  </p>
+                ) : (
+                  addable(others).map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className="flex w-full items-center gap-2.5 rounded-md border-0 bg-transparent px-2 py-1.5 text-start text-text hover:bg-panel2"
+                      onClick={async () => {
+                        setError(null);
+                        try {
+                          await addToBasket(p.id);
+                          setAddOpen(false);
+                          // its options are chosen here: the page stays on "Le produit"
+                          setOpen("product");
+                          await reload();
+                        } catch (e) {
+                          fail(e);
+                        }
+                      }}
+                    >
+                      <span className="size-9 shrink-0 overflow-hidden rounded-md">
+                        <ProductPhoto
+                          url={p.photos[0]?.thumb_url ?? p.photos[0]?.url}
+                          seed={p.id}
+                          category={p.category_code}
+                          className="size-full"
+                        />
+                      </span>
+                      <span className="min-w-0 flex-1 truncate text-[13.5px] font-bold">
+                        {p.name}
+                      </span>
+                      <span className="font-mono text-[13px] font-bold">
+                        {formatDinars(p.promo_price ?? p.price, locale)} {t("dt")}
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
+            ) : null}
+          </div>
           <p className="m-0 text-[12px] text-muted">{t("oneStore")}</p>
         </div>
       );
@@ -753,7 +868,42 @@ function Checkout() {
                 data-testid="checkout-address"
               />
             </>
-          ) : null}
+          ) : (
+            <div
+              className="flex gap-2.5 rounded-lg border border-line bg-bg p-3 text-[13.5px] leading-[1.5]"
+              data-testid="checkout-pickup"
+            >
+              <Icon name="mapPin" size={16} className="mt-0.5 shrink-0 text-muted" />
+              <span className="min-w-0">
+                <strong className="block">
+                  {shop?.address
+                    ? t("pickup.at", {
+                        address: [
+                          shop.address,
+                          shop.governorate
+                            ? name(shop.governorate.name, shop.governorate.code)
+                            : "",
+                        ]
+                          .filter(Boolean)
+                          .join(", "),
+                      })
+                    : t("pickup.atShop", { store: group!.store.name })}
+                </strong>
+                <ShopHours hours={shop?.hours ?? null} />
+                <span className="block">{t("pickup.ready")}</span>
+                {shop?.maps_url ? (
+                  <a
+                    href={shop.maps_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-bold text-text"
+                  >
+                    {t("pickup.map")}
+                  </a>
+                ) : null}
+              </span>
+            </div>
+          )}
           <span className="font-mono text-[11px] tracking-[0.12em] text-muted uppercase">
             {t("forWhom")}
           </span>
@@ -761,8 +911,8 @@ function Checkout() {
             <input
               value={recipient}
               onChange={(e) => setRecipient(e.target.value)}
-              placeholder={t("recipient")}
-              aria-label={t("recipient")}
+              placeholder={mode === "pickup" ? t("pickup.recipient") : t("recipient")}
+              aria-label={mode === "pickup" ? t("pickup.recipient") : t("recipient")}
               className={INPUT}
               data-testid="checkout-recipient"
             />
@@ -924,6 +1074,56 @@ function Checkout() {
 }
 
 const INPUT = "h-10 w-full rounded-md border border-line bg-input px-3 text-[14px] text-text";
+
+/** The store's name, a link to its page in a new tab (this page is the order being written). */
+function StoreLink({ store }: { store: { name: string; slug?: string | null } }) {
+  const t = useTranslations("checkout");
+  if (!store.slug) return <span>{store.name}</span>;
+  return (
+    <Link
+      href={storeHref(store.slug)}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={t("storePage")}
+      className="text-inherit underline decoration-line-hi underline-offset-[3px]"
+    >
+      {store.name}
+    </Link>
+  );
+}
+
+/** The store's level as a dot in its tier colour (the evidence state, never a verdict). */
+function LevelDot({ tier }: { tier: string | null }) {
+  const tiers = useTranslations("tiers");
+  if (!tier || !(tier in TIER_LOOK)) return null;
+  const label = tiers(`${tier as Tier}.label`);
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      title={label}
+      className="inline-block size-[7px] shrink-0 rounded-full"
+      style={{ background: `var(${TIER_LOOK[tier as Tier].color})` }}
+    />
+  );
+}
+
+/** "Lun.–sam. 10:00–18:00 · sur rendez-vous": the shop's week, its days in the reader's language. */
+function ShopHours({ hours }: { hours: StoreShop["hours"] }) {
+  const t = useTranslations("checkout.pickup");
+  const format = useFormatter();
+  // 5 January 2026 is a Monday: the week's days in order, named by the reader's locale
+  const dayName = (d: Day) =>
+    format.dateTime(new Date(2026, 0, 5 + WEEK.indexOf(d)), { weekday: "short" });
+  const groups = hoursGroups((hours?.days ?? {}) as Partial<Record<Day, string[][]>>);
+  const parts = groups.map(
+    (g) =>
+      `${g.from === g.to ? dayName(g.from) : `${dayName(g.from)}–${dayName(g.to)}`} ${g.ranges.join(", ")}`,
+  );
+  if (hours?.appointment) parts.push(t("appointment"));
+  if (parts.length === 0) return null;
+  return <span className="block text-muted">{t("hours", { hours: parts.join(" · ") })}</span>;
+}
 
 /** Modes the words know; another code reads as the carrier (the store's own mode list is data). */
 function modeKey(code: string): "carrier" | "own" | "pickup" {

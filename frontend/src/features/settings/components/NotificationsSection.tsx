@@ -7,26 +7,31 @@ import { Icon } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
 import { getNotifications, saveNotifications, type NotificationSettings } from "../api";
-import { CHANNELS, NOTIFICATION_GROUPS, QUIET_PRESETS } from "../data";
+import { CHANNELS, NOTIFICATION_GROUPS, QUIET_PRESETS, type Channel } from "../data";
 import { dialPoint, quietLength } from "../rules";
 import { DailySummaryRow } from "./StoreSections";
+import { useUndo } from "./undo";
 
 type Group = {
   code: string;
   app?: boolean;
   whatsapp?: boolean;
   email?: boolean;
+  push?: boolean;
   locked?: string[];
 };
-type Ch = "app" | "whatsapp" | "email";
+type Ch = Channel;
+type Body = Parameters<typeof saveNotifications>[0];
 
 /**
  * Notifications (drawing: a mixing desk, one strip per channel; quiet hours on a 24-hour dial).
- * A dispute always shows in the app: that switch is locked on. During quiet hours WhatsApp and
- * e-mail wait until the morning; the app does not.
+ * A dispute always shows in the app: that switch is locked on. During quiet hours WhatsApp, e-mail
+ * and the phone app's notifications wait until the morning; the app's bell does not.
  */
 export function NotificationsSection({ isStore }: { isStore: boolean }) {
   const t = useTranslations("settings.notifications");
+  const tn = useTranslations("settings.notifications2");
+  const offerUndo = useUndo();
   const [data, setData] = useState<NotificationSettings | null>(null);
   const [saved, setSaved] = useState(false);
   useEffect(() => {
@@ -43,19 +48,28 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
   const groups = d.groups ?? [];
   const available = (c: Ch) => d.channels?.find((x) => x.code === c)?.available !== false;
   const quiet = d.quiet_hours ?? null;
-  const save = async (body: Parameters<typeof saveNotifications>[0]) => {
+  // `undo`: the body that puts back what was there (offered for five seconds)
+  const save = async (body: Body, undo?: Body) => {
     try {
       setData((await saveNotifications(body)) as NotificationSettings);
       setSaved(true);
       window.setTimeout(() => setSaved(false), 1500);
+      if (undo) {
+        offerUndo(async () => setData((await saveNotifications(undo)) as NotificationSettings));
+      }
     } catch {
       // the switch goes back with the next read
     }
   };
   const flip = (g: Group, ch: Ch) => {
     if (g.locked?.includes(ch)) return;
-    void save({ groups: { [g.code]: { [ch]: !g[ch] } } });
+    void save(
+      { groups: { [g.code]: { [ch]: !g[ch] } } },
+      { groups: { [g.code]: { [ch]: !!g[ch] } } },
+    );
   };
+  const saveQuiet = (next: { start: number; end: number } | null) =>
+    void save({ quiet_hours: next }, { quiet_hours: quiet });
   const store = d.audience === "store";
   const known = (code: string) =>
     (NOTIFICATION_GROUPS[store ? "store" : "buyer"] as readonly string[]).includes(code);
@@ -72,7 +86,11 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
             </span>
           ) : null}
         </div>
-        <div className="mt-3 grid grid-cols-[minmax(0,1fr)_repeat(3,72px)] items-center gap-x-2 max-[560px]:grid-cols-[minmax(0,1fr)_repeat(3,52px)]">
+        <div
+          className="mt-3 grid grid-cols-[minmax(0,1fr)_repeat(var(--n),72px)] items-center gap-x-2 max-[560px]:grid-cols-[minmax(0,1fr)_repeat(var(--n),44px)]"
+          style={{ "--n": CHANNELS.length } as React.CSSProperties}
+          data-testid="notif-desk"
+        >
           <span />
           {CHANNELS.map((c) => (
             <span
@@ -97,12 +115,12 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
                   title={t("allTitle")}
                   onClick={() => {
                     const on = !groups.some((g) => !!g[c.key]);
-                    const body = Object.fromEntries(
-                      groups
-                        .filter((g) => !g.locked?.includes(c.key) && !!g[c.key] !== on)
-                        .map((g) => [g.code, { [c.key]: on }]),
+                    const changed = groups.filter(
+                      (g) => !g.locked?.includes(c.key) && !!g[c.key] !== on,
                     );
-                    if (Object.keys(body).length) void save({ groups: body });
+                    const body = Object.fromEntries(changed.map((g) => [g.code, { [c.key]: on }]));
+                    const back = Object.fromEntries(changed.map((g) => [g.code, { [c.key]: !on }]));
+                    if (changed.length) void save({ groups: body }, { groups: back });
                   }}
                   className={cn(
                     "mt-0.5 h-4 w-7 rounded-full border p-px",
@@ -170,6 +188,11 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
         {!available("email") ? (
           <p className="m-0 mt-2 text-[11.5px] text-muted">{t("emailNeeded")}</p>
         ) : null}
+        {d.channels && !available("push") ? (
+          <p className="m-0 mt-1 text-[11.5px] text-muted" data-testid="push-needed">
+            {tn("pushNeeded")}
+          </p>
+        ) : null}
       </div>
 
       <div className="mt-4 border-t border-line2 px-5 py-4">
@@ -182,7 +205,7 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
             role="switch"
             aria-checked={!!quiet}
             aria-label={t("quiet.k")}
-            onClick={() => void save({ quiet_hours: quiet ? null : { start: 22, end: 7 } })}
+            onClick={() => saveQuiet(quiet ? null : { start: 22, end: 7 })}
             className={cn(
               "relative h-6 w-10 rounded-full border border-line-hi",
               quiet ? "bg-green" : "bg-panel2",
@@ -220,9 +243,7 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
                       type="button"
                       aria-label={t("quiet.minus")}
                       className="border-0 bg-transparent px-1 text-text"
-                      onClick={() =>
-                        void save({ quiet_hours: { ...quiet, [k]: (quiet[k] + 23) % 24 } })
-                      }
+                      onClick={() => saveQuiet({ ...quiet, [k]: (quiet[k] + 23) % 24 })}
                     >
                       −
                     </button>
@@ -231,9 +252,7 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
                       type="button"
                       aria-label={t("quiet.plus")}
                       className="border-0 bg-transparent px-1 text-text"
-                      onClick={() =>
-                        void save({ quiet_hours: { ...quiet, [k]: (quiet[k] + 1) % 24 } })
-                      }
+                      onClick={() => saveQuiet({ ...quiet, [k]: (quiet[k] + 1) % 24 })}
                     >
                       +
                     </button>
@@ -246,7 +265,7 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
                     key={`${s}-${e}`}
                     type="button"
                     aria-pressed={quiet.start === s && quiet.end === e}
-                    onClick={() => void save({ quiet_hours: { start: s, end: e } })}
+                    onClick={() => saveQuiet({ start: s, end: e })}
                     className={cn(
                       "h-7 rounded-full border px-3 text-[12px] font-bold",
                       quiet.start === s && quiet.end === e

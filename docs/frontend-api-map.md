@@ -619,7 +619,8 @@ UX: "Appeal this outcome" on claims with a moderator outcome; decided by a diffe
 | `POST /me/orders/{id}/not-received` | | `{order, claim_draft}` |
 | `POST /ratings` | proof = exactly one of `order_id`, `order_token`, `evidence_id` (+ `store_url` for a receipt photo); `matches_photos, delivery_time, communication, packaging` (1-5); `comment?` | `RatingOut {id, status (published | pending | rejected), proof_type, scores, comment, store_reply, created_at}` |
 
-Receipt-photo evidence kinds: `purchase_receipt`, `delivery_slip`, `parcel_label`, `payment_receipt`.
+Receipt-photo evidence kinds: the setting `rating_proof_kinds`, given by `GET /reference`
+(`rating_proof_kinds`; default `purchase_receipt`, `delivery_slip`, `parcel_label`, `payment_receipt`).
 Errors: `not_the_buyer`, `invalid_transition`, `order_cancelled`, `already_received`, `already_rated`,
 `proof_required`, `not_delivered`, `own_store`, `receipt_reused`, `order_not_confirmed`, `not_a_store`,
 `evidence_invalid`.

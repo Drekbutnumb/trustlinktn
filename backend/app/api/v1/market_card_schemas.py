@@ -9,7 +9,7 @@ the store (never a verdict), "sold out" is a stock fact.
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
@@ -91,6 +91,29 @@ class MarketPriceDropOut(BaseModel):
     at: datetime
 
 
+class MarketAsPicturedOut(BaseModel):
+    """ "Reçu comme sur la photo": the answers of the buyers who received this product (shown
+    answers only: both sides answered, or the 7-day timer). The numbers show from `minimum`
+    answers (setting `market_as_pictured_min_answers`); below it `available` is false and the
+    numbers are null ("pas encore assez de commandes"). The store can neither change it nor take
+    an answer back."""
+
+    available: bool = False
+    yes: int | None = None  # answered "comme sur la photo: oui"
+    answered: int | None = None  # every shown answer
+    minimum: int = 3
+
+
+class MarketFirstWordsOut(BaseModel):
+    """The first words of someone who ordered this product and received it: the earliest visible
+    comment under it by such a buyer (a fact, "a commandé", never a rating)."""
+
+    comment_id: uuid.UUID
+    author: str  # the member's public nickname (never a phone number)
+    received_on: date | None  # "a commandé · reçue le 21/09" (Tunis day)
+    text: str  # the comment's first characters, cut at a word
+
+
 class MarketCardViewerOut(BaseModel):
     """The signed-in reader's own state (all false when signed out)."""
 
@@ -122,3 +145,9 @@ class MarketCardOut(BaseModel):
     terms: MarketTermsOut  # preparation, free delivery, exchange, the store's own modes
     # The description's first `market_card_excerpt_chars` characters, cut at a word; "" when none.
     excerpt: str
+    # Every photo on the card is the same file or the same photo as an original the store
+    # registered ("Photos enregistrées comme originales par la boutique"): a fact about photos.
+    # (a factory default: clients that build a card themselves may leave it out, it means false)
+    originals: bool = Field(default_factory=bool)
+    as_pictured: MarketAsPicturedOut = Field(default_factory=MarketAsPicturedOut)
+    first_words: MarketFirstWordsOut | None = None  # null: no buyer wrote under it yet

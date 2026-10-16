@@ -205,7 +205,7 @@
           "sub": "À côté de votre pseudo."
         },
         "looked": {
-          "k": "Qui a regardé votre fiche",
+          "k": "Qui a regardé vos informations",
           "sub": "Chaque boutique qui a vu votre fiche, votre numéro ou votre adresse.",
           "go": "Voir sur mon profil"
         },
@@ -580,7 +580,7 @@
           "sub": "بجانب اسمك المستعار."
         },
         "looked": {
-          "k": "من اطّلع على بطاقتك",
+          "k": "من اطّلع على معلوماتك",
           "sub": "كل متجر رأى بطاقتك أو رقمك أو عنوانك.",
           "go": "عرضه في ملفي"
         },
@@ -955,7 +955,7 @@
           "sub": "Next to your nickname."
         },
         "looked": {
-          "k": "Who looked at your record",
+          "k": "Who looked at your information",
           "sub": "Every store that saw your record, number or address.",
           "go": "See on my profile"
         },

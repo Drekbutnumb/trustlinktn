@@ -2,30 +2,35 @@
 
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 
-import { Icon } from "@/components/ui";
-import { AppPage } from "@/features/shell";
-import { useRouter } from "@/i18n";
+import { Icon, toast, useDismiss } from "@/components/ui";
+import { AppPage, useTicketWindow } from "@/features/shell";
+import { Link, useRouter } from "@/i18n";
 import { ApiError, useMe } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { storeHref } from "@/lib/routes";
+import { profileHref, settingsHref, storeHref } from "@/lib/routes";
 import { useNarrow } from "@/lib/use-narrow";
 import { cn } from "@/lib/utils";
 
 import {
+  hideAccount,
   myProfile,
   myRecord,
+  mySettings,
+  nicknameAvailable,
   publicProfile,
   recordViews,
+  saveNickname,
   saveProfile,
+  unhideAccount,
   type MyProfile,
   type PublicProfile,
   type Record_,
   type RecordView,
 } from "../api";
-import { BIO_MAX, EYES, TINTS, type Eye } from "../data";
-import { showsRecord, tintOf } from "../rules";
+import { BIO_MAX, EYES, NICK_MAX, TINTS, type Eye } from "../data";
+import { cleanNick, nickChangeOpen, nickProblem, showsRecord, tintOf } from "../rules";
 import styles from "./Profile.module.css";
 import { ProfileSide } from "./ProfileSide";
 import { ProfileTabs } from "./ProfileTabs";
@@ -49,6 +54,7 @@ export function ProfileScreen({ nickname }: { nickname: string }) {
   const [mine, setMine] = useState<MyProfile | null>(null);
   const [record, setRecord] = useState<Record_ | null>(null);
   const [views, setViews] = useState<RecordView[]>([]);
+  const [viewsCursor, setViewsCursor] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
   const [eye, setEye] = useState<Eye>("me");
 
@@ -80,11 +86,26 @@ export function ProfileScreen({ nickname }: { nickname: string }) {
     myProfile(c.signal).then(setMine, () => undefined);
     myRecord(c.signal).then(setRecord, () => undefined);
     recordViews(c.signal).then(
-      (v) => setViews(v.items),
+      (v) => {
+        setViews(v.items);
+        setViewsCursor(v.next_cursor ?? null);
+      },
       () => undefined,
     );
     return () => c.abort();
   }, [isMe]);
+
+  // "Qui a regardé" goes on, a page at a time (the whole list is hers)
+  const moreViews = async () => {
+    if (!viewsCursor) return;
+    try {
+      const v = await recordViews(undefined, viewsCursor);
+      setViews((old) => [...old, ...v.items.filter((x) => !old.some((o) => o.id === x.id))]);
+      setViewsCursor(v.next_cursor ?? null);
+    } catch {
+      // the button stays: one more click tries again
+    }
+  };
 
   if (missing)
     return (
@@ -116,8 +137,11 @@ export function ProfileScreen({ nickname }: { nickname: string }) {
       onSaved={setMine}
       record={rec}
       views={views}
+      viewsMore={!!viewsCursor}
+      onMoreViews={moreViews}
       storeOrder={p.order ?? null}
       watermark={p.watermark ?? null}
+      signedIn={signedIn}
     />
   );
 }
@@ -131,8 +155,11 @@ function Profile({
   onSaved,
   record,
   views,
+  viewsMore,
+  onMoreViews,
   storeOrder,
   watermark,
+  signedIn,
 }: {
   p: PublicProfile;
   isMe: boolean;
@@ -142,8 +169,11 @@ function Profile({
   onSaved: (m: MyProfile) => void;
   record: Record_ | null;
   views: RecordView[];
+  viewsMore: boolean;
+  onMoreViews: () => Promise<void>;
   storeOrder: { id: string; reference: string; status: string } | null;
   watermark: string | null;
+  signedIn: boolean;
 }) {
   const t = useTranslations("profile");
   const format = useFormatter();
@@ -285,22 +315,25 @@ function Profile({
                   </div>
                 ))}
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  void navigator.clipboard?.writeText(window.location.href.split("?")[0] ?? "");
-                  setCopied(true);
-                  window.setTimeout(() => setCopied(false), 1800);
-                }}
-                className="inline-flex h-[42px] items-center gap-[7px] rounded-tile border border-line bg-transparent px-3.5 text-[13.5px] font-bold text-text"
-              >
-                <Icon name="share" size={15} />
-                {t(copied ? "copied" : "share")}
-              </button>
+              <div className="relative flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(window.location.href.split("?")[0] ?? "");
+                    setCopied(true);
+                    window.setTimeout(() => setCopied(false), 1800);
+                  }}
+                  className="inline-flex h-[42px] items-center gap-[7px] rounded-tile border border-line bg-transparent px-3.5 text-[13.5px] font-bold text-text"
+                >
+                  <Icon name="share" size={15} />
+                  {t(copied ? "copied" : "share")}
+                </button>
+                {!isMe && signedIn ? <MemberMenu nickname={p.nickname} /> : null}
+              </div>
             </div>
             <div className="col-start-2 max-[820px]:col-start-1">
               {editing ? (
-                <EditBox mine={mine} onSaved={onSaved} />
+                <EditBox mine={mine} onSaved={onSaved} nickname={p.nickname} />
               ) : (
                 <>
                   {(source as { bio?: string | null }).bio ? (
@@ -348,6 +381,8 @@ function Profile({
         <ProfileTabs
           nickname={p.nickname}
           counts={counts}
+          isMe={isMe}
+          eye={eye}
           side={
             <ProfileSide
               eye={eye}
@@ -355,6 +390,8 @@ function Profile({
               mine={mine}
               onSaved={onSaved}
               views={views}
+              viewsMore={viewsMore}
+              onMoreViews={onMoreViews}
               storeOrder={record_ && !isMe ? storeOrder : null}
             />
           }
@@ -406,7 +443,15 @@ function PublicStrip({ p }: { p: PublicProfile }) {
   );
 }
 
-function EditBox({ mine, onSaved }: { mine: MyProfile | null; onSaved: (m: MyProfile) => void }) {
+function EditBox({
+  mine,
+  onSaved,
+  nickname,
+}: {
+  mine: MyProfile | null;
+  onSaved: (m: MyProfile) => void;
+  nickname: string;
+}) {
   const t = useTranslations("profile");
   const errors = useTranslations("errors.codes");
   const [bio, setBio] = useState(mine?.bio ?? "");
@@ -428,24 +473,27 @@ function EditBox({ mine, onSaved }: { mine: MyProfile | null; onSaved: (m: MyPro
     }
   };
   return (
-    <div className="flex max-w-[560px] flex-col gap-3" data-testid="profile-editor">
-      <label className="block">
-        <span className="flex items-center font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
-          <span className="flex-1">{t("editBio")}</span>
-          <span>
-            {bio.length} / {BIO_MAX}
+    <div className="flex max-w-[680px] flex-col gap-3" data-testid="profile-editor">
+      <div className="grid grid-cols-[220px_minmax(0,1fr)] gap-2.5 max-[560px]:grid-cols-1">
+        <NickField current={nickname} />
+        <label className="block">
+          <span className="flex items-center font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+            <span className="flex-1">{t("editBio")}</span>
+            <span>
+              {bio.length} / {BIO_MAX}
+            </span>
           </span>
-        </span>
-        <textarea
-          value={bio}
-          maxLength={BIO_MAX}
-          rows={2}
-          onChange={(e) => setBio(e.target.value)}
-          onBlur={() => void save({ bio: bio.trim() || null })}
-          className="mt-1.5 w-full rounded-md border border-line bg-input px-3 py-2 text-[14px] text-text outline-none focus:border-line-hi"
-          data-testid="profile-bio"
-        />
-      </label>
+          <textarea
+            value={bio}
+            maxLength={BIO_MAX}
+            rows={2}
+            onChange={(e) => setBio(e.target.value)}
+            onBlur={() => void save({ bio: bio.trim() || null })}
+            className="mt-1.5 w-full rounded-md border border-line bg-input px-3 py-2 text-[14px] text-text outline-none focus:border-line-hi"
+            data-testid="profile-bio"
+          />
+        </label>
+      </div>
       <div>
         <span className="font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
           {t("editTint")}
@@ -481,3 +529,243 @@ function EditBox({ mine, onSaved }: { mine: MyProfile | null; onSaved: (m: MyPro
     </div>
   );
 }
+
+type NickState =
+  | "same"
+  | "short"
+  | "digits"
+  | "checking"
+  | "free"
+  | "nickname_taken"
+  | "nickname_invalid"
+  | "nickname_reserved"
+  | "nickname_not_allowed"
+  | "failed";
+
+/**
+ * "PSEUDO" (drawing profile-desktop, edit view): her public, unique name, the sign-up's rules,
+ * checked as she types (`GET /auth/nickname-available`), changed once every 30 days (the
+ * settings' change: `PATCH /me/settings`). Her profile then lives at its new address.
+ */
+function NickField({ current }: { current: string }) {
+  const t = useTranslations("profile.nick");
+  const format = useFormatter();
+  const router = useRouter();
+  const { reload } = useMe();
+  const [draft, setDraft] = useState(current);
+  const [after, setAfter] = useState<string | null | undefined>(undefined);
+  const [checked, setChecked] = useState<{ nick: string; state: NickState } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [now] = useState(() => Date.now());
+
+  useEffect(() => {
+    const c = new AbortController();
+    mySettings(c.signal).then(
+      (s) => setAfter(s.nickname_change_after ?? null),
+      () => setAfter(null),
+    );
+    return () => c.abort();
+  }, []);
+
+  const local: NickState | null =
+    draft === current ? "same" : (nickProblem(draft) as NickState | null);
+  useEffect(() => {
+    if (local) return;
+    const c = new AbortController();
+    const timer = window.setTimeout(() => {
+      nicknameAvailable(draft, { signal: c.signal }).then(
+        (r) =>
+          setChecked({
+            nick: draft,
+            state: r.available ? "free" : ((r.reason as NickState | null) ?? "nickname_taken"),
+          }),
+        () => {
+          if (!c.signal.aborted) setChecked({ nick: draft, state: "failed" });
+        },
+      );
+    }, 400);
+    return () => {
+      window.clearTimeout(timer);
+      c.abort();
+    };
+  }, [draft, local]);
+  const state: NickState = local ?? (checked?.nick === draft ? checked.state : "checking");
+  const open = after !== undefined && nickChangeOpen(after, now);
+
+  const submit = async () => {
+    if (state !== "free" || !open) return;
+    setSaving(true);
+    try {
+      await saveNickname(draft);
+      reload();
+      router.replace(profileHref(draft));
+    } catch (e) {
+      const code = e instanceof ApiError ? e.code : "failed";
+      if (code === "nickname_too_soon") {
+        const next = (e as ApiError).details as { next_at?: string } | undefined;
+        setAfter(next?.next_at ?? new Date(now + 86_400_000).toISOString());
+      } else
+        setChecked({
+          nick: draft,
+          state: (
+            [
+              "nickname_taken",
+              "nickname_invalid",
+              "nickname_reserved",
+              "nickname_not_allowed",
+            ] as const
+          ).includes(code as never)
+            ? (code as NickState)
+            : "failed",
+        });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const bad = !["same", "free", "checking"].includes(state);
+  return (
+    <div>
+      <label className="block">
+        <span className="font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+          {t("k")}
+        </span>
+        <span className="mt-1.5 flex h-[38px] items-center gap-1 rounded-md border border-line bg-input ps-3 pe-1 focus-within:border-line-hi">
+          <span className="font-mono text-[13px] text-faint">@</span>
+          <input
+            value={draft}
+            maxLength={NICK_MAX}
+            disabled={!open}
+            onChange={(e) => setDraft(cleanNick(e.target.value))}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") void submit();
+            }}
+            aria-label={t("aria")}
+            aria-invalid={bad}
+            className="h-full min-w-0 flex-1 border-0 bg-transparent font-mono text-[13.5px] text-text outline-none disabled:text-muted"
+            data-testid="profile-nick"
+          />
+          {state === "free" && open ? (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void submit()}
+              className="h-[30px] shrink-0 rounded-sm border-0 bg-text px-2.5 text-[12px] font-bold text-bg disabled:opacity-60"
+              data-testid="profile-nick-save"
+            >
+              {t(saving ? "saving" : "save")}
+            </button>
+          ) : null}
+        </span>
+      </label>
+      <p
+        className={cn(
+          "m-0 mt-1.5 text-[12px] leading-[1.4]",
+          bad ? "text-warn-text" : state === "free" ? "text-green" : "text-faint",
+        )}
+        role={bad ? "alert" : "status"}
+        data-testid="profile-nick-note"
+      >
+        {!open && after
+          ? t("after", { date: format.dateTime(new Date(after), { dateStyle: "medium" }) })
+          : t(`state.${state}`)}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Another member's "⋯" (drawing profile-desktop, public view): "Signaler ce profil" (the ticket
+ * window: a member, named by her profile's link; she never learns who wrote) and "Ne plus voir
+ * ses publications" (it changes only what you read; Paramètres › Confidentialité shows her again).
+ */
+function MemberMenu({ nickname }: { nickname: string }) {
+  const t = useTranslations("profile.menu");
+  const { openTicket } = useTicketWindow();
+  const [open, setOpen] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+  useDismiss(open, close, ref);
+  const nick = `@${nickname}`;
+
+  const hide = async () => {
+    setOpen(false);
+    try {
+      await hideAccount(nickname);
+      setHidden(true);
+      toast.success(t("hidden", { nick }), {
+        description: t("hiddenSub"),
+        action: {
+          label: t("undo"),
+          onClick: () =>
+            void unhideAccount(nickname).then(
+              () => setHidden(false),
+              () => undefined,
+            ),
+        },
+      });
+    } catch {
+      toast.error(t("hideFailed"));
+    }
+  };
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-label={t("more")}
+        className="grid size-[42px] place-items-center rounded-tile border border-line bg-transparent text-text hover:bg-panel2"
+        data-testid="profile-menu"
+      >
+        <Icon name="more" size={16} strokeWidth={2.6} />
+      </button>
+      {open ? (
+        <div className="absolute end-0 top-[46px] z-40 w-[260px] rounded-strip border border-line-hi bg-bg p-1.5 shadow-lg">
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              openTicket({
+                subject: "buyer",
+                targetType: "user",
+                targetUrl: `${window.location.origin}${profileHref(nickname)}`,
+                targetLabel: nick,
+              });
+            }}
+            className={MENU_ROW}
+            data-testid="profile-report"
+          >
+            <Icon name="flag" size={15} strokeWidth={2.1} />
+            {t("report")}
+          </button>
+          {hidden ? (
+            <p className="m-0 flex h-[38px] items-center gap-[9px] px-2.5 text-[13px] text-muted">
+              <Icon name="check" size={15} strokeWidth={2.1} />
+              {t("hiddenShort")}
+            </p>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void hide()}
+              className={MENU_ROW}
+              data-testid="profile-hide"
+            >
+              <Icon name="eyeOff" size={15} strokeWidth={2.1} />
+              {t("hide")}
+            </button>
+          )}
+          <Link href={settingsHref("privacy")} className={cn(MENU_ROW, "text-muted")}>
+            <Icon name="sliders" size={15} strokeWidth={2.1} />
+            {t("privacy")}
+          </Link>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+const MENU_ROW =
+  "flex h-[38px] w-full items-center gap-[9px] rounded-pill border-0 bg-transparent px-2.5 text-start text-[13.5px] font-semibold text-text no-underline hover:bg-panel2";

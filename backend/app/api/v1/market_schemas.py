@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 
 from app.api.v1.community_schemas import MediaFactsOut, MediaOut
 from app.api.v1.market_card_schemas import (
+    MarketAsPicturedOut,
     MarketCardOut,
     MarketCardViewerOut,
     MarketDeliveryOut,
@@ -23,6 +24,8 @@ from app.api.v1.market_card_schemas import (
     MarketStoreOut,
     MarketTermsOut,
 )
+
+__all__ = ["MarketAsPicturedOut"]  # defined with the card (the card carries it too)
 from app.api.v1.my_store_schemas import Labels
 
 # ---------- list, recent, search ----------
@@ -103,6 +106,39 @@ class MarketSearchOut(BaseModel):
     understood: MarketUnderstoodOut
     products: MarketPageOut
     stores: list[MarketSearchStoreOut]
+
+
+class MarketFacetValueOut(BaseModel):
+    code: str
+    name: Labels
+
+
+class MarketFacetOptionOut(BaseModel):
+    """An option of the stock grid a category's products are sold in ("Stockage": 64 Go, 128 Go):
+    the values some public product of the category has in stock. Filter with
+    `option=<code>:<value>`."""
+
+    code: str
+    name: Labels
+    values: list[MarketFacetValueOut]
+
+
+class MarketFacetFactOut(BaseModel):
+    """A line of the product sheet ("Marque", "Matière"): the values stores wrote on public products
+    of the category (the most common ones, then in alphabetical order; any case). Filter with
+    `fact=<code>:<value>`."""
+
+    code: str
+    name: Labels
+    values: list[str]
+
+
+class MarketFacetsOut(BaseModel):
+    """The filter rows of one category, from what is on sale now (facts, nothing ranked)."""
+
+    category: str | None
+    options: list[MarketFacetOptionOut]
+    facts: list[MarketFacetFactOut]
 
 
 class MarketPhotoSearchIn(BaseModel):
@@ -186,11 +222,15 @@ class MarketPriceHistoryOut(BaseModel):
     at: datetime
 
 
-class MarketAsPicturedOut(BaseModel):
-    """ "Reçu comme sur la photo": what buyers who received it answered. Not available until orders
-    exist; shown from 3 answers, and the store can't change it."""
+class MarketBuyerPhotoOut(BaseModel):
+    """ "Les acheteurs": a photo a buyer took of what she received (a photo of her review, shown
+    only once a moderator checked its masking), next to what was announced."""
 
-    available: bool = False
+    url: str  # short-lived link
+    thumb_url: str | None
+    author: str | None  # the reviewer's public nickname
+    received_on: date | None  # the Tunis day she received the order
+    as_described: bool | None  # her "comme annoncé ?"; null for the older shape
 
 
 class MarketStoreNumbersOut(BaseModel):
@@ -239,6 +279,11 @@ class MarketProductOut(BaseModel):
     terms: MarketTermsOut  # preparation, free delivery, exchange, the store's own modes
     store: MarketProductStoreOut
     as_pictured: MarketAsPicturedOut
+    # "Les acheteurs": checked photos of buyers who received it, newest first (at most
+    # `market_buyer_photos_max`)
+    buyer_photos: list[MarketBuyerPhotoOut] = Field(default_factory=list)
+    # every photo is an original the store registered (the same rule as the card's `originals`)
+    originals: bool = False
     comments: int
     others: list[MarketCardOut]  # other products of the same store (at most 6)
     viewer: MarketCardViewerOut
@@ -260,14 +305,18 @@ class MarketCommentAuthorOut(BaseModel):
     kind: Literal["user", "store"]
     display_name: str
     user_id: uuid.UUID | None = None  # kind=user
+    # kind=user: the public nickname when it is the name shown (her profile: /profile/<nickname>);
+    # null when the name shown is a pseudonym
+    nickname: str | None = None
     store_profile_id: uuid.UUID | None = None  # kind=store
     store_slug: str | None = None
 
 
 class MarketOrderedOut(BaseModel):
-    """ "A commandé · reçue le 21/09": a fact next to a buyer's comment. Null until orders exist."""
+    """ "A commandé · reçue le 21/09": a fact next to the comment of someone who ordered this
+    product and received it (a finished order); null on everyone else's."""
 
-    received_at: date | None = None
+    received_at: date | None = None  # the Tunis day of her latest received order of it
 
 
 class MarketCommentCountsOut(BaseModel):
@@ -312,7 +361,7 @@ class MarketCommentOut(BaseModel):
 class MarketCommentTabsOut(BaseModel):
     all: int
     questions: int
-    buyers: int  # people who ordered it: 0 until orders exist
+    buyers: int  # top-level comments of people who ordered it and received it
 
 
 class MarketCommentsOut(BaseModel):

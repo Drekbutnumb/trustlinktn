@@ -1,29 +1,48 @@
 "use client";
 
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ProductPhoto } from "@/components/brand";
-import { Button, Icon } from "@/components/ui";
+import { Button, Icon, useDismiss } from "@/components/ui";
 import { Link, useRouter } from "@/i18n";
 import { ApiError } from "@/lib/api";
+import { segmentsText, toSegments } from "@/lib/masked-text";
 import { formatDinars, totalOf } from "@/lib/money";
-import { checkoutHref, ROUTES } from "@/lib/routes";
+import { checkoutHref, disputeHref, ROUTES, scanReportHref, storeHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import {
+  followStore,
   getProduct,
+  getStoreDisputes,
+  getStorePage,
   openQuestion,
   putBasketLine,
   saveProduct,
   setAlert,
   type Product,
   recordViews,
+  type StoreDispute,
 } from "../api";
 import styles from "../market.module.css";
+import { neighbours, sizeGuideOf } from "../rules";
+import { AsPicturedMeter } from "./AsPictured";
+import { communityShareHref, copyProductLink } from "./CardMenu";
 import type { Labels } from "./labels";
 import { initials, PriceTag } from "./MarketCard";
+import { ReportPicker } from "./Report";
+import { LevelDot, StoreName, useLevelName, VerifiedTick } from "./StoreLine";
 import { Thread } from "./Thread";
+
+/** How many of the store's public disputes the window lists (the store page has them all). */
+const DISPUTES_SHOWN = 3;
+const BAR_BUTTON =
+  "grid size-8 shrink-0 place-items-center rounded-md border border-line bg-transparent text-text disabled:opacity-40";
+const MENU =
+  "absolute end-0 top-10 z-30 flex w-64 flex-col rounded-lg border border-line-hi bg-bg p-1.5 shadow-lg";
+const MENU_ITEM =
+  "flex min-h-9 w-full items-center rounded-md border-0 bg-transparent px-2.5 py-1.5 text-start text-[13.5px] font-semibold text-text no-underline hover:bg-panel2";
 
 const PROMISES = ["cod", "kept", "returns"] as const;
 
@@ -31,8 +50,11 @@ const PROMISES = ["cod", "kept", "returns"] as const;
  * A product's window (drawing home-desktop, the product window): photos on black with their
  * thumbnails, then the store, the price on its tag and its history, options that know the stock,
  * the delivery to the reader's governorate and the total for the delivery person, the description,
- * hashtags (a click searches), the sheet, the thread, the store's other products. As a window over
- * the Marché (`?p=<id>`, Esc closes, ← → photos) or as a page (`/products/<id>`).
+ * hashtags (a click searches), the sheet, the size guide, the thread, the store's other products.
+ * As a window over the Marché (`?p=<id>`, Esc closes, ← → the previous / next product of the shown
+ * list, decision "Marché v2") or as a page (`/products/<id>`). The top bar also shares (a community,
+ * the link) and reports the product; the gallery has "Les acheteurs": what was announced next to
+ * what buyers received (their checked photos).
  */
 export function ProductWindow({
   id,
@@ -46,6 +68,7 @@ export function ProductWindow({
   govName,
   page = false,
   onBasket,
+  list,
 }: {
   id: string;
   governorate: string | null;
@@ -59,6 +82,8 @@ export function ProductWindow({
   page?: boolean;
   /** The basket changed (the Marché refreshes its count). */
   onBasket?: () => void;
+  /** The ids of the products shown behind the window, in their order (previous / next). */
+  list?: readonly string[];
 }) {
   const t = useTranslations("market.window");
   const locale = useLocale();
@@ -94,6 +119,25 @@ export function ProductWindow({
   };
   const threadRef = useRef<HTMLDivElement | null>(null);
   const loadedFor = useRef<string | null>(null);
+  // the gallery: the store's photos, or what buyers received ("Les acheteurs")
+  const [gallery, setGallery] = useState<"shop" | "buyers">("shop");
+  const [shareOpen, setShareOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reported, setReported] = useState(false);
+  const shareRef = useRef<HTMLDivElement | null>(null);
+  const reportRef = useRef<HTMLDivElement | null>(null);
+  const closeShare = useCallback(() => setShareOpen(false), []);
+  const closeReport = useCallback(() => setReportOpen(false), []);
+  useDismiss(shareOpen, closeShare, shareRef);
+  useDismiss(reportOpen, closeReport, reportRef);
+  // the store behind it: whether I follow it, its pages elsewhere ("Son rapport complet"), its
+  // public disputes (public reads of its page)
+  const [follows, setFollows] = useState<boolean | null>(null);
+  const [reportUrl, setReportUrl] = useState<string | null>(null);
+  const [disputes, setDisputes] = useState<StoreDispute[] | null>(null);
+  const level = useLevelName();
+  const near = neighbours(list ?? [], id);
+  const slug = product?.store.slug ?? null;
 
   useEffect(() => {
     const c = new AbortController();
@@ -105,7 +149,14 @@ export function ProductWindow({
         }
         setSaved(p.viewer.saved);
         setAlertOn(p.viewer.alert);
-        if (loadedFor.current !== p.id) setPhoto(0);
+        if (loadedFor.current !== p.id) {
+          setPhoto(0);
+          setGallery("shop");
+          setChosen({});
+          setInBasket(false);
+          setReported(false);
+          setCopied(false);
+        }
         loadedFor.current = p.id;
         if (focus === "thread")
           window.setTimeout(() => threadRef.current?.scrollIntoView({ block: "start" }), 50);
@@ -118,12 +169,34 @@ export function ProductWindow({
   }, [id, governorate, focus]);
 
   useEffect(() => {
+    if (!slug) return;
+    const c = new AbortController();
+    getStorePage(slug, c.signal).then(
+      (s) => {
+        setFollows(s.viewer.follows);
+        const url = s.verification.accounts[0]?.url ?? null;
+        setReportUrl(url);
+      },
+      () => undefined,
+    );
+    getStoreDisputes(slug, DISPUTES_SHOWN, c.signal).then(
+      (d) => setDisputes(d.items),
+      () => setDisputes([]),
+    );
+    return () => c.abort();
+  }, [slug]);
+
+  useEffect(() => {
     if (page) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
-      const n = product?.photos.length ?? 0;
-      if (n > 1 && e.key === "ArrowRight") setPhoto((i) => (i + 1) % n);
-      if (n > 1 && e.key === "ArrowLeft") setPhoto((i) => (i - 1 + n) % n);
+      const typing =
+        e.target instanceof HTMLElement &&
+        (e.target.closest("input, textarea, select") || e.target.isContentEditable);
+      if (typing) return;
+      // ← → walk the products of the list behind (the photos have their own buttons)
+      if (e.key === "ArrowRight" && near.next) onOpen(near.next);
+      if (e.key === "ArrowLeft" && near.prev) onOpen(near.prev);
     };
     window.addEventListener("keydown", onKey);
     // The page behind stays still while the window is open.
@@ -133,7 +206,25 @@ export function ProductWindow({
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = before;
     };
-  }, [page, onClose, product]);
+  }, [page, onClose, onOpen, near.next, near.prev]);
+
+  const shopPhotos = product?.photos.length ?? 0;
+  const buyerPhotos = product?.buyer_photos ?? [];
+  const nShown = gallery === "shop" ? Math.max(1, shopPhotos) : Math.max(1, buyerPhotos.length);
+  const stepPhoto = (by: number) => setPhoto((i) => (i + by + nShown) % nShown);
+  const guide = sizeGuideOf(product?.size_guide);
+  const shoes = (product?.axes ?? []).some((a) => a.code === "size_shoes");
+  /** The photo's own fact (where else it was seen, a fact, never a verdict), or the store's
+   * registered originals. */
+  const photoFact = (facts: Product["photos"][number]["facts"] | undefined, originals: boolean) => {
+    const name = (m: { handle?: string | null; url: string }) =>
+      m.handle ? `@${m.handle}` : m.url;
+    if (facts?.registered_original_of)
+      return t("gallery.factOriginalOf", { store: name(facts.registered_original_of) });
+    if (facts?.seen_earlier_on)
+      return t("gallery.factSeenEarlier", { store: name(facts.seen_earlier_on) });
+    return originals ? t("gallery.factShop") : "";
+  };
 
   // The price history, oldest first; a drop is said in green (drawing "↓ 99 → 89 DT").
   const history = [...(product?.price_history ?? [])].sort(
@@ -161,36 +252,166 @@ export function ProductWindow({
         <>
           <div className={styles.stage}>
             <div className="flex flex-col gap-2 overflow-y-auto">
-              {(product.photos.length ? product.photos : [null]).map((p, i) => (
-                <button
-                  key={p?.id ?? "none"}
-                  type="button"
-                  className={styles.thumb}
-                  aria-current={photo === i}
-                  aria-label={t("photoN", { n: i + 1 })}
-                  onClick={() => setPhoto(i)}
-                >
-                  <ProductPhoto
-                    url={p?.thumb_url ?? p?.url}
-                    seed={product.id + i}
-                    category={product.category_code}
-                  />
-                </button>
-              ))}
+              {gallery === "shop"
+                ? (product.photos.length ? product.photos : [null]).map((p, i) => (
+                    <button
+                      key={p?.id ?? "none"}
+                      type="button"
+                      className={styles.thumb}
+                      aria-current={photo === i}
+                      aria-label={t("photoN", { n: i + 1 })}
+                      onClick={() => setPhoto(i)}
+                    >
+                      <ProductPhoto
+                        url={p?.thumb_url ?? p?.url}
+                        seed={product.id + i}
+                        category={product.category_code}
+                      />
+                    </button>
+                  ))
+                : buyerPhotos.map((b, i) => (
+                    <button
+                      key={b.url}
+                      type="button"
+                      className={styles.thumb}
+                      aria-current={photo === i}
+                      aria-label={t("gallery.buyerN", { n: i + 1, total: buyerPhotos.length })}
+                      onClick={() => setPhoto(i)}
+                    >
+                      <ProductPhoto url={b.thumb_url ?? b.url} seed={product.id + "b" + i} />
+                    </button>
+                  ))}
             </div>
             <div className={styles.bigPhoto}>
-              <div className={styles.bigPhotoFrame}>
-                <ProductPhoto
-                  url={product.photos[photo]?.url}
-                  seed={product.id + photo}
-                  category={product.category_code}
-                  fit="contain"
-                  dim={product.sold_out}
-                />
+              <div
+                role="group"
+                aria-label={t("gallery.aria")}
+                className="flex gap-1 self-start rounded-lg bg-on-photo/10 p-[3px]"
+              >
+                {(["shop", "buyers"] as const).map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    aria-pressed={gallery === g}
+                    onClick={() => {
+                      setGallery(g);
+                      setPhoto(0);
+                    }}
+                    className={cn(
+                      "h-7 rounded-md border-0 px-2.5 text-[12px] font-bold",
+                      gallery === g ? "bg-on-photo text-mask" : "bg-transparent text-on-photo/75",
+                    )}
+                    data-testid={`gallery-${g}`}
+                  >
+                    {t(`gallery.${g}`, {
+                      n: g === "shop" ? product.photos.length : buyerPhotos.length,
+                    })}
+                  </button>
+                ))}
               </div>
-              <span className="font-mono text-[12px] text-on-photo">
-                {Math.min(photo + 1, Math.max(1, product.photos.length))} /{" "}
-                {Math.max(1, product.photos.length)}
+              <div className={cn(styles.bigPhotoFrame, "relative")}>
+                {gallery === "shop" ? (
+                  <ProductPhoto
+                    url={product.photos[photo]?.url}
+                    seed={product.id + photo}
+                    category={product.category_code}
+                    fit="contain"
+                    dim={product.sold_out}
+                  />
+                ) : buyerPhotos.length ? (
+                  <div className="grid size-full grid-cols-2 gap-2.5" data-testid="buyer-photos">
+                    <span className="relative block overflow-hidden rounded-md">
+                      <ProductPhoto
+                        url={product.photos[0]?.url}
+                        seed={product.id + 0}
+                        category={product.category_code}
+                        fit="contain"
+                        className="size-full"
+                      />
+                      <span className={cn(styles.chipOnPhoto, "absolute start-2.5 top-2.5")}>
+                        {t("gallery.announced")}
+                      </span>
+                    </span>
+                    <span className="relative block overflow-hidden rounded-md">
+                      <ProductPhoto
+                        url={buyerPhotos[photo]?.url}
+                        seed={product.id + "b" + photo}
+                        fit="contain"
+                        className="size-full"
+                      />
+                      <span className={cn(styles.chipOnPhoto, "absolute start-2.5 top-2.5")}>
+                        {t("gallery.received")}
+                      </span>
+                      <span
+                        className={cn(
+                          styles.chipOnPhoto,
+                          "absolute inset-x-2.5 bottom-2.5 h-auto min-h-7 py-1 whitespace-normal",
+                        )}
+                      >
+                        {[
+                          buyerPhotos[photo]?.author ? `@${buyerPhotos[photo].author}` : null,
+                          buyerPhotos[photo]?.received_on
+                            ? format.dateTime(
+                                new Date(`${buyerPhotos[photo].received_on}T12:00:00`),
+                                { day: "2-digit", month: "2-digit" },
+                              )
+                            : null,
+                          buyerPhotos[photo]?.as_described === false
+                            ? t("gallery.notAsDescribed")
+                            : buyerPhotos[photo]?.as_described
+                              ? t("gallery.asDescribed")
+                              : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </span>
+                  </div>
+                ) : (
+                  <p className="m-0 grid size-full place-items-center text-[13px] text-on-photo/75">
+                    {t("gallery.noBuyer")}
+                  </p>
+                )}
+                {nShown > 1 ? (
+                  <>
+                    <button
+                      type="button"
+                      aria-label={t("prevPhoto")}
+                      onClick={() => stepPhoto(-1)}
+                      className={cn(styles.chipOnPhoto, styles.photoArrow, "start-3")}
+                    >
+                      <Icon name="arrowLeft" size={16} strokeWidth={2.6} />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={t("nextPhoto")}
+                      onClick={() => stepPhoto(1)}
+                      className={cn(styles.chipOnPhoto, styles.photoArrow, "end-3")}
+                    >
+                      <Icon name="arrowRight" size={16} strokeWidth={2.6} />
+                    </button>
+                  </>
+                ) : null}
+              </div>
+              <span className="flex items-center gap-3 font-mono text-[12px] text-on-photo">
+                <span>
+                  {gallery === "shop"
+                    ? `${Math.min(photo + 1, nShown)} / ${nShown}`
+                    : buyerPhotos.length
+                      ? t("gallery.buyerN", { n: photo + 1, total: buyerPhotos.length })
+                      : ""}
+                </span>
+                <span className="flex-1" />
+                <span
+                  className="truncate font-sans text-[11.5px] text-on-photo/80"
+                  data-testid="photo-fact"
+                >
+                  {gallery === "buyers"
+                    ? buyerPhotos.length
+                      ? t("gallery.factBuyer")
+                      : ""
+                    : photoFact(product.photos[photo]?.facts, product.originals ?? false)}
+                </span>
               </span>
             </div>
           </div>
@@ -199,16 +420,7 @@ export function ProductWindow({
               <button
                 type="button"
                 className="h-8 rounded-md border-0 bg-transparent px-2 font-mono text-[12px] text-muted"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(
-                      `${window.location.origin}/products/${product.id}`,
-                    );
-                    setCopied(true);
-                  } catch {
-                    setCopied(false);
-                  }
-                }}
+                onClick={async () => setCopied(await copyProductLink(product.id))}
               >
                 {copied ? t("copied") : t("copy")}
               </button>
@@ -230,6 +442,102 @@ export function ProductWindow({
                   <Icon name="bookmark" size={16} />
                 </button>
               ) : null}
+              <div ref={shareRef} className="relative">
+                <button
+                  type="button"
+                  aria-expanded={shareOpen}
+                  aria-haspopup="menu"
+                  aria-label={t("share")}
+                  title={t("share")}
+                  onClick={() => setShareOpen(!shareOpen)}
+                  className={BAR_BUTTON}
+                  data-testid="product-share"
+                >
+                  <Icon name="share" size={15} />
+                </button>
+                {shareOpen ? (
+                  <div role="menu" className={MENU}>
+                    <Link
+                      role="menuitem"
+                      href={communityShareHref(product.id)}
+                      className={MENU_ITEM}
+                      onClick={() => setShareOpen(false)}
+                    >
+                      {t("shareCommunity")}
+                    </Link>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className={MENU_ITEM}
+                      onClick={async () => {
+                        setCopied(await copyProductLink(product.id));
+                        setShareOpen(false);
+                      }}
+                    >
+                      {t("copy")}
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+              {signedIn && !product.viewer.is_owner ? (
+                <div ref={reportRef} className="relative">
+                  <button
+                    type="button"
+                    aria-pressed={reported}
+                    aria-expanded={reportOpen}
+                    aria-label={t("report")}
+                    title={t("report")}
+                    disabled={reported}
+                    onClick={() => setReportOpen(!reportOpen)}
+                    className={cn(BAR_BUTTON, reported && "text-muted")}
+                    data-testid="product-report"
+                  >
+                    <Icon name="flag" size={15} />
+                  </button>
+                  {reportOpen ? (
+                    <div role="menu" className={MENU}>
+                      <ReportPicker
+                        targetType="product"
+                        targetId={product.id}
+                        onCancel={() => setReportOpen(false)}
+                        onDone={() => {
+                          setReportOpen(false);
+                          setReported(true);
+                        }}
+                      />
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+              {!page && near.total > 1 ? (
+                <>
+                  <span className="ps-1 font-mono text-[11.5px] whitespace-nowrap text-muted">
+                    {t("pos", { pos: near.pos, total: near.total })}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={t("prev")}
+                    title={t("prevKey")}
+                    disabled={!near.prev}
+                    onClick={() => near.prev && onOpen(near.prev)}
+                    className={BAR_BUTTON}
+                    data-testid="product-prev"
+                  >
+                    <Icon name="arrowLeft" size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={t("next")}
+                    title={t("nextKey")}
+                    disabled={!near.next}
+                    onClick={() => near.next && onOpen(near.next)}
+                    className={BAR_BUTTON}
+                    data-testid="product-next"
+                  >
+                    <Icon name="arrowRight" size={15} />
+                  </button>
+                </>
+              ) : null}
               {!page ? (
                 <button
                   type="button"
@@ -242,19 +550,91 @@ export function ProductWindow({
               ) : null}
             </div>
             <div className={styles.infoScroll}>
-              <div className="flex items-center gap-2.5">
-                <span className="grid size-9 place-items-center rounded-full bg-panel2 text-[12px] font-bold">
+              <div className="flex items-center gap-2.5" data-testid="window-store">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-panel2 text-[12px] font-bold">
                   {initials(product.store.name)}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <strong className="block truncate text-[14px]">{product.store.name}</strong>
-                  <span className="block text-[12px] text-muted">
-                    {product.store.verification_kind === "native"
-                      ? t("verifiedHere")
-                      : t("verified")}
+                  <span className="flex min-w-0 items-center gap-1.5 text-[14px] font-bold">
+                    <StoreName store={product.store} onNavigate={page ? undefined : onClose} />
+                    <VerifiedTick
+                      kind={product.store.verification_kind}
+                      size={14}
+                      className="text-red-text"
+                    />
+                  </span>
+                  <span className="flex min-w-0 items-center gap-1.5 text-[12px] text-muted">
+                    <LevelDot tier={product.store.tier} />
+                    <span className="truncate">
+                      {[
+                        level(product.store.tier),
+                        t("storeNumbers", {
+                          orders: product.store.numbers.orders_confirmed,
+                          buyers: product.store.numbers.buyers,
+                          ratings: product.store.numbers.ratings_count,
+                        }),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
                   </span>
                 </span>
+                {signedIn && !product.viewer.is_owner ? (
+                  <button
+                    type="button"
+                    aria-pressed={!!follows}
+                    onClick={async () => {
+                      const next = !follows;
+                      setFollows(next);
+                      await followStore(product.store.profile_id, next).catch(() =>
+                        setFollows(!next),
+                      );
+                    }}
+                    className={cn(
+                      "h-8 shrink-0 rounded-full border bg-transparent px-3 text-[12.5px] font-bold",
+                      follows ? "border-line text-muted" : "border-line-hi text-text",
+                    )}
+                    data-testid="window-follow"
+                  >
+                    {follows ? t("followed") : t("follow")}
+                  </button>
+                ) : null}
               </div>
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px]">
+                {reportUrl ? (
+                  <Link href={scanReportHref(reportUrl)} className="font-bold text-text">
+                    {t("storeReport")}
+                  </Link>
+                ) : slug ? (
+                  <Link href={storeHref(slug)} className="font-bold text-text">
+                    {t("storePage")}
+                  </Link>
+                ) : null}
+                {disputes && disputes.length === 0 ? (
+                  <span className="text-muted">{t("storeNoDisputes")}</span>
+                ) : null}
+              </div>
+              {disputes && disputes.length ? (
+                <ul
+                  className="m-0 mt-1.5 flex list-none flex-col gap-1 p-0"
+                  data-testid="window-disputes"
+                >
+                  <li className="font-mono text-[11px] tracking-[0.12em] text-muted uppercase">
+                    {t("storeDisputes")}
+                  </li>
+                  {disputes.map((d) => (
+                    <li key={d.case_number}>
+                      <Link
+                        href={disputeHref(d.case_number)}
+                        className="block truncate text-[12.5px] text-text"
+                      >
+                        <span className="font-mono text-muted">{d.case_number}</span>{" "}
+                        {d.title.withheld ? "" : segmentsText(toSegments(d.title))}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               <h2 className="m-0 mt-3 font-display text-[23px] leading-[1.2]">{product.name}</h2>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <PriceTag price={product.price} promo={product.promo_price} />
@@ -278,6 +658,23 @@ export function ProductWindow({
                   </span>
                 ) : null}
               </div>
+              <div className="mt-2">
+                <AsPicturedMeter
+                  data={product.as_pictured}
+                  size="md"
+                  why="link"
+                  onBuyers={() => {
+                    setGallery("buyers");
+                    setPhoto(0);
+                  }}
+                  buyersLabel={buyerPhotos.length ? t("buyersLink") : t("buyersNone")}
+                />
+              </div>
+              {reported ? (
+                <p className="m-0 mt-2 text-[12.5px] text-muted" role="status">
+                  {t("reported")}
+                </p>
+              ) : null}
               <p className="mt-2 mb-0 text-[12.5px] text-muted">
                 {labels.category(product.category_code)} ·{" "}
                 {labels.condition(product.condition_code)}
@@ -454,6 +851,68 @@ export function ProductWindow({
                     </div>
                   ))}
                 </dl>
+              ) : null}
+
+              {product.free_option && product.free_option.values.length ? (
+                <p className="m-0 mt-3 text-[13px]" data-testid="free-option">
+                  <span className="text-muted">{product.free_option.name} :</span>{" "}
+                  <strong>{product.free_option.values.join(" · ")}</strong>
+                </p>
+              ) : null}
+              {guide ? (
+                <section className="mt-5" aria-labelledby="guide-title" data-testid="size-guide">
+                  <h3
+                    id="guide-title"
+                    className="m-0 font-mono text-[11px] tracking-[0.12em] text-muted uppercase"
+                  >
+                    {shoes ? t("guide.shoes") : t("guide.title")}
+                  </h3>
+                  <div className="mt-2 overflow-x-auto rounded-md border border-line2">
+                    <table className="w-full border-collapse font-mono text-[12px]">
+                      <thead>
+                        <tr className="bg-panel2">
+                          {guide.columns.map((c, i) => (
+                            <th
+                              key={i}
+                              scope="col"
+                              className={cn(
+                                "px-2.5 py-2 text-start font-semibold",
+                                i === 0 && "font-sans text-muted",
+                              )}
+                            >
+                              {c}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {guide.rows.map((r, ri) => (
+                          <tr key={ri} className="border-t border-line2">
+                            {r.map((c, ci) => (
+                              <td
+                                key={ci}
+                                className={cn(
+                                  "px-2.5 py-2",
+                                  ci === 0 && "font-sans font-semibold text-muted",
+                                  ci > 0 &&
+                                    Object.values(chosen).includes(c.toLowerCase()) &&
+                                    "text-red-text",
+                                )}
+                              >
+                                {c}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  {guide.unit ? (
+                    <p className="m-0 mt-1.5 text-[12px] text-muted">
+                      {t("guide.note", { unit: guide.unit })}
+                    </p>
+                  ) : null}
+                </section>
               ) : null}
 
               <div ref={threadRef} className="mt-5">

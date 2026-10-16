@@ -73,7 +73,7 @@ async def test_a_reader_asks_and_the_store_answers_as_the_store(api, session, si
     assert q["kind"] == "question" and q["parent_id"] is None and q["status"] == "visible"
     assert q["author"]["kind"] == "user" and q["author"]["user_id"] == str(uid)
     assert q["author"]["store_profile_id"] is None
-    assert q["ordered"] is None  # until orders exist
+    assert q["ordered"] is None  # no order of it (test_market_holes.py: "a commandé")
     assert q["flags"] == {"pay_first": False} and q["warning"] is None
     assert q["counts"] == {"upvotes": 0, "replies": 0}
     assert q["viewer"] == {"upvoted": False, "is_author": True, "reported": False}
@@ -86,6 +86,7 @@ async def test_a_reader_asks_and_the_store_answers_as_the_store(api, session, si
         "kind": "store",
         "display_name": "Chic Store",
         "user_id": None,
+        "nickname": None,
         "store_profile_id": str(shop.profile.id),
         "store_slug": "chic-store",
     }
@@ -226,7 +227,7 @@ async def test_filters_sort_and_pages(api, session, signup, veste):
     out = await thread(api, veste, filter="questions")
     assert [c["body"] for c in out["items"]] == ["Quelle longueur ?", "Lavable ?"]
     assert out["counts"] == {"all": 3, "questions": 2, "buyers": 0}
-    assert (await thread(api, veste, filter="buyers"))["items"] == []  # until orders exist
+    assert (await thread(api, veste, filter="buyers"))["items"] == []  # nobody ordered it
     assert [c["body"] for c in (await thread(api, veste, sort="new"))["items"]] == [
         "Lavable ?",
         "Quelle longueur ?",

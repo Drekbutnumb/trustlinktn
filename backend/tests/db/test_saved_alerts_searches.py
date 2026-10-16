@@ -120,6 +120,15 @@ async def test_a_search_is_saved_with_its_results_now(api, session, signup, robe
         "price_min": None,
         "price_max": None,
         "sort": "price_asc",
+        # the Marché's other filters (test_market_holes.py), none here
+        "condition": None,
+        "type": None,
+        "size": None,
+        "colour": None,
+        "store_type": None,
+        "in_stock": False,
+        "option": [],
+        "fact": [],
     }
     assert s["last_count"] == 2  # the robe and the shirt carry #lin; the bag does not
     assert s["new_results"] == 0  # she has just looked at it

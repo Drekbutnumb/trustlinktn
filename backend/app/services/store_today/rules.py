@@ -11,7 +11,8 @@ one acts:
   clicked: the same move, the same notice to the buyer; its event says `auto: ...`);
 - `message_on_ship`: `ship_message.tell_parcel_left`, called when the store ships an order;
 - `call_before`: the `call_before` task of `GET /me/store/today`;
-- `photo_before_ship`: `photo_asked` on the packing list (`GET /me/store/orders/packing`).
+- `photo_before_ship`: `photo_asked` on the packing list (`GET /me/store/orders/packing`);
+- `night_reply` (2026-10-16): `night_reply.answer_at_night`, called when a buyer writes.
 
 This module is imported by the checkout and by the store's orders: it reads the rules and moves an
 order, nothing else (the routes that change the rules are in `rules_service.py`).
@@ -44,6 +45,9 @@ class Rules:
     call_before: tuple[str, ...] = ()
     photo_before_ship: bool = False
     preparation_default: str = DEFAULT_PREPARATION
+    # Réglages > Ouverture (2026-10-16): one automatic answer per conversation and quiet window,
+    # written apart from the messages (`night_reply.py`); never the store's own answer.
+    night_reply: bool = False
 
 
 def parse_rules(raw: dict[str, Any] | None) -> Rules:
@@ -55,6 +59,7 @@ def parse_rules(raw: dict[str, Any] | None) -> Rules:
         message_on_ship=raw.get("message_on_ship") is True,
         call_before=tuple(str(c) for c in codes) if isinstance(codes, list) else (),
         photo_before_ship=raw.get("photo_before_ship") is True,
+        night_reply=raw.get("night_reply") is True,
         preparation_default=(
             raw["preparation_default"]
             if isinstance(raw.get("preparation_default"), str)
