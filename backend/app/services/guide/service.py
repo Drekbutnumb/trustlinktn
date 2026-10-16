@@ -154,14 +154,18 @@ async def _open_reason(
     """Why the guide opens by itself now (null: it does not). Never for staff or with the
     setting `guide_auto_start` off; `new` the welcome; `later` the welcome again at another
     sign-in than the one "Plus tard" was chosen in, fewer than `guide_later_max` times; `active`
-    "Reprendre"; `finished` before the account's store was verified: the store's chapter, once
-    (the next action stores the track); `dismissed` never."""
+    "Reprendre" at another sign-in than the one it last moved in (never again in the same one: a
+    guide left half-way does not come back at every page load); `finished` before the account's
+    store was verified: the store's chapter, once (the next action stores the track); `dismissed`
+    never."""
     if user.role_code != GUIDE_ROLE or not await get_setting(session, "guide_auto_start"):
         return None
     status = row.status if row is not None else "new"
     if status == "new":
         return "first"
     if status == "active":
+        if row.active_session_id == await sign_in_of(session, user, session_id):
+            return None
         return "resume"
     if status == "later":
         if row.later_count >= later_max:
@@ -260,6 +264,8 @@ async def guide_act(
     account = await guide_account(session, user)
     row = await _locked_row(session, user)
     now = datetime.now(UTC)
+    if action in ("start", "step", "restart", "chapter_done"):
+        row.active_session_id = await sign_in_of(session, user, session_id)
     if action in ("start", "step", "restart"):
         row.status = "active"
         row.started_at = row.started_at or now

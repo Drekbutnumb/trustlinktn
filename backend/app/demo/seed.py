@@ -111,6 +111,7 @@ from app.services.ownership import new_code
 from app.services.passwords import hash_password
 from app.services.ratings import RatingService
 from app.services.redaction import RedactionService
+from app.services.settings import get_setting
 from app.services.store_check import StoreCheckService
 from app.services.threads import ThreadService
 from app.services.trust_cards import TrustCardService, card_url
@@ -1712,6 +1713,11 @@ class Seeder:
                     .execution_options(synchronize_session=False)
                 )
                 settled = due + timedelta(hours=1)
+        elif claim.status == "closed_by_moderation":
+            # A moderator's decision stays open to appeal on demo day ("Faire appel", script step
+            # 19): it falls inside the appeal window, still after the thread's last entry.
+            window = int(await get_setting(self.s, "appeal_window_days"))
+            settled = max(settled, datetime.now(UTC) - timedelta(days=max(1, window - 2)))
         for column in (Claim.unverified_published_at, Claim.fast_tracked_at):
             await self.s.execute(
                 update(Claim)

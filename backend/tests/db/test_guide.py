@@ -149,7 +149,8 @@ async def test_start_step_chapter_done_finish_restart(api, signup, session):
     headers, user_id = await signup(BUYER)
     out = await act(api, headers, "start")
     assert (out["status"], out["chapter"], out["step"]) == ("active", "essentials", None)
-    assert (out["auto_open"], out["open_reason"]) == (True, "resume")
+    # under way in this sign-in: nothing opens by itself (the app shows it)
+    assert (out["auto_open"], out["open_reason"]) == (False, None)
     row = await row_of(session, user_id)
     started = row.started_at
     assert started is not None and row.track == "buyer"
@@ -180,7 +181,7 @@ async def test_start_step_chapter_done_finish_restart(api, signup, session):
         [],
     )
     assert out["later_count"] == 1  # kept
-    assert out["open_reason"] == "resume"
+    assert out["open_reason"] is None  # the same sign-in
 
 
 async def test_dismiss_never_opens_again(api, signup, session):
@@ -225,6 +226,21 @@ async def test_later_comes_back_at_the_next_sign_in_not_in_this_one(api, signup)
     second = await login(api, BUYER)
     out = await guide(api, bearer(second))
     assert (out["auto_open"], out["open_reason"], out["later_count"]) == (True, "later", 1)
+
+
+async def test_a_guide_left_half_way_offers_resume_at_the_next_sign_in_only(api, signup):
+    await signup(BUYER)
+    first = await login(api, BUYER)
+    await act(api, bearer(first), "step", chapter="essentials", step="feed")
+    # the same sign-in, even after its tokens rotated: no "Reprendre" at every page load
+    assert (await guide(api, bearer(first)))["auto_open"] is False
+    r = await api.post(f"{API}/auth/refresh", json={"refresh_token": first["refresh_token"]})
+    assert r.status_code == 200, r.text
+    assert (await guide(api, bearer(r.json())))["auto_open"] is False
+    # another sign-in: "Reprendre" at the step reached
+    second = await login(api, BUYER)
+    out = await guide(api, bearer(second))
+    assert (out["auto_open"], out["open_reason"], out["step"]) == (True, "resume", "feed")
 
 
 async def test_later_counts_once_per_sign_in_and_stops_at_the_limit(api, signup):
@@ -292,7 +308,7 @@ async def test_a_store_verified_after_the_guide_gets_its_chapter_once(api, signu
         "track_changed",
     )
     out = await act(api, headers, "start", chapter="essentials")
-    assert out["open_reason"] == "resume"
+    assert out["open_reason"] is None  # under way in this sign-in
     out = await act(api, headers, "finish")
     assert (out["auto_open"], out["open_reason"]) == (False, None)  # once
 

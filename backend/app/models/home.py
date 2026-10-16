@@ -76,6 +76,9 @@ class UserGuide(Base):
     chapters_done: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
     later_count: Mapped[int] = mapped_column(Integer, server_default="0")
     later_session_id: Mapped[str | None] = mapped_column(String(64))
+    # the sign-in the guide last moved in (start, step, restart, a chapter done): "Reprendre"
+    # opens by itself at another sign-in only (migration 0056)
+    active_session_id: Mapped[str | None] = mapped_column(String(64))
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     dismissed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
