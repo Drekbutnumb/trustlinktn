@@ -265,7 +265,7 @@ Each has the choice taken for now, so nothing waits. Answer any time; one line i
 - `mobile/eas.json` has three build profiles: development (dev client), preview (an APK that carries everything,
   for the jury phone, demo tools on), production.
 
-## Holes found 2026-10-16 that need you (not built; the rest is being built)
+## Holes found 2026-10-16 that need you (DECIDED 2026-10-16, except ffmpeg, real codes and the app packages: docs/decisions.md "The holes' product decisions")
 
 The website (search over six angles, merged; packages in `docs/build-notes/2026-10-16-holes/`):
 

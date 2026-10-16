@@ -48,6 +48,7 @@ from app.services.ai.checks import (
     run_checks,
 )
 from app.services.ai.internal import Prediction, uuid7
+from app.services.evidence_strength import apply_strength_levels
 from app.services.moderation import ModerationService
 from app.services.settings import get_setting
 
@@ -160,6 +161,8 @@ async def _store_checks(
     result = await run_checks(session, claim, crypto)
     claim.ai_checks = result.as_json()
     claim.ai_confidence = result.confidence
+    # each file's evidence level follows the same checks (the trust score reads the best one)
+    await apply_strength_levels(session, claim, result)
     row_id = uuid7()
     session.add(
         AiPrediction(

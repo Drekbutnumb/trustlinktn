@@ -2210,3 +2210,29 @@ C: small gaps, D: more drawn gaps), the screens by the lead.
   outbox). For `claim.approved` the push goes with the bell; the dedicated WhatsApp sender never sends it.
   Settings rows: `push_enabled`, `push_ttl_seconds` (1 day), `push_devices_per_user_max` (10); `EXPO_ACCESS_TOKEN`
   optional. Expo's later push receipts are not read yet.
+
+## The holes' product decisions: one rule for both kinds of store (2026-10-16)
+
+The user, on the 13 open decisions ("Holes found 2026-10-16"): "be smart about this, be fluid between the
+platform-based shops and the outer shops". The rule taken: **a store with a page elsewhere (Facebook,
+Instagram, TikTok, Tayara) and a store born on TrustLinkTN get the same tools and the same weight of facts**;
+neither is second-class. What it decides:
+
+- **Evidence strength (built 2026-10-16):** each claimant file gets its level from the automatic checks
+  (`services/evidence_strength.py`, run with the checks): 2 when the reported number / store / wallet /
+  company or the claim's amount is read in it and it shows no edit sign and was not reused; 3 when it shows a
+  TrustLinkTN receipt number of the reported store (the same registry for order-book and Marché receipts) or
+  the server made it (an order's record); else 1. Before, only Marché/order-book records reached level 3 and
+  nothing reached 2, so claims about stores outside the platform always weighed less.
+- **Proof locker + unboxing / packing recorder:** to build (no drawing, in the existing look): it gives a
+  buyer of a store outside the platform what a Marché order records by itself.
+- **Directory of verified stores:** to build: both kinds in one opt-in neutral list ("Vérifiée" and
+  "Vérifiée sur TrustLinkTN"), the same order rules.
+- **Marketplace listing link -> seller:** to build: Vérifier answers for a store link from any platform.
+- **Identity links and leaked-report tracing (staff tools):** to build; they serve both kinds of store.
+- **Message box in the order page, footer pages (rules of disputes, who sees what, help):** to build.
+- **Kept as they are:** public files are photos only (a video is never public); the public pages built
+  without a drawing stay as built (polished the same day); a recycled number keeps its old reports (choice
+  9c-b) until identifier periods are built.
+- **Still the user's call:** installing ffmpeg (a download), real SMS / WhatsApp codes (they reach real
+  phones), the four app packages.
