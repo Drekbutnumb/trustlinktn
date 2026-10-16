@@ -70,7 +70,7 @@ test("Messages: the conversations around a product or an order; one opens", asyn
   await expect(page).toHaveURL(/\/messages$/);
   const list = page.getByTestId("messages");
   await expect(list).toBeVisible();
-  await expect(list).toContainText("Seulement autour d'un produit ou d'une commande.");
+  await expect(list).toContainText("Seulement autour d'un produit ou d'une commande");
   const rows = page.getByTestId("conversation-row");
   await expect(rows.first()).toBeVisible();
   // the filters: orders, then questions, keep their own kind
