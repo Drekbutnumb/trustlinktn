@@ -253,6 +253,7 @@ export function fromClaim(
     claimId: detail.id,
     caseNumber: detail.case_number ?? null,
     viewer,
+    reporterSide: sideOfRole("claimant"),
     state,
     status,
     typeLabel: detail.type ? ctx.labels.type(detail.type) : null,

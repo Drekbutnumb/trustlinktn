@@ -135,6 +135,11 @@ export interface ThreadView {
   claimId: string | null;
   caseNumber: string | null;
   viewer: Viewer;
+  /**
+   * The side of the one who filed: the buyer side, or the seller side when a store filed it (against
+   * a delivery company or a buyer). Unset = the buyer side.
+   */
+  reporterSide?: Side;
   state: PublicState;
   status: StatusKey;
   typeLabel: string | null;

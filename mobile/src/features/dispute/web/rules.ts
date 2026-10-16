@@ -84,7 +84,11 @@ export function deadlineOf(view: ThreadView, now: number): DeadlineLine {
   }
   const turn = view.turn;
   if (!turn?.awaited || !turn.until) return null;
-  const mineSide = view.viewer === "reporter" ? "buyer" : view.viewer === "store" ? "seller" : null;
+  // the reader's side: a store that filed sits on the seller side (adapters' sideOfRole)
+  const reporterSide = view.reporterSide ?? "buyer";
+  const respondentSide = reporterSide === "buyer" ? "seller" : "buyer";
+  const mineSide =
+    view.viewer === "reporter" ? reporterSide : view.viewer === "store" ? respondentSide : null;
   if (new Date(turn.until).getTime() <= now) return { key: "passed", values: { date: turn.until } };
   if (party && mineSide === turn.awaited) {
     return {

@@ -93,6 +93,14 @@ describe("deadlineOf", () => {
     expect(deadlineOf(makeView({ viewer: "guest" }), NOW)?.key).toBe("answerAwaited");
   });
 
+  it("a store that filed (against a delivery company) is on the seller side", () => {
+    // the company (respondent, buyer side) must answer: the filing store waits, the company acts
+    const view = (viewer: "reporter" | "store") =>
+      makeView({ viewer, reporterSide: "seller", turn: turn({ awaited: "buyer" }) });
+    expect(deadlineOf(view("reporter"), NOW)?.key).toBe("replyAwaited");
+    expect(deadlineOf(view("store"), NOW)?.key).toBe("yourReply");
+  });
+
   it("says a deadline passed, and nothing about time when not public", () => {
     const late = makeView({ turn: turn({ until: "2026-09-19T12:00:00Z" }) });
     expect(deadlineOf(late, NOW)?.key).toBe("passed");
