@@ -153,9 +153,10 @@ async def test_only_her_own_received_marche_order_within_the_window(api, session
     not_received = await finished_order(session, w.shop, w.user_id, buyer_received_at=None)
     r = await write(api, w.headers, not_received)
     assert r.status_code == 409 and code(r) == "not_received_yet"
+    # an order typed by the store (its order book) gets the same review as a Marché order
     book = await finished_order(session, w.shop, w.user_id, source="book")
     r = await write(api, w.headers, book)
-    assert r.status_code == 400 and code(r) == "not_a_market_order"
+    assert r.status_code == 201, r.text
     old = await finished_order(session, w.shop, w.user_id, received_ago=timedelta(days=31))
     r = await write(api, w.headers, old)
     assert r.status_code == 409 and code(r) == "review_window_closed"

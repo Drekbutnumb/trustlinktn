@@ -20,7 +20,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.crypto import IdentifierCrypto
-from app.core.errors import AppError, NotFoundError, ValidationFailedError
+from app.core.errors import NotFoundError, ValidationFailedError
 from app.models.commerce import Order, StoreRating
 from app.models.identity import Profile
 from app.models.users import User
@@ -93,9 +93,10 @@ class ReviewWriter:
         text: str,
         photo_media_ids: list[uuid.UUID],
     ) -> StoreRating:
+        # A Marché order and an order typed by the store (its order book, for a store with a page
+        # elsewhere) get the same review: both kinds of store have the same tools (decisions,
+        # "The holes product decisions").
         order = await self._order(user, order_id, lock=True)
-        if order.source != "market":
-            raise AppError("reviews are for orders placed on the Marché", "not_a_market_order")
         if order.buyer_received_at is None:
             raise ConflictError("say that you received it first", code="not_received_yet")
         days = int(await get_setting(self.s, "review_window_days"))

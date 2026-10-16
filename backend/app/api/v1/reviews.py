@@ -58,18 +58,19 @@ async def write_review(
     media: MediaSvc,
     pres: Pres,
 ) -> MyReviewOut:
-    """Signed-in buyer, on an order she placed on the Marché and received, within
-    `review_window_days` (30) of receiving. Stars (1-5), "comme annoncé" (yes / no), a text of facts
-    (at most `review_text_max` characters, the text rules of comments) and up to
-    `review_photos_max` pictures she uploaded. The stars and the text are published at once (the
-    store is told); each photo is `waiting` until a moderator checked its masking, and only she sees
-    it before. One review per order. The store answers once and can never edit or hide it.
+    """Signed-in buyer, on an order of hers she received (placed on the Marché, or typed by the
+    store in its order book), within `review_window_days` (30) of receiving. Stars (1-5), "comme
+    annoncé" (yes / no), a text of facts (at most `review_text_max` characters, the text rules of
+    comments) and up to `review_photos_max` pictures she uploaded. The stars and the text are
+    published at once (the store is told); each photo is `waiting` until a moderator checked its
+    masking, and only she sees it before. One review per order. The store answers once and can
+    never edit or hide it.
 
-    Errors: `404 not_found`, `400 not_a_market_order`, `409 not_received_yet`, `409
-    review_window_closed`, `409 already_reviewed`, `403 own_store`, `422 invalid_text`, `422
-    phone_number_not_allowed` / `accusation_not_allowed` (the text; with the spans), `422
-    too_many_media`, `422 media_invalid`, `422 media_flagged` (a phone number visible on a
-    picture: mask it, or send another)."""
+    Errors: `404 not_found`, `409 not_received_yet`, `409 review_window_closed`, `409
+    already_reviewed`, `403 own_store`, `422 invalid_text`, `422 phone_number_not_allowed` /
+    `accusation_not_allowed` (the text; with the spans), `422 too_many_media`, `422
+    media_invalid`, `422 media_flagged` (a phone number visible on a picture: mask it, or send
+    another)."""
     writer = ReviewWriter(session, get_crypto(), media)
     rating = await writer.write(
         user,
