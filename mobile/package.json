@@ -58,7 +58,8 @@
     "format": "prettier --write .",
     "test": "jest",
     "check": "node scripts/sync-shared.mjs --check && node scripts/merge-words.mjs --check && pnpm typecheck && pnpm lint && pnpm test",
-    "words": "node scripts/merge-words.mjs"
+    "words": "node scripts/merge-words.mjs",
+    "e2e": "../frontend/node_modules/.bin/playwright test -c e2e-web"
   },
   "private": true,
   "jest": {
@@ -68,7 +69,8 @@
     },
     "testPathIgnorePatterns": [
       "/node_modules/",
-      "/e2e/"
+      "/e2e/",
+      "/e2e-web/"
     ],
     "transformIgnorePatterns": [
       "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@sentry/react-native|native-base|react-native-svg|use-intl|intl-messageformat|icu-minify|@formatjs/.*|@schummar/.*)"
