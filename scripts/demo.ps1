@@ -256,6 +256,16 @@ switch ($Action) {
     }
     "restore" {
         if (-not (Test-Path $Dump)) { Write-Error "No snapshot yet: run demo-snapshot.cmd once after seeding."; exit 1 }
+        # The seed writes dates relative to the moment it ran (deadlines, "the last 24 h", orders that
+        # finish by themselves after 7 days): an old snapshot brings old dates back.
+        $age = (Get-Date) - (Get-Item $Dump).LastWriteTime
+        if ($age.TotalHours -ge 12) {
+            Write-Host ""
+            Write-Host "WARNING: this snapshot is $([math]::Floor($age.TotalHours)) hours old ($((Get-Item $Dump).LastWriteTime))." -ForegroundColor Yellow
+            Write-Host "Its deadlines, 'last 24 h' scenes and 7-day steps are counted from that time." -ForegroundColor Yellow
+            Write-Host "On demo day, seed again instead (docs/demo-script.md 'Before the demo'), then demo-snapshot.cmd." -ForegroundColor Yellow
+            Write-Host ""
+        }
         $linuxDump = (wsl -d $Distro wslpath -a ($Dump -replace "\\", "/")).Trim()
         Push-Location $Root
         wsl -d $Distro sh -c "docker compose exec -T postgres pg_restore -U $User -d $Db --clean --if-exists --no-owner < '$linuxDump'"

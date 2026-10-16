@@ -32,6 +32,10 @@ uv run arq app.workers.main.WorkerSettings       # terminal 2 (background jobs)
 ```
 3. The seed ends with a **cheat sheet** (claim / evidence / order ids, receipt number, trust-card URL).
    Copy it into a note: the steps below say "cheat sheet" where you need one of them.
+   **Seed on demo day itself** (then `demo-snapshot.cmd`): the seed's dates are relative to the moment it
+   runs (deadlines, the watcher's "last 24 h", orders that finish by themselves after 7 days). A snapshot
+   from an earlier day brings its old dates back; `demo-restore.cmd` warns when the snapshot is 12 hours old
+   or more. Restore is for between rehearsals of the same day.
 
 ### Demo tools (dev only, save time on stage)
 - **Switch account without OTP**: `GET /api/v1/dev/personas` (all demo accounts), then
