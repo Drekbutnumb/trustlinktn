@@ -72,7 +72,10 @@
     "pickRelease": "Pick a day and time ahead for the release.",
     "photoEarlier": "Move photo {n} earlier",
     "photoLater": "Move photo {n} later",
-    "orderHint": "The arrows change the order of the photos. The first one is the cover."
+    "orderHint": "The arrows change the order of the photos. The first one is the cover.",
+    "moveTo": "The card moves to “{col}”.",
+    "unpick": "Remove from the selection",
+    "cardHint": "Long press: the card's actions"
   },
   "dashboardB": {
     "failed": "This part could not be shown. Try again.",

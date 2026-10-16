@@ -67,7 +67,10 @@ export async function loginAs(
 }
 
 /** `Authorization` headers of a fresh session of a demo persona (for API reads and clean-ups). */
-export async function authOf(request: APIRequestContext, key: string): Promise<Record<string, string>> {
+export async function authOf(
+  request: APIRequestContext,
+  key: string,
+): Promise<Record<string, string>> {
   return { Authorization: `Bearer ${(await loginAs(request, key)).access_token}` };
 }
 
@@ -96,7 +99,9 @@ export async function requireDevTools(request: APIRequestContext): Promise<void>
   } catch {
     status = 0;
   }
-  expect(status, `demo tools are off (GET ${API}/api/v1/dev/personas answered ${status})`).toBe(200);
+  expect(status, `demo tools are off (GET ${API}/api/v1/dev/personas answered ${status})`).toBe(
+    200,
+  );
 }
 
 /** Words that must never be shown (hard rule: facts, never labels). Same list as the website's. */

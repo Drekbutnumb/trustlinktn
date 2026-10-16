@@ -117,7 +117,9 @@ test("signing out, then in as someone else: Accueil follows the new account", as
   await page.getByTestId("tab-home").click();
   await expect(page.getByTestId("home-sign-in")).toBeVisible();
   await expect(page.getByTestId("avous")).toHaveCount(0);
-  await expect(page.getByTestId("feed-tabs").getByRole("button", { name: "Pour vous" })).toHaveCount(0);
+  await expect(
+    page.getByTestId("feed-tabs").getByRole("button", { name: "Pour vous" }),
+  ).toHaveCount(0);
 
   // Accueil's "Se connecter", as the store: the sign-in screen goes back to Accueil
   await page.getByTestId("home-sign-in").click();

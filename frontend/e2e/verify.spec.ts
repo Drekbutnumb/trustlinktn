@@ -61,7 +61,7 @@ test("a store link in the address opens its report; 'Pourquoi ce niveau' shows t
   const report = page.getByTestId("store-report");
   await expect(report).toBeVisible();
   await report.getByRole("button", { name: "Pourquoi ce niveau" }).click();
-  await expect(report.getByText("RÈGLE")).toBeVisible();
+  await expect(report.getByText("RÈGLE", { exact: true })).toBeVisible();
 });
 
 test("a number needs an account and never travels in the address", async ({ page }) => {
@@ -90,7 +90,7 @@ test("the box suggests: a store link, a delivery company, words that are not che
   await expect(list.getByText("ASTUCE")).toBeVisible();
 
   await box.fill("colisexpress");
-  await expect(list.getByText("SOCIÉTÉ DE LIVRAISON")).toBeVisible();
+  await expect(list.getByText("SOCIÉTÉ DE LIVRAISON", { exact: true })).toBeVisible();
   await expect(list.getByRole("option", { name: /ColisExpress/ })).toBeVisible();
 
   await box.fill("robe beige");

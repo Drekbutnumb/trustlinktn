@@ -15,7 +15,9 @@ async function signOutFromProfil(page: Page) {
   await expect(page.getByTestId("profile-tab")).toBeVisible();
   await page.getByTestId("sign-out").click();
   await expect(page.getByTestId("sign-out")).toHaveCount(0);
-  await expect(page.getByTestId("profile-tab").getByText("Se connecter", { exact: true })).toBeVisible();
+  await expect(
+    page.getByTestId("profile-tab").getByText("Se connecter", { exact: true }),
+  ).toBeVisible();
   await expect(page.getByTestId("tab-claim")).toHaveCount(0);
 }
 

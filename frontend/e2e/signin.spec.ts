@@ -11,7 +11,9 @@ import { API_ORIGIN, expect, requireBackend, requireDevTools, test } from "./fix
 const PASSWORD = "quiet-Harbor-lamp-73";
 
 function freshPhone(seed: number): string {
-  return `2${String(Date.now() + seed * 7919).slice(-7)}`;
+  // random part: the chromium and phone projects run at the same time with the same seeds
+  const salt = Math.floor(Math.random() * 1e7);
+  return `2${String((Date.now() + seed * 7919 + salt) % 1e7).padStart(7, "0")}`;
 }
 
 async function lastCode(request: APIRequestContext, digits: string): Promise<string> {
@@ -36,7 +38,7 @@ async function lastCode(request: APIRequestContext, digits: string): Promise<str
 /** A real account made through the sign-up API: returns its phone digits, e-mail, nickname. */
 async function createAccount(request: APIRequestContext, seed: number) {
   const digits = freshPhone(seed);
-  const nickname = `e2e${(Date.now() + seed).toString(36)}`.slice(0, 20);
+  const nickname = `e2e${(Date.now() + seed).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const email = `${nickname}@exemple.tn`;
   const api = (path: string) => `${API_ORIGIN}/api/v1/auth${path}`;
   expect((await request.post(api("/signup/start"), { data: { phone: digits } })).status()).toBe(

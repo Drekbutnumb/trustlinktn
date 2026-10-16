@@ -166,7 +166,9 @@ describe("the scheduled release", () => {
 
 describe("'Partager dans une communauté'", () => {
   it("opens the Communautés tab with the product in the composer", () => {
-    expect(shareInCommunityHref("01a11954-ea0a-75d7")).toBe("/communities?share=01a11954-ea0a-75d7");
+    expect(shareInCommunityHref("01a11954-ea0a-75d7")).toBe(
+      "/communities?share=01a11954-ea0a-75d7",
+    );
     expect(shareInCommunityHref("a b")).toBe("/communities?share=a%20b");
   });
 });

@@ -21620,9 +21620,9 @@ export interface components {
             /** Name */
             name: string;
             /** Size */
-            size: string | null;
+            size?: string | null;
             /** Color */
-            color: string | null;
+            color?: string | null;
             /** Qty */
             qty: number;
             /**

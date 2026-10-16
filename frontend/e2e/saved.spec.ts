@@ -18,7 +18,8 @@ test("her saved things, what changed, the kinds and her lists", async ({ page, r
   await expect(page.getByTestId("saved-card").first()).toBeVisible();
   await page.getByTestId("saved-tab-product").click();
   await expect(page.getByTestId("saved-card").first()).toContainText("Produit");
-  await expect(page.getByRole("button", { name: /Cadeaux/ })).toBeVisible();
+  // the list itself (its "Gérer la liste « Cadeaux »" button comes next to it)
+  await expect(page.getByRole("button", { name: /Cadeaux/ }).first()).toBeVisible();
 });
 
 test("'Tout marquer comme vu' clears what changed", async ({ page, request }, testInfo) => {

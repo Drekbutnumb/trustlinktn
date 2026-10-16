@@ -153,8 +153,7 @@ function Orders() {
 
   const rows = list?.rows ?? null;
   const sections = sectionsOf(rows ?? [], tab);
-  const count = (k: OrderTab): number | undefined =>
-    summary ? summary[LIST_TABS[k]] : undefined;
+  const count = (k: OrderTab): number | undefined => (summary ? summary[LIST_TABS[k]] : undefined);
   const facts: Record<(typeof ORDER_FACTS)[number], string> = {
     toYou: summary ? String(summary.to_do) : "—",
     onTheWay: summary ? String(summary.on_the_way) : "—",

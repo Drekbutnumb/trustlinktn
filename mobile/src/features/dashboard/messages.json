@@ -32,7 +32,10 @@
       "pickRelease": "Choisissez un jour et une heure à venir pour la sortie.",
       "photoEarlier": "Avancer la photo {n}",
       "photoLater": "Reculer la photo {n}",
-      "orderHint": "Les flèches changent l'ordre des photos. La première est la couverture."
+      "orderHint": "Les flèches changent l'ordre des photos. La première est la couverture.",
+      "moveTo": "La carte passe dans « {col} ».",
+      "unpick": "Retirer de la sélection",
+      "cardHint": "Appui long : les actions de la carte"
     }
   },
   "ar": {
@@ -68,7 +71,10 @@
       "pickRelease": "اختر يومًا وساعة قادمين لموعد الصدور.",
       "photoEarlier": "تقديم الصورة {n}",
       "photoLater": "تأخير الصورة {n}",
-      "orderHint": "الأسهم تغيّر ترتيب الصور. الصورة الأولى هي الغلاف."
+      "orderHint": "الأسهم تغيّر ترتيب الصور. الصورة الأولى هي الغلاف.",
+      "moveTo": "تنتقل البطاقة إلى «{col}».",
+      "unpick": "إزالة من التحديد",
+      "cardHint": "ضغطة مطوّلة: إجراءات البطاقة"
     }
   },
   "en": {
@@ -104,7 +110,10 @@
       "pickRelease": "Pick a day and time ahead for the release.",
       "photoEarlier": "Move photo {n} earlier",
       "photoLater": "Move photo {n} later",
-      "orderHint": "The arrows change the order of the photos. The first one is the cover."
+      "orderHint": "The arrows change the order of the photos. The first one is the cover.",
+      "moveTo": "The card moves to “{col}”.",
+      "unpick": "Remove from the selection",
+      "cardHint": "Long press: the card's actions"
     }
   }
 }

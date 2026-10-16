@@ -39,7 +39,11 @@ describe("hostOfHostUri", () => {
 describe("resolveApiOrigin", () => {
   it("takes the build's address first, without a trailing slash", () => {
     expect(
-      resolveApiOrigin({ env: "http://192.168.137.1:8000/", platform: "android", hostUri: "10.0.0.2:8081" }),
+      resolveApiOrigin({
+        env: "http://192.168.137.1:8000/",
+        platform: "android",
+        hostUri: "10.0.0.2:8081",
+      }),
     ).toBe("http://192.168.137.1:8000");
   });
 
@@ -54,19 +58,27 @@ describe("resolveApiOrigin", () => {
   });
 
   it("ignores an empty build value and falls back to 127.0.0.1 without Expo", () => {
-    expect(resolveApiOrigin({ env: "  ", platform: "android", hostUri: null })).toBe("http://127.0.0.1:8000");
+    expect(resolveApiOrigin({ env: "  ", platform: "android", hostUri: null })).toBe(
+      "http://127.0.0.1:8000",
+    );
   });
 });
 
 describe("resolveWebOrigin", () => {
   it("takes the build's address first", () => {
     expect(
-      resolveWebOrigin({ env: "http://192.168.137.1:3000//", platform: "android", apiOrigin: "http://x:8000" }),
+      resolveWebOrigin({
+        env: "http://192.168.137.1:3000//",
+        platform: "android",
+        apiOrigin: "http://x:8000",
+      }),
     ).toBe("http://192.168.137.1:3000");
   });
 
   it("opens the PC's website in the browser preview", () => {
-    expect(resolveWebOrigin({ platform: "web", apiOrigin: WEB_PREVIEW_API })).toBe(WEB_PREVIEW_SITE);
+    expect(resolveWebOrigin({ platform: "web", apiOrigin: WEB_PREVIEW_API })).toBe(
+      WEB_PREVIEW_SITE,
+    );
   });
 
   it("follows the API's PC on port 3000 on a phone (never the phone itself)", () => {
@@ -80,7 +92,9 @@ describe("resolveWebOrigin", () => {
 
   it("chains with the API: Expo's host gives both addresses", () => {
     const api = resolveApiOrigin({ platform: "android", hostUri: "192.168.1.20:8081" });
-    expect(resolveWebOrigin({ platform: "android", apiOrigin: api })).toBe("http://192.168.1.20:3000");
+    expect(resolveWebOrigin({ platform: "android", apiOrigin: api })).toBe(
+      "http://192.168.1.20:3000",
+    );
   });
 
   it("falls back to 127.0.0.1 when the API origin has no host", () => {

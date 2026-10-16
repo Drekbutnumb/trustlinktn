@@ -10,7 +10,9 @@ type Counters = Record<string, number | null>;
 
 /** The account's counters, read with a session of its own (the phone's way). */
 async function countersOf(request: APIRequestContext, key: string): Promise<Counters> {
-  const counters = await request.get(`${API}/api/v1/me/counters`, { headers: await authOf(request, key) });
+  const counters = await request.get(`${API}/api/v1/me/counters`, {
+    headers: await authOf(request, key),
+  });
   expect(counters.ok()).toBe(true);
   return (await counters.json()) as Counters;
 }
@@ -81,7 +83,10 @@ test("Comptes de démo: a buyer, then a store; the account menu and its counters
   await expect(page.getByTestId("dashboard-tabs")).toBeVisible();
 });
 
-test("switching from a buyer to a store reloads the account menu's counters", async ({ page, request }) => {
+test("switching from a buyer to a store reloads the account menu's counters", async ({
+  page,
+  request,
+}) => {
   // the switch reloads the new account's counters too (src/features/demo/index.tsx)
   await requireDevTools(request);
   await page.goto("/profile");

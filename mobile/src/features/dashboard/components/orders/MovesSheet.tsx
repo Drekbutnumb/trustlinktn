@@ -8,7 +8,7 @@ import { formatDinars } from "@/lib/money";
 
 import { refreshDashboardCounts } from "../../frame/head";
 import { useErrorText } from "../../hooks";
-import { movesOf, storeOrderHref, type StoreMove } from "../../logic";
+import { carrierTakes, movesOf, storeOrderHref, type StoreMove } from "../../logic";
 import {
   refusedAtDoor,
   storeAction,
@@ -22,8 +22,9 @@ import { PillRow } from "../parts";
 /**
  * "⋯" on a card: every move the store may make on this order now, from the order's own rules (the
  * server's `actions`), with the words and reasons of the order page (`orders.todo`): confirm or
- * decline (why), ship with the tracking number or hand it over, cancel (why), delivered, came back
- * (why), refused at the door, not picked up, how it went.
+ * decline (why), ship with the tracking number (only what a carrier takes: a pickup or the store's
+ * own delivery is handed over, as on the website's order page) or hand it over, cancel (why),
+ * delivered, came back (why), refused at the door, not picked up, how it went.
  */
 export function MovesSheet({
   order,
@@ -55,6 +56,7 @@ function Moves({ o, onDone, onClose }: { o: BoardItem; onDone: () => void; onClo
   const [cancel, setCancel] = useState<(typeof STORE_CANCEL_REASONS)[number]>("out_of_stock");
   const [back, setBack] = useState<(typeof RETURN_REASONS)[number]>("unreachable");
   const has = (m: StoreMove) => moves.includes(m);
+  const ship = has("ship") && carrierTakes(o);
 
   const act = async (run: () => Promise<unknown>) => {
     setBusy(true);
@@ -119,13 +121,13 @@ function Moves({ o, onDone, onClose }: { o: BoardItem; onDone: () => void; onClo
         </View>
       ) : null}
 
-      {has("ship") || (o.status === "confirmed" && has("delivered")) ? (
+      {ship || (o.status === "confirmed" && has("delivered")) ? (
         <View style={{ gap: 10 }}>
           <Text weight={700}>{t("todo.shipTitle")}</Text>
           <Text size={13} tone="muted">
             {t("todo.shipText")}
           </Text>
-          {has("ship") ? (
+          {ship ? (
             <>
               <Input
                 value={tracking}

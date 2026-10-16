@@ -79,8 +79,7 @@ export function draftChecks(
     { key: "target", ok: str(data.targetInput).trim().length > 0 },
     {
       key: "story",
-      ok:
-        str(data.title).trim().length >= TITLE_MIN && str(data.text).trim().length >= TEXT_MIN,
+      ok: str(data.title).trim().length >= TITLE_MIN && str(data.text).trim().length >= TEXT_MIN,
     },
     { key: "date", ok: !!date && date <= today },
     { key: "photo", ok: photos >= Math.max(1, minPhotos) },

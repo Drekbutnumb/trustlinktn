@@ -74,6 +74,9 @@ test("the store's disputes show their masked story, their state and 'Lire le fil
   await expect(tab).toContainText("tenu par TrustLinkTN");
   await expect(tab).toContainText("Résolus avec l'acheteur");
   const cards = page.getByTestId("store-dispute");
+  const none = tab.getByText("Aucun litige public sur cette boutique.");
+  // the list loads after the facts: wait for cards or the empty line before choosing
+  await expect(cards.first().or(none)).toBeVisible();
   if ((await cards.count()) === 0) {
     await expect(tab).toContainText("Aucun litige public sur cette boutique.");
     return;

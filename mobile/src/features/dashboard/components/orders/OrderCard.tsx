@@ -2,20 +2,23 @@ import { router, type Href } from "expo-router";
 import { Linking, Pressable, View } from "react-native";
 
 import { PriceTag, ProductPhoto } from "@/components/brand";
-import { Button, Icon, Text } from "@/components/ui";
+import { Button, Icon, Text, tap } from "@/components/ui";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
 import { useTheme } from "@/theme";
 
-import { cardLine, nameOf, storeOrderHref } from "../../logic";
+import { cardLine, moveButton, nameOf, storeOrderHref } from "../../logic";
 import { storeAction, whatsappAgain, type BoardItem } from "../../orders/api";
 import type { BoardColumn } from "../../orders/data";
+import { boardMove } from "../../orders/rules";
 import { CheckBox } from "../parts";
 
 /**
- * One order on the board (the website's board Card): its photo and reference, what it is, for whom
- * and where, where it came from, its amount, its line, the column's action, and "⋯" for every move
- * the store may make now (the order's own rules). A long press picks it for the bulk bar.
+ * One order on the board (the website's board Card): its photo and reference, the private note's
+ * flag, what it is, for whom and where, where it came from, its amount, its line, its next move
+ * (the website's `boardMove`: confirm, ship, or hand over in person when no carrier takes it), and
+ * "⋯" for every move the store may make now (the order's own rules). The website drags a card to
+ * its next column; on the phone a long press opens the card's sheet with the same move.
  */
 export function OrderCard({
   o,
@@ -25,6 +28,7 @@ export function OrderCard({
   busy,
   onAct,
   onMore,
+  onLongPress,
 }: {
   o: BoardItem;
   column: BoardColumn;
@@ -33,6 +37,8 @@ export function OrderCard({
   busy: boolean;
   onAct: (run: () => Promise<unknown>) => Promise<void>;
   onMore: () => void;
+  /** The card's sheet (its move, picking it, opening the order). */
+  onLongPress?: () => void;
 }) {
   const t = useTranslations("orders.board");
   const tApp = useTranslations("app.dashboard");
@@ -40,6 +46,8 @@ export function OrderCard({
   const format = useFormatter();
   const theme = useTheme();
   const book = o.source !== "market";
+  const move = boardMove(column, o);
+  const button = move ? moveButton(move) : null;
   const who = book
     ? t("card.bookBuyer", { tail: o.buyer_phone_tail ?? "•••" })
     : o.buyer?.nickname
@@ -80,9 +88,18 @@ export function OrderCard({
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
         <Pressable
           accessibilityRole="button"
+          accessibilityHint={onLongPress ? tApp("cardHint") : undefined}
           aria-selected={picked}
           onPress={() => router.push(storeOrderHref(o.id) as Href)}
-          onLongPress={() => onPick(!picked)}
+          onLongPress={
+            onLongPress
+              ? () => {
+                  tap();
+                  onLongPress();
+                }
+              : undefined
+          }
+          testID="board-card"
           style={({ pressed }) => ({ flex: 1, gap: 8, opacity: pressed ? 0.7 : 1 })}
         >
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -95,9 +112,22 @@ export function OrderCard({
               radius={theme.radii.sm}
             />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text face="mono" size={11.5} tone="muted" numberOfLines={1}>
-                {o.reference}
-              </Text>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <Text face="mono" size={11.5} tone="muted" numberOfLines={1} style={{ flex: 1 }}>
+                  {o.reference}
+                </Text>
+                {o.has_note ? (
+                  // the store's private note: a flag only, the text stays inside the order
+                  <View
+                    accessible
+                    accessibilityRole="image"
+                    accessibilityLabel={t("card.note")}
+                    testID="board-note-mark"
+                  >
+                    <Icon name="pencil" size={13} tone="muted" />
+                  </View>
+                ) : null}
+              </View>
               <Text weight={700} size={14} numberOfLines={2}>
                 {o.lines_summary?.first_name ?? o.reference}
                 {count > 1 ? ` + ${count - 1}` : ""}
@@ -154,15 +184,15 @@ export function OrderCard({
         </View>
       </View>
       <View style={{ flexDirection: "row", gap: 8 }}>
-        {column === "to_confirm" && !book ? (
+        {move && button ? (
           <Button
-            label={t("card.confirm")}
+            label={t(`card.${button.label}`)}
             size="sm"
             variant="outline"
             disabled={busy}
-            testID="board-confirm"
+            testID={button.testID}
             style={{ flex: 1 }}
-            onPress={() => void onAct(() => storeAction(o.id, "confirm"))}
+            onPress={() => void onAct(() => storeAction(o.id, move.action))}
           />
         ) : null}
         {column === "to_confirm" && book ? (
@@ -179,17 +209,6 @@ export function OrderCard({
                 () => undefined,
               )
             }
-          />
-        ) : null}
-        {column === "to_prepare" ? (
-          <Button
-            label={t("card.ship")}
-            size="sm"
-            variant="outline"
-            disabled={busy}
-            testID="board-ship"
-            style={{ flex: 1 }}
-            onPress={() => void onAct(() => storeAction(o.id, "ship"))}
           />
         ) : null}
         {o.actions?.length ? (

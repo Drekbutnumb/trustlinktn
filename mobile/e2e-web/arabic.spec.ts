@@ -38,7 +38,9 @@ async function expectArabic(page: Page) {
   expect(await xOf(page, "home")).toBeGreaterThan(await xOf(page, "communities"));
 }
 
-test("a guest switches to العربية: right to left, Arabic words; then back to French", async ({ page }) => {
+test("a guest switches to العربية: right to left, Arabic words; then back to French", async ({
+  page,
+}) => {
   await page.goto("/profile");
   await expect(page.getByTestId("profile-tab")).toBeVisible();
   await expectFrench(page);
@@ -75,7 +77,10 @@ test("a buyer in Arabic: the account menu in Arabic, right to left; back to Fren
   // the menu row's text starts on the right: its icon sits right of its words
   const row = page.getByTestId("menu-orders");
   const rowBox = (await row.boundingBox())!;
-  const words = (await row.getByText(/\p{Script=Arabic}/u).first().boundingBox())!;
+  const words = (await row
+    .getByText(/\p{Script=Arabic}/u)
+    .first()
+    .boundingBox())!;
   expect(words.x + words.width).toBeGreaterThan(rowBox.x + rowBox.width / 2);
 
   await switchLocale(page, "Français");

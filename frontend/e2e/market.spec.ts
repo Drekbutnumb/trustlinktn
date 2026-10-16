@@ -70,6 +70,8 @@ test("the window walks the shown products, shares and shows the store", async ({
     .click();
   const win = page.getByTestId("product-window");
   await expect(win).toBeVisible();
+  // the window is named after its product once it has loaded
+  await expect(win).not.toHaveAttribute("aria-label", "Chargement…");
   const first = await win.getAttribute("aria-label");
   // → is the next product of the list (decision "Marché v2"), ← comes back
   await page.keyboard.press("ArrowRight");

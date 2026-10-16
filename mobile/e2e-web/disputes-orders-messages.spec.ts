@@ -89,5 +89,10 @@ test("Messages: the conversations around a product or an order; one opens", asyn
   await expect(conversation).toBeVisible();
   await expect(conversation).toContainText(party.trim());
   await expect(conversation.getByTestId("message").first()).toBeVisible();
-  await expect(conversation.getByTestId("composer").or(conversation.getByTestId("conversation-closed")).first()).toBeVisible();
+  await expect(
+    conversation
+      .getByTestId("composer")
+      .or(conversation.getByTestId("conversation-closed"))
+      .first(),
+  ).toBeVisible();
 });

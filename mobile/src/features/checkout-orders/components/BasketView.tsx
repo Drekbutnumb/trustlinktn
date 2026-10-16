@@ -272,7 +272,11 @@ export function BasketView() {
                             onPress={() => router.push(productHref(l.product.id) as Href)}
                             style={{ minHeight: 32, justifyContent: "center" }}
                           >
-                            <Text size={12.5} weight={700} style={{ textDecorationLine: "underline" }}>
+                            <Text
+                              size={12.5}
+                              weight={700}
+                              style={{ textDecorationLine: "underline" }}
+                            >
                               {t("open")}
                             </Text>
                           </Pressable>

@@ -122,10 +122,7 @@ export function mergeStream(older: StreamItem[], latest: StreamItem[]): StreamIt
  * about the buyer, the buyer about the store), with the order when there is one, so the claim
  * window reads it and fills the claim in (website Closed: `?order=<id>&about=...`).
  */
-export function disputeFrom(conv: {
-  side: string;
-  order?: { id: string } | null;
-}): string {
+export function disputeFrom(conv: { side: string; order?: { id: string } | null }): string {
   const order = conv.order ? `order=${encodeURIComponent(conv.order.id)}&` : "";
   return `${ROUTES.newClaim}?${order}about=${conv.side === "store" ? "buyer" : "store"}`;
 }

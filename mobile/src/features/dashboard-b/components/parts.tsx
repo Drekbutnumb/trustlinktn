@@ -13,13 +13,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import {
-  Pressable,
-  ScrollView,
-  View,
-  type LayoutChangeEvent,
-  type ViewStyle,
-} from "react-native";
+import { Pressable, ScrollView, View, type LayoutChangeEvent, type ViewStyle } from "react-native";
 
 import {
   Button,

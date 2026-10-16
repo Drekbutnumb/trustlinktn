@@ -9,7 +9,9 @@ import { expect, test } from "./pw";
 
 const CHIC = "chic-store";
 
-test("a store page is public: the facts kept by TrustLinkTN, the products, no score", async ({ page }) => {
+test("a store page is public: the facts kept by TrustLinkTN, the products, no score", async ({
+  page,
+}) => {
   await page.goto(`/stores/${CHIC}`);
   const store = page.getByTestId("store-page");
   await expect(store).toBeVisible();
@@ -43,7 +45,10 @@ test("a buyer's profile: her record for her, the public strip for another buyer"
   await expect(page.getByTestId("record")).toContainText(/fiche de fiabilité/i);
   await expect(page.getByTestId("who-looked")).toBeVisible();
   // "Le public": the record is hidden, the public strip shows
-  await page.getByTestId("eye-switch").getByRole("button", { name: "Le public", exact: true }).click();
+  await page
+    .getByTestId("eye-switch")
+    .getByRole("button", { name: "Le public", exact: true })
+    .click();
   await expect(page.getByTestId("record")).toHaveCount(0);
   await expect(page.getByTestId("public-strip")).toBeVisible();
   await expect(page.getByTestId("eye-note")).toBeVisible();

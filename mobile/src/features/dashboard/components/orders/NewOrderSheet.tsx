@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 
-import { Button, Icon, Input, Label, Pill, Sheet, Text } from "@/components/ui";
+import { Button, Input, Label, Pill, Sheet, Text } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
@@ -12,14 +12,16 @@ import { phoneOk } from "../../logic";
 import { createBookOrder, lookupBuyer, myProducts } from "../../orders/api";
 import { CHANNELS } from "../../orders/data";
 import { PillRow } from "../parts";
+import { BuyerCheck, type BuyerReport } from "./BuyerReport";
 
-type Checked = "busy" | { reported: boolean } | "failed" | null;
+type Checked = "busy" | { report: BuyerReport | null } | "failed" | null;
 
 /**
  * "Commande hors Marché" (drawing: the drawer "CARNET"; the website's NewOrder): an order taken on
- * Facebook, Instagram, TikTok or by phone. The store can check the number first (logged), picks the
- * product, and the buyer gets a WhatsApp message to confirm with a word: the order enters the book
- * with its proof. The number is only sent, never shown back.
+ * Facebook, Instagram, TikTok or by phone. The store can check the number first (logged: the buyer
+ * report's reviewed claims, her finished orders, the copy's watermark), picks the product, and the
+ * buyer gets a WhatsApp message to confirm with a word: the order enters the book with its proof.
+ * The number is only sent, never shown back.
  */
 export function NewOrderSheet({
   open,
@@ -153,30 +155,28 @@ function NewOrder({ onClose, onCreated }: { onClose: () => void; onCreated: () =
               setChecked("busy");
               try {
                 const out = await lookupBuyer(phone);
-                setChecked({ reported: Boolean(out.buyer_report?.reported) });
+                setChecked({ report: out.buyer_report ?? null });
               } catch {
                 setChecked("failed");
               }
             }}
+            testID="new-order-check-button"
           />
         </View>
         {checked && checked !== "busy" ? (
-          <View style={box}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-              {checked !== "failed" && !checked.reported ? (
-                <Icon name="check" size={14} tone="green" />
-              ) : null}
-              <Text weight={700} size={13.5} style={{ flex: 1 }}>
-                {checked === "failed"
-                  ? t("new.checkFailed")
-                  : checked.reported
-                    ? t("new.checkReported")
-                    : t("new.checkClean")}
-              </Text>
-            </View>
-            <Text size={12.5} tone="muted">
-              {t("new.checkNote")}
-            </Text>
+          <View style={box} testID="new-order-check">
+            {checked === "failed" ? (
+              <>
+                <Text weight={700} size={13.5}>
+                  {t("new.checkFailed")}
+                </Text>
+                <Text size={12.5} tone="muted">
+                  {t("new.checkNote")}
+                </Text>
+              </>
+            ) : (
+              <BuyerCheck report={checked.report} />
+            )}
           </View>
         ) : null}
 

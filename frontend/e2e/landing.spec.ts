@@ -277,10 +277,11 @@ test.describe("scan console (desktop)", () => {
     ).toBeVisible();
     await expect(landing.console.getByText(truth.display, { exact: true })).toBeVisible();
 
-    // 3. Two doors: add a receipt, file a claim. Never "clean", "safe" or a label.
+    // 3. Two doors: add a receipt (the store's report, its receipt window open), file a claim.
+    // Never "clean", "safe" or a label.
     await expect(
       landing.console.getByRole("link", { name: /ajoutez votre reçu/i }),
-    ).toHaveAttribute("href", /\/orders$/);
+    ).toHaveAttribute("href", /\/check\?q=[^&]+&receipt=1$/);
     await expect(
       landing.console.getByRole("link", { name: /déposez une réclamation/i }),
     ).toHaveAttribute("href", /\/disputes\/new$/);

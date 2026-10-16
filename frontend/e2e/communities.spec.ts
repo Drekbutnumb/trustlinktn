@@ -44,7 +44,7 @@ test("the live rule check stops a number and points to a claim", async ({ page, 
   const composer = page.getByTestId("composer");
   await composer.getByLabel("Titre").fill("Quelqu'un connaît cette boutique de robes ?");
   await composer
-    .getByLabel("Détails")
+    .getByLabel("Détails", { exact: true })
     .fill(`Appelez le ${demo.numbers.anyTunisian} pour commander`);
   await expect(composer.getByTestId("text-check")).toBeVisible();
   await expect(composer.getByTestId("text-check")).toContainText(
@@ -54,7 +54,7 @@ test("the live rule check stops a number and points to a claim", async ({ page, 
     "aria-disabled",
     "true",
   );
-  await composer.getByLabel("Détails").fill("Les tailles taillent comment ?");
+  await composer.getByLabel("Détails", { exact: true }).fill("Les tailles taillent comment ?");
   await expect(composer.getByTestId("text-check")).toHaveCount(0);
 });
 
@@ -81,8 +81,13 @@ test("a member posts, edits on the post page, then deletes it", async ({ page, r
   const composer = page.getByTestId("composer");
   const title = `Une taille M chez Mode Sfax, ça taille comment ? ${Date.now() % 100000}`;
   await composer.getByLabel("Titre").fill(title);
-  await composer.getByLabel("Détails").fill("Je fais 1 m 65, je ne sais pas entre M et L.");
-  await composer.getByRole("button", { name: "Poser la question" }).click();
+  await composer
+    .getByLabel("Détails", { exact: true })
+    .fill("Je fais 1 m 65, je ne sais pas entre M et L.");
+  const ask = composer.getByRole("button", { name: "Poser la question" });
+  // the live rule check runs on the words first: the button waits for it
+  await expect(ask).not.toHaveAttribute("aria-disabled", "true");
+  await ask.click();
   const card = page.getByTestId("post-card").filter({ hasText: title });
   await expect(card).toBeVisible();
 
@@ -132,7 +137,7 @@ test("a verified store posts as its store (?compose=store)", async ({ page, requ
   await expect(composer.getByTestId("compose-price")).toBeVisible();
   await composer.getByLabel("Titre").fill(`Robe en lin, nouvelle couleur ${Date.now() % 100000}`);
   await composer
-    .getByLabel("Détails")
+    .getByLabel("Détails", { exact: true })
     .fill("Disponible du S au XL, livraison 48 h, paiement à la livraison.");
   await composer.getByTestId("compose-price").fill("89");
   await composer.getByRole("button", { name: "Publier", exact: true }).click();

@@ -59123,8 +59123,6 @@
     "type": "object",
     "required": [
      "name",
-     "size",
-     "color",
      "qty",
      "unit_price"
     ],

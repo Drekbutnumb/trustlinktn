@@ -4,14 +4,18 @@ import {
   barHeight,
   bulkOf,
   cardLine,
+  carrierTakes,
   cellLabel,
+  claimStateOf,
   deltaKey,
   digits,
   doneState,
   initials,
   labelText,
+  moveButton,
   movesOf,
   nameOf,
+  pagedRows,
   phoneOk,
   photoSlots,
   priceText,
@@ -19,6 +23,7 @@ import {
   promoEndsOf,
   receptionCells,
   releaseIso,
+  reportMonth,
   stateOf,
   storeOrderHref,
   tabHref,
@@ -55,6 +60,7 @@ const item = (over: Partial<BoardItem>): BoardItem =>
     city: "Sousse",
     channel: null,
     parcel_photo: false,
+    has_note: false,
     went_well: null,
     buyer_phone_tail: null,
     ...over,
@@ -189,16 +195,70 @@ describe("Commandes", () => {
     expect(doneState(null)).toBe("toSayNow");
   });
 
-  it("lets the bulk bar confirm Marché orders and ship confirmed ones only", () => {
+  it("lets the bulk bar confirm Marché orders and ship what a carrier takes only", () => {
     const items = [
       item({ id: "a", next_action: "confirm" }),
       item({ id: "b", next_action: "confirm", source: "book" }),
-      item({ id: "c", status: "confirmed" }),
+      item({ id: "c", status: "confirmed", next_action: "ship", actions: ["ship", "cancel"] }),
+      // the store's own delivery: the server allows "ship", the website hands it over instead
+      item({
+        id: "d",
+        status: "confirmed",
+        next_action: "hand_over",
+        actions: ["ship", "delivered", "cancel"],
+      }),
+      // a pickup: handed over at the shop
+      item({
+        id: "e",
+        status: "confirmed",
+        next_action: "hand_over",
+        actions: ["delivered", "cancel"],
+      }),
     ];
-    const out = bulkOf(items, ["a", "b", "c"]);
-    expect(out.sel).toHaveLength(3);
+    const out = bulkOf(items, ["a", "b", "c", "d", "e"]);
+    expect(out.sel).toHaveLength(5);
     expect(out.canConfirm.map((o) => o.id)).toEqual(["a"]);
     expect(out.canShip.map((o) => o.id)).toEqual(["c"]);
+  });
+
+  it("knows what a carrier takes (a confirmed order the website would ship)", () => {
+    expect(carrierTakes(item({ status: "confirmed", actions: ["ship"] }))).toBe(true);
+    expect(
+      carrierTakes(
+        item({ status: "confirmed", next_action: "hand_over", actions: ["ship", "delivered"] }),
+      ),
+    ).toBe(false);
+    expect(carrierTakes(item({ status: "shipped", actions: ["delivered"] }))).toBe(false);
+    expect(carrierTakes(item({ status: "confirmed", actions: [] }))).toBe(false);
+  });
+
+  it("says a card's move with the website's words and test ids", () => {
+    expect(moveButton({ action: "confirm", to: "to_prepare" })).toEqual({
+      label: "confirm",
+      testID: "board-confirm",
+    });
+    expect(moveButton({ action: "ship", to: "with_carrier" })).toEqual({
+      label: "ship",
+      testID: "board-ship",
+    });
+    expect(moveButton({ action: "delivered", to: "awaiting_buyer" })).toEqual({
+      label: "handOver",
+      testID: "board-hand-over",
+    });
+  });
+
+  it("adds the next pages of 'Tout le carnet' after the first one, each order once", () => {
+    const rows = pagedRows([{ id: "a" }, { id: "b" }], [{ id: "b" }, { id: "c" }]);
+    expect(rows.map((o) => o.id)).toEqual(["a", "b", "c"]);
+    expect(pagedRows([], [])).toEqual([]);
+  });
+
+  it("reads a buyer report row's state and month", () => {
+    expect(claimStateOf("unanswered")).toBe("unanswered");
+    expect(claimStateOf("resolved_by_agreement")).toBe("resolved_by_agreement");
+    expect(claimStateOf("something_new")).toBeNull();
+    const d = reportMonth("2026-09");
+    expect([d.getFullYear(), d.getMonth(), d.getDate()]).toEqual([2026, 8, 1]);
   });
 
   it("keeps the server's moves it knows, in its order", () => {

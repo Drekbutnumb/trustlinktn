@@ -43,8 +43,8 @@ class StoreOut(BaseModel):
 
 class OrderItemOut(BaseModel):
     name: str
-    size: str | None
-    color: str | None
+    size: str | None = None  # a product without sizes (Marché orders) has none
+    color: str | None = None
     qty: int
     unit_price: str = Field(description="decimal, 3 places (TND)", examples=["45.000"])
 

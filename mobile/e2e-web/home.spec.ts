@@ -30,9 +30,9 @@ async function apiCases(request: APIRequestContext, query: string): Promise<stri
 
 /** The case numbers of the cards on screen, in order ("Litige TL-2026-0239" is each card's label). */
 async function shownCases(page: Page): Promise<string[]> {
-  const labels = await page.getByTestId("feed-card").evaluateAll((els) =>
-    els.map((e) => e.getAttribute("aria-label") ?? ""),
-  );
+  const labels = await page
+    .getByTestId("feed-card")
+    .evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") ?? ""));
   return labels.map((l) => l.replace(/^Litige /, ""));
 }
 
@@ -70,13 +70,17 @@ async function openFirstCard(page: Page, via: "open" | "card") {
   else await card.click({ position: { x: 40, y: 12 } });
   await expect(page).toHaveURL(new RegExp(`/disputes/${caseNumber}$`));
   await expect(page.getByTestId("dispute-page")).toBeVisible();
-  await expect(page.getByTestId("dispute-state")).toContainText(STATE_ON_PAGE[cardState] ?? cardState);
+  await expect(page.getByTestId("dispute-state")).toContainText(
+    STATE_ON_PAGE[cardState] ?? cardState,
+  );
   const thread = page.getByTestId("dispute-thread");
   await expect(thread).toBeVisible();
   await expect(thread.getByTestId("dispute-entry-buyer")).toBeVisible();
   // the buyer is the anonymous "Acheteur"; the public page says the copy is masked
   await expect(thread.getByTestId("dispute-entry-buyer")).toContainText("Acheteur");
-  await expect(page.getByTestId("dispute-page")).toContainText(`${caseNumber} · version publique, masquée`);
+  await expect(page.getByTestId("dispute-page")).toContainText(
+    `${caseNumber} · version publique, masquée`,
+  );
   await expectNoLabels(page);
   return caseNumber;
 }
@@ -90,7 +94,9 @@ test("a guest: the feed of public disputes, its tabs and chips, a card opens its
   await expect(page.getByTestId("home-sign-in")).toBeVisible();
   await expect(page.getByTestId("feed-card").first()).toBeVisible();
   // a guest has no "Pour vous"
-  await expect(page.getByTestId("feed-tabs").getByRole("button", { name: "Pour vous" })).toHaveCount(0);
+  await expect(
+    page.getByTestId("feed-tabs").getByRole("button", { name: "Pour vous" }),
+  ).toHaveCount(0);
   await expectFeed(page, request, "latest");
 
   for (const tab of ["open", "resolved", "latest"] as const) {
@@ -123,7 +129,9 @@ test("a buyer: 'Pour vous' is there, the tabs filter, tapping a card opens the t
   await page.goto("/home");
   await expect(page.getByTestId("home-screen")).toBeVisible();
   await expect(page.getByTestId("home-sign-in")).toHaveCount(0);
-  await expect(page.getByTestId("feed-tabs").getByRole("button", { name: "Pour vous" })).toBeVisible();
+  await expect(
+    page.getByTestId("feed-tabs").getByRole("button", { name: "Pour vous" }),
+  ).toBeVisible();
   await expect(page.getByTestId("feed-card").first()).toBeVisible();
 
   await feedTab(page, "resolved").click();

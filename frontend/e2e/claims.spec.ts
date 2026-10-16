@@ -67,7 +67,8 @@ test("a claim needs a photo, then lands on its dispute page", async ({ page, req
     buffer: PNG_1X1,
   });
   await expect(win.getByText("capture.png")).toBeVisible();
-  await expect(send).toBeEnabled();
+  // the photo is there: only "J'ai compris qui verra quoi" is left (step 4 below)
+  await expect(page.getByTestId("claim-preview")).toBeVisible();
 
   // The proof carries a kind; the public preview shows facts, no label.
   await expect(win.getByTestId("proof-kind")).toHaveValue("other");

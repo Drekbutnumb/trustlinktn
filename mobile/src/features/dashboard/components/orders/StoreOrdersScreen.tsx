@@ -12,7 +12,15 @@ import { useTheme } from "@/theme";
 import { DashboardFrame } from "../../frame/DashboardFrame";
 import { refreshDashboardCounts } from "../../frame/head";
 import { useErrorText, useIsStore, useLoad } from "../../hooks";
-import { bulkOf, doneState, labelText, nameOf, storeOrderHref, tokenOfVar } from "../../logic";
+import {
+  bulkOf,
+  doneState,
+  labelText,
+  nameOf,
+  pagedRows,
+  storeOrderHref,
+  tokenOfVar,
+} from "../../logic";
 import {
   confirmMany,
   getBoard,
@@ -20,10 +28,12 @@ import {
   packing,
   storeAction,
   type BoardItem,
+  type StoreOrderRow,
   type StoreTab,
 } from "../../orders/api";
 import { BOARD_COLUMNS, BOARD_DOT, type BoardColumn } from "../../orders/data";
 import { CheckBox, LoadBlock, PillRow } from "../parts";
+import { CardSheet } from "./CardSheet";
 import { MovesSheet } from "./MovesSheet";
 import { NewOrderSheet } from "./NewOrderSheet";
 import { OrderCard } from "./OrderCard";
@@ -46,9 +56,10 @@ export function StoreOrdersScreen() {
 /**
  * The board on the phone: the columns (à confirmer, à préparer, chez le livreur, attend l'acheteur,
  * terminées) become a switch with their numbers; the orders of the Marché and of the order book
- * together, filtered by where they came from and by governorate. A card opens its order; the
- * column's action is done on the card, every other move behind "⋯". Picked cards: the bulk bar at
- * the bottom. "Mode préparation" packs today's parcels in big.
+ * together, filtered by where they came from and by governorate. A card opens its order; its next
+ * move (the website's `boardMove`) is its button, or its long-press sheet (the website drags the
+ * card to the next column); every other move behind "⋯". Picked cards: the bulk bar at the bottom
+ * ("Créer les expéditions" only for what a carrier takes). "Mode préparation" packs today's parcels.
  */
 function Board() {
   const t = useTranslations("orders.board");
@@ -75,6 +86,7 @@ function Board() {
   const [busy, setBusy] = useState(false);
   const [pack, setPack] = useState(false);
   const [moves, setMoves] = useState<BoardItem | null>(null);
+  const [card, setCard] = useState<{ o: BoardItem; column: BoardColumn } | null>(null);
   const reload = () => setRound((n) => n + 1);
 
   const data = board.data;
@@ -87,8 +99,9 @@ function Board() {
   const shown: BoardColumn = column ?? firstBusy ?? "to_confirm";
   const col = data?.columns.find((c) => c.key === shown);
   const pick = (id: string, on: boolean) =>
-    setPicked((p) => (on ? [...p, id] : p.filter((x) => x !== id)));
+    setPicked((p) => (on ? (p.includes(id) ? p : [...p, id]) : p.filter((x) => x !== id)));
 
+  // every move ends the same way: the picks cleared, the tab numbers and the board read again
   const act = async (run: () => Promise<unknown>) => {
     setBusy(true);
     await run().catch(() => undefined);
@@ -110,6 +123,7 @@ function Board() {
           size="sm"
           variant="outline"
           disabled={busy || canConfirm.length === 0}
+          testID="bulk-confirm"
           onPress={() =>
             void act(() => Promise.all(canConfirm.map((o) => storeAction(o.id, "confirm"))))
           }
@@ -119,6 +133,7 @@ function Board() {
           size="sm"
           variant="outline"
           disabled={busy || canShip.length === 0}
+          testID="bulk-ship"
           onPress={() => void act(() => Promise.all(canShip.map((o) => storeAction(o.id, "ship"))))}
         />
         <Button
@@ -258,6 +273,7 @@ function Board() {
                   busy={busy}
                   onAct={act}
                   onMore={() => setMoves(o)}
+                  onLongPress={() => setCard({ o, column: shown })}
                 />
               ))
             )}
@@ -287,6 +303,14 @@ function Board() {
           onCreated={reload}
         />
         <MovesSheet order={moves} onClose={() => setMoves(null)} onDone={reload} />
+        <CardSheet
+          card={card}
+          picked={card ? picked.includes(card.o.id) : false}
+          busy={busy}
+          onClose={() => setCard(null)}
+          onMove={(o, move) => void act(() => storeAction(o.id, move.action))}
+          onPick={(o, on) => pick(o.id, on)}
+        />
       </View>
     </DashboardFrame>
   );
@@ -346,9 +370,18 @@ function Done({ items }: { items: BoardItem[] }) {
 
 const TABS: readonly StoreTab[] = ["all", "to_do", "on_the_way", "done"];
 
+/** The next pages of one tab, kept for the key they were read with (a new tab or a reload starts
+ * again from the first page). */
+interface More {
+  key: string;
+  items: StoreOrderRow[];
+  cursor: string | null;
+}
+
 /**
  * "Tout le carnet" (`?view=list`, the website's list): the counts, the cash the carriers will
- * collect, the tabs, bulk confirmation and the packing list; one order opens its page.
+ * collect, the tabs, bulk confirmation and the packing list; one order opens its page. A page ends
+ * with "Voir plus" while the API gives a `next_cursor` (never endless).
  */
 function BookList() {
   const t = useTranslations("orders.store");
@@ -358,12 +391,31 @@ function BookList() {
   const errorText = useErrorText();
   const [tab, setTab] = useState<StoreTab>("to_do");
   const [round, setRound] = useState(0);
-  const data = useLoad((signal) => listStore({ tab }, signal), `${tab}-${round}`, isStore);
+  const key = `${tab}|${round}`;
+  const data = useLoad((signal) => listStore({ tab }, signal), key, isStore);
+  const [more, setMore] = useState<More | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const [pack, setPack] = useState<Awaited<ReturnType<typeof packing>> | null>(null);
   const [busy, setBusy] = useState(false);
-  const rows = data.data?.items ?? [];
+  const extra = more?.key === key ? more : null;
+  const cursor = extra ? extra.cursor : (data.data?.next_cursor ?? null);
+  const rows = pagedRows(data.data?.items ?? [], extra?.items ?? []);
   const toConfirm = rows.filter((o) => o.next_action === "confirm").map((o) => o.id);
+
+  // "Voir plus": the next page of the same tab, after the ones already read
+  const loadMore = async () => {
+    if (!cursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const page = await listStore({ tab, cursor });
+      setMore({ key, items: [...(extra?.items ?? []), ...page.items], cursor: page.next_cursor });
+    } catch {
+      // the button stays: one more press tries again
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const footer =
     toConfirm.length > 0 ? (
@@ -386,7 +438,11 @@ function BookList() {
   return (
     <DashboardFrame
       tab="orders"
-      onRefresh={() => data.reload()}
+      onRefresh={() => {
+        // pulled: the first page again
+        setMore(null);
+        return data.reload();
+      }}
       footer={footer}
       testID="store-orders"
     >
@@ -441,6 +497,7 @@ function BookList() {
               label={t(`tabs.${k}`)}
               on={tab === k}
               onPress={() => setTab(k)}
+              testID={`store-orders-tab-${k}`}
             />
           ))}
         </PillRow>
@@ -572,6 +629,18 @@ function BookList() {
             </View>
           ))
         )}
+        {data.data && rows.length > 0 && cursor && !data.loading ? (
+          <Button
+            label={t("more")}
+            variant="outline"
+            block
+            loading={loadingMore}
+            disabled={loadingMore}
+            haptic={false}
+            testID="store-orders-more"
+            onPress={() => void loadMore()}
+          />
+        ) : null}
       </View>
     </DashboardFrame>
   );

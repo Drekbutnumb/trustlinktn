@@ -16,7 +16,14 @@
 import { API, authOf, demo, requireDevTools, signInAs } from "./helpers";
 import { expect, test, type APIRequestContext, type Page } from "./pw";
 
-const BUYERS = ["buyer_youssef", "buyer_salma", "buyer_ines", "buyer_mehdi", "buyer_amira", "buyer_karim"];
+const BUYERS = [
+  "buyer_youssef",
+  "buyer_salma",
+  "buyer_ines",
+  "buyer_mehdi",
+  "buyer_amira",
+  "buyer_karim",
+];
 const STORE_SLUG = "chic-store";
 
 interface Product {
@@ -57,7 +64,11 @@ async function emptyBasket(request: APIRequestContext, headers: Record<string, s
 }
 
 /** Why a buyer could not order this product now (`null`: she can), read from her basket. */
-async function blockerFor(request: APIRequestContext, key: string, product: Product): Promise<string | null> {
+async function blockerFor(
+  request: APIRequestContext,
+  key: string,
+  product: Product,
+): Promise<string | null> {
   const headers = await authOf(request, key);
   await emptyBasket(request, headers);
   const options = product.variants.find((v) => v.in_stock)!.options;
@@ -66,7 +77,9 @@ async function blockerFor(request: APIRequestContext, key: string, product: Prod
     data: { product_id: product.id, options, quantity: 1 },
   });
   expect(put.ok(), `PUT /me/basket/lines: ${await put.text()}`).toBe(true);
-  const basket = (await put.json()) as { groups: { store: { slug: string }; blocked: string | null }[] };
+  const basket = (await put.json()) as {
+    groups: { store: { slug: string }; blocked: string | null }[];
+  };
   const group = basket.groups.find((g) => g.store.slug === product.store.slug);
   await emptyBasket(request, headers);
   return group ? group.blocked : "no_group";
@@ -74,13 +87,18 @@ async function blockerFor(request: APIRequestContext, key: string, product: Prod
 
 /** The Marché's card of a product (scrolls the list until the card is drawn). */
 async function openCard(page: Page, name: string) {
-  const card = page.locator(`[data-testid="market-card"][aria-label="${name.replace(/"/g, '\\"')}"]`);
+  const card = page.locator(
+    `[data-testid="market-card"][aria-label="${name.replace(/"/g, '\\"')}"]`,
+  );
   for (let i = 0; i < 20 && (await card.count()) === 0; i++) {
     await page.mouse.wheel(0, 900);
     await page.waitForTimeout(250);
   }
   await card.first().scrollIntoViewIfNeeded();
-  await card.first().getByRole("button", { name: `Ouvrir ${name}`, exact: true }).click();
+  await card
+    .first()
+    .getByRole("button", { name: `Ouvrir ${name}`, exact: true })
+    .click();
 }
 
 test("a buyer orders from the basket on the ordering page; the store confirms it", async ({
@@ -89,7 +107,9 @@ test("a buyer orders from the basket on the ordering page; the store confirms it
 }) => {
   test.setTimeout(150_000);
   await requireDevTools(request);
-  const products = (await marketProducts(request)).filter((p) => p.store.slug === STORE_SLUG && inStock(p));
+  const products = (await marketProducts(request)).filter(
+    (p) => p.store.slug === STORE_SLUG && inStock(p),
+  );
   expect(products.length, "no Chic Store product in stock on the Marché").toBeGreaterThan(0);
   const product = products[0];
   let buyer: string | null = null;
@@ -183,9 +203,14 @@ test("a buyer orders from the basket on the ordering page; the store confirms it
   expect(text).not.toMatch(/arnaqu|escroc|fraude/);
 });
 
-test("a buyer at her open-orders limit: the basket keeps the order for later", async ({ page, request }) => {
+test("a buyer at her open-orders limit: the basket keeps the order for later", async ({
+  page,
+  request,
+}) => {
   await requireDevTools(request);
-  const product = (await marketProducts(request)).find((p) => p.store.slug === STORE_SLUG && inStock(p));
+  const product = (await marketProducts(request)).find(
+    (p) => p.store.slug === STORE_SLUG && inStock(p),
+  );
   expect(product).toBeTruthy();
   let limited: string | null = null;
   for (const key of BUYERS) {
@@ -194,7 +219,10 @@ test("a buyer at her open-orders limit: the basket keeps the order for later", a
       break;
     }
   }
-  test.skip(limited === null, "no demo buyer is at her open-orders limit in this database right now");
+  test.skip(
+    limited === null,
+    "no demo buyer is at her open-orders limit in this database right now",
+  );
 
   // her basket holds the product; the store's button is off and says why
   const headers = await authOf(request, limited!);

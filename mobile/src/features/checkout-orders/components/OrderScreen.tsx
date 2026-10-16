@@ -81,14 +81,7 @@ import {
   timeLeft,
   type ClaimAbout,
 } from "../orders/rules";
-import {
-  MyReceipt,
-  OrderNote,
-  SideKicker,
-  StoreReceipt,
-  useLeftWords,
-  useNow,
-} from "./extras";
+import { MyReceipt, OrderNote, SideKicker, StoreReceipt, useLeftWords, useNow } from "./extras";
 import {
   AnotherDaySheet,
   OtherDaySheet,

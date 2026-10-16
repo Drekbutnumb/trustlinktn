@@ -7,7 +7,13 @@
  * The parent gives the frame a `key` per proof (and per version), so a new proof starts unzoomed.
  */
 import { useMemo, useState, type ReactNode } from "react";
-import { Pressable, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from "react-native";
+import {
+  Pressable,
+  View,
+  type LayoutChangeEvent,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, {
   useAnimatedReaction,
@@ -23,15 +29,7 @@ import { useAppLocale } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
 import { withAlpha } from "../logic";
-import {
-  clampPan,
-  clampScale,
-  focusPan,
-  isZoomed,
-  pinchPan,
-  swipeStep,
-  ZOOM,
-} from "../zoom";
+import { clampPan, clampScale, focusPan, isZoomed, pinchPan, swipeStep, ZOOM } from "../zoom";
 
 export function ZoomFrame({
   children,

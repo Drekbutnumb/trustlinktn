@@ -290,7 +290,9 @@ function Pane({
           />
         </ZoomFrame>
       ) : (
-        <View style={[frame, { overflow: "hidden", alignItems: "center", justifyContent: "center" }]}>
+        <View
+          style={[frame, { overflow: "hidden", alignItems: "center", justifyContent: "center" }]}
+        >
           <View style={{ alignItems: "center", gap: 8 }}>
             <Icon name="eyeOff" size={28} tone="muted" strokeWidth={1.8} />
             <Text size={13} tone="muted">

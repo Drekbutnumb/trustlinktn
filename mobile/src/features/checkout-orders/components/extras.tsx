@@ -65,16 +65,19 @@ export function LevelDot({ tier, size = 7 }: { tier?: string | null; size?: numb
   const label = tiers(`${tier}.label`);
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label}>
-      <Dot
-        size={size}
-        color={theme.colors[tokenKey(TIER_LOOK[tier].color) as keyof ThemeColors]}
-      />
+      <Dot size={size} color={theme.colors[tokenKey(TIER_LOOK[tier].color) as keyof ThemeColors]} />
     </View>
   );
 }
 
 /** "Propriétaire vérifié" or "Vérifiée sur TrustLinkTN": only verified stores sell here. */
-export function VerifiedTick({ kind, size = 13 }: { kind?: "social" | "native" | null; size?: number }) {
+export function VerifiedTick({
+  kind,
+  size = 13,
+}: {
+  kind?: "social" | "native" | null;
+  size?: number;
+}) {
   const t = useTranslations("market.window");
   const label = kind === "native" ? t("verifiedHere") : t("verified");
   return (

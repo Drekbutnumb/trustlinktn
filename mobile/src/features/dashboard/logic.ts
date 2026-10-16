@@ -11,7 +11,8 @@ import type { ThemeColors } from "@/theme";
 
 import type { Product, ProductPatch, ProductRow } from "./catalogue/api";
 import type { BoardItem } from "./orders/api";
-import type { BoardColumn } from "./orders/data";
+import { CLAIM_STATES, type BoardColumn } from "./orders/data";
+import { boardMove, type BoardMove } from "./orders/rules";
 import type { DashTabId } from "./shell/dashboard/data";
 import type { Task } from "./web/api";
 
@@ -159,14 +160,55 @@ export function doneState(w: BoardItem["went_well"]): "both" | "one" | "toSay" |
   return w?.auto_on ? "toSay" : "toSayNow";
 }
 
-/** The bulk bar: what the picked cards allow (confirm a Marché order; ship a confirmed one). */
+/**
+ * A carrier takes this confirmed order (the website's rule, `boardMove`): a pickup or the store's
+ * own delivery is handed over in person, never shipped.
+ */
+export function carrierTakes(o: Pick<BoardItem, "status" | "actions" | "next_action">): boolean {
+  return o.status === "confirmed" && boardMove("to_prepare", o)?.action === "ship";
+}
+
+/**
+ * The bulk bar: what the picked cards allow (confirm a Marché order; "Créer les expéditions" only
+ * for what a carrier takes, as on the website).
+ */
 export function bulkOf(items: BoardItem[], picked: readonly string[]) {
   const sel = items.filter((o) => picked.includes(o.id));
   return {
     sel,
     canConfirm: sel.filter((o) => o.next_action === "confirm" && o.source === "market"),
-    canShip: sel.filter((o) => o.status === "confirmed"),
+    canShip: sel.filter(carrierTakes),
   };
+}
+
+/** A card's next move as its button says it: the website's words (`orders.board.card.*`) and test
+ * ids. */
+export function moveButton(move: BoardMove): {
+  label: "confirm" | "ship" | "handOver";
+  testID: "board-confirm" | "board-ship" | "board-hand-over";
+} {
+  if (move.action === "delivered") return { label: "handOver", testID: "board-hand-over" };
+  if (move.action === "ship") return { label: "ship", testID: "board-ship" };
+  return { label: "confirm", testID: "board-confirm" };
+}
+
+/** "Tout le carnet": the first page, then the next ones ("Voir plus"), each order once. */
+export function pagedRows<T extends { id: string }>(first: readonly T[], extra: readonly T[]): T[] {
+  const seen = new Set(first.map((o) => o.id));
+  return [...first, ...extra.filter((o) => !seen.has(o.id))];
+}
+
+/** Where a reviewed claim of a buyer report stands, as a known state (its words in
+ * `orders.board.new.report.status.*`), or null: an unknown code shows itself. */
+export function claimStateOf(code: string): (typeof CLAIM_STATES)[number] | null {
+  return (CLAIM_STATES as readonly string[]).includes(code)
+    ? (code as (typeof CLAIM_STATES)[number])
+    : null;
+}
+
+/** The month of a buyer report's row ("2026-09") as a date at noon (never the day before). */
+export function reportMonth(month: string): Date {
+  return new Date(`${month}-01T12:00:00`);
 }
 
 /** The moves a store may make on one order now, from the server's `actions` (its rules). */

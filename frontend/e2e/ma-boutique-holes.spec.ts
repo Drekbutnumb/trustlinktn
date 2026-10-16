@@ -110,6 +110,8 @@ test("Réputation › Carte: the preview in three formats, and removing asks fir
   await expect(block.getByTestId("card-preview")).toHaveAttribute("data-format", "post");
   // the seed's card stays: the question is asked, then cancelled
   const revoke = block.getByTestId("card-revoke");
+  // the card loads after the block: wait for one of its two states before choosing
+  await expect(revoke.or(block.getByTestId("card-create"))).toBeVisible();
   if (await revoke.isVisible()) {
     await revoke.click();
     await expect(block.getByTestId("card-revoke-ask")).toContainText("Retirer la carte ?");
