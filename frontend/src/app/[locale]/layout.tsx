@@ -10,7 +10,7 @@ import { DEFAULT_THEME, ThemeProvider, ThemeScript } from "@/components/theme";
 import { Toaster } from "@/components/ui";
 import { localeDir, routing, type Locale } from "@/i18n/routing";
 import { AuthProvider } from "@/lib/auth";
-import { fontClassName } from "@/styles/fonts";
+import { fontClassName, fontPreloads } from "@/styles/fonts";
 import { THEME_COLOR } from "@/styles/theme-color";
 
 /**
@@ -105,6 +105,9 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
     >
       <head>
         <ThemeScript />
+        {fontPreloads(locale).map((href) => (
+          <link key={href} rel="preload" href={href} as="font" type="font/woff2" crossOrigin="" />
+        ))}
       </head>
       {/* `--assistant-offset` (the tab bar's height, where there is one) is set by the groups. */}
       <body className="flex min-h-svh flex-col bg-bg font-sans text-text">

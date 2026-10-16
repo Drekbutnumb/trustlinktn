@@ -13,7 +13,7 @@
  * (`@theme inline reference`). In plain CSS use the raw names: var(--panel),
  * var(--shadow-md), var(--r-lg), var(--ease-out)...
  *
- * Font families are not here: src/styles/fonts.ts (next/font) declares the
+ * Font families are not here: src/styles/fonts.ts (public/fonts) declares the
  * faces and src/app/globals.css composes --font-display / --font-sans /
  * --font-mono / --font-arabic from them.
  */

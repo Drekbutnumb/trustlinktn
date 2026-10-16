@@ -3,8 +3,9 @@
  * Space Grotesk (headings, numbers), IBM Plex Sans (text), JetBrains Mono
  * (scanned data, logs, ids), IBM Plex Sans Arabic (Arabic).
  *
- * next/font self-hosts them and declares one CSS variable per face on the
- * element that carries `fontClassName` (put it on <html>):
+ * Served by the site itself (public/fonts, rules in src/styles/fonts.css): no request to Google
+ * Fonts, so a build and the demo work without the internet. `fontClassName` (put it on <html>)
+ * declares one CSS variable per face:
  *   --font-face-display, --font-face-sans, --font-face-mono, --font-face-arabic
  *
  * src/app/globals.css composes the public tokens from those faces:
@@ -14,53 +15,32 @@
  * nothing else is needed for the Arabic locale.
  *
  * Usage (root layout):
- *   import { fontClassName } from "@/styles/fonts";
+ *   import { fontClassName, fontPreloads } from "@/styles/fonts";
  *   <html className={fontClassName} ...>
+ *   <head>{fontPreloads(locale).map((href) => <link key={href} rel="preload" ... />)}</head>
  */
-import {
-  IBM_Plex_Sans,
-  IBM_Plex_Sans_Arabic,
-  JetBrains_Mono,
-  Space_Grotesk,
-} from "next/font/google";
 
-export const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin", "latin-ext"],
-  weight: ["500", "600", "700"],
-  display: "swap",
-  variable: "--font-face-display",
-});
+/** Class list for <html>: declares the four `--font-face-*` variables (src/styles/fonts.css). */
+export const fontClassName = "tl-fonts";
 
-export const ibmPlexSans = IBM_Plex_Sans({
-  subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-  variable: "--font-face-sans",
-});
+/** The files every page needs at once (latin text, headings, data); Arabic adds its own face. */
+const LATIN_PRELOADS = [
+  "/fonts/ibm-plex-sans-latin.woff2",
+  "/fonts/space-grotesk-latin.woff2",
+  "/fonts/jetbrains-mono-latin.woff2",
+] as const;
 
-export const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600"],
-  display: "swap",
-  variable: "--font-face-mono",
-});
+const ARABIC_PRELOADS = [
+  "/fonts/ibm-plex-sans-arabic-500-arabic.woff2",
+  "/fonts/ibm-plex-sans-arabic-600-arabic.woff2",
+] as const;
 
-export const ibmPlexSansArabic = IBM_Plex_Sans_Arabic({
-  subsets: ["arabic", "latin"],
-  weight: ["500", "600"],
-  display: "swap",
-  variable: "--font-face-arabic",
-});
+/** The font files the root layout preloads for a locale (`<link rel="preload" as="font">`). */
+export function fontPreloads(locale: string): readonly string[] {
+  return locale === "ar" ? [...ARABIC_PRELOADS, ...LATIN_PRELOADS] : LATIN_PRELOADS;
+}
 
-/** Class list for <html>: declares the four `--font-face-*` variables. */
-export const fontClassName = [
-  spaceGrotesk.variable,
-  ibmPlexSans.variable,
-  jetbrainsMono.variable,
-  ibmPlexSansArabic.variable,
-].join(" ");
-
-/** Names of the CSS variables declared by next/font (raw faces). */
+/** Names of the CSS variables declared on <html> (raw faces). */
 export const fontFaceVariables = {
   display: "--font-face-display",
   sans: "--font-face-sans",
