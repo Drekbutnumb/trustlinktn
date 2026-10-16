@@ -257,6 +257,12 @@ Each has the choice taken for now, so nothing waits. Answer any time; one line i
 - Push notifications, receiving shares from other apps and blocking screenshots on private screens need a
   development build of the app (approved: EAS cloud build or local Android tools) and one more Expo package each
   (`expo-notifications`, a share-intent plugin, `expo-screen-capture`): to ask before adding them.
+- **For you (licence):** Java 17 and the Android command-line tools are unpacked (no installer, no admin). The
+  next step installs SDK 36, build tools, NDK 27.1 and an emulator (5-7 GB) and needs you to accept Google's Android
+  SDK licences: run `mobilescriptsandroid-setup.cmd` once. Then the app can be built and run on the emulator (and
+  tested with Maestro). The other way, a cloud build (EAS), needs a free Expo account you sign in to yourself.
+- `mobile/eas.json` has three build profiles: development (dev client), preview (an APK that carries everything,
+  for the jury phone, demo tools on), production.
 
 ## Words
 13. Words written during the build that are not in the drawings are listed in `docs/decisions.md`
