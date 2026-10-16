@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 import type { Ticket } from "../api";
 import { nameIn, targetLook } from "../data";
-import { CopyButton, KeyHint, PersonLink, StatusChip, useNow } from "./parts";
+import { CopyButton, KeyHint, OUTLINE_CHIP, PersonLink, StatusChip, useNow } from "./parts";
 import styles from "./tickets.module.css";
 
 export type CaseAction = "take" | "release" | "assign" | "status" | "handled" | "reply";
@@ -54,7 +54,7 @@ export function CaseHeader({
           type="button"
           onClick={onBack}
           aria-label={t("back")}
-          className="inline-grid size-8 place-items-center rounded-sm border border-line bg-transparent text-text @min-[760px]:hidden"
+          className="inline-grid size-8 place-items-center rounded-sm border border-line bg-transparent text-text lg:hidden"
           data-testid="ticket-back"
         >
           <Icon name="arrowLeft" size={15} className="rtl:-scale-x-100" />
@@ -65,11 +65,18 @@ export function CaseHeader({
         <CopyButton value={ticket.number} label={t("copyNumber")} />
         <StatusChip name={nameIn(ticket.status_name, locale)} open={open} size="md" />
         {ticket.overdue ? (
-          <Chip variant="accent" size="md" dot data-testid="ticket-overdue">
+          <Chip
+            variant="neutral"
+            size="md"
+            dot
+            dotClassName="bg-red"
+            className="border-line-hi bg-transparent font-bold text-red-text"
+            data-testid="ticket-overdue"
+          >
             {t("overdue")}
           </Chip>
         ) : open && !ticket.first_answer_at ? (
-          <Chip variant="warn" size="md">
+          <Chip variant="neutral" size="md" className={OUTLINE_CHIP}>
             {t("dueIn", { when: format.relativeTime(new Date(ticket.due_at), now) })}
           </Chip>
         ) : null}
@@ -78,7 +85,7 @@ export function CaseHeader({
           variant="outline"
           size="sm"
           onClick={onFacts}
-          className="@min-[960px]:hidden"
+          className="@min-[560px]:hidden"
           data-testid="ticket-facts-open"
         >
           <Icon name="info" size={14} />

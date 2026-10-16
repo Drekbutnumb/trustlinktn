@@ -5,12 +5,17 @@ import { useFormatter, useTranslations } from "next-intl";
 import { Icon, Mono } from "@/components/ui";
 
 import type { ClaimCase } from "../api";
-import { DateText, Label, Panel, Section, When } from "./bits";
+import { DateText, Label, Panel, Section, useLabels, When } from "./bits";
 
-/** What the API says about the filing as a whole: the storyline, label words, requests, fast-track. */
+/**
+ * What the API says about the filing as a whole: the outcome once there is one (with its written
+ * reason), the storyline, label words, requests, fast-track.
+ */
 export function StoryPart({ c }: { c: ClaimCase }) {
   const t = useTranslations("modClaims");
   const format = useFormatter();
+  const labels = useLabels();
+  const k = c.claim;
   const timeline = (c.timeline ?? [])
     .map((e) => ({ at: String(e.at ?? ""), event: String(e.event ?? "") }))
     .filter((e) => e.event);
@@ -18,6 +23,20 @@ export function StoryPart({ c }: { c: ClaimCase }) {
   return (
     <Section id="story" icon="clipboard" title={t("parts.story")}>
       <div className="flex flex-col gap-3">
+        {k.outcome ? (
+          <Panel className="px-4 py-3" data-testid="mod-claim-outcome">
+            <Label>{t("case.facts.outcome")}</Label>
+            <p className="m-0 mt-1 text-[13.5px] font-bold">{labels.outcome(k.outcome)}</p>
+            {c.outcome_reason ? (
+              <>
+                <Label className="mt-2.5">{t("case.outcomeReason")}</Label>
+                <p className="m-0 mt-1 text-[13px] [overflow-wrap:anywhere] whitespace-pre-wrap">
+                  {c.outcome_reason}
+                </p>
+              </>
+            ) : null}
+          </Panel>
+        ) : null}
         {c.more_evidence_requested_at ? (
           <Panel
             className="border-warn-text/40 bg-warn-bg/40 px-4 py-3"
@@ -49,7 +68,7 @@ export function StoryPart({ c }: { c: ClaimCase }) {
 
         {ft.fast_tracked_at || ft.final_review_pending ? (
           <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-line2 bg-panel2 px-3.5 py-2.5 text-[13px]">
-            <Icon name="sparkles" size={14} className="text-red-text" />
+            <Icon name="sparkles" size={14} className="text-muted" />
             <strong>
               {ft.final_review_pending ? t("case.finalReviewPending") : t("case.fastTracked")}
             </strong>

@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 import type { ConversationMessage, ReportedConversation } from "../api";
 import { CONVERSATION_KINDS } from "../data";
-import { CARD, LABEL, PersonLink, When } from "./parts";
+import { CARD, LABEL, OUTLINE_CHIP, PersonLink, When } from "./parts";
 import { RemoveMessageDialog } from "./RemoveMessageDialog";
 import styles from "./tickets.module.css";
 
@@ -72,10 +72,18 @@ export function ConversationBlock({
                 </bdi>
               </strong>
               <When at={m.at} />
-              {m.flagged ? <Chip variant="warn">{t("flagged")}</Chip> : null}
+              {m.flagged ? (
+                <Chip variant="neutral" dot dotClassName="bg-red" className={OUTLINE_CHIP}>
+                  {t("flagged")}
+                </Chip>
+              ) : null}
               {m.removed ? <Chip variant="neutral">{t("removed")}</Chip> : null}
               {m.masked ? <Chip variant="neutral">{t("masked")}</Chip> : null}
-              {m.pay_first ? <Chip variant="warn">{t("payFirst")}</Chip> : null}
+              {m.pay_first ? (
+                <Chip variant="neutral" dot dotClassName="bg-red" className={OUTLINE_CHIP}>
+                  {t("payFirst")}
+                </Chip>
+              ) : null}
             </span>
             {m.body ? (
               <span

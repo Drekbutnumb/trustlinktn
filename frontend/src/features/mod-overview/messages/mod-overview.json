@@ -6,7 +6,6 @@
         "mine": "Mon travail",
         "numbers": "Chiffres"
       },
-      "refresh": "Actualiser",
       "since": "à jour {when}",
       "copied": "Identifiant copié",
       "copyFailed": "Copie impossible",
@@ -30,14 +29,16 @@
         "waitingSub": "{n, plural, =0 {aucune file en attente} one {dans # file} other {dans # files}}",
         "oldestNone": "rien n'attend",
         "mineSub": "réclamations et tickets à mon nom",
-        "alertsSub": "{n, plural, =0 {aucune ne demande attention} one {# demande attention} other {# demandent attention}}"
+        "alertsSub": "{n, plural, =0 {aucune ne demande attention} one {# demande attention} other {# demandent attention}}",
+        "late": "en retard"
       },
       "last24": {
         "k": "Dernières 24 h",
         "claims_filed_24h": "{n, plural, one {réclamation déposée} other {réclamations déposées}}",
         "fast_tracked_24h": "par la voie rapide",
         "posts_24h": "{n, plural, one {publication} other {publications}}",
-        "comments_24h": "{n, plural, one {commentaire} other {commentaires}}"
+        "comments_24h": "{n, plural, one {commentaire} other {commentaires}}",
+        "quiet": "rien de nouveau"
       },
       "groups": {
         "red": "Décider",
@@ -173,7 +174,8 @@
         "nextText": "La file des réclamations à relire, la plus ancienne d'abord.",
         "nextNone": "Aucune réclamation n'attend une relecture.",
         "keys": "pour se déplacer,",
-        "keysOpen": "pour ouvrir"
+        "keysOpen": "pour ouvrir",
+        "openOldest": "Ouvrir la plus ancienne"
       },
       "stages": {
         "submitted": "À relire",
@@ -299,6 +301,12 @@
       "lookupKinds": {
         "store": "Boutiques",
         "phone": "Numéros"
+      },
+      "last7": {
+        "k": "7 derniers jours",
+        "claims_filed": "{n, plural, one {réclamation déposée} other {réclamations déposées}}",
+        "claims_approved": "{n, plural, one {approuvée} other {approuvées}}",
+        "lookups": "{n, plural, one {vérification} other {vérifications}}"
       }
     }
   },
@@ -309,7 +317,6 @@
         "mine": "عملي",
         "numbers": "الأرقام"
       },
-      "refresh": "تحديث",
       "since": "محدّث {when}",
       "copied": "تم نسخ المعرّف",
       "copyFailed": "تعذّر النسخ",
@@ -333,14 +340,16 @@
         "waitingSub": "{n, plural, =0 {لا قائمة في الانتظار} one {في قائمة واحدة} two {في قائمتين} few {في # قوائم} many {في # قائمة} other {في # قائمة}}",
         "oldestNone": "لا شيء ينتظر",
         "mineSub": "شكاوى وتذاكر باسمي",
-        "alertsSub": "{n, plural, =0 {لا شيء يستدعي الانتباه} one {واحد يستدعي الانتباه} other {# تستدعي الانتباه}}"
+        "alertsSub": "{n, plural, =0 {لا شيء يستدعي الانتباه} one {واحد يستدعي الانتباه} other {# تستدعي الانتباه}}",
+        "late": "متأخر"
       },
       "last24": {
         "k": "آخر 24 ساعة",
         "claims_filed_24h": "{n, plural, one {شكوى مودعة} other {شكاوى مودعة}}",
         "fast_tracked_24h": "عبر المسار السريع",
         "posts_24h": "{n, plural, one {منشور} other {منشورات}}",
-        "comments_24h": "{n, plural, one {تعليق} other {تعليقات}}"
+        "comments_24h": "{n, plural, one {تعليق} other {تعليقات}}",
+        "quiet": "لا جديد"
       },
       "groups": {
         "red": "البتّ",
@@ -476,7 +485,8 @@
         "nextText": "قائمة الشكاوى للمراجعة، الأقدم أولًا.",
         "nextNone": "لا شكوى تنتظر المراجعة.",
         "keys": "للتنقل،",
-        "keysOpen": "للفتح"
+        "keysOpen": "للفتح",
+        "openOldest": "فتح الأقدم"
       },
       "stages": {
         "submitted": "للمراجعة",
@@ -602,6 +612,12 @@
       "lookupKinds": {
         "store": "متاجر",
         "phone": "أرقام"
+      },
+      "last7": {
+        "k": "آخر 7 أيام",
+        "claims_filed": "{n, plural, one {شكوى مودعة} other {شكاوى مودعة}}",
+        "claims_approved": "{n, plural, one {مقبولة} other {مقبولة}}",
+        "lookups": "{n, plural, one {عملية تحقّق} other {عمليات تحقّق}}"
       }
     }
   },
@@ -612,7 +628,6 @@
         "mine": "My work",
         "numbers": "Numbers"
       },
-      "refresh": "Refresh",
       "since": "updated {when}",
       "copied": "Id copied",
       "copyFailed": "Could not copy",
@@ -636,14 +651,16 @@
         "waitingSub": "{n, plural, =0 {no queue waiting} one {in # queue} other {in # queues}}",
         "oldestNone": "nothing waits",
         "mineSub": "claims and tickets in my name",
-        "alertsSub": "{n, plural, =0 {none needs attention} one {# needs attention} other {# need attention}}"
+        "alertsSub": "{n, plural, =0 {none needs attention} one {# needs attention} other {# need attention}}",
+        "late": "late"
       },
       "last24": {
         "k": "Last 24 h",
         "claims_filed_24h": "{n, plural, one {claim filed} other {claims filed}}",
         "fast_tracked_24h": "fast-tracked",
         "posts_24h": "{n, plural, one {post} other {posts}}",
-        "comments_24h": "{n, plural, one {comment} other {comments}}"
+        "comments_24h": "{n, plural, one {comment} other {comments}}",
+        "quiet": "nothing new"
       },
       "groups": {
         "red": "Decide",
@@ -779,7 +796,8 @@
         "nextText": "The queue of claims to review, oldest first.",
         "nextNone": "No claim waits for a review.",
         "keys": "to move,",
-        "keysOpen": "to open"
+        "keysOpen": "to open",
+        "openOldest": "Open the oldest"
       },
       "stages": {
         "submitted": "To review",
@@ -905,6 +923,12 @@
       "lookupKinds": {
         "store": "Stores",
         "phone": "Phone numbers"
+      },
+      "last7": {
+        "k": "Last 7 days",
+        "claims_filed": "{n, plural, one {claim filed} other {claims filed}}",
+        "claims_approved": "{n, plural, one {approved} other {approved}}",
+        "lookups": "{n, plural, one {lookup} other {lookups}}"
       }
     }
   }

@@ -44,7 +44,7 @@ export function ApproveFields({
       <label
         className={cn(
           "flex cursor-pointer items-start gap-3 rounded-lg border px-3.5 py-3",
-          targetOk ? "border-green bg-green-bg/40" : "border-warn-text bg-warn-bg/30",
+          targetOk ? "border-line-hi bg-panel2" : "border-dashed border-line-hi",
         )}
         data-testid="mod-claim-target-confirm"
       >
@@ -52,7 +52,7 @@ export function ApproveFields({
           type="checkbox"
           checked={targetOk}
           onChange={(e) => onTargetOk(e.target.checked)}
-          className="mt-1 size-4 shrink-0 accent-(--red)"
+          className="mt-1 size-4 shrink-0 accent-(--text)"
         />
         <span className="text-[13px]">
           <strong className="block">{t("target")}</strong>

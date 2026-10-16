@@ -3,19 +3,21 @@
 import { Check, X } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
-import { Chip, Spinner } from "@/components/ui";
+import { Spinner } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
 import type { Box, BoxDecision } from "../api";
 import { BOX_COLOR, boxTag } from "../data";
-import { Eyebrow, KeyHint } from "./bits";
+import { Eyebrow, KeyHint, StatusChip } from "./bits";
 
-const STATUS_CHIP = { suggested: "warn", confirmed: "green", rejected: "neutral" } as const;
+/** A zone's decision as a dot: to decide (amber), masked (green: done), left visible (faint). */
+const STATUS_DOT = { suggested: "todo", confirmed: "done", rejected: "idle" } as const;
 
 /**
- * The zones of the file, top to bottom: what each hides, who proposed it (a detector, the words
- * of the screenshot, the AI, a moderator), how sure it was, its size in the image's pixels, and
- * the two decisions (masked / left visible), which can be changed until the file is published.
+ * The zones of the file as a strip under the tool row (the image keeps the panel's width), top to
+ * bottom of the image: what each hides, who proposed it (a detector, the words of the screenshot,
+ * the AI, a moderator), how sure it was, and the two decisions (masked / left visible), which can
+ * be changed until the file is published. Shown only when the file has zones.
  */
 export function BoxList({
   boxes,
@@ -34,15 +36,21 @@ export function BoxList({
   const format = useFormatter();
   const waiting = boxes.filter((b) => b.status === "suggested").length;
   return (
-    <section aria-labelledby="ev-boxes" className="flex flex-col gap-2" data-testid="box-list">
-      <Eyebrow id="ev-boxes">
-        {t("boxes.title", { n: boxes.length })}
-        {waiting ? ` · ${t("boxes.waiting", { n: waiting })}` : ""}
-      </Eyebrow>
+    <section aria-labelledby="ev-boxes" className="flex flex-col gap-1.5" data-testid="box-list">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <Eyebrow id="ev-boxes" className="min-w-[180px] flex-1">
+          {t("boxes.title", { n: boxes.length })}
+          {waiting ? ` · ${t("boxes.waiting", { n: waiting })}` : ""}
+        </Eyebrow>
+        <p className="m-0 flex flex-wrap items-center gap-1 text-[11.5px] text-faint">
+          <KeyHint action="nextBox" /> {t("tool.keyNext")} · <KeyHint action="confirm" />{" "}
+          {t("boxes.confirm")} · <KeyHint action="reject" /> {t("boxes.reject")}
+        </p>
+      </div>
       {boxes.length === 0 ? (
         <p className="m-0 text-[12.5px] leading-normal text-muted">{t("boxes.none")}</p>
       ) : (
-        <ul className="m-0 flex list-none flex-col gap-1 p-0">
+        <ul className="m-0 flex list-none gap-1.5 overflow-x-auto p-0 pb-1">
           {boxes.map((b) => {
             const tag = boxTag(b);
             const on = b.id === selected;
@@ -50,8 +58,8 @@ export function BoxList({
               <li
                 key={b.id}
                 className={cn(
-                  "flex flex-col gap-1 rounded-md border px-2 py-1.5",
-                  on ? "border-line-hi bg-panel2" : "border-transparent hover:bg-panel2/60",
+                  "flex w-[216px] shrink-0 flex-col gap-1 rounded-md border px-2 py-1.5",
+                  on ? "border-line-hi bg-panel2" : "border-line2 hover:bg-panel2/60",
                 )}
                 data-testid="box-row"
                 data-status={b.status}
@@ -70,9 +78,12 @@ export function BoxList({
                   <span className="min-w-0 flex-1 truncate text-[13px] font-bold">
                     {t(`boxKinds.${tag}` as "boxKinds.other")}
                   </span>
-                  <Chip variant={STATUS_CHIP[b.status as keyof typeof STATUS_CHIP] ?? "neutral"}>
+                  <StatusChip
+                    tone={STATUS_DOT[b.status as keyof typeof STATUS_DOT] ?? "idle"}
+                    className="h-5 px-1.5 text-[10.5px]"
+                  >
                     {t(`boxStatus.${b.status}` as "boxStatus.suggested")}
-                  </Chip>
+                  </StatusChip>
                 </button>
                 <span className="flex min-w-0 items-center gap-1.5 ps-[18px]">
                   <span

@@ -36,7 +36,7 @@ import {
   type WordListId,
 } from "../../data";
 import { ErrorLine, FilterChip, ListSkeleton, useErrorText } from "../common";
-import { useKeys, useLoad, useQueryState } from "../hooks";
+import { useKeys, useLoad, useOnRefresh, useQueryState } from "../hooks";
 import { KBD_ON_RED, ListRow, PickHint, SearchField, ShortcutBar, SplitView } from "../layout";
 import { ClaimTypeEditor } from "./ClaimTypeEditor";
 import { EvidenceKindEditor } from "./EvidenceKindEditor";
@@ -97,6 +97,7 @@ export function ListsPart() {
   const outcomeLabel = useAppLabel("outcomes");
   const describe = useRowDescription();
   const reference = useReference();
+  useOnRefresh(() => void reference.reload().catch(() => undefined));
 
   const claimLoads = { claim_types: types, outcomes, evidence_kinds: kinds } as const;
   const current = wordList ? words : claimLoads[list as keyof typeof claimLoads];

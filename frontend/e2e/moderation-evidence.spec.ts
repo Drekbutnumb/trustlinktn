@@ -68,7 +68,14 @@ test("the queue shows the seeded files with filters and a search", async ({ page
   await expect(page.getByTestId("evidence-case")).toHaveAttribute("data-id", first);
   await expect(page).toHaveURL(/\/moderation\/evidence$/);
   await expect(page.getByTestId("evidence-head")).toContainText("Réclamation");
+  // where it stands: a processing chip, a publication chip; the bar says what publishing waits for
+  await expect(page.getByTestId("evidence-state")).toBeVisible();
+  await expect(page.getByTestId("evidence-publication")).toContainText("publiée");
   await expect(page.getByTestId("evidence-bar")).toBeVisible();
+  await expect(page.getByTestId("evidence-publish-state")).toHaveAttribute(
+    "data-state",
+    /^(published|blocked|ready)$/,
+  );
 
   // a search in the loaded list (the first block of an id finds that file)
   await page.getByTestId("queue-search").fill(first.slice(0, 8));

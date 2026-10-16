@@ -2,15 +2,15 @@
 
 import { useTranslations } from "next-intl";
 
-import { Chip, Icon, Mono, Spinner } from "@/components/ui";
+import { Icon, Mono, Spinner } from "@/components/ui";
 import { Link } from "@/i18n";
 import { moderationHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import { getEvidenceUrl, type CaseEvidence } from "../api";
 import { isKnown, sizeParts } from "../data";
-import { useLoad } from "../hooks";
-import { Code, useLabels, When } from "./bits";
+import { Code, StatusChip, useLabels, When } from "./bits";
+import { useThumb } from "./thumbs";
 
 /**
  * One evidence file of an entry: P<n>, its picture through the API's staff view (audited), its kind,
@@ -20,9 +20,7 @@ export function EvidenceTile({ ev, number }: { ev: CaseEvidence; number: number 
   const t = useTranslations("modClaims.evidence");
   const labels = useLabels();
   const image = ev.mime.startsWith("image/") && ev.viewable;
-  const thumb = useLoad(image ? `thumb:${ev.id}` : null, (signal) =>
-    getEvidenceUrl(ev.id, "original", signal),
-  );
+  const thumb = useThumb(image ? ev.id : null);
   const size = sizeParts(ev.size_bytes);
   const openOriginal = () => {
     // A blank tab first (allowed by pop-up blockers), then the short-lived link.
@@ -40,7 +38,7 @@ export function EvidenceTile({ ev, number }: { ev: CaseEvidence; number: number 
   return (
     <figure
       id={`ev-${ev.id}`}
-      className="m-0 flex w-[168px] scroll-mt-24 flex-col overflow-hidden rounded-tile border border-line bg-panel2 target:shadow-[0_0_0_2px_var(--red)] max-sm:w-[calc(50%-0.25rem)]"
+      className="m-0 flex w-[168px] scroll-mt-24 flex-col overflow-hidden rounded-tile border border-line bg-panel2 target:shadow-[0_0_0_2px_var(--text)] max-sm:w-[calc(50%-0.25rem)]"
       data-testid="mod-claim-evidence"
     >
       <Link
@@ -77,11 +75,9 @@ export function EvidenceTile({ ev, number }: { ev: CaseEvidence; number: number 
           P{number}
         </span>
         {ev.reused_elsewhere ? (
-          <span className="absolute end-1.5 top-1.5">
-            <Chip variant="warn">
-              <Icon name="copy" size={10} />
-              {t("reused")}
-            </Chip>
+          <span className="absolute end-1.5 top-1.5 inline-flex items-center gap-1 rounded-xs bg-pop px-1.5 py-0.5 text-[10.5px] font-bold text-text">
+            <Icon name="copy" size={10} className="text-warn-text" />
+            {t("reused")}
           </span>
         ) : null}
       </Link>
@@ -104,16 +100,16 @@ export function EvidenceTile({ ev, number }: { ev: CaseEvidence; number: number 
         </span>
         <span className="flex flex-wrap gap-1">
           {ev.processing_status !== "done" ? (
-            <Chip variant={ev.processing_status === "failed" ? "warn" : "neutral"}>
+            <StatusChip tone={ev.processing_status === "failed" ? "todo" : "idle"}>
               {isKnown("processing", ev.processing_status) ? (
                 <Code list="processing" code={ev.processing_status} />
               ) : (
                 ev.processing_status
               )}
-            </Chip>
+            </StatusChip>
           ) : null}
-          {ev.shared_with_other_party ? <Chip variant="neutral">{t("shared")}</Chip> : null}
-          {ev.status === "rejected" ? <Chip variant="warn">{t("rejected")}</Chip> : null}
+          {ev.shared_with_other_party ? <StatusChip icon="eye">{t("shared")}</StatusChip> : null}
+          {ev.status === "rejected" ? <StatusChip tone="todo">{t("rejected")}</StatusChip> : null}
         </span>
         <When at={ev.uploaded_at} className="text-faint" />
         <span className="mt-0.5 flex items-center gap-1">

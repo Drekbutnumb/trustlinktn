@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 
 import { getClaimCase, type StaffCase } from "../api";
 import { ENTRY_ROLES, known } from "../data";
+import { OUTLINE_CHIP } from "./parts";
 import { useErrorText } from "./words";
 
 type Entry = StaffCase["entries"][number];
@@ -115,7 +116,11 @@ function EntryRow({ e }: { e: Entry }) {
         <Chip variant={e.role === "claimant" ? "strong" : "neutral"}>
           {role ? t(`entryRoles.${role}`) : e.role}
         </Chip>
-        {hidden ? <Chip variant="warn">{t("files.hidden")}</Chip> : null}
+        {hidden ? (
+          <Chip variant="neutral" dot dotClassName="bg-muted" className={OUTLINE_CHIP}>
+            {t("files.hidden")}
+          </Chip>
+        ) : null}
         <span className="flex-1" />
         <Mono className="text-[10.5px] text-faint">
           {format.dateTime(new Date(e.created_at), { dateStyle: "medium", timeStyle: "short" })}

@@ -171,7 +171,14 @@ function Recompute() {
           {t("button")}
         </Button>
         {done !== null ? (
-          <Chip variant="green" size="md" dot data-testid="tools-recompute-done">
+          <Chip
+            variant="neutral"
+            size="md"
+            dot
+            dotClassName="bg-green"
+            className="border-line-hi bg-transparent text-text"
+            data-testid="tools-recompute-done"
+          >
             {t("done", { n: done })}
           </Chip>
         ) : null}

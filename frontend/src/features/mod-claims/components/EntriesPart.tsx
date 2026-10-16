@@ -7,17 +7,20 @@ import { cn } from "@/lib/utils";
 
 import type { CaseEntry, ClaimCase } from "../api";
 import { canHide, evidenceOrder, splitEntries } from "../data";
-import { Code, CopyId, DateText, Highlight, Section, When } from "./bits";
+import { Code, CopyId, DateText, Highlight, Section, StatusChip, When } from "./bits";
 import { EvidenceTile } from "./EvidenceTile";
 
-/** The colour of who wrote an entry (tokens). */
+/** The colour of who wrote an entry (tokens; the section's tint stays on its dot). */
 const ROLE_TONE: Record<string, string> = {
   claimant: "var(--buyer)",
   respondent: "var(--seller)",
-  moderator: "var(--tint)",
+  moderator: "var(--step-review)",
 };
 
-/** The entries in order (opening, answers, corrections...), each with its evidence. */
+/**
+ * The entries in order (opening, answers, corrections...), each with its evidence; the response
+ * deadline, when there is one, beside the title.
+ */
 export function EntriesPart({ c, onHide }: { c: ClaimCase; onHide: (e: CaseEntry) => void }) {
   const t = useTranslations("modClaims");
   const { thread } = splitEntries(c);
@@ -29,8 +32,14 @@ export function EntriesPart({ c, onHide }: { c: ClaimCase; onHide: (e: CaseEntry
       icon="list"
       title={t("parts.entries")}
       aside={
-        <span className="font-mono text-[11px] text-muted">
-          {t("entries.count", { n: thread.length, files })}
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-muted">
+          {c.response_deadline ? (
+            <span className="inline-flex items-center gap-1" data-testid="mod-claim-deadline">
+              {t("entries.deadline")}{" "}
+              <When at={c.response_deadline} className="text-[11px] text-text" />
+            </span>
+          ) : null}
+          <span>{t("entries.count", { n: thread.length, files })}</span>
         </span>
       }
     >
@@ -90,10 +99,9 @@ function EntryCard({
           </Chip>
         ) : null}
         {hidden ? (
-          <Chip variant="warn" data-testid="mod-claim-entry-hidden">
-            <Icon name="eyeOff" size={10} />
+          <StatusChip icon="eyeOff" data-testid="mod-claim-entry-hidden">
             {t("hidden")}
-          </Chip>
+          </StatusChip>
         ) : null}
         <span className="flex-1" />
         <When at={e.created_at} className="text-muted" />

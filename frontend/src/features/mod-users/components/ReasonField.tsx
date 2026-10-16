@@ -73,7 +73,7 @@ export function ReasonField({
       />
       <div className="flex items-center gap-2 text-[12px] text-muted">
         {hint ? <span className="min-w-0 flex-1">{hint}</span> : <span className="flex-1" />}
-        <span id={`${id}-count`} className={cn("font-mono", short ? "text-warn-text" : "")}>
+        <span id={`${id}-count`} className={cn("font-mono", short ? "font-bold text-text" : "")}>
           {short ? t("tooShort", { n: REASON_MIN }) : `${n}/${REASON_MAX}`}
         </span>
       </div>

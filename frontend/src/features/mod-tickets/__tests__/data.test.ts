@@ -209,6 +209,10 @@ describe("keyboard", () => {
     expect(shortcutFor("h", "case")).toBe("handled");
     expect(shortcutFor("j", "case")).toBeNull();
     expect(shortcutFor("q", "list")).toBeNull();
+    // R refreshes on every moderator page (the toolbar): E writes the answer of an open ticket
+    expect(shortcutFor("e", "case")).toBe("reply");
+    expect(shortcutFor("r", "case")).toBeNull();
+    expect(shortcutFor("r", "list")).toBeNull();
   });
 
   it("never gives one key two meanings in the same scope", () => {

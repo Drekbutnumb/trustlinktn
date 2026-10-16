@@ -21,16 +21,20 @@ import { NotesPart } from "./NotesPart";
 import { ScorePart } from "./ScorePart";
 import { StoryPart } from "./StoryPart";
 import { TargetPart } from "./TargetPart";
+import { ThumbsProvider } from "./thumbs";
 
 function layerOpen(): boolean {
   return !!document.querySelector('[role="dialog"], [role="alertdialog"]');
 }
 
 /**
- * One claim case (`/moderation/claims/<id>`): the header with its facts and links, the story,
- * the entries in order with their evidence, the target and the reporter, the AI checks (facts that
- * cite evidence ids), the target's internal score, the staff notes, and the decisions in a sticky
- * bar (one key each). After a decision that takes the claim out of its queue, the next one opens.
+ * One claim case (`/moderation/claims/<id>`): the header (facts in one line, the files with what
+ * the automatic check read, the parts as tabs), the story, the entries in order with their
+ * evidence, the target and the reporter, the AI checks (facts that cite evidence ids), the
+ * target's internal score, the staff notes, and the decisions in a sticky bar (one key each).
+ * Approving needs the moderator's confirmation that the target appears in the evidence: one
+ * state for the bar's box and the window's (pre-ticked when the automatic check read it). After
+ * a decision that takes the claim out of its queue, the next one opens.
  */
 export function CaseView({ id }: { id: string }) {
   const t = useTranslations("modClaims");
@@ -41,7 +45,11 @@ export function CaseView({ id }: { id: string }) {
   const [scoreRound, setScoreRound] = useState(0);
   const [aiBusy, setAiBusy] = useState(false);
   const noteRef = useRef<HTMLTextAreaElement>(null);
+  const targetRef = useRef<HTMLInputElement>(null);
+  // null = not touched yet: the automatic check's suggestion (the window's pre-tick, as before)
+  const [targetChoice, setTargetChoice] = useState<boolean | null>(null);
   const c = state.data;
+  const targetOk = targetChoice ?? c?.suggested_target_confirmed ?? false;
 
   const runAi = useCallback(async () => {
     setAiBusy(true);
@@ -73,16 +81,25 @@ export function CaseView({ id }: { id: string }) {
         void runAi();
         return;
       }
+      if (kind === "approve" && !targetOk) {
+        // the confirmation comes first (hard rule): the key leads to the box
+        targetRef.current?.focus();
+        targetRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        return;
+      }
       setDialog({ kind });
     },
-    [runAi],
+    [runAi, targetOk],
   );
 
   // One key per decision (the list's keys are J / K / Enter / / / R / Esc / ?).
   useEffect(() => {
     if (!c) return;
     const onKey = (e: KeyboardEvent) => {
-      if (!isShortcutTarget(e) || layerOpen()) return;
+      // the keys still work on the target box (ticked with the space bar, then A approves)
+      const onBox =
+        e.target === targetRef.current && !e.ctrlKey && !e.altKey && !e.metaKey && e.key !== " ";
+      if ((!isShortcutTarget(e) && !onBox) || layerOpen()) return;
       const d = decisionByKey(c.claim, e.key);
       if (!d) return;
       e.preventDefault();
@@ -107,46 +124,60 @@ export function CaseView({ id }: { id: string }) {
   if (!c) return <CaseError error={state.error} onRetry={state.reload} />;
 
   return (
-    <article
-      className="flex min-w-0 flex-col gap-5"
-      aria-labelledby="case-title"
-      data-testid="mod-claim-case"
-      data-claim-id={c.claim.id}
-    >
-      <CaseHeader c={c} item={nav?.itemOf(c.claim.id) ?? null} onBack={() => nav?.open(null)} />
-      <div className="grid items-start gap-5 2xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="flex min-w-0 flex-col gap-6">
-          <StoryPart c={c} />
-          <BriefPart c={c} />
-          <EntriesPart c={c} onHide={(entry) => setDialog({ kind: "hide", entry })} />
+    <ThumbsProvider>
+      <article
+        className="flex min-w-0 flex-col gap-5"
+        aria-labelledby="case-title"
+        data-testid="mod-claim-case"
+        data-claim-id={c.claim.id}
+      >
+        <CaseHeader c={c} item={nav?.itemOf(c.claim.id) ?? null} onBack={() => nav?.open(null)} />
+        {/* two columns only when the case itself is wide (the frame caps it near 600 px today) */}
+        <div className="@container">
+          <div className="grid items-start gap-5 @min-[60rem]:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="flex min-w-0 flex-col gap-6">
+              <StoryPart c={c} />
+              <BriefPart c={c} />
+              <EntriesPart c={c} onHide={(entry) => setDialog({ kind: "hide", entry })} />
+            </div>
+            <div className="flex min-w-0 flex-col gap-6">
+              <TargetPart c={c} />
+              <AiPart
+                c={c}
+                busy={aiBusy}
+                onRun={() => void runAi()}
+                onUseType={(code) => setDialog({ kind: "classify", presetType: code })}
+              />
+              <ScorePart
+                claimId={c.claim.id}
+                round={scoreRound}
+                onConfirmTier={(score) => setDialog({ kind: "confirm_tier", score })}
+              />
+              <NotesPart c={c} inputRef={noteRef} onAdded={() => state.reload()} />
+            </div>
+          </div>
         </div>
-        <div className="flex min-w-0 flex-col gap-6">
-          <TargetPart c={c} />
-          <AiPart
-            c={c}
-            busy={aiBusy}
-            onRun={() => void runAi()}
-            onUseType={(code) => setDialog({ kind: "classify", presetType: code })}
-          />
-          <ScorePart
-            claimId={c.claim.id}
-            round={scoreRound}
-            onConfirmTier={(score) => setDialog({ kind: "confirm_tier", score })}
-          />
-          <NotesPart c={c} inputRef={noteRef} onAdded={() => state.reload()} />
-        </div>
-      </div>
-      <DecisionBar c={c} aiBusy={aiBusy} onDecide={decide} />
-      {dialog ? (
-        <DecisionDialog
-          key={`${dialog.kind}:${dialog.entry?.id ?? ""}`}
-          dialog={dialog}
+        <DecisionBar
           c={c}
-          onClose={() => setDialog(null)}
-          onDone={done}
+          aiBusy={aiBusy}
+          onDecide={decide}
+          targetOk={targetOk}
+          onTargetOk={setTargetChoice}
+          targetRef={targetRef}
         />
-      ) : null}
-    </article>
+        {dialog ? (
+          <DecisionDialog
+            key={`${dialog.kind}:${dialog.entry?.id ?? ""}`}
+            dialog={dialog}
+            c={c}
+            targetOk={targetOk}
+            onTargetOk={setTargetChoice}
+            onClose={() => setDialog(null)}
+            onDone={done}
+          />
+        ) : null}
+      </article>
+    </ThumbsProvider>
   );
 }
 
@@ -156,9 +187,10 @@ function CaseSkeleton() {
       <Panel className="flex flex-col gap-3 p-5">
         <Skeleton className="h-3 w-40" />
         <Skeleton className="h-7 w-3/4" />
-        <div className="grid grid-cols-4 gap-3 max-sm:grid-cols-2">
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-10" />
+        <Skeleton className="h-3 w-2/3" />
+        <div className="flex gap-2">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="size-24 rounded-tile" />
           ))}
         </div>
       </Panel>

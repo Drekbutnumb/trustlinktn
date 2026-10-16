@@ -54,7 +54,7 @@ export function WatchCard({
           {t("watch.all")} ›
         </Link>
       </SectionHead>
-      <div className="mt-3 rounded-xl border border-line bg-panel px-4 py-3.5">
+      <div className="mt-3 rounded-xl border border-line bg-panel px-5 py-4">
         {briefing.state === "loading" ? (
           <div className="flex flex-col gap-2">
             <Skeleton className="h-3 w-1/2" />
@@ -66,9 +66,9 @@ export function WatchCard({
         {b ? (
           <div data-testid="briefing">
             <div className="flex flex-wrap items-center gap-1.5">
-              <Icon name="sparkles" size={14} className="text-green" />
+              <Icon name="sparkles" size={14} className="text-muted" />
               <strong className="text-[13px]">{t("watch.briefing")}</strong>
-              <Chip variant={external ? "green" : "neutral"} data-testid="briefing-engine">
+              <Chip variant="neutral" data-testid="briefing-engine">
                 {external ? t("watch.engineAi") : t("watch.engineRules")}
               </Chip>
               <span className="flex-1" />
@@ -134,7 +134,7 @@ export function WatchCard({
           {list.slice(0, 4).map((a) => {
             const item = alertItem(a);
             return (
-              <li key={a.id} className="flex items-start gap-2.5 px-4 py-3">
+              <li key={a.id} className="flex items-start gap-2.5 px-5 py-3">
                 <span
                   aria-hidden
                   className={cn(
@@ -150,9 +150,16 @@ export function WatchCard({
                     >
                       {kindNames(a.kind, t)}
                     </Link>
-                    {cited.has(a.id) ? <Chip variant="green">{t("watch.citedOne")}</Chip> : null}
+                    {cited.has(a.id) ? <Chip variant="neutral">{t("watch.citedOne")}</Chip> : null}
                     {a.severity === "attention" ? (
-                      <Chip variant="accent">{t("watch.attention")}</Chip>
+                      <Chip
+                        variant="neutral"
+                        dot
+                        dotClassName="bg-red"
+                        className="border-line-hi bg-transparent text-text"
+                      >
+                        {t("watch.attention")}
+                      </Chip>
                     ) : null}
                   </div>
                   {item.sub ? (
@@ -169,7 +176,7 @@ export function WatchCard({
         </ul>
       ) : null}
       {alerts.state === "ready" && list.length === 0 ? (
-        <p className="m-0 mt-2 flex items-center gap-1.5 text-[12.5px] font-semibold text-green">
+        <p className="m-0 mt-2 flex items-center gap-1.5 text-[12.5px] font-semibold text-muted">
           <Icon name="check" size={13} /> {t("watch.none")}
         </p>
       ) : null}

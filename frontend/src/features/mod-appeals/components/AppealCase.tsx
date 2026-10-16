@@ -29,6 +29,7 @@ import {
 } from "../data";
 import { ClaimFiles } from "./ClaimFiles";
 import { DecisionSide } from "./DecisionSide";
+import { OUTLINE_CHIP } from "./parts";
 import { useWords } from "./words";
 
 /**
@@ -61,7 +62,11 @@ export function AppealCase({
           {look ? <Icon name={look.icon} size={12} /> : null}
           {type ? t(`types.${type}`) : appeal.target_type}
         </Chip>
-        {!appeal.decision_current ? <Chip variant="warn">{t("row.changed")}</Chip> : null}
+        {!appeal.decision_current ? (
+          <Chip variant="neutral" dot dotClassName="bg-red" className={OUTLINE_CHIP}>
+            {t("row.changed")}
+          </Chip>
+        ) : null}
         <AgeTag at={appeal.created_at} now={now} thresholds={AGE} />
         <span className="flex-1" />
         <CopyId id={appeal.id} copyLabel={t("copy")} copiedLabel={t("copied")} />
@@ -137,7 +142,7 @@ function AppealSide({ appeal, role }: { appeal: Appeal; role: string | null }) {
     <section className="flex min-w-0 flex-col gap-3" data-testid="appeal-side">
       <SectionHead>{t("case.appeal")}</SectionHead>
       <blockquote
-        className="m-0 rounded-tile border border-s-[3px] border-line-hi border-s-(--tint) bg-input px-4 py-3 text-[14.5px] leading-relaxed [overflow-wrap:anywhere] whitespace-pre-line text-text"
+        className="m-0 rounded-tile border border-line-hi bg-input px-4 py-3 text-[14.5px] leading-relaxed [overflow-wrap:anywhere] whitespace-pre-line text-text"
         data-testid="appeal-text"
       >
         {appeal.text}

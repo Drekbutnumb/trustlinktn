@@ -305,10 +305,10 @@ export function ageParts(hours: number): { unit: "min" | "h" | "d"; n: number } 
   return { unit: "d", n: Math.floor(hours / 24) };
 }
 
-/** Colour of an age (tokens only). */
+/** Colour of an age (tokens only): muted, red once late (red is for what is late, not amber). */
 export const AGE_TONE: Record<AgeLevel, string> = {
   fresh: "text-muted",
-  warn: "text-warn-text",
+  warn: "text-muted",
   late: "text-red-text",
 };
 
@@ -696,6 +696,16 @@ export function briefingFacts(stats: Record<string, unknown> | null | undefined)
     },
   });
   return facts;
+}
+
+/** The last 7 days of the platform's days (administrators), when the last 24 hours were empty. */
+export const LAST_7D = ["claims_filed", "claims_approved", "lookups"] as const;
+export type Last7Key = (typeof LAST_7D)[number];
+
+export function lastWeek(
+  series: readonly { claims_filed: number; claims_approved: number; lookups: number }[],
+): { key: Last7Key; n: number }[] {
+  return LAST_7D.map((key) => ({ key, n: series.reduce((sum, d) => sum + (d[key] ?? 0), 0) }));
 }
 
 /** The numbers of the last 24 hours the briefing gives every staff member (keys `last24.<key>`). */

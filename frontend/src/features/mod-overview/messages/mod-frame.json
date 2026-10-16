@@ -1,0 +1,122 @@
+{
+  "fr": {
+    "shell": {
+      "moderation": {
+        "tabs": {
+          "overview": "Vue d'ensemble",
+          "claims": "Réclamations",
+          "evidence": "Preuves",
+          "appeals": "Recours",
+          "tickets": "Tickets",
+          "users": "Comptes",
+          "community": "Communautés",
+          "market": "Marché",
+          "reviews": "Avis",
+          "stores": "Boutiques",
+          "ai": "IA",
+          "system": "Système"
+        },
+        "toolbar": {
+          "aria": "Outils de la page",
+          "refresh": "Actualiser",
+          "help": "Aide et raccourcis clavier",
+          "helpTitle": "Raccourcis",
+          "close": "Fermer",
+          "everywhere": "Sur toutes les pages",
+          "keys": {
+            "refresh": "Actualiser la page",
+            "help": "Ouvrir ou fermer cette aide"
+          }
+        },
+        "lookup": {
+          "labelId": "Ouvrir un compte par son identifiant",
+          "placeholderId": "Identifiant d'un compte",
+          "hintAdmin": "Un numéro de téléphone ou l'identifiant d'un compte",
+          "invalid": "Ni un numéro ni un identifiant de compte",
+          "adminOnly": "Par numéro : réservé aux administrateurs",
+          "failed": "Recherche impossible, réessayez"
+        }
+      }
+    }
+  },
+  "ar": {
+    "shell": {
+      "moderation": {
+        "tabs": {
+          "overview": "نظرة عامة",
+          "claims": "الشكاوى",
+          "evidence": "الأدلة",
+          "appeals": "الطعون",
+          "tickets": "التذاكر",
+          "users": "الحسابات",
+          "community": "المجتمعات",
+          "market": "السوق",
+          "reviews": "الآراء",
+          "stores": "المتاجر",
+          "ai": "ذكاء اصطناعي",
+          "system": "النظام"
+        },
+        "toolbar": {
+          "aria": "أدوات الصفحة",
+          "refresh": "تحديث",
+          "help": "المساعدة واختصارات لوحة المفاتيح",
+          "helpTitle": "الاختصارات",
+          "close": "إغلاق",
+          "everywhere": "في كل الصفحات",
+          "keys": {
+            "refresh": "تحديث الصفحة",
+            "help": "فتح هذه المساعدة أو إغلاقها"
+          }
+        },
+        "lookup": {
+          "labelId": "فتح حساب بمعرّفه",
+          "placeholderId": "معرّف الحساب",
+          "hintAdmin": "رقم هاتف أو معرّف حساب",
+          "invalid": "ليس رقمًا ولا معرّف حساب",
+          "adminOnly": "البحث بالرقم مخصّص للمشرفين العامّين",
+          "failed": "تعذّر البحث، أعد المحاولة"
+        }
+      }
+    }
+  },
+  "en": {
+    "shell": {
+      "moderation": {
+        "tabs": {
+          "overview": "Overview",
+          "claims": "Claims",
+          "evidence": "Evidence",
+          "appeals": "Appeals",
+          "tickets": "Tickets",
+          "users": "Accounts",
+          "community": "Communities",
+          "market": "Marché",
+          "reviews": "Reviews",
+          "stores": "Stores",
+          "ai": "AI",
+          "system": "System"
+        },
+        "toolbar": {
+          "aria": "Page tools",
+          "refresh": "Refresh",
+          "help": "Help and keyboard shortcuts",
+          "helpTitle": "Shortcuts",
+          "close": "Close",
+          "everywhere": "On every page",
+          "keys": {
+            "refresh": "Refresh the page",
+            "help": "Open or close this help"
+          }
+        },
+        "lookup": {
+          "labelId": "Open an account by its id",
+          "placeholderId": "An account's id",
+          "hintAdmin": "A phone number or an account's id",
+          "invalid": "Neither a number nor an account id",
+          "adminOnly": "By number: administrators only",
+          "failed": "Search failed, try again"
+        }
+      }
+    }
+  }
+}

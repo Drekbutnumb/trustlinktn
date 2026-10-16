@@ -17,10 +17,11 @@ import {
 } from "../api";
 import { BOX_COLOR, toFrac } from "../data";
 import { useErrorText } from "../hooks";
-import { Eyebrow } from "./bits";
+import { Eyebrow, StatusChip } from "./bits";
 
 const FACE = BOX_COLOR.face;
-const STATUS_CHIP = { suggested: "warn", confirmed: "green", rejected: "neutral" } as const;
+/** A face's decision as a dot: to decide (amber), masked (green: done), left visible (faint). */
+const STATUS_DOT = { suggested: "todo", confirmed: "done", rejected: "idle" } as const;
 
 /**
  * A video: the original to watch (staff access, logged), what was read from it (duration, size,
@@ -63,7 +64,7 @@ export function VideoReview({
             <span dir="ltr">{f}</span>
           </Chip>
         ))}
-        {v?.unreadable ? <Chip variant="warn">{t("unreadable")}</Chip> : null}
+        {v?.unreadable ? <StatusChip tone="todo">{t("unreadable")}</StatusChip> : null}
         {!v ? <Chip variant="neutral">{t("notRead")}</Chip> : null}
       </div>
       <p className="m-0 text-[12.5px] leading-normal text-muted">{t("note")}</p>
@@ -182,7 +183,7 @@ function Frame({
                   <span className="font-mono text-faint"> · {Math.round(f.confidence * 100)}%</span>
                 ) : null}
               </span>
-              <Chip variant={STATUS_CHIP[f.status]}>{t(`status.${f.status}`)}</Chip>
+              <StatusChip tone={STATUS_DOT[f.status]}>{t(`status.${f.status}`)}</StatusChip>
               {busy === f.id ? (
                 <Spinner className="size-4" />
               ) : (

@@ -93,6 +93,15 @@ test("J and Enter open a ticket from the keyboard", async ({ page, request }) =>
   await expect(page.getByTestId("ticket-row").first()).toHaveAttribute("data-cursor", "true");
   await page.locator("body").press("Enter");
   await expect(page.getByTestId("ticket-case")).toBeVisible();
+
+  // "?" lists the keys of the queue and of the open ticket (E writes the answer; R refreshes)
+  await page.locator("body").press("?");
+  const help = page.getByTestId("tickets-help");
+  await expect(help).toContainText("Dans un ticket ouvert");
+  await expect(help).toContainText("Actualiser la page");
+  await page.keyboard.press("Escape");
+  await expect(help).toHaveCount(0);
+  await expect(page.getByTestId("ticket-case")).toBeVisible();
 });
 
 test("the filters change the queue and stay in the URL", async ({ page, request }) => {

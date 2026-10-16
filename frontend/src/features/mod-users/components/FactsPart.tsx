@@ -99,7 +99,7 @@ export function FactsPart({
                   href={moderationHref("appeals", appealId)}
                   className="flex items-center gap-2 rounded-md border border-line bg-panel2 px-3 py-2 text-[13px] font-bold text-text no-underline hover:border-line-hi"
                 >
-                  <Icon name="scale" size={14} className="text-(--tint)" />
+                  <Icon name="scale" size={14} className="text-muted" />
                   {t("appealOf", { id: shortId(sanctionId) })}
                   <span className="flex-1" />
                   <Icon name="chevronRight" size={14} className="rtl:rotate-180" />

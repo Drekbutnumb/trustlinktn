@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import ar from "../../../../messages/ar.json";
+import en from "../../../../messages/en.json";
+import fr from "../../../../messages/fr.json";
 import type { Box, QueueItem, Review } from "../api";
 import {
   actionOf,
@@ -17,6 +20,9 @@ import {
   nextUndecided,
   partCounts,
   partOf,
+  PROCESSING,
+  PROCESSING_DOT,
+  publishStateOf,
   rectFromDrag,
   sameClaim,
   shortId,
@@ -266,6 +272,26 @@ describe("publishing", () => {
       redactions: [box("a", 0, 0)],
     });
     expect(blockersOf(video)).toEqual([]);
+  });
+
+  it("says in one word what the publish button waits for", () => {
+    expect(publishStateOf(review({ published: true, redactions: [box("a", 0, 0)] }))).toBe(
+      "published",
+    );
+    expect(publishStateOf(review({ redactions: [box("a", 0, 0)] }))).toBe("blocked");
+    expect(publishStateOf(review({ processing_status: "pending" }))).toBe("blocked");
+    expect(publishStateOf(review({ redactions: [box("a", 0, 0, "rejected")] }))).toBe("ready");
+  });
+
+  it("has the word that marks a late wait in the three languages", () => {
+    for (const catalog of [fr, ar, en]) expect(catalog.modEvidence.common.late).toBeTruthy();
+  });
+
+  it("gives every processing state a dot, green only once it is over", () => {
+    for (const state of PROCESSING) expect(PROCESSING_DOT[state]).toBeDefined();
+    expect(Object.entries(PROCESSING_DOT).filter(([, dot]) => dot === "done")).toEqual([
+      ["done", "done"],
+    ]);
   });
 
   it("counts each part's number", () => {

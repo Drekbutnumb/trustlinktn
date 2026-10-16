@@ -18,7 +18,7 @@ import {
   strikesTone,
   type Account,
 } from "../data";
-import { CopyId, RoleChip, StatusChip, Tile } from "./parts";
+import { CopyId, OUTLINE_CHIP, RoleChip, StatusChip, Tile } from "./parts";
 
 /**
  * Who the account is: nickname, role, status, active sanctions, id, masked phone (or the number an
@@ -48,7 +48,6 @@ export function AccountHeader({
       aria-labelledby="account-name"
       data-testid="account-header"
     >
-      <span aria-hidden className="absolute inset-y-0 start-0 w-[3px] bg-(--tint)" />
       <div className="flex flex-wrap items-start gap-3.5">
         <Avatar size="lg">{initialsOf(name, account.id)}</Avatar>
         <div className="min-w-0 flex-1">
@@ -66,7 +65,14 @@ export function AccountHeader({
             <RoleChip role={account.role} />
             <StatusChip status={account.status} />
             {account.active_sanctions.map((k) => (
-              <Chip key={k} variant="warn" data-testid="active-sanction">
+              <Chip
+                key={k}
+                variant="neutral"
+                dot
+                dotClassName="bg-red"
+                className={OUTLINE_CHIP}
+                data-testid="active-sanction"
+              >
                 {SANCTION_KINDS.some((x) => x.id === k)
                   ? kinds(`${k}.title` as "filing_suspended.title")
                   : k}
@@ -89,7 +95,9 @@ export function AccountHeader({
                 <Mono className="whitespace-nowrap text-text">{revealed ?? account.phone}</Mono>
                 {revealed ? (
                   <>
-                    <Chip variant="accent">{t("revealed")}</Chip>
+                    <Chip variant="neutral" className={OUTLINE_CHIP}>
+                      {t("revealed")}
+                    </Chip>
                     <button
                       type="button"
                       onClick={onHide}

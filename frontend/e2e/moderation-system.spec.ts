@@ -2,8 +2,8 @@
  * Moderation › Système (src/features/mod-system), against the real backend and the demo seed.
  *
  * As the demo moderator: the lists (the claim lists and the other lists) and the carriers in
- * read-only, one line on every administrator's part (settings, jobs, log, tools), the part kept in
- * the link.
+ * read-only ("Lecture seule" on the job line), no tab for the administrator's parts (settings,
+ * jobs, log, tools; a link to one opens the lists), the part kept in the link.
  *
  * As the administrator of the demo seed (`--admin-phone`; a code from the dev inbox the first time,
  * then the session kept in the temp folder between runs; every admin test shares one page): the settings (areas, search, one opened and
@@ -39,27 +39,28 @@ test.beforeEach(({ backend }, testInfo) => {
 
 /* ---- as the moderator ---- */
 
-test("a moderator reads the lists and the carriers, one line on the admin parts", async ({
+test("a moderator reads the lists and the carriers, no tab with nothing behind it", async ({
   page,
 }) => {
   await signInAs(page, demo.personas.moderator);
   await page.goto("/moderation/system");
   await expect(page.getByTestId("mod-tab-system")).toHaveAttribute("aria-current", "page");
   await expect(page.getByTestId("system-readonly")).toContainText("Lecture seule");
+  await expect(page.getByTestId("system")).toHaveAttribute("data-part", "lists");
 
-  // settings, jobs, the log and the tools: one line instead of a broken page
+  // settings, jobs, the log and the tools are not offered; a link to one opens the lists
   for (const part of ["settings", "jobs", "audit", "tools"]) {
-    await page.getByTestId(`mod-sub-${part}`).click();
-    await expect(page.getByTestId("system")).toHaveAttribute("data-part", part);
-    await expect(page.getByTestId("system-denied")).toContainText("Réservé aux administrateurs");
+    await expect(page.getByTestId(`mod-sub-${part}`)).toHaveCount(0);
   }
+  await page.goto("/moderation/system?part=settings");
+  await expect(page.getByTestId("system")).toHaveAttribute("data-part", "lists");
+  await expect(page.getByTestId("system-lists-readonly")).toBeVisible();
 
   // the lists, from the public reference: claim types, outcomes in words, evidence kinds
   await page.getByTestId("mod-sub-lists").click();
   await expect(page).toHaveURL(/part=lists/);
   const lists = page.getByTestId("system-lists-readonly");
   await expect(lists.locator("li").first()).toBeVisible();
-  await expect(page.getByTestId("system-readonly-note")).toContainText("Lecture seule");
   expect(await lists.locator("li").count()).toBeGreaterThan(3);
   await lists.getByRole("button", { name: /^Issues/ }).click();
   await expect(lists.locator("li").first()).toBeVisible();
@@ -72,7 +73,7 @@ test("a moderator reads the lists and the carriers, one line on the admin parts"
   await expect(page).toHaveURL(/list=platforms/);
   await expect(lists).toContainText("Facebook");
   await expect(lists).toContainText("tiktok");
-  await expect(page.getByTestId("system-readonly-note")).toContainText("Lecture seule");
+  await expect(page.getByTestId("system-readonly")).toContainText("Lecture seule");
   await expect(page.getByTestId("word-row-editor")).toHaveCount(0);
   await expect(page.getByTestId("word-row-save")).toHaveCount(0);
 

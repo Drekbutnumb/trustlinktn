@@ -95,16 +95,22 @@ const LEAVES = new Set<DialogKind>([
 /**
  * The window of one decision: what changes and who sees it, the fields the API needs (a written
  * reason picked from ready ones then edited, the outcome, the type, the target confirmation),
- * then one confirm button. Errors come from the API's envelope.
+ * then one confirm button. Errors come from the API's envelope. The target confirmation is the
+ * case's own (the decision bar's box): unticking it here unticks it there.
  */
 export function DecisionDialog({
   dialog,
   c,
+  targetOk,
+  onTargetOk,
   onClose,
   onDone,
 }: {
   dialog: DialogRequest;
   c: ClaimCase;
+  /** The moderator confirms the reported number / store appears in the evidence. */
+  targetOk: boolean;
+  onTargetOk: (ok: boolean) => void;
   onClose: () => void;
   onDone: (
     fact: string,
@@ -121,7 +127,6 @@ export function DecisionDialog({
   const { kind } = dialog;
   const k = c.claim;
   const [text, setText] = useState("");
-  const [targetOk, setTargetOk] = useState(c.suggested_target_confirmed);
   const [type, setType] = useState(dialog.presetType ?? k.type ?? "");
   const [outcome, setOutcome] = useState("");
   const [busy, setBusy] = useState(false);
@@ -260,7 +265,7 @@ export function DecisionDialog({
                 <ApproveFields
                   c={c}
                   targetOk={targetOk}
-                  onTargetOk={setTargetOk}
+                  onTargetOk={onTargetOk}
                   types={types}
                   type={type}
                   onType={setType}

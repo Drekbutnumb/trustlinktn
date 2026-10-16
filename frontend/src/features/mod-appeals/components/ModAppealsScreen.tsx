@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { Button, Chip, EmptyState, Icon, toast } from "@/components/ui";
+import { Chip, Icon, toast } from "@/components/ui";
 import {
   AgeTag,
   CaseSkeleton,
@@ -38,12 +38,14 @@ import {
   readyReasons,
   REASON_LIMITS,
   searchable,
+  SHORTCUTS,
   TARGET_LOOK,
   targetOf,
   type AppealFilter,
   type Decision,
 } from "../data";
 import { AppealCase } from "./AppealCase";
+import { EmptyCase, OUTLINE_CHIP } from "./parts";
 import { useErrorText } from "./words";
 
 /**
@@ -58,12 +60,19 @@ export function ModAppealsScreen() {
   return (
     <ModerationFrame
       section="appeals"
-      actions={
-        <Button variant="subtle" size="sm" onClick={queue.reload} data-testid="mod-refresh">
-          <Icon name="refresh" size={14} />
-          {t("refresh")}
-        </Button>
-      }
+      counts={queue.data ? { appeals: queue.data.length } : undefined}
+      refresh={{ onRefresh: queue.reload, busy: queue.loading, testId: "mod-refresh" }}
+      help={{
+        testId: "appeals-help",
+        groups: [
+          {
+            keys: SHORTCUTS.map((s) => ({
+              keys: s.keys,
+              label: t(`keys.${s.id}` as "keys.move"),
+            })),
+          },
+        ],
+      }}
     >
       <Appeals queue={queue} />
     </ModerationFrame>
@@ -96,6 +105,10 @@ function Appeals({ queue }: { queue: Loaded<Appeal[]> }) {
   const type = open ? targetOf(open) : null;
 
   const go = (id: string | null) => url.set({ id });
+  const keys = SHORTCUTS.slice(0, 2).map((s) => ({
+    keys: s.keys,
+    label: t(`keys.${s.id}` as "keys.move"),
+  }));
   const start = (kind: Decision) => {
     if (!open || (kind === "overturn" && !canOverturn(open))) return;
     setDialog((d) => ({ kind, n: d.n + 1, open: true }));
@@ -174,16 +187,22 @@ function Appeals({ queue }: { queue: Loaded<Appeal[]> }) {
     );
   else if (idParam)
     detail = (
-      <EmptyState icon={<Icon name="info" size={20} />} title={t("gone")} data-testid="case-gone" />
+      <EmptyCase
+        icon="scale"
+        title={t("gone")}
+        action={ids[0] ? { label: t("openOldest"), onClick: () => go(ids[0]!) } : null}
+        keys={keys}
+        testId="case-gone"
+      />
     );
   else
     detail = (
-      <EmptyState
-        size="lg"
-        icon={<Icon name="scale" size={20} />}
+      <EmptyCase
+        icon="scale"
         title={t("empty.title")}
         text={t("empty.text")}
-        data-testid="appeals-empty"
+        keys={keys}
+        testId="appeals-empty"
       />
     );
 
@@ -257,7 +276,7 @@ function Row({
           ? t(`types.${type}`)
           : a.target_type;
   return (
-    <QueueRow id={a.id} open={open} onOpen={onOpen} edge={look?.edge}>
+    <QueueRow id={a.id} open={open} onOpen={onOpen} edge={open ? "var(--red)" : undefined}>
       <span className="grid size-8 shrink-0 place-items-center rounded-tile border border-line bg-panel2 text-muted">
         <Icon name={look?.icon ?? "scale"} size={15} />
       </span>
@@ -273,7 +292,9 @@ function Row({
         <span className="mt-0.5 line-clamp-2 text-[12.5px] leading-snug text-muted">{a.text}</span>
         {!a.decision_current ? (
           <span className="mt-1.5 flex">
-            <Chip variant="warn">{t("row.changed")}</Chip>
+            <Chip variant="neutral" dot dotClassName="bg-red" className={OUTLINE_CHIP}>
+              {t("row.changed")}
+            </Chip>
           </span>
         ) : null}
       </span>

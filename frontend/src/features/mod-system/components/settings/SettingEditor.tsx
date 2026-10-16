@@ -100,7 +100,14 @@ export function SettingEditor({
         title={<Mono className="text-[18px]">{setting.key}</Mono>}
         aside={
           setting.overridden ? (
-            <Chip variant="warn" size="md" dot data-testid="setting-overridden">
+            <Chip
+              variant="neutral"
+              size="md"
+              dot
+              dotClassName="bg-text"
+              className="border-line-hi bg-transparent text-text"
+              data-testid="setting-overridden"
+            >
               {t("changed")}
             </Chip>
           ) : (

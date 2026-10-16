@@ -1,7 +1,6 @@
 {
   "fr": {
     "modAppeals": {
-      "refresh": "Actualiser",
       "denied": "Réservé aux administrateurs.",
       "back": "Retour à la liste",
       "cancel": "Annuler",
@@ -216,12 +215,12 @@
         "refresh": "Nouveau lien",
         "expired": "Le lien a expiré : demandez-en un nouveau.",
         "alt": "Capture envoyée pour la vérification"
-      }
+      },
+      "openOldest": "Ouvrir le plus ancien"
     }
   },
   "ar": {
     "modAppeals": {
-      "refresh": "تحديث",
       "denied": "مخصّص للمشرفين العامّين.",
       "back": "العودة إلى القائمة",
       "cancel": "إلغاء",
@@ -436,12 +435,12 @@
         "refresh": "رابط جديد",
         "expired": "انتهت صلاحية الرابط: اطلب رابطًا جديدًا.",
         "alt": "لقطة الشاشة المُرسلة للتحقّق"
-      }
+      },
+      "openOldest": "فتح الأقدم"
     }
   },
   "en": {
     "modAppeals": {
-      "refresh": "Refresh",
       "denied": "Admins only.",
       "back": "Back to the list",
       "cancel": "Cancel",
@@ -656,7 +655,8 @@
         "refresh": "New link",
         "expired": "The link expired: ask for a new one.",
         "alt": "Screenshot sent for the verification"
-      }
+      },
+      "openOldest": "Open the oldest"
     }
   }
 }

@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
-import { Chip, Icon, Mono, Skeleton } from "@/components/ui";
+import { Icon, Mono, Skeleton } from "@/components/ui";
 import { MOD_TINT_VAR } from "@/features/shell";
 import { Link } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -11,12 +11,11 @@ import { countText, type Queue, type QueueSummary, sectionHref } from "../data";
 import type { Slot } from "../hooks";
 import { AgeChip, CopyId, ErrorLine, ItemLinks, LineText, useItemTitle } from "./parts";
 
-const FACT_CHIP = { red: "accent", warn: "warn", none: "neutral" } as const;
-
 /**
- * One queue: how many wait, the oldest item with its age (amber, then red after the queue's
- * thresholds), the small counts the API gives, the way to the section. J / K moves between tiles,
- * Enter opens the section, O the oldest item.
+ * One queue: how many wait, the oldest item as a plain row with its age (red once late), the small
+ * counts the API gives as one muted line (a late or urgent count in red), the way to the section.
+ * Its group colour is the small dot only. J / K moves between tiles, Enter opens the section, O
+ * the oldest item.
  */
 export function QueueTile({
   queue,
@@ -47,9 +46,9 @@ export function QueueTile({
       onMouseDown={onPick}
       aria-labelledby={`queue-title-${queue.id}`}
       className={cn(
-        "relative flex min-w-0 flex-col gap-2.5 rounded-xl border bg-panel p-4 outline-none",
+        "relative flex min-w-0 flex-col gap-3 rounded-xl border bg-panel p-5 outline-none",
         "motion-safe:transition-[border-color,box-shadow] motion-safe:duration-fast",
-        active ? "border-line-hi shadow-[0_0_0_2px_var(--tc)]" : "border-line hover:border-line-hi",
+        active ? "border-text shadow-[0_0_0_1px_var(--text)]" : "border-line hover:border-line-hi",
       )}
       style={{ "--tc": MOD_TINT_VAR[queue.group] } as React.CSSProperties}
       data-testid={`queue-${queue.id}`}
@@ -58,12 +57,13 @@ export function QueueTile({
       <header className="flex items-start gap-2.5">
         <span
           aria-hidden
-          className="grid size-[30px] shrink-0 place-items-center rounded-md bg-panel2 text-(--tc)"
+          className="grid size-[30px] shrink-0 place-items-center rounded-md bg-panel2 text-muted"
         >
           <Icon name={queue.icon} size={15} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="m-0 font-mono text-[10px] font-bold tracking-[0.12em] text-(--tc) uppercase">
+          <p className="m-0 flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.12em] text-muted uppercase">
+            <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-(--tc)" />
             {sections(queue.section)}
           </p>
           <h3
@@ -98,7 +98,7 @@ export function QueueTile({
       ) : null}
 
       {oldest ? (
-        <div className="rounded-lg border border-line2 bg-input px-3 py-2.5">
+        <div className="border-t border-line2 pt-3">
           <div className="flex items-center gap-2">
             <span className="font-mono text-[10px] tracking-[0.12em] text-faint uppercase">
               {member ? t("tile.oldestMember") : t("tile.oldest")}
@@ -135,20 +135,26 @@ export function QueueTile({
           ) : null}
         </div>
       ) : s && s.count === 0 ? (
-        <p className="m-0 flex items-center gap-1.5 text-[12.5px] font-semibold text-green">
+        <p className="m-0 flex items-center gap-1.5 border-t border-line2 pt-3 text-[12.5px] font-semibold text-muted">
           <Icon name="check" size={13} />
           {t("tile.none")}
         </p>
       ) : null}
 
       {s?.facts.length ? (
-        <div className="flex flex-wrap gap-1.5">
-          {s.facts.map((f) => (
-            <Chip key={f.key} variant={FACT_CHIP[f.tone ?? "none"]}>
-              {t(`facts.${f.key}`, { n: f.n })}
-            </Chip>
+        <p
+          className="m-0 text-[12px] leading-snug text-muted"
+          data-testid={`queue-facts-${queue.id}`}
+        >
+          {s.facts.map((f, i) => (
+            <span key={f.key}>
+              {i > 0 ? <span aria-hidden> · </span> : null}
+              <span className={cn(f.tone === "red" && "font-semibold text-red-text")}>
+                {t(`facts.${f.key}`, { n: f.n })}
+              </span>
+            </span>
           ))}
-        </div>
+        </p>
       ) : null}
 
       <footer className="mt-auto flex items-center gap-2 pt-0.5">

@@ -359,7 +359,10 @@
         "open": "ouvrir",
         "forget": "Effacer la liste",
         "recentNote": "Gardés dans ce navigateur seulement.",
-        "appealsNote": "Les plus anciens d'abord ; la couleur change après {warn} h puis {red} h."
+        "appealsNote": "Les plus anciens d'abord ; en rouge après {red} h.",
+        "emptyRecent": "Aucun compte récent",
+        "emptyAppeals": "Aucun recours",
+        "openOldestAppeal": "Ouvrir le plus ancien recours"
       },
       "search": {
         "title": "Trouver un compte",
@@ -383,15 +386,8 @@
             "text": "L'auteur d'une publication ou d'un commentaire signalé."
           }
         },
-        "phoneLabel": "Numéro de téléphone du compte",
-        "phonePlaceholder": "+216 20 123 456",
-        "find": "Chercher",
         "phoneNote": "Le numéro part dans le corps de la requête, jamais dans l'adresse de la page.",
-        "none": "Aucun compte avec ce numéro.",
-        "idLabel": "Identifiant du compte",
-        "idPlaceholder": "01a1146f-31c2-…",
-        "open": "Ouvrir",
-        "badId": "Ce n'est pas un identifiant de compte."
+        "moderatorNote": "Par numéro, la recherche est réservée aux administrateurs : un modérateur ouvre un compte par son identifiant (copié d'une réclamation, d'un ticket…)."
       },
       "shortcuts": {
         "title": "Raccourcis",
@@ -405,8 +401,7 @@
         "copy": "copier l'identifiant",
         "role": "changer le rôle",
         "reveal": "afficher le numéro",
-        "signOut": "déconnecter partout",
-        "help": "voir les raccourcis"
+        "signOut": "déconnecter partout"
       }
     }
   },
@@ -770,7 +765,10 @@
         "open": "فتح",
         "forget": "مسح القائمة",
         "recentNote": "محفوظة في هذا المتصفّح فقط.",
-        "appealsNote": "الأقدم أولاً؛ يتغيّر اللون بعد {warn} ساعة ثم بعد {red} ساعة."
+        "appealsNote": "الأقدم أولًا؛ بالأحمر بعد {red} ساعة.",
+        "emptyRecent": "لا حسابات حديثة",
+        "emptyAppeals": "لا طعون",
+        "openOldestAppeal": "فتح أقدم طعن"
       },
       "search": {
         "title": "إيجاد حساب",
@@ -794,15 +792,8 @@
             "text": "صاحب منشور أو تعليق تمّ الإبلاغ عنه."
           }
         },
-        "phoneLabel": "رقم هاتف الحساب",
-        "phonePlaceholder": "+216 20 123 456",
-        "find": "بحث",
         "phoneNote": "يُرسل الرقم داخل الطلب، ولا يظهر أبداً في عنوان الصفحة.",
-        "none": "لا حساب بهذا الرقم.",
-        "idLabel": "معرّف الحساب",
-        "idPlaceholder": "01a1146f-31c2-…",
-        "open": "فتح",
-        "badId": "هذا ليس معرّف حساب."
+        "moderatorNote": "البحث بالرقم مخصّص لمديري المنصّة: المشرف يفتح حسابًا بمعرّفه (منسوخًا من شكوى أو تذكرة…)."
       },
       "shortcuts": {
         "title": "الاختصارات",
@@ -816,8 +807,7 @@
         "copy": "نسخ المعرّف",
         "role": "تغيير الدور",
         "reveal": "عرض الرقم",
-        "signOut": "تسجيل الخروج من كلّ مكان",
-        "help": "عرض الاختصارات"
+        "signOut": "تسجيل الخروج من كلّ مكان"
       }
     }
   },
@@ -1181,7 +1171,10 @@
         "open": "open",
         "forget": "Clear the list",
         "recentNote": "Kept in this browser only.",
-        "appealsNote": "Oldest first; the colour changes after {warn} h, then {red} h."
+        "appealsNote": "Oldest first; in red after {red} h.",
+        "emptyRecent": "No recent account",
+        "emptyAppeals": "No appeal",
+        "openOldestAppeal": "Open the oldest appeal"
       },
       "search": {
         "title": "Find an account",
@@ -1205,15 +1198,8 @@
             "text": "The author of a reported post or comment."
           }
         },
-        "phoneLabel": "The account's phone number",
-        "phonePlaceholder": "+216 20 123 456",
-        "find": "Search",
         "phoneNote": "The number goes in the request body, never in the page address.",
-        "none": "No account with this number.",
-        "idLabel": "Account id",
-        "idPlaceholder": "01a1146f-31c2-…",
-        "open": "Open",
-        "badId": "This is not an account id."
+        "moderatorNote": "By number, the search is for administrators: a moderator opens an account by its id (copied from a claim, a ticket…)."
       },
       "shortcuts": {
         "title": "Shortcuts",
@@ -1227,8 +1213,7 @@
         "copy": "copy the id",
         "role": "change the role",
         "reveal": "show the number",
-        "signOut": "sign out everywhere",
-        "help": "show the shortcuts"
+        "signOut": "sign out everywhere"
       }
     }
   }

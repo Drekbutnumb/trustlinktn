@@ -123,7 +123,7 @@ function HistoryRow({ row }: { row: AuditRow }) {
     >
       <span aria-hidden className="relative">
         <span className="absolute start-[6px] top-2 bottom-[-6px] w-px bg-line2" />
-        <span className="absolute start-[3px] top-1.5 size-[7px] rounded-full bg-(--tint)" />
+        <span className="absolute start-[3px] top-1.5 size-[7px] rounded-full bg-line-hi" />
       </span>
       <div className="min-w-0">
         <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13.5px]">

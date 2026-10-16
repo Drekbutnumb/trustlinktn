@@ -58,12 +58,20 @@ export function ageLevel(
   return "fresh";
 }
 
-/** The colour of an age (tokens). */
+/**
+ * The colour of an age (tokens). Kept for the record: the rows now write every age in muted mono
+ * and only the word "en retard" in red (`isLate`).
+ */
 export const AGE_TONE: Record<AgeLevel, string> = {
   fresh: "text-muted",
   warn: "text-warn-text",
   late: "text-red-text",
 };
+
+/** A wait past the "late" threshold: the only age the page marks (the word "en retard" in red). */
+export function isLate(fromIso: string, nowMs: number): boolean {
+  return ageLevel(fromIso, nowMs) === "late";
+}
 
 /** Since when a row waits: the request date in the "more evidence" queue, else the filing date. */
 export function waitingSince(item: QueueItem, stage: QueueStage): string {
@@ -254,6 +262,11 @@ export interface DecisionDef {
 
 const CLOSED = new Set(["resolved_by_agreement", "closed_by_moderation", "removed_by_moderation"]);
 const PULLABLE = new Set(["submitted", "awaiting_response", "disputed", "unanswered"]);
+
+/** A claim that is over (its status chip gets the green dot, the only green of the page). */
+export function isClosedStatus(status: string): boolean {
+  return CLOSED.has(status);
+}
 
 /** A moderator outcome can be recorded while none is, or over the system's "Not answered". */
 export function canRecordOutcome(c: ClaimSummary): boolean {
@@ -465,6 +478,101 @@ export function canHide(e: ClaimCase["entries"][number]): boolean {
 /** Every evidence id of the case, in the thread's order (to number them P1, P2...). */
 export function evidenceOrder(c: ClaimCase): string[] {
   return splitEntries(c).thread.flatMap((e) => e.evidence.map((ev) => ev.id));
+}
+
+/* ---------------------------------------------------------------- the evidence strip */
+
+/**
+ * What the automatic check `target_in_evidence` says about one file (the strip's tag): the
+ * reported target was read in it, was not, no text could be read, the file is still being read,
+ * the check has not run, or the file is the other side's (the check reads the claimant's files
+ * only, backend services/ai/checks.py `load_material`).
+ */
+export const FILE_CHECKS = [
+  "found",
+  "not_found",
+  "no_text",
+  "pending",
+  "unchecked",
+  "reply",
+] as const;
+export type FileCheck = (typeof FILE_CHECKS)[number];
+
+/** The brief's reading states that mean "no text to look in". */
+const UNREAD = new Set(["no_text", "failed", "not_read"]);
+
+type CheckSource = Pick<ClaimCase, "ai_checks" | "ai_brief">;
+type StripEvidence = Pick<
+  ClaimCase["entries"][number]["evidence"][number],
+  "id" | "processing_status"
+>;
+
+/** The automatic check that looks for the reported target in the text read (null: not run). */
+export function targetCheckOf(c: Pick<ClaimCase, "ai_checks">) {
+  return c.ai_checks?.checks.find((x) => x.code === "target_in_evidence") ?? null;
+}
+
+/** The check's result for one file of an entry written by `role`. */
+export function fileCheckOf(c: CheckSource, role: string, ev: StripEvidence): FileCheck {
+  if (role !== "claimant") return "reply";
+  const check = targetCheckOf(c);
+  if (check?.evidence_ids.includes(ev.id)) return "found";
+  if (ev.processing_status === "pending") return "pending";
+  if (!check) return "unchecked";
+  const read = c.ai_brief?.evidence.find((f) => f.evidence_id === ev.id)?.status;
+  if (read === "pending") return "pending";
+  if (read && UNREAD.has(read)) return "no_text";
+  if (check.passed === null) return check.detail_code === "no_text_read" ? "no_text" : "unchecked";
+  return "not_found";
+}
+
+export interface StripFile {
+  ev: ClaimCase["entries"][number]["evidence"][number];
+  /** P<n>, the numbering of the evidence tiles and of the brief. */
+  number: number;
+  role: string;
+  check: FileCheck;
+}
+
+/** Every file of the thread in order, numbered as the tiles, with its check result. */
+export function stripFiles(c: ClaimCase): StripFile[] {
+  let n = 0;
+  return splitEntries(c).thread.flatMap((e) =>
+    e.evidence.map((ev) => ({ ev, number: ++n, role: e.role, check: fileCheckOf(c, e.role, ev) })),
+  );
+}
+
+/** How the strip's words name the reported target (`{target, select, ...}` in the messages). */
+export const TARGET_NOUNS = ["phone", "store", "carrier", "wallet", "agent", "other"] as const;
+export type TargetNoun = (typeof TARGET_NOUNS)[number];
+
+const NOUN_OF: Record<string, TargetNoun> = {
+  phone: "phone",
+  profile: "store",
+  store: "store",
+  carrier: "carrier",
+  payment_handle: "wallet",
+  delivery_agent: "agent",
+};
+
+/** The target's kind as the check spells it (`detail_params.target`), else the case's target. */
+export function targetNounOf(c: Pick<ClaimCase, "ai_checks" | "target">): TargetNoun {
+  const fromCheck = targetCheckOf(c)?.detail_params?.target;
+  const code = typeof fromCheck === "string" ? fromCheck : c.target.type;
+  return NOUN_OF[code] ?? "other";
+}
+
+/** The strip's summary: did the check run, in how many of the claimant's files it read the target. */
+export function targetSummary(
+  c: Pick<ClaimCase, "ai_checks">,
+  files: readonly StripFile[],
+): { ran: boolean; found: number; files: number } {
+  const own = files.filter((f) => f.check !== "reply");
+  return {
+    ran: !!targetCheckOf(c),
+    found: own.filter((f) => f.check === "found").length,
+    files: own.length,
+  };
 }
 
 /* ---------------------------------------------------------------- the reasoning brief */

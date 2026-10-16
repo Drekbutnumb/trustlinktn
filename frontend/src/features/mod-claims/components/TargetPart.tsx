@@ -9,7 +9,7 @@ import { disputeHref, moderationHref, storeHref } from "@/lib/routes";
 import { getPublicRespondent, type ClaimCase } from "../api";
 import { shortId } from "../data";
 import { useLoad } from "../hooks";
-import { Code, CopyId, Label, Panel, Section, useLabels, When } from "./bits";
+import { Code, CopyId, Label, Panel, Section, StatusChip, useLabels, When } from "./bits";
 
 /** Counts by claim status as chips ("2 · en attente de réponse"). */
 function StatusCounts({ counts }: { counts: Record<string, number> }) {
@@ -69,10 +69,9 @@ export function TargetPart({ c }: { c: ClaimCase }) {
               ) : null}
             </div>
             {r?.owner_verified ? (
-              <Chip variant="green">
-                <Icon name="verify" size={11} />
+              <StatusChip icon="verify">
                 {r.verification_kind === "native" ? t("verifiedHere") : t("verified")}
-              </Chip>
+              </StatusChip>
             ) : null}
           </div>
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[12.5px]">
@@ -174,9 +173,9 @@ export function TargetPart({ c }: { c: ClaimCase }) {
               <dd className="m-0 mt-1 flex flex-wrap gap-1">
                 {c.reporter.active_sanctions.length ? (
                   c.reporter.active_sanctions.map((s) => (
-                    <Chip key={s} variant="warn">
+                    <StatusChip key={s} tone="todo">
                       <Code list="sanctions" code={s} />
-                    </Chip>
+                    </StatusChip>
                   ))
                 ) : (
                   <span className="text-muted">{t("noSanction")}</span>
@@ -194,7 +193,7 @@ export function TargetPart({ c }: { c: ClaimCase }) {
                 <li key={l.id} className="border-b border-line2 last:border-b-0">
                   <Link
                     href={moderationHref("claims", l.id)}
-                    className="flex items-center gap-2 py-2 text-[12.5px] text-text no-underline hover:text-red-text"
+                    className="flex items-center gap-2 py-2 text-[12.5px] text-text no-underline hover:underline"
                   >
                     <Mono className="text-[11px] font-bold">{l.case_number ?? shortId(l.id)}</Mono>
                     <span className="min-w-0 flex-1 truncate">{l.title}</span>

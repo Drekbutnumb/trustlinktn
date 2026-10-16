@@ -17,7 +17,7 @@ import {
   type CalcNote,
   type CheckWords,
 } from "../data";
-import { Cites, Code, DateText, Label, Panel, Section, useLabels } from "./bits";
+import { Cites, Code, DateText, Label, Panel, Section, StatusChip, useLabels } from "./bits";
 
 /**
  * A note of the calculation in the page's words: a fast-track reason (`ai.reasons.<key>`) or the
@@ -93,21 +93,21 @@ function useCheckWords(): (check: AiCheck) => { text: string; route: string | nu
   };
 }
 
-/** A check's state: passed, not passed, could not run (null). */
+/** A check's state: passed, not passed, could not run (null); an outline, never a filled dot. */
 function CheckMark({ passed }: { passed: boolean | null }) {
   const t = useTranslations("modClaims.ai");
   const look =
     passed === true
-      ? { icon: "check" as const, cls: "bg-green-bg text-green", label: t("passed") }
+      ? { icon: "check" as const, cls: "border-line-hi text-green", label: t("passed") }
       : passed === false
-        ? { icon: "alert" as const, cls: "bg-warn-bg text-warn-text", label: t("notPassed") }
-        : { icon: "circleDash" as const, cls: "bg-panel2 text-faint", label: t("notRun") };
+        ? { icon: "alert" as const, cls: "border-line-hi text-warn-text", label: t("notPassed") }
+        : { icon: "circleDash" as const, cls: "border-line2 text-faint", label: t("notRun") };
   return (
     <span
       role="img"
       aria-label={look.label}
       title={look.label}
-      className={cn("grid size-6 shrink-0 place-items-center rounded-full", look.cls)}
+      className={cn("grid size-6 shrink-0 place-items-center rounded-full border", look.cls)}
     >
       <Icon name={look.icon} size={12} />
     </span>
@@ -115,8 +115,9 @@ function CheckMark({ passed }: { passed: boolean | null }) {
 }
 
 /**
- * The AI evidence checks: facts about the evidence, each citing the evidence ids it read (P1,
- * P2...), never a verdict. The moderator can run them again; the AI never decides.
+ * The claim's type (it decides which evidence the checks expect), then the AI evidence checks:
+ * facts about the evidence, each citing the evidence ids it read (P1, P2...), never a verdict.
+ * The moderator can run them again; the AI never decides.
  */
 export function AiPart({
   c,
@@ -166,6 +167,18 @@ export function AiPart({
       }
     >
       <Panel className="p-4" data-testid="mod-claim-ai">
+        <p
+          className="m-0 mb-3 flex flex-wrap items-baseline gap-x-2 gap-y-1 border-b border-line2 pb-3 text-[13px]"
+          data-testid="mod-claim-type"
+        >
+          <Label className="inline">{t("case.facts.type")}</Label>
+          <strong>{labels.type(c.claim.type) ?? t("list.unclassified")}</strong>
+          {c.claim.classified_by ? (
+            <span className="text-[12px] text-muted">
+              {t("case.classifiedBy")} <Code list="classifiedBy" code={c.claim.classified_by} />
+            </span>
+          ) : null}
+        </p>
         <p className="m-0 flex items-start gap-2 text-[12.5px] text-muted">
           <Icon name="info" size={13} className="mt-0.5 shrink-0" />
           {t("ai.rule")}
@@ -210,7 +223,7 @@ export function AiPart({
                       {t("ai.useType")}
                     </Button>
                   ) : (
-                    <Chip variant="green">{t("ai.sameType")}</Chip>
+                    <StatusChip tone="done">{t("ai.sameType")}</StatusChip>
                   )}
                 </p>
                 {ai.type_suggestion.explanation.length ? (

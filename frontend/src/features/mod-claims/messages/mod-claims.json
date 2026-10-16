@@ -43,9 +43,10 @@
         "emptyText": "Rien n'attend ici pour l'instant.",
         "count": "{n} sur {total}",
         "oldest": "Plus ancienne :",
-        "ageRule": "Couleur de l'âge : orange après {warn} h, rouge après {late} h.",
         "unclassified": "Non classée",
-        "evidence": "{n, plural, one {# preuve} other {# preuves}}"
+        "evidence": "{n, plural, one {# preuve} other {# preuves}}",
+        "late": "en retard",
+        "lateRule": "« En retard » après {late} h d'attente."
       },
       "filters": {
         "all": "Toutes",
@@ -127,22 +128,17 @@
       "case": {
         "backToList": "Retour à la file",
         "classifiedBy": "classée par",
-        "noOutcome": "Aucune issue",
         "noCaseNumber": "Pas encore de numéro public",
         "finalReviewPending": "Revue finale en attente",
         "fastTracked": "Voie rapide",
         "contentHidden": "Contenu masqué",
         "outcomeReason": "Raison de l'issue",
-        "publicPage": "Page publique du litige",
-        "reporterAccount": "Compte de l'auteur",
         "partsAria": "Parties du dossier",
+        "meta": {
+          "filed": "déposée",
+          "incident": "faits du"
+        },
         "facts": {
-          "amount": "Montant",
-          "incident": "Date des faits",
-          "filed": "Déposée",
-          "deadline": "Délai de réponse",
-          "platform": "Plateforme",
-          "direction": "Qui signale qui",
           "type": "Type",
           "outcome": "Issue"
         }
@@ -173,7 +169,8 @@
         "noEvidence": "Sans preuve jointe",
         "entryId": "Entrée",
         "hide": "Masquer",
-        "labelWord": "Mot-étiquette trouvé par l'API"
+        "labelWord": "Mot-étiquette trouvé par l'API",
+        "deadline": "réponse attendue"
       },
       "evidence": {
         "openAria": "Ouvrir la preuve P{n} pour la masquer",
@@ -880,6 +877,32 @@
           "note": "Les mots de cette partie avec une orthographe unifiée (derja, arabizi) : ce n'est pas une traduction.",
           "terms": "Selon le glossaire :"
         }
+      },
+      "bar": {
+        "target": "{target, select, phone {Numéro vu dans les preuves} store {Boutique vue dans les preuves} carrier {Société vue dans les preuves} wallet {Portefeuille vu dans les preuves} agent {Livreur vu dans les preuves} other {Cible vue dans les preuves}}",
+        "confirmFirst": "Cochez d'abord la case : la cible signalée apparaît dans les preuves."
+      },
+      "strip": {
+        "title": "{n, plural, one {# fichier} other {# fichiers}}",
+        "summary": "{target, select, phone {numéro signalé trouvé} store {boutique signalée trouvée} carrier {société signalée trouvée} wallet {portefeuille signalé trouvé} agent {livreur signalé trouvé} other {cible signalée trouvée}} dans {found} sur {files}",
+        "notRun": "vérification automatique pas encore lancée",
+        "open": "P{n} dans les entrées : {says}",
+        "says": {
+          "found": "{target, select, phone {Le numéro signalé est lu dans ce fichier} store {La boutique signalée est lue dans ce fichier} carrier {La société signalée est lue dans ce fichier} wallet {Le portefeuille signalé est lu dans ce fichier} agent {Le livreur signalé est lu dans ce fichier} other {La cible signalée est lue dans ce fichier}}",
+          "not_found": "{target, select, phone {Le numéro signalé n'est pas lu dans ce fichier} store {La boutique signalée n'est pas lue dans ce fichier} carrier {La société signalée n'est pas lue dans ce fichier} wallet {Le portefeuille signalé n'est pas lu dans ce fichier} agent {Le livreur signalé n'est pas lu dans ce fichier} other {La cible signalée n'est pas lue dans ce fichier}}",
+          "no_text": "Aucun texte lu dans ce fichier : regardez-le vous-même",
+          "pending": "Fichier encore en lecture",
+          "unchecked": "La vérification automatique n'a pas encore été lancée",
+          "reply": "Fichier de l'autre partie : la vérification lit les fichiers de l'auteur"
+        },
+        "tags": {
+          "found": "{target, select, phone {trouvé} store {trouvée} carrier {trouvée} wallet {trouvé} agent {trouvé} other {trouvée}}",
+          "not_found": "{target, select, phone {non trouvé} store {non trouvée} carrier {non trouvée} wallet {non trouvé} agent {non trouvé} other {non trouvée}}",
+          "no_text": "pas de texte",
+          "pending": "en lecture",
+          "unchecked": "pas contrôlé",
+          "reply": "réponse"
+        }
       }
     }
   },
@@ -927,9 +950,10 @@
         "emptyText": "Nothing is waiting here for now.",
         "count": "{n} of {total}",
         "oldest": "Oldest:",
-        "ageRule": "Age colour: amber after {warn} h, red after {late} h.",
         "unclassified": "Not classified",
-        "evidence": "{n, plural, one {# file} other {# files}}"
+        "evidence": "{n, plural, one {# file} other {# files}}",
+        "late": "late",
+        "lateRule": "“Late” after {late} h of waiting."
       },
       "filters": {
         "all": "All",
@@ -1011,22 +1035,17 @@
       "case": {
         "backToList": "Back to the queue",
         "classifiedBy": "classified by",
-        "noOutcome": "No outcome",
         "noCaseNumber": "No public number yet",
         "finalReviewPending": "Final review pending",
         "fastTracked": "Fast-track",
         "contentHidden": "Content hidden",
         "outcomeReason": "Reason for the outcome",
-        "publicPage": "Public dispute page",
-        "reporterAccount": "Claimant's account",
         "partsAria": "Parts of the case",
+        "meta": {
+          "filed": "filed",
+          "incident": "facts on"
+        },
         "facts": {
-          "amount": "Amount",
-          "incident": "Date of the facts",
-          "filed": "Filed",
-          "deadline": "Response deadline",
-          "platform": "Platform",
-          "direction": "Who reports whom",
           "type": "Type",
           "outcome": "Outcome"
         }
@@ -1057,7 +1076,8 @@
         "noEvidence": "No evidence attached",
         "entryId": "Entry",
         "hide": "Hide",
-        "labelWord": "Label word found by the API"
+        "labelWord": "Label word found by the API",
+        "deadline": "answer due"
       },
       "evidence": {
         "openAria": "Open evidence P{n} to mask it",
@@ -1764,6 +1784,32 @@
           "note": "This side's own words with unified spellings (Derja, Arabizi): not a translation.",
           "terms": "From the glossary:"
         }
+      },
+      "bar": {
+        "target": "{target, select, phone {Number seen in the evidence} store {Store seen in the evidence} carrier {Company seen in the evidence} wallet {Wallet seen in the evidence} agent {Agent seen in the evidence} other {Target seen in the evidence}}",
+        "confirmFirst": "Tick the box first: the reported target appears in the evidence."
+      },
+      "strip": {
+        "title": "{n, plural, one {# file} other {# files}}",
+        "summary": "{target, select, phone {reported number} store {reported store} carrier {reported company} wallet {reported wallet} agent {reported agent} other {reported target}} found in {found} of {files}",
+        "notRun": "automatic check not run yet",
+        "open": "P{n} in the entries: {says}",
+        "says": {
+          "found": "{target, select, phone {The reported number is read in this file} store {The reported store is read in this file} carrier {The reported company is read in this file} wallet {The reported wallet is read in this file} agent {The reported agent is read in this file} other {The reported target is read in this file}}",
+          "not_found": "{target, select, phone {The reported number is not read in this file} store {The reported store is not read in this file} carrier {The reported company is not read in this file} wallet {The reported wallet is not read in this file} agent {The reported agent is not read in this file} other {The reported target is not read in this file}}",
+          "no_text": "No text read in this file: look at it yourself",
+          "pending": "File still being read",
+          "unchecked": "The automatic check has not run yet",
+          "reply": "The other side's file: the check reads the claimant's files"
+        },
+        "tags": {
+          "found": "{target, select, other {found}}",
+          "not_found": "{target, select, other {not found}}",
+          "no_text": "no text",
+          "pending": "reading",
+          "unchecked": "not checked",
+          "reply": "reply"
+        }
       }
     }
   },
@@ -1811,9 +1857,10 @@
         "emptyText": "لا شيء في الانتظار هنا حالياً.",
         "count": "{n} من {total}",
         "oldest": "الأقدم:",
-        "ageRule": "لون المدة: برتقالي بعد {warn} ساعة، أحمر بعد {late} ساعة.",
         "unclassified": "غير مصنّفة",
-        "evidence": "الأدلة: {n}"
+        "evidence": "الأدلة: {n}",
+        "late": "متأخرة",
+        "lateRule": "«متأخرة» بعد {late} ساعة من الانتظار."
       },
       "filters": {
         "all": "الكل",
@@ -1895,22 +1942,17 @@
       "case": {
         "backToList": "العودة إلى القائمة",
         "classifiedBy": "صنّفها",
-        "noOutcome": "لا نتيجة",
         "noCaseNumber": "لا رقم عمومي بعد",
         "finalReviewPending": "في انتظار المراجعة النهائية",
         "fastTracked": "المسار السريع",
         "contentHidden": "محتوى مخفي",
         "outcomeReason": "سبب النتيجة",
-        "publicPage": "الصفحة العمومية للنزاع",
-        "reporterAccount": "حساب صاحب الشكوى",
         "partsAria": "أجزاء الملف",
+        "meta": {
+          "filed": "أُودعت",
+          "incident": "الوقائع بتاريخ"
+        },
         "facts": {
-          "amount": "المبلغ",
-          "incident": "تاريخ الوقائع",
-          "filed": "تاريخ الإيداع",
-          "deadline": "مهلة الرد",
-          "platform": "المنصّة",
-          "direction": "من يُبلّغ عن من",
           "type": "النوع",
           "outcome": "النتيجة"
         }
@@ -1941,7 +1983,8 @@
         "noEvidence": "بدون دليل مرفق",
         "entryId": "المداخلة",
         "hide": "إخفاء",
-        "labelWord": "كلمة وصم وجدتها الواجهة البرمجية"
+        "labelWord": "كلمة وصم وجدتها الواجهة البرمجية",
+        "deadline": "أجل الرد"
       },
       "evidence": {
         "openAria": "فتح الدليل P{n} لإخفاء أجزائه",
@@ -2647,6 +2690,32 @@
           "title": "قراءة واضحة",
           "note": "كلمات هذا الطرف بإملاء موحَّد (دارجة، عربيزي): ليست ترجمة.",
           "terms": "حسب المسرد:"
+        }
+      },
+      "bar": {
+        "target": "{target, select, phone {الرقم ظاهر في الأدلة} store {المتجر ظاهر في الأدلة} carrier {الشركة ظاهرة في الأدلة} wallet {المحفظة ظاهرة في الأدلة} agent {عون التوصيل ظاهر في الأدلة} other {الجهة ظاهرة في الأدلة}}",
+        "confirmFirst": "حدّد المربع أولاً: الجهة المُبلّغ عنها ظاهرة في الأدلة."
+      },
+      "strip": {
+        "title": "الملفات: {n}",
+        "summary": "{target, select, phone {الرقم المُبلّغ عنه موجود} store {المتجر المُبلّغ عنه موجود} carrier {الشركة المُبلّغ عنها موجودة} wallet {المحفظة المُبلّغ عنها موجودة} agent {عون التوصيل المُبلّغ عنه موجود} other {الجهة المُبلّغ عنها موجودة}} في {found} من {files}",
+        "notRun": "لم يُجرَ الفحص الآلي بعد",
+        "open": "P{n} في المداخلات: {says}",
+        "says": {
+          "found": "{target, select, phone {الرقم المُبلّغ عنه مقروء في هذا الملف} store {المتجر المُبلّغ عنه مقروء في هذا الملف} carrier {الشركة المُبلّغ عنها مقروءة في هذا الملف} wallet {المحفظة المُبلّغ عنها مقروءة في هذا الملف} agent {عون التوصيل المُبلّغ عنه مقروء في هذا الملف} other {الجهة المُبلّغ عنها مقروءة في هذا الملف}}",
+          "not_found": "{target, select, phone {الرقم المُبلّغ عنه غير مقروء في هذا الملف} store {المتجر المُبلّغ عنه غير مقروء في هذا الملف} carrier {الشركة المُبلّغ عنها غير مقروءة في هذا الملف} wallet {المحفظة المُبلّغ عنها غير مقروءة في هذا الملف} agent {عون التوصيل المُبلّغ عنه غير مقروء في هذا الملف} other {الجهة المُبلّغ عنها غير مقروءة في هذا الملف}}",
+          "no_text": "لم يُقرأ أي نص في هذا الملف: انظر إليه بنفسك",
+          "pending": "الملف قيد القراءة",
+          "unchecked": "لم يُجرَ الفحص الآلي بعد",
+          "reply": "ملف الطرف الآخر: الفحص يقرأ ملفات صاحب الشكوى"
+        },
+        "tags": {
+          "found": "{target, select, phone {موجود} store {موجود} carrier {موجودة} wallet {موجودة} agent {موجود} other {موجودة}}",
+          "not_found": "{target, select, phone {غير موجود} store {غير موجود} carrier {غير موجودة} wallet {غير موجودة} agent {غير موجود} other {غير موجودة}}",
+          "no_text": "لا نص",
+          "pending": "قيد القراءة",
+          "unchecked": "لم يُفحص",
+          "reply": "رد"
         }
       }
     }

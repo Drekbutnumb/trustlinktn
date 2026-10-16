@@ -6,8 +6,6 @@
         "mine": "Pris par moi",
         "nobody": "Personne dessus"
       },
-      "overdueChip": "{n, plural, one {# réponse en retard} other {# réponses en retard}}",
-      "refresh": "Actualiser",
       "keysAria": "Raccourcis clavier",
       "keys": {
         "next": "suivant",
@@ -40,12 +38,13 @@
         "loading": "Chargement…",
         "end": "Fin de la file",
         "loadError": "La suite n'a pas pu être chargée.",
-        "keysAria": "Raccourcis de la file"
+        "overdue": "{n, plural, one {réponse en retard} other {réponses en retard}}",
+        "loaded": "{n, plural, one {# ticket chargé} other {# tickets chargés}}"
       },
       "pick": {
         "title": "Choisissez un ticket",
-        "text": "J et K pour parcourir la file, Entrée pour ouvrir. Chaque ouverture est inscrite au journal : rien ne s'ouvre tout seul.",
-        "oldest": "Ouvrir le plus ancien en attente : {number}",
+        "text": "Chaque ouverture est inscrite au journal : rien ne s'ouvre tout seul.",
+        "oldest": "Ouvrir le plus ancien · {number}",
         "none": "Rien n'attend dans cette vue."
       },
       "row": {
@@ -332,6 +331,10 @@
       },
       "systemNotes": {
         "firstAnswer": "première réponse envoyée à l'auteur"
+      },
+      "help": {
+        "list": "Dans la file",
+        "case": "Dans un ticket ouvert"
       }
     }
   },
@@ -342,8 +345,6 @@
         "mine": "عندي",
         "nobody": "بلا مسؤول"
       },
-      "overdueChip": "{n, plural, zero {لا ردّ متأخّر} one {ردّ واحد متأخّر} two {ردّان متأخّران} few {# ردود متأخّرة} many {# ردًّا متأخّرًا} other {# ردّ متأخّر}}",
-      "refresh": "تحديث",
       "keysAria": "اختصارات لوحة المفاتيح",
       "keys": {
         "next": "التالي",
@@ -376,12 +377,13 @@
         "loading": "جارٍ التحميل…",
         "end": "نهاية القائمة",
         "loadError": "تعذّر تحميل البقية.",
-        "keysAria": "اختصارات القائمة"
+        "overdue": "{n, plural, zero {ردّ متأخّر} one {ردّ متأخّر} two {ردّان متأخّران} few {ردود متأخّرة} many {ردًّا متأخّرًا} other {ردّ متأخّر}}",
+        "loaded": "{n, plural, zero {لا تذاكر محمّلة} one {تذكرة واحدة محمّلة} two {تذكرتان محمّلتان} few {# تذاكر محمّلة} many {# تذكرة محمّلة} other {# تذكرة محمّلة}}"
       },
       "pick": {
         "title": "اختر تذكرة",
-        "text": "J و K للتنقّل في القائمة، Enter للفتح. كل فتح يُسجَّل في السجلّ: لا شيء يُفتح وحده.",
-        "oldest": "فتح أقدم تذكرة تنتظر: {number}",
+        "text": "كل فتح يُسجَّل في السجلّ: لا شيء يُفتح وحده.",
+        "oldest": "فتح الأقدم · {number}",
         "none": "لا شيء ينتظر في هذا العرض."
       },
       "row": {
@@ -668,6 +670,10 @@
       },
       "systemNotes": {
         "firstAnswer": "أُرسل أوّل ردّ إلى صاحب التذكرة"
+      },
+      "help": {
+        "list": "في القائمة",
+        "case": "في تذكرة مفتوحة"
       }
     }
   },
@@ -678,8 +684,6 @@
         "mine": "Taken by me",
         "nobody": "Nobody on it"
       },
-      "overdueChip": "{n, plural, one {# answer overdue} other {# answers overdue}}",
-      "refresh": "Refresh",
       "keysAria": "Keyboard shortcuts",
       "keys": {
         "next": "next",
@@ -712,12 +716,13 @@
         "loading": "Loading…",
         "end": "End of the queue",
         "loadError": "The next page could not be loaded.",
-        "keysAria": "Queue shortcuts"
+        "overdue": "{n, plural, one {answer overdue} other {answers overdue}}",
+        "loaded": "{n, plural, one {# ticket loaded} other {# tickets loaded}}"
       },
       "pick": {
         "title": "Pick a ticket",
-        "text": "J and K to move through the queue, Enter to open. Every opening goes to the audit log: nothing opens by itself.",
-        "oldest": "Open the oldest waiting: {number}",
+        "text": "Every opening goes to the audit log: nothing opens by itself.",
+        "oldest": "Open the oldest · {number}",
         "none": "Nothing waits in this view."
       },
       "row": {
@@ -1004,6 +1009,10 @@
       },
       "systemNotes": {
         "firstAnswer": "first answer sent to the author"
+      },
+      "help": {
+        "list": "In the queue",
+        "case": "In an open ticket"
       }
     }
   }

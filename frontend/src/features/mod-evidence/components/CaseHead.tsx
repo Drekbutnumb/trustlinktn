@@ -2,19 +2,20 @@
 
 import { useTranslations } from "next-intl";
 
-import { Chip, Icon } from "@/components/ui";
+import { Icon } from "@/components/ui";
 import { Link } from "@/i18n";
 import { useLookupWords } from "@/lib/lookups";
 import { disputeHref, moderationHref } from "@/lib/routes";
 
 import type { QueueItem, Review } from "../api";
-import { FAMILY_ICON, familyOf, PROCESSING_CHIP, shortId } from "../data";
-import { CopyId, Since, useSize } from "./bits";
+import { FAMILY_ICON, familyOf, PROCESSING_DOT, shortId } from "../data";
+import { CopyId, Since, StatusChip, useSize } from "./bits";
 
 /**
- * The head of an opened file: what it is, its id, where it stands (processing, published, seen by
- * the other party, seen elsewhere), who filed it in which entry, the claim it belongs to and the
- * other files of that claim still waiting.
+ * The head of an opened file: what it is, its id, where it stands in two outline chips (its
+ * processing state, and whether the masked copy is published), then its facts in one line (type,
+ * size, sent, who filed it, seen by the other party, seen elsewhere), the claim it belongs to with
+ * the claim's status in words, and the other files of that claim still waiting.
  */
 export function CaseHead({
   review,
@@ -49,7 +50,7 @@ export function CaseHead({
           <Icon name="arrowLeft" size={13} className="rtl:-scale-x-100" />
           {t("head.back")}
         </button>
-        <span className="grid size-9 place-items-center rounded-tile border border-line bg-panel2 text-(--tint)">
+        <span className="grid size-9 place-items-center rounded-tile border border-line bg-panel2 text-muted">
           <Icon name={FAMILY_ICON[family]} size={17} />
         </span>
         <h2 className="m-0 font-display text-[20px] leading-tight font-bold tracking-[-0.01em]">
@@ -58,14 +59,20 @@ export function CaseHead({
         <CopyId id={ev.id} />
         <span className="flex-1" />
         <span className="flex flex-wrap gap-1">
-          <Chip variant={PROCESSING_CHIP[review.processing_status] ?? "neutral"} dot>
+          <StatusChip
+            tone={PROCESSING_DOT[review.processing_status] ?? "idle"}
+            data-testid="evidence-state"
+            data-state={review.processing_status}
+          >
             {t(`processing.${review.processing_status}` as "processing.pending")}
-          </Chip>
-          <Chip variant={review.published ? "green" : "warn"} dot>
+          </StatusChip>
+          <StatusChip
+            tone={review.published ? "done" : "idle"}
+            data-testid="evidence-publication"
+            data-published={review.published ? "true" : "false"}
+          >
             {review.published ? t("head.published") : t("head.notPublished")}
-          </Chip>
-          {ev.shared_with_other_party ? <Chip variant="strong">{t("head.shared")}</Chip> : null}
-          {ev.reused_elsewhere ? <Chip variant="accent">{t("queue.reused")}</Chip> : null}
+          </StatusChip>
         </span>
       </div>
       <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-muted">
@@ -101,6 +108,24 @@ export function CaseHead({
             </span>
           </>
         ) : null}
+        {ev.shared_with_other_party ? (
+          <>
+            <span aria-hidden>·</span>
+            <span className="inline-flex items-center gap-1 text-text">
+              <Icon name="eye" size={12} className="text-muted" />
+              {t("head.shared")}
+            </span>
+          </>
+        ) : null}
+        {ev.reused_elsewhere ? (
+          <>
+            <span aria-hidden>·</span>
+            <span className="inline-flex items-center gap-1 font-bold text-text">
+              <Icon name="copy" size={12} className="text-warn-text" />
+              {t("queue.reused")}
+            </span>
+          </>
+        ) : null}
       </p>
       {review.claim_id ? (
         <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
@@ -123,9 +148,9 @@ export function CaseHead({
             {t("head.thread")}
           </Link>
           {item ? (
-            <Chip variant="neutral">
+            <span className="text-muted" data-testid="evidence-claim-status">
               {t(`claimStatus.${item.claim_status}` as "claimStatus.submitted")}
-            </Chip>
+            </span>
           ) : null}
           {siblings.length ? (
             <span className="inline-flex flex-wrap items-center gap-1 text-muted">

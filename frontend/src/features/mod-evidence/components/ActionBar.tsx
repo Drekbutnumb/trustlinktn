@@ -3,16 +3,36 @@
 import { useTranslations } from "next-intl";
 
 import { Button, Chip } from "@/components/ui";
+import { cn } from "@/lib/utils";
 
 import type { Review } from "../api";
-import { blockersOf, familyOf, waitingOf } from "../data";
+import { blockersOf, familyOf, publishStateOf, waitingOf } from "../data";
 import { KeyHint } from "./bits";
 import { ConfirmDialog } from "./ConfirmDialog";
 
+/** One fact of the bar's line: a 6 px dot and the words (no chip: the head has the two chips). */
+function Fact({
+  dot,
+  children,
+  className,
+  ...props
+}: React.ComponentProps<"span"> & { dot: string }) {
+  return (
+    <span
+      className={cn("inline-flex items-center gap-1.5 whitespace-nowrap", className)}
+      {...props}
+    >
+      <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", dot)} />
+      {children}
+    </span>
+  );
+}
+
 /**
- * The bar under an opened file (it stays in view): what still waits before publishing, the
- * next file, publishing the claim's ready files at once, and publishing this one (P) after a
- * confirmation: the other party then sees the masked copy; the original stays private.
+ * The bar under an opened file (it stays in view): one line of what the publish button waits for
+ * (or that it is ready, or done), the next file, publishing the claim's ready files at once, and
+ * publishing this one (P) after a confirmation: the other party then sees the masked copy; the
+ * original stays private.
  */
 export function ActionBar({
   review,
@@ -46,33 +66,40 @@ export function ActionBar({
   const confirmed = review.redactions.filter((b) => b.status === "confirmed").length;
   const visible = review.redactions.filter((b) => b.status === "rejected").length;
   const faces = waitingOf(review).faces;
+  const state = publishStateOf(review);
   return (
     <div
       className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 rounded-b-xl border-t border-line2 bg-panel px-4 py-3 tl-glass"
       data-testid="evidence-bar"
     >
-      <div className="flex min-w-[240px] flex-1 flex-wrap items-center gap-1.5">
-        {review.published ? (
-          <Chip variant="green" dot>
-            {t("isPublished")}
-          </Chip>
-        ) : blockers.length ? (
+      <p
+        className="m-0 flex min-w-[240px] flex-1 flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] font-semibold text-text"
+        data-testid="evidence-publish-state"
+        data-state={state}
+      >
+        {state === "published" ? (
+          <Fact dot="bg-green">{t("isPublished")}</Fact>
+        ) : state === "blocked" ? (
           blockers.map((b) => (
-            <Chip key={b} variant="warn" dot data-testid={`blocker-${b}`}>
+            <Fact key={b} dot="bg-warn-text" data-testid={`blocker-${b}`}>
               {b === "processing"
                 ? t("blockers.processing")
                 : b === "boxes"
                   ? t("blockers.boxes", { n: waitingOf(review).boxes })
                   : t("blockers.masks", { n: waitingOf(review).masks })}
-            </Chip>
+            </Fact>
           ))
         ) : (
-          <Chip variant="green" dot data-testid="publish-ready">
+          <Fact dot="bg-text" data-testid="publish-ready">
             {t("ready")}
-          </Chip>
+          </Fact>
         )}
-        {faces ? <Chip variant="neutral">{t("faces", { n: faces })}</Chip> : null}
-      </div>
+        {faces ? (
+          <Fact dot="bg-faint" className="font-normal text-muted">
+            {t("faces", { n: faces })}
+          </Fact>
+        ) : null}
+      </p>
       <span className="ms-auto flex flex-wrap items-center justify-end gap-2">
         {claimFiles > 1 ? (
           <Button

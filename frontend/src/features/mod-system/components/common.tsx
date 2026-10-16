@@ -142,20 +142,6 @@ export function ErrorLine({ error, className }: { error: unknown; className?: st
   );
 }
 
-/** The one line a moderator sees on an administrator's part (instead of a broken page). */
-export function Denied({ testId = "system-denied" }: { testId?: string }) {
-  const t = useTranslations("modSystem.common");
-  return (
-    <p
-      className="m-0 flex items-center gap-2 rounded-xl border border-line bg-panel px-4 py-3 text-[13.5px] text-muted"
-      data-testid={testId}
-    >
-      <Icon name="padlock" size={15} className="shrink-0" />
-      {t("denied")}
-    </p>
-  );
-}
-
 /** An on / off switch (the drawn one of "Ma boutique › Réglages"). */
 export function Switch({
   checked,
@@ -228,11 +214,8 @@ export function FilterChip({
         <span
           className={cn(
             "font-mono text-[11px] font-medium",
-            !active && tone === "red" && count > 0
-              ? "text-red-text"
-              : !active && tone === "warn" && count > 0
-                ? "text-warn-text"
-                : "opacity-75",
+            // red for what fails; any other count in the chip's own colour (no amber)
+            !active && tone === "red" && count > 0 ? "text-red-text" : "opacity-75",
           )}
         >
           {count}

@@ -199,7 +199,7 @@ function SanctionRow({
           {appealId ? (
             <Link
               href={moderationHref("appeals", appealId)}
-              className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-warn-text"
+              className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-text"
               data-testid="sanction-appeal"
             >
               <Icon name="scale" size={13} />

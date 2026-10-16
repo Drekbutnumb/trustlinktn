@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { forwardRef, type ReactNode } from "react";
 
+import { CornerBrackets } from "@/components/brand";
 import { Icon, Kbd } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
@@ -63,14 +64,39 @@ export function SplitView({
   );
 }
 
-/** The empty right side: what to do, and the keys. */
+/**
+ * The empty right side, in the one empty state of the moderator pages (as on "Réclamations"): the
+ * viewfinder corners, a 24 px title, what opens here, the keys of the list.
+ */
 export function PickHint({ text }: { text: ReactNode }) {
+  const t = useTranslations("modSystem.common");
+  const keys = useTranslations("modSystem.keys");
   return (
-    <div className="grid flex-1 place-items-center p-8 text-center text-[13px] text-muted">
-      <span className="flex flex-col items-center gap-2">
-        <Icon name="arrowLeft" size={18} className="text-faint rtl:rotate-180" />
-        {text}
+    <div
+      className="relative flex min-h-[420px] flex-1 flex-col items-center justify-center gap-4 p-8 text-center"
+      data-testid="system-pick"
+    >
+      <CornerBrackets state="locked" />
+      <span className="grid size-12 place-items-center rounded-tile bg-panel2 text-muted">
+        <Icon name="arrowLeft" size={22} className="rtl:rotate-180" />
       </span>
+      <div>
+        <p className="m-0 font-display text-[24px] font-bold tracking-[-0.01em]">
+          {t("pickTitle")}
+        </p>
+        <p className="m-0 mt-1 max-w-[440px] text-[13.5px] leading-normal text-muted">{text}</p>
+      </div>
+      <ul className="m-0 flex list-none flex-wrap justify-center gap-x-4 gap-y-2 p-0 text-[12px] text-muted">
+        <li className="inline-flex items-center gap-1.5">
+          <Kbd>J</Kbd>
+          <Kbd>K</Kbd>
+          {keys("move")}
+        </li>
+        <li className="inline-flex items-center gap-1.5">
+          <Kbd>↵</Kbd>
+          {keys("open")}
+        </li>
+      </ul>
     </div>
   );
 }
@@ -111,7 +137,7 @@ export function ListRow({
       {active || cursor ? (
         <span
           aria-hidden
-          className={cn("absolute inset-y-0 start-0 w-0.5", active ? "bg-(--tint)" : "bg-line-hi")}
+          className={cn("absolute inset-y-0 start-0 w-[3px]", active ? "bg-red" : "bg-line-hi")}
         />
       ) : null}
       {children}

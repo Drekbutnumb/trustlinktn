@@ -22,7 +22,7 @@ import {
   type FactSection,
 } from "../data";
 import { HistoryFacts, IdFacts, RelatedFacts, TimingFacts } from "./FactsMore";
-import { CARD, CopyButton, Fact, LABEL, PersonLink } from "./parts";
+import { CARD, CopyButton, Fact, LABEL, OUTLINE_CHIP, PersonLink } from "./parts";
 
 export interface FactsProps {
   ticket: Ticket;
@@ -105,7 +105,12 @@ function AuthorFacts({ ticket }: FactsProps) {
           <p className="m-0 flex flex-wrap items-center gap-1.5 text-[14px]">
             <PersonLink person={a} />
             {a.status ? (
-              <Chip variant={a.status === "active" ? "neutral" : "warn"}>
+              <Chip
+                variant="neutral"
+                dot
+                dotClassName={a.status === "active" ? "bg-green" : "bg-muted"}
+                className={OUTLINE_CHIP}
+              >
                 {known ? tp(a.status as (typeof PERSON_STATUSES)[number]) : a.status}
               </Chip>
             ) : null}
@@ -171,7 +176,7 @@ function AboutFacts({ ticket }: FactsProps) {
         </p>
       ) : null}
       {target && !target.exists ? (
-        <Chip variant="warn" className="mt-2">
+        <Chip variant="neutral" dot dotClassName="bg-muted" className={cn(OUTLINE_CHIP, "mt-2")}>
           {t("gone")}
         </Chip>
       ) : null}

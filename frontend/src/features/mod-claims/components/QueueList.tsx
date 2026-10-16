@@ -7,17 +7,16 @@ import { cn } from "@/lib/utils";
 
 import type { QueueItem, QueueStage } from "../api";
 import {
-  ageLevel,
   AGE_THRESHOLDS_H,
-  AGE_TONE,
   countLabel,
   FILTERS,
+  isLate,
   SORTS,
   waitingSince,
   type SortId,
 } from "../data";
 import { useErrorText, useNow } from "../hooks";
-import { ErrorLine, When } from "./bits";
+import { ErrorLine, LateWord, When } from "./bits";
 import { QueueRow } from "./QueueRow";
 
 /**
@@ -216,8 +215,9 @@ export function QueueList({
           {t("list.count", { n: items.length, total: countLabel(total) ?? "0" })}
         </span>
         {oldestAt ? (
-          <span className={cn("inline-flex items-center gap-1", AGE_TONE[ageLevel(oldestAt, now)])}>
-            {t("list.oldest")} <When at={oldestAt} className={AGE_TONE[ageLevel(oldestAt, now)]} />
+          <span className="inline-flex items-center gap-1">
+            {t("list.oldest")} <When at={oldestAt} className="text-muted" />
+            {isLate(oldestAt, now) ? <LateWord /> : null}
           </span>
         ) : null}
         <span className="flex-1" />
@@ -227,7 +227,7 @@ export function QueueList({
           <Kbd>↵</Kbd>
         </span>
         <span className="basis-full text-[10.5px] text-faint">
-          {t("list.ageRule", { warn: AGE_THRESHOLDS_H.warn, late: AGE_THRESHOLDS_H.late })}
+          {t("list.lateRule", { late: AGE_THRESHOLDS_H.late })}
         </span>
       </footer>
     </section>

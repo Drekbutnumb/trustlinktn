@@ -2,25 +2,32 @@
 
 import { useTranslations } from "next-intl";
 
-import { Chip, Icon, Mono, Tooltip } from "@/components/ui";
+import { Icon, Mono, Tooltip } from "@/components/ui";
 import { Link } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 import type { QueueItem, QueueStage } from "../api";
-import { ageLevel, AGE_TONE, badgesOf, isKnown, shortId, waitingSince } from "../data";
+import { badgesOf, isKnown, isLate, shortId, waitingSince, type BadgeTone } from "../data";
 import { useNow } from "../hooks";
-import { useLabels, When } from "./bits";
-
-/** The start edge of a row says how long it waits (tokens). */
-const AGE_EDGE = {
-  fresh: "border-s-transparent",
-  warn: "border-s-warn-text",
-  late: "border-s-red",
-} as const;
+import { LateWord, useLabels, When } from "./bits";
 
 /**
- * One claim of a queue: its number, type and age, its title, the facts of the filing, then the
- * badges the API gives (fast-track, reused evidence, label words found, failed checks...).
+ * A badge as an outline: the words stay in the text colour, the tone is only a dot or the icon's
+ * colour (never a filled amber or green chip, never red).
+ */
+const BADGE_ICON_TONE: Record<BadgeTone, string> = {
+  neutral: "text-muted",
+  strong: "text-text",
+  accent: "text-muted",
+  green: "text-green",
+  warn: "text-warn-text",
+  faint: "text-faint",
+};
+
+/**
+ * One claim of a queue: its number, type and how long it waits (muted; only "en retard" in red),
+ * its title, the facts of the filing, then the badges the API gives (fast-track, reused evidence,
+ * label words found, failed checks...). Only the open row has the red edge.
  */
 export function QueueRow({
   item,
@@ -42,7 +49,7 @@ export function QueueRow({
   const now = useNow();
   const c = item.claim;
   const since = waitingSince(item, stage);
-  const level = ageLevel(since, now);
+  const late = isLate(since, now);
   const type = labels.type(c.type);
   return (
     <li>
@@ -53,24 +60,26 @@ export function QueueRow({
         aria-current={open ? "page" : undefined}
         data-row-id={c.id}
         data-cursor={cursor ? "true" : undefined}
+        data-late={late ? "true" : undefined}
         className={cn(
           "relative block border-0 border-s-[3px] border-b border-b-line2 px-3.5 py-3 text-text no-underline outline-none",
-          AGE_EDGE[level],
-          open ? "bg-panel2" : "hover:bg-panel2/60",
+          open ? "border-s-red bg-panel2" : "border-s-transparent hover:bg-panel2/60",
           cursor && !open && "bg-panel2/40 shadow-[inset_0_0_0_1px_var(--line-hi)]",
           "focus-visible:shadow-[inset_0_0_0_2px_var(--red)]",
         )}
         data-testid="mod-claims-row"
       >
-        <span className="flex items-center gap-2">
-          <Mono className="text-[11px] font-bold text-text">{c.case_number ?? shortId(c.id)}</Mono>
-          <span className="min-w-0 truncate font-mono text-[10px] tracking-[0.08em] text-faint uppercase">
+        <span className="flex items-start gap-2">
+          <Mono className="shrink-0 text-[11px] leading-[16px] font-bold text-text">
+            {c.case_number ?? shortId(c.id)}
+          </Mono>
+          {/* the type wraps to a second line rather than being cut ("MAUVAISE TAILLE, CO…") */}
+          <span className="min-w-0 flex-1 font-mono text-[10px] leading-[16px] tracking-[0.08em] [overflow-wrap:anywhere] text-faint uppercase">
             {type ?? t("list.unclassified")}
           </span>
-          <span className="flex-1" />
-          <span className={cn("inline-flex shrink-0 items-center gap-1", AGE_TONE[level])}>
-            <Icon name="clock" size={11} />
-            <When at={since} className={AGE_TONE[level]} />
+          <span className="inline-flex shrink-0 items-center gap-1.5 leading-[16px] text-muted">
+            {late ? <LateWord /> : null}
+            <When at={since} className="text-muted" />
           </span>
         </span>
         <span className="mt-1 line-clamp-2 text-[13.5px] leading-snug font-bold">{c.title}</span>
@@ -106,15 +115,19 @@ function Badges({ item }: { item: QueueItem }) {
     <span className="mt-2 flex flex-wrap gap-1" data-testid="mod-claims-badges">
       {badges.map(({ def, n }) => {
         const chip = (
-          <Chip key={def.id} variant={def.tone} className="gap-1" data-testid={`badge-${def.id}`}>
-            <Icon name={def.icon} size={11} />
+          <span
+            key={def.id}
+            className="inline-flex h-5 shrink-0 items-center gap-1 rounded-xs border border-line px-1.5 text-[10.5px] leading-none font-bold whitespace-nowrap text-muted"
+            data-testid={`badge-${def.id}`}
+          >
+            <Icon name={def.icon} size={11} className={BADGE_ICON_TONE[def.tone]} />
             {t(`badges.${def.id}` as "badges.reused", { n })}
             {def.id === "fast_track" && item.fast_track.ai_confidence != null ? (
-              <Mono className="text-[10px] opacity-80">
+              <Mono className="text-[10px] text-faint">
                 {Math.round(item.fast_track.ai_confidence * 100)} %
               </Mono>
             ) : null}
-          </Chip>
+          </span>
         );
         if (def.id === "ai_failed")
           return (

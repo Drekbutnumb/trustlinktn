@@ -283,12 +283,32 @@ export const ENTRY_TYPES = [
   "moderator_note",
 ] as const;
 export const PROCESSING = ["pending", "done", "skipped", "failed"] as const;
+/** Kept for the record: the page now shows a processing state as an outline + dot (PROCESSING_DOT). */
 export const PROCESSING_CHIP: Record<string, "warn" | "green" | "neutral" | "accent"> = {
   pending: "warn",
   done: "green",
   skipped: "neutral",
   failed: "accent",
 };
+/** The dot of a processing state on its outline chip: green only when it is over. */
+export const PROCESSING_DOT: Record<string, "idle" | "todo" | "done"> = {
+  pending: "idle",
+  done: "done",
+  skipped: "idle",
+  failed: "todo",
+};
+
+/**
+ * The one line of the bar before publishing (`modEvidence.publish`): published, still waiting
+ * (the blockers of `blockersOf`), or ready. The head's two chips say the processing state and
+ * whether the masked copy is out; this line says what the button waits for.
+ */
+export type PublishState = "published" | "blocked" | "ready";
+
+export function publishStateOf(review: Review): PublishState {
+  if (review.published) return "published";
+  return blockersOf(review).length ? "blocked" : "ready";
+}
 export const MATCH_SOURCES = ["evidence", "store_photo", "original"] as const;
 export const MATCH_KINDS = ["identical", "same_photo", "similar"] as const;
 /** The reverse-search links the API gives for a public photo, in this order. */

@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useMemo, useRef, useState } from "react";
 
-import { Button, Chip, EmptyState, Icon, Kbd, Mono, toast } from "@/components/ui";
+import { EmptyState, Icon, Mono, toast } from "@/components/ui";
 import { refreshModCounts } from "@/features/shell";
 import { Link } from "@/i18n";
 import { moderationHref } from "@/lib/routes";
@@ -26,12 +26,12 @@ import {
 import { Ago, ErrorLine, FilterChip, ListSkeleton } from "../common";
 import { useKeys, useLoad, useNow, useQueryState } from "../hooks";
 import { ListRow, PickHint, SearchField, ShortcutBar, SplitView } from "../layout";
-import { JobDetail, STATUS_CHIP } from "./JobDetail";
+import { JobDetail, JobStatusChip } from "./JobDetail";
 
 /**
  * Tâches de fond: the outbox (the background work queue). Filters with the counts of the
  * dashboard counters, the oldest waiting first with its age (amber, then red), a search by type;
- * the opened job (`?id=`) with its error and payload; retry with R (the next one opens).
+ * the opened job (`?id=`) with its error and payload; retry with T (the next one opens).
  */
 export function JobsPart() {
   const t = useTranslations("modSystem.jobs");
@@ -96,8 +96,7 @@ export function JobsPart() {
     k: () => setCursor((c) => stepId(ids, c ?? openId, -1)),
     Enter: () => (cursor ? open(cursor) : undefined),
     "/": () => searchRef.current?.focus(),
-    r: opened ? () => void retry() : undefined,
-    u: refresh,
+    t: opened ? () => void retry() : undefined,
   });
 
   return (
@@ -129,11 +128,6 @@ export function JobsPart() {
             {t("evidenceFailed", { n: queues.evidence_failed })}
           </Link>
         ) : null}
-        <Button size="sm" variant="outline" onClick={refresh} data-testid="jobs-refresh">
-          <Icon name="refresh" size={14} />
-          {t("refresh")}
-          <Kbd className="ms-1 max-sm:hidden">U</Kbd>
-        </Button>
       </div>
 
       {jobs.error && !jobs.data ? <ErrorLine error={jobs.error} /> : null}
@@ -207,7 +201,7 @@ export function JobsPart() {
                         </span>
                       </span>
                       <span className="mt-1 flex items-center gap-1.5">
-                        <Chip variant={STATUS_CHIP[status]}>{t(`status.${status}`)}</Chip>
+                        <JobStatusChip status={status}>{t(`status.${status}`)}</JobStatusChip>
                         <Mono className="text-[10.5px] text-faint">
                           {t("attemptsShort", { n: j.attempts })}
                         </Mono>

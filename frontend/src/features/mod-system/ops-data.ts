@@ -57,7 +57,7 @@ export function ageTone(
 
 export const AGE_CLASS: Record<AgeTone, string> = {
   ok: "text-muted",
-  warn: "text-warn-text",
+  warn: "text-muted",
   red: "text-red-text",
 };
 

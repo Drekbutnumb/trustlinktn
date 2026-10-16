@@ -24,9 +24,13 @@ import {
   decisionByKey,
   decisionsFor,
   evidenceOrder,
+  FILE_CHECKS,
+  fileCheckOf,
   filterCounts,
   FILTERS,
   isCaseErrorCode,
+  isClosedStatus,
+  isLate,
   KNOWN,
   isShortcutTarget,
   matchesSearch,
@@ -40,6 +44,10 @@ import {
   splitEntries,
   STAGES,
   shortId,
+  stripFiles,
+  TARGET_NOUNS,
+  targetNounOf,
+  targetSummary,
   textValid,
   typesFor,
   visibleItems,
@@ -386,6 +394,127 @@ describe("the reasoning brief", () => {
     expectWords(BRIEF_FILE_STATUSES.map((s) => `brief.status.${s}`));
     expectWords(BRIEF_LANGUAGES.map((l) => `brief.languages.${l}`));
     expectWords(CLAIM_FACT_PARTS.map((p) => `brief.claimFacts.${p}`));
+  });
+});
+
+describe("the evidence strip", () => {
+  const check = (passed: boolean | null, ids: string[], detail_code: string | null = null) => ({
+    code: "target_in_evidence",
+    passed,
+    weight: 3,
+    detail: "",
+    evidence_ids: ids,
+    data: {},
+    detail_code,
+    detail_params: { target: "phone" },
+  });
+  const ev = (id: string, processing_status = "done") => ({
+    id,
+    processing_status,
+    mime: "image/jpeg",
+  });
+  const base = (over: Partial<Dict> = {}) =>
+    ({
+      entries: [
+        {
+          id: "e1",
+          role: "claimant",
+          entry_type: "opening",
+          status: "visible",
+          created_at: "2026-10-01T00:00:00Z",
+          evidence: [ev("f1"), ev("f2"), ev("f3", "pending")],
+        },
+        {
+          id: "e2",
+          role: "respondent",
+          entry_type: "response",
+          status: "visible",
+          created_at: "2026-10-02T00:00:00Z",
+          evidence: [ev("f4")],
+        },
+      ],
+      ai_checks: { checks: [check(true, ["f1"])] },
+      ai_brief: null,
+      target: { type: "profile" },
+      ...over,
+    }) as unknown as ClaimCase;
+
+  it("numbers the files as the tiles and says what the check read in each", () => {
+    const files = stripFiles(base());
+    expect(files.map((f) => [f.number, f.ev.id, f.check])).toEqual([
+      [1, "f1", "found"],
+      [2, "f2", "not_found"],
+      [3, "f3", "pending"],
+      [4, "f4", "reply"],
+    ]);
+    expect(files.map((f) => f.ev.id)).toEqual(evidenceOrder(base()));
+  });
+
+  it("says when the check has not run, or could not read any text", () => {
+    expect(stripFiles(base({ ai_checks: null })).map((f) => f.check)).toEqual([
+      "unchecked",
+      "unchecked",
+      "pending",
+      "reply",
+    ]);
+    const noText = base({ ai_checks: { checks: [check(null, [], "no_text_read")] } });
+    expect(fileCheckOf(noText, "claimant", ev("f2"))).toBe("no_text");
+    const noHandle = base({ ai_checks: { checks: [check(null, [], "no_handle")] } });
+    expect(fileCheckOf(noHandle, "claimant", ev("f2"))).toBe("unchecked");
+    // the brief knows which file had no text to look in
+    const brief = base({
+      ai_brief: { evidence: [{ evidence_id: "f2", status: "no_text" }] },
+    });
+    expect(fileCheckOf(brief, "claimant", ev("f2"))).toBe("no_text");
+  });
+
+  it("names the target as the check does, else as the case does", () => {
+    expect(targetNounOf(base())).toBe("phone");
+    expect(targetNounOf(base({ ai_checks: null }))).toBe("store");
+    expect(targetNounOf(base({ ai_checks: null, target: { type: "carrier" } }))).toBe("carrier");
+    expect(targetNounOf(base({ ai_checks: null, target: { type: "unknown" } }))).toBe("other");
+  });
+
+  it("sums up the claimant's files only", () => {
+    const c = base();
+    expect(targetSummary(c, stripFiles(c))).toEqual({ ran: true, found: 1, files: 3 });
+    const off = base({ ai_checks: null });
+    expect(targetSummary(off, stripFiles(off)).ran).toBe(false);
+  });
+
+  it("has words for every tag, sentence and target", () => {
+    expectWords([
+      ...FILE_CHECKS.flatMap((x) => [`strip.tags.${x}`, `strip.says.${x}`]),
+      "strip.title",
+      "strip.summary",
+      "strip.notRun",
+      "strip.open",
+      "bar.target",
+      "bar.confirmFirst",
+      "case.meta.filed",
+      "case.meta.incident",
+      "entries.deadline",
+      "list.late",
+      "list.lateRule",
+    ]);
+    for (const noun of TARGET_NOUNS)
+      for (const catalog of [fr, ar, en])
+        expect(String(at(catalog, "modClaims.bar.target"))).toContain(`${noun} {`);
+  });
+});
+
+describe("states and ages", () => {
+  it("marks only a closed claim as over", () => {
+    expect(isClosedStatus("closed_by_moderation")).toBe(true);
+    expect(isClosedStatus("resolved_by_agreement")).toBe(true);
+    expect(isClosedStatus("disputed")).toBe(false);
+  });
+
+  it("calls a wait late after the late threshold only", () => {
+    const now = Date.parse("2026-10-08T12:00:00Z");
+    expect(isLate("2026-10-08T00:00:00Z", now)).toBe(false);
+    expect(isLate("2026-10-07T00:00:00Z", now)).toBe(false);
+    expect(isLate("2026-10-05T00:00:00Z", now)).toBe(true);
   });
 });
 

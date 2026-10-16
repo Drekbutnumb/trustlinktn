@@ -1,9 +1,11 @@
 /**
  * Moderation › Réclamations (src/features/mod-claims), against the real backend and the demo seed
  * ("Moderator scenes" of docs/demo-script.md), as the demo moderator: the four queues with their
- * badges, one case (story, the reasoning brief, entries with evidence thumbnails, the AI checks as
- * information), the link that reopens the same case, each decision up to its confirmation (approve
- * needs the target confirmation, request evidence / outcome / pull back need a written reason),
+ * badges, one case (the facts in one line, the files with what the automatic check read, story,
+ * the reasoning brief, entries with evidence thumbnails, the AI checks as information), the link
+ * that reopens the same case, each decision up to its confirmation (approve needs the target
+ * confirmation, in the bar then in the window; request evidence / outcome / pull back need a
+ * written reason),
  * and one real decision safe to repeat: an internal note. Nothing irreversible is sent: no
  * approval, no outcome, no request. Other agents use the same database: every test picks its case
  * from the list the page shows. Words are the app's French messages.
@@ -95,6 +97,18 @@ test("one case: story, brief, entries with thumbnails, AI checks as information,
   await expect(page.getByTestId("mod-claim-header")).toContainText("Revue finale");
   await expect(page.getByTestId("case-part-story")).toBeVisible();
 
+  // the facts of the filing in one line, then every file with what the automatic check read in it
+  await expect(page.getByTestId("mod-claim-meta")).toContainText("déposée");
+  const strip = page.getByTestId("mod-claim-strip-file");
+  await expect(strip.first()).toContainText("P1");
+  await expect(strip.first()).toHaveAttribute(
+    "data-check",
+    /^(found|not_found|no_text|pending|unchecked|reply)$/,
+  );
+  await expect(page.getByTestId("mod-claim-strip")).not.toContainText(
+    /coupable|arnaque|escroc|fraude/i,
+  );
+
   // entries in order, each file with its thumbnail through the staff view
   await expect(page.getByTestId("mod-claim-entry").first()).toBeVisible();
   const tile = page.getByTestId("mod-claim-evidence").first();
@@ -177,8 +191,21 @@ test("a new claim: approve needs the target confirmation, evidence request and o
   const dialog = page.getByTestId("mod-claim-dialog");
   const confirm = page.getByTestId("mod-claim-dialog-confirm");
 
-  // approve: the moderator confirms the reported target appears in the evidence
-  await page.getByTestId("decide-approve").click();
+  // approve: the moderator first confirms the reported target appears in the evidence (the box
+  // right before "Approuver", pre-ticked when the automatic check read it); the key leads to it
+  const inline = page.getByTestId("mod-claim-target-inline").locator("input");
+  const approve = page.getByTestId("decide-approve");
+  await inline.uncheck();
+  await expect(approve).toBeDisabled();
+  await page.locator("#case-title").click();
+  await page.keyboard.press("a");
+  await expect(inline).toBeFocused();
+  await expect(dialog).toHaveCount(0);
+  await inline.check();
+  await expect(approve).toBeEnabled();
+
+  // the window asks again (the same confirmation: unticking it closes the way)
+  await approve.click();
   await expect(dialog).toHaveAttribute("data-kind", "approve");
   await expect(dialog).toContainText("Approuver la réclamation");
   const target = dialog.getByTestId("mod-claim-target-confirm").locator("input");

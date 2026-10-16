@@ -124,7 +124,10 @@ export function stepIndex(current: number, delta: 1 | -1, length: number): numbe
 
 /* ---------------------------------------------------------------- shortcuts, links, ids */
 
-/** One key per action, shown with <Kbd> next to its button; `adminOnly` keys do nothing for a moderator. */
+/**
+ * One key per action, shown with <Kbd> next to its button; `adminOnly` keys do nothing for a
+ * moderator. R (refresh) and ? (this list) are the toolbar's, on every moderator page.
+ */
 export const SHORTCUTS = [
   { key: "j", action: "next", adminOnly: false },
   { key: "k", action: "prev", adminOnly: false },
@@ -134,10 +137,9 @@ export const SHORTCUTS = [
   { key: "l", action: "lift", adminOnly: false },
   { key: "f", action: "freePhone", adminOnly: false },
   { key: "c", action: "copy", adminOnly: false },
-  { key: "r", action: "role", adminOnly: true },
+  { key: "m", action: "role", adminOnly: true },
   { key: "p", action: "reveal", adminOnly: true },
   { key: "o", action: "signOut", adminOnly: true },
-  { key: "?", action: "help", adminOnly: false },
 ] as const;
 
 export type ShortcutAction = (typeof SHORTCUTS)[number]["action"];
@@ -152,7 +154,7 @@ export function actionOf(key: string): ShortcutAction | null {
   return SHORTCUTS.find((s) => s.key === k)?.action ?? null;
 }
 
-/** The moderator sections that lead to an account (shown on the search page). */
+/** The moderator sections that lead to an account (shown in the page's "?" popover). */
 export const ENTRY_POINTS = [
   { section: "claims", icon: "claims" },
   { section: "appeals", icon: "scale" },

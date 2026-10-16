@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { Button, Chip, Icon, toast, useCursorPagination } from "@/components/ui";
+import { toast, useCursorPagination } from "@/components/ui";
 import { ModerationFrame, refreshModCounts } from "@/features/shell";
 import { getPathname } from "@/i18n";
 import type { Locale } from "@/i18n/routing";
@@ -22,10 +22,12 @@ import {
 import {
   asView,
   isOpenStatus,
+  keyLabel,
   matchesQuery,
   moveCursor,
   nextOpenId,
   PAGE_SIZE,
+  SHORTCUTS,
   STATUS_EDGES,
   VIEWS,
   type ViewId,
@@ -36,12 +38,15 @@ import { TicketQueue } from "./TicketQueue";
 import { useShortcuts } from "./useShortcuts";
 
 /**
- * Moderation › Tickets: the queue on the left (filters with the API's counts, oldest waiting
- * first with its age), the opened ticket in the middle (its thread, the answer box with ready
- * replies, the decisions bar), its facts on the right. The opened ticket is in the URL
- * (/moderation/tickets/<id>), so a link opens the same case; the filters are in the query.
- * On a phone: the queue, then the case.
+ * Moderation › Tickets, two cards as on "Réclamations": the queue (filters with the API's counts,
+ * oldest waiting first with its age) and the opened ticket (its thread, the answer box with ready
+ * replies, the decisions bar, its facts beside it when the card is wide enough, else in a sheet).
+ * The opened ticket is in the URL (/moderation/tickets/<id>), so a link opens the same case; the
+ * filters are in the query. On a phone: the queue, then the case.
  */
+/** Both cards: the screen's height under the frame (the thread and the queue scroll inside). */
+const HEIGHT = "h-[calc(100dvh-300px)] min-h-[560px] max-lg:h-[calc(100dvh-200px)]";
+
 export function TicketsScreen({ ticketId = null }: { ticketId?: string | null }) {
   const t = useTranslations("modTickets");
   const params = useSearchParams();
@@ -143,6 +148,13 @@ export function TicketsScreen({ ticketId = null }: { ticketId?: string | null })
     if (d.closed) open(nextId);
   };
 
+  const tk = useTranslations("modTickets.keys");
+  const keysOf = (scope: "list" | "case") =>
+    SHORTCUTS.filter((x) => x.scope === scope).map((x) => ({
+      keys: [keyLabel(x.id)],
+      label: tk(x.id),
+    }));
+
   const subs = VIEWS.map((v) => ({
     id: v.id,
     label: t(`views.${v.id}`),
@@ -159,75 +171,62 @@ export function TicketsScreen({ ticketId = null }: { ticketId?: string | null })
         setView(v);
         writeUrl({ view: v });
       }}
-      actions={
-        <span className="flex flex-wrap items-center gap-2">
-          {counts?.overdue ? (
-            <Chip variant="warn" size="md" dot data-testid="tickets-overdue">
-              {t("overdueChip", { n: counts.overdue })}
-            </Chip>
-          ) : null}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={refresh}
-            loading={list.loading}
-            data-testid="tickets-refresh"
-          >
-            <Icon name="refresh" size={14} />
-            {t("refresh")}
-          </Button>
-        </span>
-      }
+      counts={view === "queue" && counts ? { tickets: counts.open } : undefined}
+      refresh={{ onRefresh: refresh, busy: list.loading, testId: "tickets-refresh" }}
+      help={{
+        testId: "tickets-help",
+        groups: [
+          { title: t("help.list"), keys: keysOf("list") },
+          { title: t("help.case"), keys: keysOf("case") },
+        ],
+      }}
     >
       <div
-        className="@container"
+        className="grid items-stretch gap-4 lg:grid-cols-[minmax(300px,370px)_minmax(0,1fr)]"
         data-testid="mod-tickets"
         data-has-case={openId ? "true" : "false"}
       >
-        <div className="grid h-[calc(100dvh-290px)] min-h-[560px] grid-cols-1 overflow-hidden rounded-xl border border-line-hi bg-panel shadow-lg max-[860px]:h-[calc(100dvh-200px)] @min-[760px]:grid-cols-[288px_minmax(0,1fr)] @min-[960px]:grid-cols-[264px_minmax(0,1fr)_256px]">
-          <TicketQueue
-            className={cn(openId && "@max-[759px]:hidden")}
-            list={list}
-            items={shown}
-            counts={counts}
-            reference={reference}
-            status={status}
-            onStatus={(s) => {
-              setStatus(s);
-              writeUrl({ status: s });
-            }}
-            subject={subject}
-            onSubject={(s) => {
-              setSubject(s);
-              writeUrl({ subject: s });
-            }}
-            q={q}
-            onQ={setQ}
-            searchRef={searchRef}
-            openId={openId}
-            cursorId={cursorId}
-            onOpen={open}
-            isOpen={isOpen}
-            meId={me?.id ?? null}
-          />
+        <TicketQueue
+          className={cn(HEIGHT, openId && "max-lg:hidden")}
+          list={list}
+          items={shown}
+          counts={counts}
+          reference={reference}
+          status={status}
+          onStatus={(s) => {
+            setStatus(s);
+            writeUrl({ status: s });
+          }}
+          subject={subject}
+          onSubject={(s) => {
+            setSubject(s);
+            writeUrl({ subject: s });
+          }}
+          q={q}
+          onQ={setQ}
+          searchRef={searchRef}
+          openId={openId}
+          cursorId={cursorId}
+          onOpen={open}
+          isOpen={isOpen}
+          meId={me?.id ?? null}
+        />
+        <div className={cn("@container min-w-0", HEIGHT, !openId && "max-lg:hidden")}>
           {openId ? (
-            <TicketCase
-              key={openId}
-              id={openId}
-              meId={me?.id ?? null}
-              reference={reference}
-              queue={list.items}
-              onDecided={decided}
-              onOpen={open}
-              onClose={() => open(null)}
-            />
+            <div className="grid h-full grid-cols-1 overflow-hidden rounded-xl border border-line-hi bg-panel shadow-md @min-[560px]:grid-cols-[minmax(0,1fr)_232px]">
+              <TicketCase
+                key={openId}
+                id={openId}
+                meId={me?.id ?? null}
+                reference={reference}
+                queue={list.items}
+                onDecided={decided}
+                onOpen={open}
+                onClose={() => open(null)}
+              />
+            </div>
           ) : (
-            <PickCase
-              className="@max-[759px]:hidden"
-              first={shown.find(isOpen) ?? null}
-              loading={list.loading}
-              onOpen={open}
-            />
+            <PickCase first={shown.find(isOpen) ?? null} loading={list.loading} onOpen={open} />
           )}
         </div>
       </div>

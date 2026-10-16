@@ -13,11 +13,11 @@
         "copied": "Identifiant copié",
         "copyFailed": "La copie n'a pas marché.",
         "copyId": "Copier l'identifiant",
-        "denied": "Réservé aux administrateurs : cette partie se lit et se change avec un compte administrateur.",
         "back": "Retour à la liste",
         "close": "Fermer",
         "cancel": "Annuler",
-        "readOnlyChip": "Lecture seule"
+        "readOnlyChip": "Lecture seule",
+        "pickTitle": "Ouvrez une ligne"
       },
       "errors": {
         "generic": "La demande n'a pas abouti.",
@@ -50,8 +50,7 @@
         "reset": "défaut",
         "add": "nouveau",
         "toggle": "actif / inactif",
-        "retry": "relancer",
-        "refresh": "actualiser"
+        "retry": "relancer"
       },
       "settings": {
         "allAreas": "Tout",
@@ -361,7 +360,6 @@
           "all": "Toutes"
         },
         "evidenceFailed": "{n, plural, one {# preuve n'a pas pu être traitée} other {# preuves n'ont pas pu être traitées}}",
-        "refresh": "Actualiser",
         "search": "Chercher un type ou un identifiant",
         "empty": {
           "failing": "Aucune tâche en échec.",
@@ -398,7 +396,6 @@
           "clear": "Retirer les filtres",
           "actorInvalid": "Un identifiant de compte a la forme 8-4-4-4-12."
         },
-        "refresh": "Actualiser",
         "emptyFiltered": "Aucune ligne avec ces filtres.",
         "empty": "Le journal est vide.",
         "more": "Lignes plus anciennes",
@@ -456,11 +453,11 @@
         "copied": "تم نسخ المعرّف",
         "copyFailed": "لم ينجح النسخ.",
         "copyId": "نسخ المعرّف",
-        "denied": "مخصص للمشرفين العامين: هذا الجزء يُقرأ ويُعدَّل بحساب مشرف عام.",
         "back": "العودة إلى القائمة",
         "close": "إغلاق",
         "cancel": "إلغاء",
-        "readOnlyChip": "قراءة فقط"
+        "readOnlyChip": "قراءة فقط",
+        "pickTitle": "افتح سطرًا"
       },
       "errors": {
         "generic": "لم يكتمل الطلب.",
@@ -493,8 +490,7 @@
         "reset": "الافتراضي",
         "add": "جديد",
         "toggle": "مفعّل / معطّل",
-        "retry": "إعادة",
-        "refresh": "تحديث"
+        "retry": "إعادة"
       },
       "settings": {
         "allAreas": "الكل",
@@ -794,7 +790,6 @@
           "all": "الكل"
         },
         "evidenceFailed": "{n, plural, one {دليل واحد لم تتم معالجته} other {# أدلة لم تتم معالجتها}}",
-        "refresh": "تحديث",
         "search": "ابحث عن نوع أو معرّف",
         "empty": {
           "failing": "لا توجد مهمة فاشلة.",
@@ -831,7 +826,6 @@
           "clear": "إزالة المرشحات",
           "actorInvalid": "معرّف الحساب بالشكل 8-4-4-4-12."
         },
-        "refresh": "تحديث",
         "emptyFiltered": "لا أسطر بهذه المرشحات.",
         "empty": "السجل فارغ.",
         "more": "أسطر أقدم",
@@ -889,11 +883,11 @@
         "copied": "Id copied",
         "copyFailed": "Copying did not work.",
         "copyId": "Copy the id",
-        "denied": "Administrators only: this part is read and changed with an administrator account.",
         "back": "Back to the list",
         "close": "Close",
         "cancel": "Cancel",
-        "readOnlyChip": "Read only"
+        "readOnlyChip": "Read only",
+        "pickTitle": "Open a row"
       },
       "errors": {
         "generic": "The request did not go through.",
@@ -926,8 +920,7 @@
         "reset": "default",
         "add": "new",
         "toggle": "active / inactive",
-        "retry": "retry",
-        "refresh": "refresh"
+        "retry": "retry"
       },
       "settings": {
         "allAreas": "All",
@@ -1231,7 +1224,6 @@
           "all": "All"
         },
         "evidenceFailed": "{n, plural, one {# piece of evidence could not be processed} other {# pieces of evidence could not be processed}}",
-        "refresh": "Refresh",
         "search": "Search a type or an id",
         "empty": {
           "failing": "No failing job.",
@@ -1268,7 +1260,6 @@
           "clear": "Clear filters",
           "actorInvalid": "An account id looks like 8-4-4-4-12."
         },
-        "refresh": "Refresh",
         "emptyFiltered": "No line with these filters.",
         "empty": "The log is empty.",
         "more": "Older lines",

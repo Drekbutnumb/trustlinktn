@@ -1,17 +1,20 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, type RefObject } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 
 import { EmptyState, Icon, Kbd, LoadMore, Skeleton, type CursorPagination } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
 import type { TicketCounts, TicketReference, TicketRow as Row } from "../api";
-import { countFor, keyLabel, nameIn, SHORTCUTS, STATUS_EDGES, targetLook } from "../data";
-import { useErrorText, useNow } from "./parts";
+import { countFor, nameIn, STATUS_EDGES, targetLook } from "../data";
+import { EmptyCase, useErrorText, useFadeMask, useNow } from "./parts";
 import { TicketRow } from "./TicketRow";
 
-/** The queue column: a search in the loaded rows, status and subject chips, the rows, more. */
+/**
+ * The queue card: a search in the loaded rows, the status chips (two rows at most) with the late
+ * answers, the subjects as one scrolling row (its hidden ends fade), the rows, more.
+ */
 export function TicketQueue({
   className,
   list,
@@ -50,8 +53,9 @@ export function TicketQueue({
   meId: string | null;
 }) {
   const t = useTranslations("modTickets.list");
-  const tk = useTranslations("modTickets.keys");
   const locale = useLocale();
+  const subjectsRow = useRef<HTMLDivElement>(null);
+  const subjectsMask = useFadeMask(subjectsRow);
   const now = useNow();
   const errorText = useErrorText();
 
@@ -74,7 +78,10 @@ export function TicketQueue({
   return (
     <section
       aria-label={t("aria")}
-      className={cn("flex min-h-0 min-w-0 flex-col border-e border-line2", className)}
+      className={cn(
+        "flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-line-hi bg-panel shadow-md",
+        className,
+      )}
       data-testid="ticket-queue"
     >
       <div className="flex flex-col gap-2.5 border-b border-line2 px-3.5 pt-3.5 pb-3">
@@ -126,10 +133,23 @@ export function TicketQueue({
               </button>
             );
           })}
+          {counts?.overdue ? (
+            <span
+              className="inline-flex h-[28px] items-center gap-1 rounded-full border border-line px-2.5 text-[12px] font-semibold whitespace-nowrap text-muted"
+              data-testid="tickets-overdue"
+            >
+              <span className="font-mono font-bold text-red-text">{counts.overdue}</span>
+              {t("overdue", { n: counts.overdue })}
+            </span>
+          ) : null}
         </div>
         {reference?.subjects.length ? (
           <div
-            className="-mx-3.5 flex [scrollbar-width:none] gap-1.5 overflow-x-auto px-3.5"
+            ref={subjectsRow}
+            className="-mx-3.5 flex [scrollbar-width:none] gap-1.5 overflow-x-auto px-3.5 [&::-webkit-scrollbar]:hidden"
+            style={
+              subjectsMask ? { maskImage: subjectsMask, WebkitMaskImage: subjectsMask } : undefined
+            }
             role="group"
             aria-label={t("subjectAria")}
           >
@@ -192,15 +212,13 @@ export function TicketQueue({
             />
           </div>
         ) : items.length === 0 ? (
-          <div className="p-4">
-            <EmptyState
-              size="sm"
-              align="start"
-              icon={<Icon name="flag" size={18} />}
-              title={q ? t("noMatch") : t("empty")}
-              text={q ? undefined : t("emptyText")}
-            />
-          </div>
+          <EmptyCase
+            className="min-h-[260px]"
+            icon="flag"
+            title={q ? t("noMatch") : t("empty")}
+            text={q ? undefined : t("emptyText")}
+            testId="tickets-empty"
+          />
         ) : (
           <ul className="m-0 list-none p-0">
             {items.map((r) => (
@@ -237,16 +255,14 @@ export function TicketQueue({
         )}
       </div>
 
-      <footer
-        className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line2 px-3.5 py-2 @max-[759px]:hidden"
-        aria-label={t("keysAria")}
-      >
-        {SHORTCUTS.filter((s) => s.scope === "list").map((s) => (
-          <span key={s.id} className="inline-flex items-center gap-1 text-[11px] text-faint">
-            <Kbd className="px-1 py-0 text-[10px]">{keyLabel(s.id)}</Kbd>
-            {tk(s.id)}
-          </span>
-        ))}
+      <footer className="flex items-center gap-x-3 border-t border-line2 px-3.5 py-2.5 text-[11.5px] text-muted max-md:hidden">
+        {list.items.length ? <span>{t("loaded", { n: list.items.length })}</span> : null}
+        <span className="flex-1" />
+        <span className="inline-flex items-center gap-1">
+          <Kbd>J</Kbd>
+          <Kbd>K</Kbd>
+          <Kbd>↵</Kbd>
+        </span>
       </footer>
     </section>
   );

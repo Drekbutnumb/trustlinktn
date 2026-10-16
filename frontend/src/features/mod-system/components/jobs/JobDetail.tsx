@@ -11,13 +11,37 @@ import { MiniLog } from "../audit/MiniLog";
 import { Ago, CopyId, ErrorLine, IdLink, Label, When } from "../common";
 import { ActionBar, DetailHead, KBD_ON_RED } from "../layout";
 
-export const STATUS_CHIP = {
-  failing: "accent",
-  waiting: "warn",
-  sent: "green",
+/** The dot of a job's status chip (a neutral outline with its text): green once sent. */
+export const STATUS_DOT = {
+  failing: "bg-red",
+  waiting: "bg-muted",
+  sent: "bg-green",
 } as const;
 
-/** One background job: its facts, its error, its payload (ids open their page), retry (R). */
+/** A job's status: a neutral outline, its text and a 6 px dot. */
+export function JobStatusChip({
+  status,
+  size,
+  children,
+}: {
+  status: keyof typeof STATUS_DOT;
+  size?: "sm" | "md";
+  children: React.ReactNode;
+}) {
+  return (
+    <Chip
+      variant="neutral"
+      size={size}
+      dot
+      dotClassName={STATUS_DOT[status]}
+      className="border-line-hi bg-transparent text-text"
+    >
+      {children}
+    </Chip>
+  );
+}
+
+/** One background job: its facts, its error, its payload (ids open their page), retry (T). */
 export function JobDetail({
   job,
   now,
@@ -43,9 +67,9 @@ export function JobDetail({
         label={t("one")}
         title={<Mono className="text-[18px]">{job.job_type}</Mono>}
         aside={
-          <Chip variant={STATUS_CHIP[status]} size="md" dot>
+          <JobStatusChip status={status} size="md">
             {t(`status.${status}`)}
-          </Chip>
+          </JobStatusChip>
         }
       >
         <p className="m-0 mt-1 flex flex-wrap items-center gap-2 text-[12.5px] text-muted">
@@ -82,11 +106,7 @@ export function JobDetail({
             <dt className="font-mono text-[10px] tracking-[0.12em] text-muted uppercase">
               {t("attempts")}
             </dt>
-            <dd
-              className={cn("m-0 mt-0.5 font-mono font-bold", job.attempts > 1 && "text-warn-text")}
-            >
-              {job.attempts}
-            </dd>
+            <dd className="m-0 mt-0.5 font-mono font-bold">{job.attempts}</dd>
           </div>
         </dl>
 
@@ -140,7 +160,7 @@ export function JobDetail({
           data-testid="job-retry"
         >
           {t("retry")}
-          <Kbd className={KBD_ON_RED}>R</Kbd>
+          <Kbd className={KBD_ON_RED}>T</Kbd>
         </Button>
         <span className="text-[12px] text-muted">{canRetry ? t("retryHint") : t("sentHint")}</span>
       </ActionBar>

@@ -81,6 +81,17 @@ test("every queue has its count, its oldest item and its way to the section", as
   await signInAs(page, demo.personas.moderator);
   await openOverview(page);
 
+  // the frame: every tab fits a 1440 px screen (no hidden end to fade), one toolbar
+  await expect(page.getByTestId("moderation-tabs")).not.toHaveAttribute("data-fade", /.+/);
+  await expect(page.getByTestId("overview-refresh")).toContainText("Actualiser");
+  await expect(page.getByTestId("mod-help")).toBeVisible();
+  // a tab's red count is the section's own number (here: the open tickets of the tile)
+  const openTickets = await tileCount(page, "tickets");
+  if (openTickets > 0)
+    await expect(page.getByTestId("mod-count-tickets")).toHaveText(
+      openTickets > 99 ? "99+" : String(openTickets),
+    );
+
   // the four colour groups of the frame, the band's numbers
   for (const g of ["red", "amber", "blue", "mint"]) {
     await expect(page.getByTestId(`queue-group-${g}`)).toBeVisible();
@@ -184,7 +195,11 @@ test("Mon travail: in the address, with its keys, and its rows open their item",
   await signInAs(page, demo.personas.moderator);
   await openOverview(page);
   await expect(page.getByTestId("mine-card")).toContainText("Mon travail");
+  // the keys live in the toolbar's "?" popover (? opens it, Escape closes it)
+  await page.locator("body").press("?");
   await expect(page.getByTestId("overview-shortcuts")).toContainText("Clavier");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("overview-shortcuts")).toHaveCount(0);
 
   await page.getByTestId("mod-sub-mine").click();
   await expect(page).toHaveURL(/\/moderation\?part=mine$/);

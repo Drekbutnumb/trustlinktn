@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Kbd, Mono, toast } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
-import { AGE_COLOR, ageLevel, keyLabel, keyOf, shortId, type ShortcutAction } from "../data";
+import { ageLevel, keyLabel, keyOf, shortId, type ShortcutAction } from "../data";
 
 /** The small mono uppercase title of a block (as on "Ma boutique"), with the section's tint dot. */
 export function Eyebrow({
@@ -60,21 +60,67 @@ export function CopyId({ id, className }: { id: string; className?: string }) {
   );
 }
 
-/** "il y a 3 h", coloured once the wait passes the thresholds of data.ts; the date on hover. */
+/**
+ * "il y a 3 h" in muted mono, the date on hover; a wait past the "late" threshold of data.ts
+ * (`aged`) adds the word "en retard", the only age in red.
+ */
 export function Since({ at, aged = false }: { at: string | null | undefined; aged?: boolean }) {
   const format = useFormatter();
+  const t = useTranslations("modEvidence.common");
   const [now] = useState(() => Date.now());
   if (!at) return <span className="font-mono text-[11px] text-faint">—</span>;
   const d = new Date(at);
+  const late = aged && ageLevel(at, now) === "late";
   return (
-    <time
-      dateTime={at}
-      title={format.dateTime(d, { dateStyle: "medium", timeStyle: "short" })}
-      className="font-mono text-[11px] whitespace-nowrap"
-      style={{ color: aged ? AGE_COLOR[ageLevel(at, now)] : "var(--faint)" }}
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+      {late ? (
+        <span
+          className="font-mono text-[10px] font-bold tracking-[0.06em] text-red-text uppercase"
+          data-testid="evidence-late"
+        >
+          {t("late")}
+        </span>
+      ) : null}
+      <time
+        dateTime={at}
+        title={format.dateTime(d, { dateStyle: "medium", timeStyle: "short" })}
+        className="font-mono text-[11px] text-muted"
+      >
+        {format.relativeTime(d, now)}
+      </time>
+    </span>
+  );
+}
+
+/** The dot of a state: waiting (faint), needs a decision (amber), over (green, the only green). */
+const DOT = {
+  idle: "bg-faint",
+  todo: "bg-warn-text",
+  done: "bg-green",
+} as const;
+export type DotTone = keyof typeof DOT;
+
+/**
+ * A state as a chip: a neutral outline, the words in the text colour, a 6 px dot. Never filled:
+ * green and amber stay on the dot.
+ */
+export function StatusChip({
+  tone = "idle",
+  children,
+  className,
+  ...props
+}: React.ComponentProps<"span"> & { tone?: DotTone }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex h-[22px] shrink-0 items-center gap-1.5 rounded-xs border border-line-hi bg-transparent px-2 text-[11px] leading-none font-bold whitespace-nowrap text-text",
+        className,
+      )}
+      {...props}
     >
-      {format.relativeTime(d, now)}
-    </time>
+      <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", DOT[tone])} />
+      {children}
+    </span>
   );
 }
 

@@ -4,14 +4,15 @@ import { Globe, Layers } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { Button, Chip, Icon } from "@/components/ui";
+import { Button, Icon } from "@/components/ui";
 
 import { webSearchImage, type ImageMatch, type WebResult } from "../api";
 import { canWebSearch, shortId } from "../data";
 import { useErrorText } from "../hooks";
-import { Out, Refused, Since } from "./bits";
+import { Out, Refused, Since, StatusChip } from "./bits";
 
-const KIND_CHIP = { identical: "red", same_photo: "accent", similar: "neutral" } as const;
+/** How close a match is, as a dot (facts, never red: the same file reads amber, a look-alike faint). */
+const KIND_DOT = { identical: "todo", same_photo: "todo", similar: "idle" } as const;
 
 /**
  * One image that looks like the file: where it is (another claim's file, a store's photo, a
@@ -69,9 +70,9 @@ export function MatchCard({
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1">
-            <Chip variant={KIND_CHIP[match.kind as keyof typeof KIND_CHIP] ?? "neutral"}>
+            <StatusChip tone={KIND_DOT[match.kind as keyof typeof KIND_DOT] ?? "idle"}>
               {t(`kinds.${match.kind}` as "kinds.similar")}
-            </Chip>
+            </StatusChip>
             {closeness ? (
               <span className="font-mono text-[11px] text-muted">{closeness}</span>
             ) : null}

@@ -18,24 +18,25 @@ import {
   shortId,
   stepIndex,
   THRESHOLDS,
-  TONE_TEXT,
   type ListFilter,
   type RecentAccount,
   type StaffAppeal,
 } from "../data";
 import { useShortcuts } from "../hooks";
-import { RoleChip, StatusChip } from "./parts";
+import { EmptyCase, RoleChip, StatusChip } from "./parts";
 
 type Row =
   | { from: "recent"; id: string; name: string | null; r: RecentAccount }
   | { from: "appeals"; id: string; name: null; kind: string | null; at: string };
 
 /**
- * The left column: the accounts this moderator opened lately (this browser only) and the
+ * The list of the page: the accounts this moderator opened lately (this browser only) and the
  * accounts with a sanction appeal waiting (oldest first, with its age), a search inside the list,
- * J / K to move, Enter to open.
+ * J / K to move, Enter to open. Full width until an account is opened (`wide`), then the start
+ * column beside it; empty, the page's empty state with the oldest appeal to open.
  */
 export function AccountList({
+  wide = false,
   recent,
   appeals,
   appealsFailed,
@@ -45,6 +46,7 @@ export function AccountList({
   onForget,
   className,
 }: {
+  wide?: boolean;
   recent: readonly RecentAccount[];
   appeals: StaffAppeal[] | null;
   appealsFailed: boolean;
@@ -55,6 +57,7 @@ export function AccountList({
   className?: string;
 }) {
   const t = useTranslations("modUsers.list");
+  const keys = useTranslations("modUsers.shortcuts");
   const format = useFormatter();
   const [now] = useState(() => Date.now());
   const [chosen, setChosen] = useState<ListFilter | null>(null);
@@ -98,7 +101,8 @@ export function AccountList({
   return (
     <section
       className={cn(
-        "flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-panel lg:sticky lg:top-24 lg:max-h-[calc(100dvh-120px)]",
+        "flex min-w-0 flex-col overflow-hidden rounded-xl border border-line-hi bg-panel shadow-md",
+        !wide && "lg:sticky lg:top-24 lg:max-h-[calc(100dvh-120px)]",
         className,
       )}
       aria-label={t("aria")}
@@ -159,16 +163,36 @@ export function AccountList({
             <Skeleton className="h-12 rounded-tile" />
             <Skeleton className="h-12 rounded-tile" />
           </div>
+        ) : shown.length === 0 && q ? (
+          <p className="m-0 px-[18px] py-6 text-[13px] leading-normal text-muted">{t("noMatch")}</p>
         ) : shown.length === 0 ? (
-          <p className="m-0 px-[18px] py-6 text-[13px] leading-normal text-muted">
-            {q
-              ? t("noMatch")
-              : filter === "recent"
+          <EmptyCase
+            className={wide ? "min-h-[360px]" : "min-h-[280px]"}
+            icon={filter === "recent" ? "users" : "scale"}
+            title={filter === "recent" ? t("emptyRecent") : t("emptyAppeals")}
+            text={
+              filter === "recent"
                 ? t("noRecent")
                 : appealsFailed
                   ? t("appealsFailed")
-                  : t("noAppeals")}
-          </p>
+                  : t("noAppeals")
+            }
+            action={
+              filter === "recent" && waiting?.[0]
+                ? {
+                    label: t("openOldestAppeal"),
+                    onClick: () => onOpen(waiting[0]!.id),
+                    testId: "list-open-oldest",
+                  }
+                : null
+            }
+            keys={[
+              { keys: ["J", "K"], label: t("move") },
+              { keys: ["↵"], label: t("open") },
+              { keys: ["/"], label: keys("search") },
+            ]}
+            testId="account-list-empty"
+          />
         ) : (
           <ul className="m-0 list-none p-0" data-testid="account-rows">
             {shown.map((row, i) => (
@@ -179,13 +203,14 @@ export function AccountList({
                   aria-current={row.id === currentId ? "page" : undefined}
                   className={cn(
                     "relative grid grid-cols-[30px_minmax(0,1fr)_auto] items-center gap-2.5 border-b border-line2 px-3.5 py-2.5 text-text no-underline hover:bg-panel2",
+                    wide && "px-5 py-3",
                     row.id === currentId && "bg-panel2",
                     i === active && "outline-2 -outline-offset-2 outline-line-hi outline-solid",
                   )}
                   data-testid="account-row"
                 >
                   {row.id === currentId ? (
-                    <span aria-hidden className="absolute inset-y-0 start-0 w-[3px] bg-(--tint)" />
+                    <span aria-hidden className="absolute inset-y-0 start-0 w-[3px] bg-red" />
                   ) : null}
                   <Avatar size="sm" tone={row.from === "recent" ? "dark" : "plain"}>
                     {row.from === "recent" ? (
@@ -215,7 +240,9 @@ export function AccountList({
                   <span
                     className={cn(
                       "font-mono text-[11px]",
-                      row.from === "appeals" ? TONE_TEXT[ageTone(row.at, now)] : "text-faint",
+                      row.from === "appeals" && ageTone(row.at, now) === "red"
+                        ? "font-bold text-red-text"
+                        : "text-muted",
                     )}
                   >
                     {/* an account opened after this list was drawn reads "now", not "in 1 s" */}
@@ -258,10 +285,7 @@ export function AccountList({
       <p className="m-0 border-t border-line2 px-3.5 py-2 text-[11px] text-faint">
         {filter === "recent"
           ? t("recentNote")
-          : t("appealsNote", {
-              warn: THRESHOLDS.appealWarnHours,
-              red: THRESHOLDS.appealRedHours,
-            })}
+          : t("appealsNote", { red: THRESHOLDS.appealRedHours })}
       </p>
     </section>
   );

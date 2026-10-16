@@ -36,14 +36,6 @@ export const AGE = { warnAfterHours: 24, warnBeforeDueHours: 12 } as const;
 
 export type Tone = "red" | "warn" | "calm" | "done";
 
-/** The colour of each tone (tokens only). */
-export const TONE_VAR: Record<Tone, string> = {
-  red: "var(--red-text)",
-  warn: "var(--warn-text)",
-  calm: "var(--muted)",
-  done: "var(--faint)",
-};
-
 const HOUR = 3_600_000;
 
 export function toneOf(
@@ -252,7 +244,8 @@ export const SHORTCUTS = [
   { id: "prev", key: "k", scope: "list" },
   { id: "open", key: "Enter", scope: "list" },
   { id: "search", key: "/", scope: "list" },
-  { id: "reply", key: "r", scope: "case" },
+  // R refreshes on every moderator page (the toolbar): E writes the answer
+  { id: "reply", key: "e", scope: "case" },
   { id: "take", key: "t", scope: "case" },
   { id: "assign", key: "a", scope: "case" },
   { id: "status", key: "s", scope: "case" },

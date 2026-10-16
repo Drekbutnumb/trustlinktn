@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 
 import { LiveDot } from "@/components/brand";
-import { Button, Icon, Kbd } from "@/components/ui";
 import { isStaff, ModerationFrame, refreshModCounts } from "@/features/shell";
 import { usePathname, useRouter } from "@/i18n";
 import { useMe } from "@/lib/api";
@@ -17,7 +16,7 @@ import { Hero } from "./Hero";
 import { MinePart, MyWorkCard } from "./MyWork";
 import { NumbersPart } from "./NumbersPart";
 import { QueueBoard } from "./QueueBoard";
-import { Shortcuts, Since } from "./Shortcuts";
+import { Since, useHelpKeys } from "./Shortcuts";
 import { SystemCard } from "./SystemCard";
 import { WatchCard } from "./WatchCard";
 
@@ -89,6 +88,15 @@ export function OverviewScreen() {
   const subs = PARTS.map((id) => ({ id, label: t(`parts.${id}`), count: counts[id] }));
   const head = ready.claims_submitted?.head ?? [];
   const mineHref = `${pathname}?part=mine`;
+  const helpKeys = useHelpKeys(part);
+  const sys = stats.state === "ready" ? stats.data.queues : null;
+  // the tabs' numbers, as this page already read them (the same meaning as each section's)
+  const tabCounts = {
+    claims: ready.claims_submitted?.count,
+    tickets: ready.tickets?.count,
+    appeals: ready.appeals?.count,
+    system: sys ? sys.jobs_failing + sys.evidence_failed : undefined,
+  };
 
   return (
     <ModerationFrame
@@ -96,30 +104,30 @@ export function OverviewScreen() {
       subs={subs}
       sub={part}
       onSub={setPart}
-      actions={
-        <div className="ms-auto flex items-center gap-2.5">
-          <span className="inline-flex items-center gap-2 text-[12px] text-muted max-sm:hidden">
+      counts={tabCounts}
+      refresh={{ onRefresh: refresh, ownKey: true, testId: "overview-refresh" }}
+      help={{
+        testId: "overview-shortcuts",
+        notes: (
+          <p className="m-0 inline-flex items-center gap-2">
             <LiveDot size={8} />
             <Since at={refreshedAt} />
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={refresh}
-            data-testid="overview-refresh"
-            aria-keyshortcuts="r"
-          >
-            <Icon name="refresh" size={14} />
-            {t("refresh")}
-            <Kbd className="max-sm:hidden">R</Kbd>
-          </Button>
-        </div>
-      }
+          </p>
+        ),
+        groups: [{ title: t("shortcuts.k"), keys: helpKeys }],
+      }}
     >
       <div className="flex flex-col gap-6" data-testid="mod-overview" data-part={part}>
         {part === "today" ? (
           <>
-            <Hero slots={slots} mine={mine} briefing={briefing} now={now} />
+            <Hero
+              slots={slots}
+              mine={mine}
+              briefing={briefing}
+              now={now}
+              round={round}
+              admin={me?.role === "admin"}
+            />
             <div className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-[26px] max-[1100px]:grid-cols-1">
               <QueueBoard slots={slots} now={now} />
               <aside className="flex flex-col gap-6" data-testid="overview-side">
@@ -134,7 +142,6 @@ export function OverviewScreen() {
         ) : (
           <NumbersPart stats={stats} briefing={briefing} round={round} />
         )}
-        <Shortcuts part={part} />
       </div>
     </ModerationFrame>
   );

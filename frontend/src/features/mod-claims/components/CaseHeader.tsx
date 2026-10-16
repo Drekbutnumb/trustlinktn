@@ -1,25 +1,36 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useSyncExternalStore } from "react";
 
-import { Chip, Icon, Mono } from "@/components/ui";
-import { Link } from "@/i18n";
-import { disputeHref, moderationHref } from "@/lib/routes";
+import { Icon, Mono } from "@/components/ui";
+import { cn } from "@/lib/utils";
 
 import type { ClaimCase, QueueItem } from "../api";
-import { casePartsOf, CASE_PART_ICON, isKnown } from "../data";
-import { Code, CopyId, DateText, Highlight, Label, Panel, useLabels, When } from "./bits";
+import { casePartsOf, CASE_PART_ICON, isClosedStatus, isKnown } from "../data";
+import { Code, CopyId, DateText, Highlight, Panel, StatusChip, useLabels, When } from "./bits";
+import { EvidenceStrip } from "./EvidenceStrip";
 
-/** The public state's chip (it describes the evidence: Non vérifié, Revue finale, Vérifié). */
-const PUBLIC_STATE_CHIP = {
-  unverified: "neutral",
-  final_review: "warn",
-  verified: "green",
-} as const;
+function onHash(change: () => void) {
+  window.addEventListener("hashchange", change);
+  return () => window.removeEventListener("hashchange", change);
+}
+
+/** The anchor of the part the reader jumped to last (`#case-<part>`), for the tab row. */
+function useHash(): string {
+  return useSyncExternalStore(
+    onHash,
+    () => window.location.hash,
+    () => "",
+  );
+}
 
 /**
- * The top of a case: number and ids, the states, the title, the facts of the filing as tiles,
- * the links to the public page and to the reporter's account, and the jump links to each part.
+ * The top of a case: number and id, the states as outline chips, the title, the facts of the
+ * filing in one mono line (amount · platform · who reports whom · filed · date of the facts), the
+ * files with what the automatic check read in each, then the parts of the case as a row of tabs.
+ * Empty facts are not shown here: the type lives with the checks, the deadline with the entries,
+ * the outcome with the story.
  */
 export function CaseHeader({
   c,
@@ -32,162 +43,151 @@ export function CaseHeader({
 }) {
   const t = useTranslations("modClaims");
   const labels = useLabels();
+  const hash = useHash();
   const k = c.claim;
-  const type = labels.type(k.type);
-  const facts: { id: string; value: React.ReactNode }[] = [
-    {
-      id: "amount",
-      value: k.amount ? (
-        <Mono className="text-[15px] font-bold">
-          {k.amount} {k.currency}
-        </Mono>
-      ) : (
-        "—"
-      ),
-    },
-    { id: "incident", value: <DateText at={k.incident_date} withTime={false} /> },
-    { id: "filed", value: <When at={k.created_at} className="text-[12.5px] text-text" /> },
-    {
-      id: "deadline",
-      value: c.response_deadline ? (
-        <When at={c.response_deadline} className="text-[12.5px] text-text" />
-      ) : (
-        "—"
-      ),
-    },
-    { id: "platform", value: labels.platform(k.platform) ?? labels.carrier(k.carrier_code) ?? "—" },
-    { id: "direction", value: <Code list="directions" code={k.direction} /> },
-    {
-      id: "type",
-      value: (
-        <span>
-          {type ?? t("list.unclassified")}
-          {k.classified_by ? (
-            <span className="block text-[11px] text-muted">
-              {t("case.classifiedBy")} <Code list="classifiedBy" code={k.classified_by} />
-            </span>
-          ) : null}
-        </span>
-      ),
-    },
-    {
-      id: "outcome",
-      value: k.outcome ? labels.outcome(k.outcome) : t("case.noOutcome"),
-    },
-  ];
-  return (
-    <Panel
-      className="@container relative overflow-hidden p-5 max-sm:p-4"
-      data-testid="mod-claim-header"
-    >
-      <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-(--tint)" />
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex h-7 items-center gap-1 rounded-md border border-line bg-transparent px-2 text-[12px] font-bold text-text lg:hidden rtl:[&_svg]:-scale-x-100"
-          data-testid="mod-claim-back"
-        >
-          <Icon name="arrowLeft" size={13} />
-          {t("case.backToList")}
-        </button>
-        {k.case_number ? (
-          <Mono className="text-[12px] font-bold text-text">{k.case_number}</Mono>
-        ) : (
-          <span className="font-mono text-[10.5px] tracking-[0.1em] text-muted uppercase">
-            {t("case.noCaseNumber")}
+  const where = labels.platform(k.platform) ?? labels.carrier(k.carrier_code);
+  // "Revue finale" already says the claim waits for its final review
+  const fastChip = (k.final_review_pending || k.fast_tracked) && k.public_state !== "final_review";
+  type Fact = { id: string; node: React.ReactNode };
+  const meta = (
+    [
+      k.amount
+        ? {
+            id: "amount",
+            node: (
+              <span className="font-bold text-text">
+                {k.amount} {k.currency}
+              </span>
+            ),
+          }
+        : null,
+      where ? { id: "platform", node: <span className="text-text">{where}</span> } : null,
+      { id: "direction", node: <Code list="directions" code={k.direction} /> },
+      {
+        id: "filed",
+        node: (
+          <span className="inline-flex items-center gap-1">
+            {t("case.meta.filed")} <When at={k.created_at} className="text-[11.5px] text-text" />
           </span>
-        )}
-        <CopyId id={k.id} />
-        <span className="flex-1" />
-        <Chip variant="strong" data-testid="mod-claim-status">
-          <Code list="statuses" code={k.status} />
-        </Chip>
-        {k.public_state && isKnown("publicStates", k.public_state) ? (
-          <Chip variant={PUBLIC_STATE_CHIP[k.public_state]}>
-            <Code list="publicStates" code={k.public_state} />
-          </Chip>
-        ) : null}
-        <Chip variant="neutral">
-          <Icon name={k.visibility === "private" ? "lock" : "eye"} size={11} />
-          <Code list="visibility" code={k.visibility} />
-        </Chip>
-        {k.final_review_pending || k.fast_tracked ? (
-          <Chip variant="accent">
-            <Icon name="sparkles" size={11} />
-            {k.final_review_pending ? t("case.finalReviewPending") : t("case.fastTracked")}
-          </Chip>
-        ) : null}
-        {k.content_hidden ? <Chip variant="warn">{t("case.contentHidden")}</Chip> : null}
-        {item?.assigned_to_me ? (
-          <Chip variant="green">
-            <Icon name="userCheck" size={11} />
-            {t("badges.assigned_me")}
-          </Chip>
-        ) : null}
+        ),
+      },
+      {
+        id: "incident",
+        node: (
+          <span className="inline-flex items-center gap-1">
+            {t("case.meta.incident")}{" "}
+            <span className="text-text">
+              <DateText at={k.incident_date} withTime={false} />
+            </span>
+          </span>
+        ),
+      },
+    ] as (Fact | null)[]
+  ).filter((x): x is Fact => x !== null);
+
+  return (
+    <Panel className="overflow-hidden" data-testid="mod-claim-header">
+      <div className="p-5 max-sm:p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex h-7 items-center gap-1 rounded-md border border-line bg-transparent px-2 text-[12px] font-bold text-text lg:hidden rtl:[&_svg]:-scale-x-100"
+            data-testid="mod-claim-back"
+          >
+            <Icon name="arrowLeft" size={13} />
+            {t("case.backToList")}
+          </button>
+          {k.case_number ? (
+            <Mono className="text-[12px] font-bold text-text">{k.case_number}</Mono>
+          ) : (
+            <span className="font-mono text-[10.5px] tracking-[0.1em] text-muted uppercase">
+              {t("case.noCaseNumber")}
+            </span>
+          )}
+          <CopyId id={k.id} />
+          <span className="flex-1" />
+          <span className="flex flex-wrap items-center gap-1">
+            <StatusChip
+              tone={isClosedStatus(k.status) ? "done" : "idle"}
+              data-testid="mod-claim-status"
+            >
+              <Code list="statuses" code={k.status} />
+            </StatusChip>
+            {k.public_state && isKnown("publicStates", k.public_state) ? (
+              <StatusChip tone={k.public_state === "verified" ? "done" : "idle"}>
+                <Code list="publicStates" code={k.public_state} />
+              </StatusChip>
+            ) : null}
+            <StatusChip icon={k.visibility === "private" ? "lock" : "eye"}>
+              <Code list="visibility" code={k.visibility} />
+            </StatusChip>
+            {fastChip ? (
+              <StatusChip icon="sparkles">
+                {k.final_review_pending ? t("case.finalReviewPending") : t("case.fastTracked")}
+              </StatusChip>
+            ) : null}
+            {k.content_hidden ? (
+              <StatusChip tone="todo">{t("case.contentHidden")}</StatusChip>
+            ) : null}
+            {item?.assigned_to_me ? (
+              <StatusChip icon="userCheck">{t("badges.assigned_me")}</StatusChip>
+            ) : null}
+          </span>
+        </div>
+
+        <h2
+          id="case-title"
+          className="m-0 mt-3 font-display text-[24px] leading-tight font-bold max-sm:text-[20px]"
+        >
+          <Highlight text={k.title} words={c.label_words_found} />
+        </h2>
+
+        <p
+          className="m-0 mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11.5px] leading-snug text-muted"
+          data-testid="mod-claim-meta"
+        >
+          {meta.map((m, i) => (
+            <span key={m.id} className="inline-flex items-center gap-2">
+              {i > 0 ? (
+                <span aria-hidden className="text-faint">
+                  ·
+                </span>
+              ) : null}
+              {m.node}
+            </span>
+          ))}
+        </p>
+
+        <EvidenceStrip c={c} />
       </div>
 
-      <h2
-        id="case-title"
-        className="m-0 mt-3 font-display text-[24px] leading-tight font-bold max-sm:text-[20px]"
+      <nav
+        aria-label={t("case.partsAria")}
+        className="flex h-9 [scrollbar-width:none] items-stretch overflow-x-auto border-t border-line2 px-2"
+        data-testid="mod-claim-parts"
       >
-        <Highlight text={k.title} words={c.label_words_found} />
-      </h2>
-
-      <dl className="m-0 mt-4 grid grid-cols-4 overflow-hidden rounded-lg border border-line2 bg-input @max-2xl:grid-cols-2">
-        {facts.map((f) => (
-          <div
-            key={f.id}
-            className="border-e border-b border-line2 px-3.5 py-2.5 @max-2xl:[&:nth-child(2n)]:border-e-0 [&:nth-child(4n)]:border-e-0"
-          >
-            <dt>
-              <Label>{t(`case.facts.${f.id}` as "case.facts.amount")}</Label>
-            </dt>
-            <dd className="m-0 mt-1 text-[13px] leading-snug">{f.value}</dd>
-          </div>
-        ))}
-      </dl>
-
-      {k.outcome && c.outcome_reason ? (
-        <p className="m-0 mt-3 rounded-lg border border-line2 bg-panel2 px-3.5 py-2.5 text-[13px]">
-          <Label className="mb-1">{t("case.outcomeReason")}</Label>
-          {c.outcome_reason}
-        </p>
-      ) : null}
-
-      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
-        {k.case_number && k.visibility === "public" ? (
-          <Link
-            href={disputeHref(k.case_number)}
-            className="inline-flex items-center gap-1.5 font-bold text-text"
-            data-testid="mod-claim-public-link"
-          >
-            <Icon name="eye" size={14} />
-            {t("case.publicPage")}
-          </Link>
-        ) : null}
-        <Link
-          href={moderationHref("users", c.reporter.user_id)}
-          className="inline-flex items-center gap-1.5 font-bold text-text"
-          data-testid="mod-claim-reporter-link"
-        >
-          <Icon name="user" size={14} />
-          {t("case.reporterAccount")}
-        </Link>
-        <span className="flex-1" />
-        <nav aria-label={t("case.partsAria")} className="flex flex-wrap gap-1">
-          {casePartsOf(c).map((p) => (
+        {casePartsOf(c).map((p) => {
+          const on = hash === `#case-${p}`;
+          return (
             <a
               key={p}
               href={`#case-${p}`}
-              className="inline-flex h-7 items-center gap-1 rounded-md border border-line px-2 text-[11.5px] font-semibold text-muted no-underline hover:bg-panel2 hover:text-text"
+              aria-current={on ? "location" : undefined}
+              className={cn(
+                "relative inline-flex shrink-0 items-center gap-1.5 px-2.5 text-[12px] font-semibold no-underline",
+                "after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full",
+                on
+                  ? "text-text after:bg-text"
+                  : "text-muted after:bg-transparent hover:text-text hover:after:bg-line-hi",
+              )}
             >
               <Icon name={CASE_PART_ICON[p]} size={12} />
               {t(`parts.${p}` as "parts.story")}
             </a>
-          ))}
-        </nav>
-      </div>
+          );
+        })}
+      </nav>
     </Panel>
   );
 }

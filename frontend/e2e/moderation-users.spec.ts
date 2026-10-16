@@ -1,6 +1,6 @@
 /**
  * Moderation › Comptes (src/features/mod-users), against the real backend and the demo seed, as
- * the demo moderator: the search page (the phone search is admin-only, the id opens an account),
+ * the demo moderator: the toolbar's lookup (an id opens an account; by number it is admin-only),
  * one account (facts, stores, parts kept in ?part=, a link reopens the same view), the lists
  * (recent accounts, sanction appeals waiting), a sanction given and lifted with ready reasons
  * (a missing or too short reason keeps Confirm off), the keys. Words are the app's French messages.
@@ -50,23 +50,30 @@ async function liftAll(page: Page): Promise<void> {
   }
 }
 
-test("the search page: phone search for admins only, open by id", async ({ page, request }) => {
+test("the toolbar's lookup: an id opens the account, a number is for admins", async ({
+  page,
+  request,
+}) => {
   await requireDevTools(request);
   await signInAs(page, demo.personas.moderator);
   await page.goto("/moderation/users");
   await expect(page.getByTestId("mod-tab-users")).toHaveAttribute("aria-current", "page");
-  await expect(page.getByTestId("account-search")).toContainText("Trouver un compte");
-  // the moderator has no phone search here: one line instead of a broken form
-  await expect(page.getByTestId("account-search").getByTestId("admin-only")).toContainText(
-    "Réservé aux administrateurs",
-  );
-  await page.getByTestId("id-open-input").fill("pas-un-identifiant");
-  await page.getByTestId("id-open").getByRole("button", { name: "Ouvrir" }).click();
-  await expect(page.getByTestId("id-open")).toContainText("Ce n'est pas un identifiant de compte.");
+  // one lookup only: the toolbar's; the page itself is the list
+  await expect(page.getByTestId("mod-users")).toBeVisible();
+  await expect(page.getByTestId("account-list")).toBeVisible();
+  const lookup = page.getByTestId("mod-search-input");
+  const status = page.getByTestId("mod-search-status");
+  await lookup.fill("pas-un-identifiant");
+  await lookup.press("Enter");
+  await expect(status).toContainText("Ni un numéro ni un identifiant de compte");
+  // the moderator has no phone search: one line instead of a broken form
+  await lookup.fill("+216 20 123 456");
+  await lookup.press("Enter");
+  await expect(status).toContainText("réservé aux administrateurs");
 
   const id = await accountId(request, demo.personas.verifiedStoreOwner);
-  await page.getByTestId("id-open-input").fill(id);
-  await page.getByTestId("id-open").getByRole("button", { name: "Ouvrir" }).click();
+  await lookup.fill(id);
+  await lookup.press("Enter");
   await expect(page).toHaveURL(new RegExp(`/moderation/users/${id}$`));
   await expect(page.getByTestId("account-name")).toHaveText("chic.shop");
 });
@@ -185,14 +192,20 @@ test("a moderator gives a filing suspension, then lifts it", async ({ page, requ
   await expectNoLabels(page);
 });
 
-test("keys: ? lists the shortcuts, a wrong id says so", async ({ page, request }) => {
+test("keys: ? lists the shortcuts and where accounts come from, a wrong id says so", async ({
+  page,
+  request,
+}) => {
   await requireDevTools(request);
   await signInAs(page, demo.personas.moderator);
   await page.goto("/moderation/users");
-  await expect(page.getByTestId("account-search")).toBeVisible();
+  await expect(page.getByTestId("mod-users")).toBeVisible();
   await page.keyboard.press("?");
-  await expect(page.getByTestId("shortcuts-dialog")).toContainText("nouvelle sanction");
+  const help = page.getByTestId("shortcuts-dialog");
+  await expect(help).toContainText("nouvelle sanction");
+  await expect(help).toContainText("D'où viennent les comptes");
   await page.keyboard.press("Escape");
+  await expect(help).toHaveCount(0);
 
   await page.goto("/moderation/users/00000000-0000-0000-0000-000000000000");
   await expect(page.getByTestId("account-not-found")).toContainText(

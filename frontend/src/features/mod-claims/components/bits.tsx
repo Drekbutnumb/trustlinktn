@@ -51,6 +51,59 @@ export function Section({
   );
 }
 
+/** The dot of a state: waiting (faint), needs a look (amber), over (green, the only green). */
+const DOT = {
+  idle: "bg-faint",
+  todo: "bg-warn-text",
+  done: "bg-green",
+} as const;
+export type DotTone = keyof typeof DOT;
+
+/**
+ * A state as a chip: a neutral outline, the words in the text colour, a 6 px dot (or an icon for
+ * a fact like "private"). Never filled: green and amber stay on the dot.
+ */
+export function StatusChip({
+  tone = "idle",
+  icon,
+  children,
+  className,
+  ...props
+}: React.ComponentProps<"span"> & { tone?: DotTone; icon?: IconName }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex h-[22px] shrink-0 items-center gap-1.5 rounded-xs border border-line-hi bg-transparent px-2 text-[11px] leading-none font-bold whitespace-nowrap text-text",
+        className,
+      )}
+      {...props}
+    >
+      {icon ? (
+        <Icon name={icon} size={11} className="shrink-0 text-muted" />
+      ) : (
+        <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", DOT[tone])} />
+      )}
+      {children}
+    </span>
+  );
+}
+
+/** The word "en retard" (the one age the page marks, in red). */
+export function LateWord({ className }: { className?: string }) {
+  const t = useTranslations("modClaims.list");
+  return (
+    <span
+      className={cn(
+        "font-mono text-[10px] font-bold tracking-[0.06em] whitespace-nowrap text-red-text uppercase",
+        className,
+      )}
+      data-testid="mod-claims-late"
+    >
+      {t("late")}
+    </span>
+  );
+}
+
 /** The panel every part sits in (the app's card). */
 export function Panel({ children, className, ...props }: React.ComponentProps<"div">) {
   return (

@@ -4,15 +4,15 @@ import { ExternalLink, RefreshCw } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { Button, Chip, KeyValue, KeyValueList, toast } from "@/components/ui";
+import { Button, KeyValue, KeyValueList, toast } from "@/components/ui";
 import { refreshModCounts } from "@/features/shell";
 import { ApiError } from "@/lib/api";
 import { useLookupWords } from "@/lib/lookups";
 
 import { reprocessEvidence, type Review } from "../api";
-import { flattenMeta, META_KEYS, PROCESSING_CHIP } from "../data";
+import { flattenMeta, META_KEYS, PROCESSING_DOT } from "../data";
 import { useErrorText } from "../hooks";
-import { CopyId, Eyebrow, Refused, useSize } from "./bits";
+import { CopyId, Eyebrow, Refused, StatusChip, useSize } from "./bits";
 import { ConfirmDialog } from "./ConfirmDialog";
 
 /**
@@ -71,9 +71,9 @@ export function FilePanel({
           <KeyValue
             label={t("processing")}
             value={
-              <Chip variant={PROCESSING_CHIP[review.processing_status] ?? "neutral"}>
+              <StatusChip tone={PROCESSING_DOT[review.processing_status] ?? "idle"}>
                 {words(`processing.${review.processing_status}` as "processing.pending")}
-              </Chip>
+              </StatusChip>
             }
           />
           <KeyValue label={t("strength")} value={String(ev.strength_level)} mono />

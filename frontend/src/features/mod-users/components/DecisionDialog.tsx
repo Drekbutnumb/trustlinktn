@@ -81,7 +81,7 @@ export function DecisionDialog({
           <DialogTitle>{title}</DialogTitle>
           {description ? <DialogDescription>{description}</DialogDescription> : null}
           {irreversible ? (
-            <p className="m-0 mt-1 inline-flex items-center gap-1.5 text-[12.5px] font-bold text-warn-text">
+            <p className="m-0 mt-1 inline-flex items-center gap-1.5 text-[12.5px] font-bold text-text">
               <Icon name="alert" size={14} />
               {t("irreversible")}
             </p>

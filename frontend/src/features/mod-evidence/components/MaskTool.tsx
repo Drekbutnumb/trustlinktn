@@ -37,9 +37,11 @@ import { ReporterMasks } from "./ReporterMasks";
 import { Stage, StageBroken } from "./Stage";
 
 /**
- * The masking tool of an image: the image large with the proposed zones (colour per kind), the
- * zones to confirm or reject (C / X, N for the next one), a new zone drawn by dragging (R for over
- * the others), the zoom, the original or the masked preview (M), the reporter's own zones (A / E).
+ * The masking tool of an image: the tool row, the zones as a strip under it (only when there are
+ * some: C / X to decide, N for the next one), the reporter's own zones (A / E), then the image at
+ * the panel's full width (fit to the height of the screen) with the proposed zones over it (colour
+ * per kind), a new zone drawn by dragging (R for over the others), the zoom, the original or the
+ * masked preview (M).
  */
 export function MaskTool({
   review,
@@ -200,141 +202,46 @@ export function MaskTool({
   }
 
   return (
-    <div
-      className="grid grid-cols-[minmax(0,1fr)_268px] items-start gap-4 max-[1180px]:grid-cols-1"
-      data-testid="mask-tool"
-    >
-      <div className="flex min-w-0 flex-col gap-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <SegmentedSwitch
-            size="sm"
-            aria-label={t("tool.viewAria")}
-            options={views.map((v) => ({ value: v, label: t(`views.${v}` as "views.original") }))}
-            value={view}
-            onValueChange={setView}
-            data-testid="mask-view"
-          />
-          <KeyHint action="view" />
-          <span className="flex-1" />
-          <span className="inline-flex items-center gap-1 rounded-md border border-line bg-panel p-0.5">
-            <ToolButton label={t("tool.zoomOut")} onClick={() => setZoom((z) => zoomStep(z, -1))}>
-              <ZoomOut size={15} aria-hidden />
-            </ToolButton>
-            <Mono className="w-11 text-center text-[11.5px] text-muted" data-testid="mask-zoom">
-              {Math.round(zoom * 100)}%
-            </Mono>
-            <ToolButton label={t("tool.zoomIn")} onClick={() => setZoom((z) => zoomStep(z, 1))}>
-              <ZoomIn size={15} aria-hidden />
-            </ToolButton>
-            <ToolButton label={t("tool.fit")} onClick={() => setZoom(1)}>
-              <Maximize2 size={14} aria-hidden />
-            </ToolButton>
-          </span>
-          <Button
-            size="sm"
-            variant={drawMode ? "primary" : "outline"}
-            aria-pressed={drawMode}
-            onClick={() => setDrawMode((v) => !v)}
-            disabled={view === "published"}
-            data-testid="mask-draw"
-          >
-            <SquareDashed size={14} aria-hidden />
-            {t("tool.draw")}
-            <KeyHint action="draw" className={drawMode ? "border-current text-current" : ""} />
-          </Button>
-        </div>
-        {draft && drawn ? (
-          <div
-            role="group"
-            aria-label={t("tool.newBox")}
-            className="flex flex-wrap items-center gap-1.5 rounded-lg border border-red-line bg-panel2 px-2.5 py-2"
-            data-testid="draft-strip"
-          >
-            <strong className="me-1 text-[12.5px]">{t("tool.newBox")}</strong>
-            {BOX_KINDS.map((k) => (
-              <button
-                key={k}
-                type="button"
-                aria-pressed={kind === k}
-                onClick={() => setKind(k)}
-                className={cn(
-                  "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[12px] font-bold",
-                  kind === k
-                    ? "border-text bg-text text-bg"
-                    : "border-line bg-transparent text-muted hover:text-text",
-                )}
-                data-testid={`draft-kind-${k}`}
-              >
-                <span
-                  aria-hidden
-                  className="size-2 rounded-full"
-                  style={{ background: BOX_COLOR[k] }}
-                />
-                {words(k)}
-              </button>
-            ))}
-            <span className="flex-1" />
-            <Button
-              ref={addRef}
-              size="sm"
-              loading={busy === "draft"}
-              onClick={() => void add()}
-              data-testid="draft-add"
-            >
-              {t("tool.add")}{" "}
-              <Kbd className="border-current px-1 py-0 text-[10px] text-current">↵</Kbd>
-            </Button>
-            <Button size="sm" variant="ghost" onClick={cancelDraft}>
-              {t("tool.cancel")} <KeyHint action="cancel" />
-            </Button>
-          </div>
-        ) : (
-          <p className="m-0 text-[12px] text-faint">
-            {view === "masked"
-              ? t("tool.maskedNote")
-              : view === "published"
-                ? t("tool.publishedNote")
-                : drawMode
-                  ? t("tool.drawing")
-                  : t("tool.dragHint")}
-          </p>
-        )}
-        {broken ? (
-          <StageBroken onReload={onReload} />
-        ) : (
-          <Stage
-            src={
-              view === "published" && review.published_url
-                ? review.published_url
-                : review.preview_url
-            }
-            alt={t(view === "published" ? "tool.altPublished" : "tool.alt")}
-            width={width}
-            height={height}
-            view={view}
-            zoom={zoom}
-            boxes={boxes}
-            masks={review.reporter_masks}
-            selected={selected}
-            onSelect={setSelected}
-            drawMode={drawMode}
-            draft={draft}
-            onDraft={(f) => {
-              setDraft(f);
-              setDrawn(false);
-            }}
-            onDrawn={(f) => {
-              setDraft(f);
-              setDrawn(true);
-            }}
-            onBroken={() => setBroken(true)}
-          />
-        )}
-        <p className="m-0 font-mono text-[10.5px] text-faint" dir="ltr">
-          {width}×{height} px
-        </p>
+    <div className="flex min-w-0 flex-col gap-2.5" data-testid="mask-tool">
+      <div className="flex flex-wrap items-center gap-2">
+        <SegmentedSwitch
+          size="sm"
+          aria-label={t("tool.viewAria")}
+          options={views.map((v) => ({ value: v, label: t(`views.${v}` as "views.original") }))}
+          value={view}
+          onValueChange={setView}
+          data-testid="mask-view"
+        />
+        <KeyHint action="view" />
+        <span className="flex-1" />
+        <span className="inline-flex items-center gap-1 rounded-md border border-line bg-panel p-0.5">
+          <ToolButton label={t("tool.zoomOut")} onClick={() => setZoom((z) => zoomStep(z, -1))}>
+            <ZoomOut size={15} aria-hidden />
+          </ToolButton>
+          <Mono className="w-11 text-center text-[11.5px] text-muted" data-testid="mask-zoom">
+            {Math.round(zoom * 100)}%
+          </Mono>
+          <ToolButton label={t("tool.zoomIn")} onClick={() => setZoom((z) => zoomStep(z, 1))}>
+            <ZoomIn size={15} aria-hidden />
+          </ToolButton>
+          <ToolButton label={t("tool.fit")} onClick={() => setZoom(1)}>
+            <Maximize2 size={14} aria-hidden />
+          </ToolButton>
+        </span>
+        <Button
+          size="sm"
+          variant={drawMode ? "secondary" : "outline"}
+          aria-pressed={drawMode}
+          onClick={() => setDrawMode((v) => !v)}
+          disabled={view === "published"}
+          data-testid="mask-draw"
+        >
+          <SquareDashed size={14} aria-hidden />
+          {t("tool.draw")}
+          <KeyHint action="draw" />
+        </Button>
       </div>
-      <aside className="flex flex-col gap-4">
+      {boxes.length ? (
         <BoxList
           boxes={boxes}
           selected={selected}
@@ -342,18 +249,105 @@ export function MaskTool({
           onDecide={(b, s) => void decide(b, s)}
           busy={busy}
         />
-        <ReporterMasks
-          masks={review.reporter_masks}
-          ask={ask}
-          onAsk={setAsk}
-          onDecide={decideMasks}
-          errorText={errorText}
-        />
-        <p className="m-0 flex flex-wrap items-center gap-1 text-[11.5px] leading-relaxed text-faint">
-          <KeyHint action="nextBox" /> {t("tool.keyNext")} · <KeyHint action="confirm" />{" "}
-          {t("boxes.confirm")} · <KeyHint action="reject" /> {t("boxes.reject")}
+      ) : null}
+      <ReporterMasks
+        masks={review.reporter_masks}
+        ask={ask}
+        onAsk={setAsk}
+        onDecide={decideMasks}
+        errorText={errorText}
+      />
+      {draft && drawn ? (
+        <div
+          role="group"
+          aria-label={t("tool.newBox")}
+          className="flex flex-wrap items-center gap-1.5 rounded-lg border border-line-hi bg-panel2 px-2.5 py-2"
+          data-testid="draft-strip"
+        >
+          <strong className="me-1 text-[12.5px]">{t("tool.newBox")}</strong>
+          {BOX_KINDS.map((k) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={kind === k}
+              onClick={() => setKind(k)}
+              className={cn(
+                "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[12px] font-bold",
+                kind === k
+                  ? "border-text bg-text text-bg"
+                  : "border-line bg-transparent text-muted hover:text-text",
+              )}
+              data-testid={`draft-kind-${k}`}
+            >
+              <span
+                aria-hidden
+                className="size-2 rounded-full"
+                style={{ background: BOX_COLOR[k] }}
+              />
+              {words(k)}
+            </button>
+          ))}
+          <span className="flex-1" />
+          <Button
+            ref={addRef}
+            size="sm"
+            variant="secondary"
+            loading={busy === "draft"}
+            onClick={() => void add()}
+            data-testid="draft-add"
+          >
+            {t("tool.add")}{" "}
+            <Kbd className="border-current px-1 py-0 text-[10px] text-current">↵</Kbd>
+          </Button>
+          <Button size="sm" variant="ghost" onClick={cancelDraft}>
+            {t("tool.cancel")} <KeyHint action="cancel" />
+          </Button>
+        </div>
+      ) : (
+        <p className="m-0 text-[12px] text-faint">
+          {view === "masked"
+            ? t("tool.maskedNote")
+            : view === "published"
+              ? t("tool.publishedNote")
+              : drawMode
+                ? t("tool.drawing")
+                : boxes.length
+                  ? t("tool.dragHint")
+                  : t("boxes.none")}
         </p>
-      </aside>
+      )}
+      {broken ? (
+        <StageBroken onReload={onReload} />
+      ) : (
+        <Stage
+          src={
+            view === "published" && review.published_url ? review.published_url : review.preview_url
+          }
+          alt={t(view === "published" ? "tool.altPublished" : "tool.alt")}
+          width={width}
+          height={height}
+          view={view}
+          zoom={zoom}
+          boxes={boxes}
+          masks={review.reporter_masks}
+          selected={selected}
+          onSelect={setSelected}
+          drawMode={drawMode}
+          draft={draft}
+          onDraft={(f) => {
+            setDraft(f);
+            setDrawn(false);
+          }}
+          onDrawn={(f) => {
+            setDraft(f);
+            setDrawn(true);
+          }}
+          onBroken={() => setBroken(true)}
+        />
+      )}
+      <p className="m-0 font-mono text-[10.5px] text-faint" dir="ltr">
+        {width}×{height} px
+      </p>
     </div>
   );
 }

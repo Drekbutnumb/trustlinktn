@@ -38,6 +38,7 @@ import {
   rowMatches,
   sameValue,
   sectionError,
+  SHORTCUTS,
   shortcutsFor,
   shortId,
   sortJobs,
@@ -428,6 +429,9 @@ describe("log and keyboard", () => {
     const jobs = shortcutsFor("jobs").map((s) => s.action);
     expect(jobs).toContain("retry");
     expect(jobs).not.toContain("reset");
+    // R (refresh) is the toolbar's on every moderator page: a job is retried with T
+    expect(shortcutsFor("jobs").find((s) => s.action === "retry")?.keys).toEqual(["T"]);
+    expect(SHORTCUTS.some((s) => s.keys.includes("R") || s.keys.includes("U"))).toBe(false);
     expect(shortcutsFor("settings").map((s) => s.action)).toContain("reset");
   });
   it("shortens an id to 8 characters", () => {

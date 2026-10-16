@@ -71,7 +71,7 @@ export function ReasonField({
         data-testid={testId}
       />
       <p className="m-0 flex items-center justify-between gap-2 text-[11.5px]">
-        <span className={long >= min ? "text-faint" : "text-warn-text"}>
+        <span className={long >= min ? "text-faint" : "font-semibold text-text"}>
           {long >= min ? "" : minNote}
         </span>
         <span className="font-mono text-faint">

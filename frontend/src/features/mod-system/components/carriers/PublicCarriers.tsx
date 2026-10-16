@@ -15,13 +15,9 @@ import { CarrierFacts } from "./CarrierFacts";
  */
 export function PublicCarriers() {
   const t = useTranslations("modSystem.carriers");
-  const lists = useTranslations("modSystem.lists");
   const load = useLoad(publicCarriers, "public-carriers");
   return (
     <div className="flex flex-col gap-3" data-testid="system-carriers-readonly">
-      <p className="m-0 text-[12px] text-muted" data-testid="system-readonly-note">
-        {lists("readOnly")}
-      </p>
       {load.error && !load.data ? <ErrorLine error={load.error} /> : null}
       {load.status === "loading" && !load.data ? <ListSkeleton rows={4} /> : null}
       {load.data && load.data.length === 0 ? (

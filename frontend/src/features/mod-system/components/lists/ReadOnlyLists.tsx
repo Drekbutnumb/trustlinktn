@@ -8,14 +8,14 @@ import { wordIn, type Words } from "@/lib/lookups";
 
 import { isWordList, listOf, type ListId, type WordListId } from "../../data";
 import { ErrorLine, ListSkeleton } from "../common";
-import { useQueryState } from "../hooks";
+import { useOnRefresh, useQueryState } from "../hooks";
 import { ListChips } from "./ListChips";
 import { useAppLabel, useOutcomeFact, useRowDescription } from "./parts";
 
 /**
  * Listes for a moderator: what the platform uses today, read from the public reference
  * (`GET /reference`): the active rows of the claim lists, every code of the other lists with its
- * words. Changing them is an administrator's work (one line says so).
+ * words. Changing them is an administrator's work (the section's job line says "Lecture seule").
  */
 export function ReadOnlyLists() {
   const t = useTranslations("modSystem.lists");
@@ -23,6 +23,7 @@ export function ReadOnlyLists() {
   const list = listOf(q.get("list"));
   const ref = useReference();
   const data = ref.data;
+  useOnRefresh(() => void ref.reload().catch(() => undefined));
   const count = (id: ListId): number | null => {
     if (!data) return null;
     if (isWordList(id)) return Object.keys(data.names?.[id] ?? {}).length;
@@ -36,9 +37,6 @@ export function ReadOnlyLists() {
   return (
     <div className="flex flex-col gap-3" data-testid="system-lists-readonly">
       <ListChips list={list} count={count} onPick={(l) => q.set({ list: l })} />
-      <p className="m-0 text-[12px] text-muted" data-testid="system-readonly-note">
-        {t("readOnly")}
-      </p>
       <div className="overflow-clip rounded-xl border border-line bg-panel">
         {ref.error && !data ? <ErrorLine error={ref.error} className="p-4" /> : null}
         {!data && !ref.error ? <ListSkeleton /> : null}

@@ -14,6 +14,7 @@ import {
   headOf,
   itemHref,
   labelEvery,
+  lastWeek,
   linePath,
   niceMax,
   oldestWaiting,
@@ -282,5 +283,21 @@ describe("the briefing's facts", () => {
   it("says when the oldest age is unknown", () => {
     const facts = briefingFacts({ claims_waiting_review: 2, oldest_waiting_hours: null });
     expect(facts[0]?.values).toEqual({ n: 2, h: -1 });
+  });
+});
+
+describe("lastWeek", () => {
+  it("adds up the days for the strip that replaces an empty last 24 hours", () => {
+    const day = (filed: number, approved: number, lookups: number) => ({
+      claims_filed: filed,
+      claims_approved: approved,
+      lookups,
+    });
+    expect(lastWeek([day(1, 0, 4), day(2, 1, 0), day(0, 0, 3)])).toEqual([
+      { key: "claims_filed", n: 3 },
+      { key: "claims_approved", n: 1 },
+      { key: "lookups", n: 7 },
+    ]);
+    expect(lastWeek([]).every((x) => x.n === 0)).toBe(true);
   });
 });

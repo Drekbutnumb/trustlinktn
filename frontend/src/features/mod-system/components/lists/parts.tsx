@@ -248,12 +248,15 @@ export function CodeField({
 /** "Actif" / "Inactif" chip of a row. */
 export function ActiveChip({ active }: { active: boolean }) {
   const t = useTranslations("modSystem.lists");
-  return active ? (
-    <Chip variant="green" dot>
-      {t("active")}
+  return (
+    <Chip
+      variant="neutral"
+      dot
+      dotClassName={active ? "bg-text" : "bg-line-hi"}
+      className={cn("border-line-hi bg-transparent", active ? "text-text" : "text-muted")}
+    >
+      {active ? t("active") : t("inactive")}
     </Chip>
-  ) : (
-    <Chip variant="neutral">{t("inactive")}</Chip>
   );
 }
 

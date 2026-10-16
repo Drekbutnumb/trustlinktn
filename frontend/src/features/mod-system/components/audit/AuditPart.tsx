@@ -3,15 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 
-import {
-  Button,
-  EmptyState,
-  Icon,
-  Kbd,
-  LoadMore,
-  Mono,
-  useCursorPagination,
-} from "@/components/ui";
+import { Button, EmptyState, Icon, LoadMore, Mono, useCursorPagination } from "@/components/ui";
 import { useMe } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +18,7 @@ import {
   UUID_PATTERN,
 } from "../../data";
 import { Ago, ErrorLine, FilterChip, ListSkeleton } from "../common";
-import { useAccountNames, useKeys, useQueryState } from "../hooks";
+import { useAccountNames, useKeys, useOnRefresh, useQueryState } from "../hooks";
 import { ListRow, PickHint, ShortcutBar, SplitView } from "../layout";
 import { AuditDetail } from "./AuditDetail";
 
@@ -63,6 +55,7 @@ export function AuditPart() {
     },
     { key: `${actorOk ? actor : ""}|${action}|${target}` },
   );
+  useOnRefresh(() => void list.reload());
   const items = list.items;
   const names = useAccountNames(items.map((r) => r.actor_id));
   const ids = items.map((r) => r.id);
@@ -83,7 +76,6 @@ export function AuditPart() {
     k: () => setCursor((c) => stepId(ids, c ?? openId, -1)),
     Enter: () => (cursor ? open(cursor) : undefined),
     "/": () => actionRef.current?.focus(),
-    u: () => void list.reload(),
   });
 
   return (
@@ -130,17 +122,6 @@ export function AuditPart() {
               {t("filters.clear")}
             </Button>
           ) : null}
-          <span className="flex-1" />
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => void list.reload()}
-            data-testid="audit-refresh"
-          >
-            <Icon name="refresh" size={14} />
-            {t("refresh")}
-            <Kbd className="ms-1 max-sm:hidden">U</Kbd>
-          </Button>
         </div>
         <div
           className="flex [scrollbar-width:none] gap-1.5 overflow-x-auto"

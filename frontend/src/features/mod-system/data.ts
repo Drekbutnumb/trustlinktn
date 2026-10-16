@@ -58,9 +58,12 @@ export const TOOLS = ["whatsapp", "recompute"] as const;
 /* ---- keyboard ---- */
 
 export type ShortcutAction =
-  "move" | "open" | "search" | "save" | "reset" | "add" | "toggle" | "retry" | "refresh";
+  "move" | "open" | "search" | "save" | "reset" | "add" | "toggle" | "retry";
 
-/** The keys of each part, shown with <Kbd> under the list; "all" = every part with a list. */
+/**
+ * The keys of each part, shown with <Kbd> under the list; "all" = every part with a list. R
+ * (refresh) and ? (the keys) belong to the toolbar of every moderator page.
+ */
 export const SHORTCUTS: readonly {
   parts: readonly PartId[] | "all";
   keys: readonly string[];
@@ -73,8 +76,7 @@ export const SHORTCUTS: readonly {
   { parts: ["settings"], keys: ["D"], action: "reset" },
   { parts: ["lists", "carriers"], keys: ["N"], action: "add" },
   { parts: ["lists", "carriers"], keys: ["A"], action: "toggle" },
-  { parts: ["jobs"], keys: ["R"], action: "retry" },
-  { parts: ["jobs", "audit"], keys: ["U"], action: "refresh" },
+  { parts: ["jobs"], keys: ["T"], action: "retry" },
 ];
 
 export function shortcutsFor(part: PartId) {

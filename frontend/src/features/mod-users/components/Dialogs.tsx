@@ -81,7 +81,13 @@ export function SanctionDialog({
             icon={k.icon}
             title={t(`kinds.${k.id}.title` as "kinds.filing_suspended.title")}
             text={t(`kinds.${k.id}.effect` as "kinds.filing_suspended.effect")}
-            badge={k.adminOnly ? <Chip variant="accent">{t("adminKind")}</Chip> : null}
+            badge={
+              k.adminOnly ? (
+                <Chip variant="neutral" className="border-line-hi bg-transparent text-text">
+                  {t("adminKind")}
+                </Chip>
+              ) : null
+            }
             testId={`kind-${k.id}`}
           />
         ))}
@@ -138,7 +144,7 @@ export function SanctionDialog({
         hint={t("reasonHint")}
       />
       {kind === "account_suspended" ? (
-        <p className="m-0 text-[12.5px] font-bold text-warn-text">{t("signsOut")}</p>
+        <p className="m-0 text-[12.5px] font-bold text-text">{t("signsOut")}</p>
       ) : null}
     </DecisionDialog>
   );
@@ -265,7 +271,7 @@ export function RoleDialog({
           />
         ))}
       </fieldset>
-      <p className="m-0 text-[12.5px] font-bold text-warn-text">{t("signsOut")}</p>
+      <p className="m-0 text-[12.5px] font-bold text-text">{t("signsOut")}</p>
     </DecisionDialog>
   );
 }

@@ -61,5 +61,5 @@
 }
 
 .flagged {
-  box-shadow: inset 3px 0 0 var(--warn-text);
+  box-shadow: inset 3px 0 0 var(--line-hi);
 }

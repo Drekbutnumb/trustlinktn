@@ -7,7 +7,8 @@
         "copyId": "Copier l'identifiant {id}",
         "ref": "réf.",
         "close": "Fermer",
-        "cancel": "Annuler"
+        "cancel": "Annuler",
+        "late": "en retard"
       },
       "parts": {
         "mask": "Masquage",
@@ -386,7 +387,8 @@
         "copyId": "Copy the id {id}",
         "ref": "ref.",
         "close": "Close",
-        "cancel": "Cancel"
+        "cancel": "Cancel",
+        "late": "late"
       },
       "parts": {
         "mask": "Masking",
@@ -765,7 +767,8 @@
         "copyId": "نسخ المعرّف {id}",
         "ref": "مرجع",
         "close": "إغلاق",
-        "cancel": "إلغاء"
+        "cancel": "إلغاء",
+        "late": "متأخر"
       },
       "parts": {
         "mask": "الإخفاء",

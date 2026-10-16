@@ -234,7 +234,7 @@ function BoxMark({
       data-testid="mask-box"
     >
       {box.status !== "rejected" || selected ? (
-        <span className="absolute bottom-full left-0 mb-0.5 inline-flex items-center gap-1 rounded-xs bg-pop px-1.5 py-px text-[10px] font-bold whitespace-nowrap text-text shadow-chip">
+        <span className="absolute bottom-full left-0 mb-0.5 inline-flex items-center gap-1 rounded-xs bg-pop px-1.5 py-px text-[10px] font-bold whitespace-nowrap text-text shadow-md">
           <span aria-hidden className="size-1.5 rounded-full" style={{ background: color }} />
           {words}
           {box.status === "confirmed" ? <Icon name="check" size={10} strokeWidth={3} /> : null}

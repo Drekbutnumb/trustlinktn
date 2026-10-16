@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 
-import { Chip, EmptyState, Icon, Kbd, Mono, Skeleton } from "@/components/ui";
+import { Chip, Kbd, Mono, Skeleton } from "@/components/ui";
 import { Link, useRouter } from "@/i18n";
 import { cn } from "@/lib/utils";
 
@@ -13,6 +13,7 @@ import { type Slot, useShortcuts } from "../hooks";
 import {
   AgeChip,
   CopyId,
+  EmptyCase,
   ErrorLine,
   ItemLinks,
   LineText,
@@ -139,12 +140,26 @@ export function MinePart({
         ) : null}
         {mine.state === "error" ? <ErrorLine error={mine.error} className="mt-3" /> : null}
         {mine.state === "ready" && rows.length === 0 ? (
-          <EmptyState
+          <EmptyCase
             className="mt-3"
-            icon={<Icon name="check" size={18} />}
+            icon="userCheck"
             title={t("mine.emptyTitle")}
             text={t("mine.emptyText")}
-            data-testid="mine-empty"
+            action={
+              nextRows[0]
+                ? {
+                    label: t("mine.openOldest"),
+                    onClick: () => router.push(nextRows[0]!.item.href),
+                    testId: "mine-open-oldest",
+                  }
+                : null
+            }
+            keys={[
+              { keys: ["J", "K"], label: t("shortcuts.next") + " / " + t("shortcuts.prev") },
+              { keys: [t("shortcuts.enterKey")], label: t("shortcuts.open") },
+              { keys: ["O"], label: t("shortcuts.oldest") },
+            ]}
+            testId="mine-empty"
           />
         ) : null}
         {groups.map((g) => (
@@ -231,8 +246,8 @@ function WorkRow({
       ref={liRef}
       onMouseEnter={onPick}
       className={cn(
-        "flex items-start gap-3 px-4 py-3 motion-safe:transition-colors motion-safe:duration-fast",
-        active ? "bg-panel2 shadow-[inset_3px_0_0_var(--tint)]" : undefined,
+        "flex items-start gap-3 px-5 py-3 motion-safe:transition-colors motion-safe:duration-fast",
+        active ? "bg-panel2 shadow-[inset_3px_0_0_var(--red)]" : undefined,
       )}
       data-testid="work-row"
       data-active={active || undefined}

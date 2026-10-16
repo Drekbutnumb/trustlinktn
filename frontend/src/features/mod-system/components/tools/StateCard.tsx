@@ -52,7 +52,7 @@ export function StateCard({ onOpenJobs }: { onOpenJobs: (state: string) => void 
                   className={cn(
                     "block font-display text-[24px] font-bold",
                     n > 0 && x.tone === "red" && "text-red-text",
-                    n > 0 && x.tone === "warn" && "text-warn-text",
+                    n > 0 && x.tone === "warn" && "text-text",
                   )}
                 >
                   {n}

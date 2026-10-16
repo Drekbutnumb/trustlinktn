@@ -151,18 +151,19 @@ export function reasonOk(text: string): boolean {
 export const ROLES = ["user", "moderator", "admin"] as const satisfies readonly Role[];
 
 /** The chip of a role and of an account status (Chip variants). */
-export const ROLE_CHIP: Record<string, "neutral" | "strong" | "accent"> = {
+export const ROLE_CHIP: Record<string, "neutral" | "strong"> = {
   user: "neutral",
   moderator: "strong",
-  admin: "accent",
+  admin: "strong",
 };
 
 export const STATUSES = ["active", "suspended", "deleted"] as const;
 
-export const STATUS_CHIP: Record<string, "green" | "warn" | "faint"> = {
-  active: "green",
-  suspended: "warn",
-  deleted: "faint",
+/** The dot of a status chip (a neutral outline with its text): red for a suspended account. */
+export const STATUS_DOT: Record<string, string> = {
+  active: "bg-muted",
+  suspended: "bg-red",
+  deleted: "bg-faint",
 };
 
 /** The claim statuses (`claims.status`), in the order of a dispute's life; `open` = still running. */
@@ -246,10 +247,10 @@ export function isInactive(lastActive: string | null, now: number): boolean {
   return now - Date.parse(lastActive) > THRESHOLDS.inactiveDays * 86_400_000;
 }
 
-/** The text colour of a tone (token utilities). */
+/** The text colour of a tone (token utilities): red past the limit, never amber. */
 export const TONE_TEXT: Record<Tone, string> = {
   normal: "text-text",
-  warn: "text-warn-text",
+  warn: "text-text",
   red: "text-red-text",
 };
 

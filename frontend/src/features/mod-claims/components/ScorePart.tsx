@@ -151,7 +151,7 @@ export function ScorePart({
                       <Link
                         href={moderationHref("claims", w.claim_id)}
                         aria-current={w.claim_id === claimId ? "page" : undefined}
-                        className="flex items-center gap-2 py-1.5 text-[12.5px] text-text no-underline hover:text-red-text aria-[current=page]:font-bold"
+                        className="flex items-center gap-2 py-1.5 text-[12.5px] text-text no-underline hover:underline aria-[current=page]:font-bold"
                       >
                         <Mono className="text-[11px]">{shortId(w.claim_id)}</Mono>
                         <span className="flex-1 text-muted">

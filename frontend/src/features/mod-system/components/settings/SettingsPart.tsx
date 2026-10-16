@@ -82,7 +82,7 @@ export function SettingsPart() {
             {a.changed ? (
               <span
                 aria-label={t("changedIn", { n: a.changed })}
-                className="size-1.5 rounded-full bg-warn-text"
+                className="size-1.5 rounded-full bg-text"
               />
             ) : null}
           </FilterChip>
@@ -183,7 +183,7 @@ function SettingRow({
             <span
               aria-label={t("changed")}
               title={t("changed")}
-              className="size-[7px] shrink-0 rounded-full bg-warn-text"
+              className="size-[7px] shrink-0 rounded-full bg-text"
             />
           ) : null}
           <span className="flex-1" />

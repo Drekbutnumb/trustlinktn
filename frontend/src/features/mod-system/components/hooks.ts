@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { usePathname, useRouter } from "@/i18n";
 import { ApiError, toApiError } from "@/lib/api";
@@ -11,6 +11,38 @@ import { getAdminUser } from "../api";
 import { isTypingTarget, shortId } from "../data";
 
 export type LoadStatus = "loading" | "ready" | "error";
+
+// "Actualiser" (the toolbar, R): every read of the section asks again, its answer stays on screen.
+let refreshRound = 0;
+const refreshListeners = new Set<() => void>();
+
+/** Ask every read of the page again (the toolbar's "Actualiser"). */
+export function refreshAll(): void {
+  refreshRound += 1;
+  refreshListeners.forEach((l) => l());
+}
+
+function onRefresh(listener: () => void): () => void {
+  refreshListeners.add(listener);
+  return () => refreshListeners.delete(listener);
+}
+
+/** Run `run` when the page is refreshed (reads that do not go through useLoad). */
+export function useOnRefresh(run: () => void): void {
+  const ref = useRef(run);
+  useEffect(() => {
+    ref.current = run;
+  });
+  useEffect(() => onRefresh(() => ref.current()), []);
+}
+
+function useRefreshRound(): number {
+  return useSyncExternalStore(
+    onRefresh,
+    () => refreshRound,
+    () => 0,
+  );
+}
 
 export interface Loaded<T> {
   data: T | null;
@@ -38,6 +70,7 @@ export function useLoad<T>(
     error: ApiError | null;
   }>(() => ({ key, data: null, status: "loading", error: null }));
   const [round, setRound] = useState(0);
+  const pageRound = useRefreshRound();
   const fetchRef = useRef(fetcher);
   useEffect(() => {
     fetchRef.current = fetcher;
@@ -58,7 +91,7 @@ export function useLoad<T>(
       },
     );
     return () => c.abort();
-  }, [key, round, enabled]);
+  }, [key, round, pageRound, enabled]);
   const fresh = state.key === key;
   const reload = useCallback(() => setRound((n) => n + 1), []);
   const setData = useCallback(

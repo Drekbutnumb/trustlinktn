@@ -3,11 +3,15 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { Chip, Icon, Kbd, Mono, type IconName } from "@/components/ui";
+import { CornerBrackets } from "@/components/brand";
+import { Button, Chip, Icon, Kbd, Mono, type IconName } from "@/components/ui";
 import { useLookupWords } from "@/lib/lookups";
 import { cn } from "@/lib/utils";
 
-import { ROLE_CHIP, ROLES, shortId, STATUS_CHIP, STATUSES, type Tone, TONE_TEXT } from "../data";
+import { ROLE_CHIP, ROLES, shortId, STATUS_DOT, STATUSES, type Tone, TONE_TEXT } from "../data";
+
+/** A status as a neutral outline with its text and a 6 px dot. */
+export const OUTLINE_CHIP = "border-line-hi bg-transparent text-text";
 
 /** The small mono uppercase label of a card (as on "Ma boutique"), with an optional count. */
 export function SectionLabel({
@@ -25,7 +29,7 @@ export function SectionLabel({
 }) {
   return (
     <div className={cn("flex items-center gap-2.5", className)}>
-      {icon ? <Icon name={icon} size={14} className="text-(--tint)" /> : null}
+      {icon ? <Icon name={icon} size={14} className="text-muted" /> : null}
       <h3
         id={id}
         className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-muted uppercase"
@@ -102,7 +106,13 @@ export function StatusChip({ status }: { status: string }) {
   const t = useTranslations("modUsers.statuses");
   const known = (STATUSES as readonly string[]).includes(status);
   return (
-    <Chip variant={STATUS_CHIP[status] ?? "neutral"} dot data-testid="account-status">
+    <Chip
+      variant="neutral"
+      dot
+      dotClassName={STATUS_DOT[status] ?? "bg-muted"}
+      className={OUTLINE_CHIP}
+      data-testid="account-status"
+    >
       {known ? t(status as (typeof STATUSES)[number]) : status}
     </Chip>
   );
@@ -170,10 +180,71 @@ export function Bar({ value, max, tone = "normal" }: { value: number; max: numbe
       <span
         className={cn(
           "block h-full rounded-bar motion-safe:transition-[width] motion-safe:duration-slow",
-          tone === "red" ? "bg-red" : tone === "warn" ? "bg-warn-text" : "bg-(--tint)",
+          tone === "red" ? "bg-red" : "bg-muted",
         )}
         style={{ width: `${pct}%` }}
       />
     </span>
+  );
+}
+
+/**
+ * The empty state of the moderator pages (as on "Réclamations"): the viewfinder corners, a 24 px
+ * title, one sentence, the red "open the oldest ↵" when there is one, the keys of the list.
+ */
+export function EmptyCase({
+  icon,
+  title,
+  text,
+  action,
+  keys,
+  testId,
+  className,
+}: {
+  icon: IconName;
+  title: string;
+  text?: string;
+  action?: { label: string; onClick: () => void; testId?: string } | null;
+  keys?: readonly { keys: readonly string[]; label: string }[];
+  testId?: string;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "relative flex flex-col items-center justify-center gap-4 p-8 text-center",
+        className,
+      )}
+      data-testid={testId}
+    >
+      <CornerBrackets state="locked" />
+      <span className="grid size-12 place-items-center rounded-tile bg-panel2 text-muted">
+        <Icon name={icon} size={22} />
+      </span>
+      <div>
+        <p className="m-0 font-display text-[24px] font-bold tracking-[-0.01em]">{title}</p>
+        {text ? (
+          <p className="m-0 mt-1 max-w-[440px] text-[13.5px] leading-normal text-muted">{text}</p>
+        ) : null}
+      </div>
+      {action ? (
+        <Button onClick={action.onClick} data-testid={action.testId}>
+          {action.label}
+          <Kbd className="border-on-red/50 text-on-red">↵</Kbd>
+        </Button>
+      ) : null}
+      {keys?.length ? (
+        <ul className="m-0 flex list-none flex-wrap justify-center gap-x-4 gap-y-2 p-0 text-[12px] text-muted">
+          {keys.map((k) => (
+            <li key={k.label} className="inline-flex items-center gap-1.5">
+              {k.keys.map((key) => (
+                <Kbd key={key}>{key}</Kbd>
+              ))}
+              {k.label}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
   );
 }

@@ -151,7 +151,7 @@ export function TicketCase({
   if (!ticket) {
     return state.error ? (
       <div
-        className="grid place-items-center p-8 @min-[960px]:col-span-2"
+        className="grid place-items-center p-8 @min-[560px]:col-span-2"
         data-testid="ticket-error"
       >
         <EmptyState
@@ -272,7 +272,7 @@ export function TicketCase({
         />
       </section>
       <aside
-        className="hidden min-h-0 flex-col overflow-y-auto border-s border-line2 bg-input p-4 @min-[960px]:flex"
+        className="hidden min-h-0 flex-col overflow-y-auto border-s border-line2 bg-input p-4 @min-[560px]:flex"
         aria-label={t("facts.aria")}
       >
         {facts}
@@ -333,7 +333,7 @@ function CaseSkeleton() {
         <Skeleton className="ms-auto h-16 w-1/2" />
         <Skeleton className="mt-auto h-20 w-full" />
       </div>
-      <div className="hidden flex-col gap-3 border-s border-line2 bg-input p-4 @min-[960px]:flex">
+      <div className="hidden flex-col gap-3 border-s border-line2 bg-input p-4 @min-[560px]:flex">
         <Skeleton className="h-28 w-full" />
         <Skeleton className="h-36 w-full" />
         <Skeleton className="h-24 w-full" />

@@ -23,7 +23,7 @@ import {
   type BriefGroup,
   type BriefWords,
 } from "../data";
-import { Cites, Code, DateText, Label, Panel, Section, useLabels } from "./bits";
+import { Cites, Code, DateText, Label, Panel, Section, StatusChip, useLabels } from "./bits";
 
 type Brief = NonNullable<ClaimCase["ai_brief"]>;
 type BriefItem = Brief["differences"][number];
@@ -458,9 +458,9 @@ function FileBlock({ f, ctx }: { f: BriefFile; ctx: Ctx }) {
         </a>
         <strong className="min-w-0">{labels.kind(f.kind)}</strong>
         <span className="flex-1" />
-        <Chip variant={f.status === "read" ? "green" : f.status === "failed" ? "warn" : "neutral"}>
+        <StatusChip tone={f.status === "read" ? "done" : f.status === "failed" ? "todo" : "idle"}>
           {known ? t(`status.${f.status as "read"}`) : f.status}
-        </Chip>
+        </StatusChip>
       </p>
       {groups.map((g) =>
         g.items.length ? (

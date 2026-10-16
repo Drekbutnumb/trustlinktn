@@ -1843,6 +1843,40 @@
         "placeholder": "Numéro de téléphone d'un compte",
         "open": "Ouvrir",
         "none": "Aucun compte"
+      },
+      "tabs": {
+        "overview": "Vue d'ensemble",
+        "claims": "Réclamations",
+        "evidence": "Preuves",
+        "appeals": "Recours",
+        "tickets": "Tickets",
+        "users": "Comptes",
+        "community": "Communautés",
+        "market": "Marché",
+        "reviews": "Avis",
+        "stores": "Boutiques",
+        "ai": "IA",
+        "system": "Système"
+      },
+      "toolbar": {
+        "aria": "Outils de la page",
+        "refresh": "Actualiser",
+        "help": "Aide et raccourcis clavier",
+        "helpTitle": "Raccourcis",
+        "close": "Fermer",
+        "everywhere": "Sur toutes les pages",
+        "keys": {
+          "refresh": "Actualiser la page",
+          "help": "Ouvrir ou fermer cette aide"
+        }
+      },
+      "lookup": {
+        "labelId": "Ouvrir un compte par son identifiant",
+        "placeholderId": "Identifiant d'un compte",
+        "hintAdmin": "Un numéro de téléphone ou l'identifiant d'un compte",
+        "invalid": "Ni un numéro ni un identifiant de compte",
+        "adminOnly": "Par numéro : réservé aux administrateurs",
+        "failed": "Recherche impossible, réessayez"
       }
     },
     "notificationsPage": {
@@ -10029,7 +10063,6 @@
       "mine": "Mon travail",
       "numbers": "Chiffres"
     },
-    "refresh": "Actualiser",
     "since": "à jour {when}",
     "copied": "Identifiant copié",
     "copyFailed": "Copie impossible",
@@ -10053,14 +10086,16 @@
       "waitingSub": "{n, plural, =0 {aucune file en attente} one {dans # file} other {dans # files}}",
       "oldestNone": "rien n'attend",
       "mineSub": "réclamations et tickets à mon nom",
-      "alertsSub": "{n, plural, =0 {aucune ne demande attention} one {# demande attention} other {# demandent attention}}"
+      "alertsSub": "{n, plural, =0 {aucune ne demande attention} one {# demande attention} other {# demandent attention}}",
+      "late": "en retard"
     },
     "last24": {
       "k": "Dernières 24 h",
       "claims_filed_24h": "{n, plural, one {réclamation déposée} other {réclamations déposées}}",
       "fast_tracked_24h": "par la voie rapide",
       "posts_24h": "{n, plural, one {publication} other {publications}}",
-      "comments_24h": "{n, plural, one {commentaire} other {commentaires}}"
+      "comments_24h": "{n, plural, one {commentaire} other {commentaires}}",
+      "quiet": "rien de nouveau"
     },
     "groups": {
       "red": "Décider",
@@ -10196,7 +10231,8 @@
       "nextText": "La file des réclamations à relire, la plus ancienne d'abord.",
       "nextNone": "Aucune réclamation n'attend une relecture.",
       "keys": "pour se déplacer,",
-      "keysOpen": "pour ouvrir"
+      "keysOpen": "pour ouvrir",
+      "openOldest": "Ouvrir la plus ancienne"
     },
     "stages": {
       "submitted": "À relire",
@@ -10322,6 +10358,12 @@
     "lookupKinds": {
       "store": "Boutiques",
       "phone": "Numéros"
+    },
+    "last7": {
+      "k": "7 derniers jours",
+      "claims_filed": "{n, plural, one {réclamation déposée} other {réclamations déposées}}",
+      "claims_approved": "{n, plural, one {approuvée} other {approuvées}}",
+      "lookups": "{n, plural, one {vérification} other {vérifications}}"
     }
   },
   "modTickets": {
@@ -10330,8 +10372,6 @@
       "mine": "Pris par moi",
       "nobody": "Personne dessus"
     },
-    "overdueChip": "{n, plural, one {# réponse en retard} other {# réponses en retard}}",
-    "refresh": "Actualiser",
     "keysAria": "Raccourcis clavier",
     "keys": {
       "next": "suivant",
@@ -10364,12 +10404,13 @@
       "loading": "Chargement…",
       "end": "Fin de la file",
       "loadError": "La suite n'a pas pu être chargée.",
-      "keysAria": "Raccourcis de la file"
+      "overdue": "{n, plural, one {réponse en retard} other {réponses en retard}}",
+      "loaded": "{n, plural, one {# ticket chargé} other {# tickets chargés}}"
     },
     "pick": {
       "title": "Choisissez un ticket",
-      "text": "J et K pour parcourir la file, Entrée pour ouvrir. Chaque ouverture est inscrite au journal : rien ne s'ouvre tout seul.",
-      "oldest": "Ouvrir le plus ancien en attente : {number}",
+      "text": "Chaque ouverture est inscrite au journal : rien ne s'ouvre tout seul.",
+      "oldest": "Ouvrir le plus ancien · {number}",
       "none": "Rien n'attend dans cette vue."
     },
     "row": {
@@ -10659,6 +10700,10 @@
     },
     "systemNotes": {
       "firstAnswer": "première réponse envoyée à l'auteur"
+    },
+    "help": {
+      "list": "Dans la file",
+      "case": "Dans un ticket ouvert"
     }
   },
   "modUsers": {
@@ -11020,7 +11065,10 @@
       "open": "ouvrir",
       "forget": "Effacer la liste",
       "recentNote": "Gardés dans ce navigateur seulement.",
-      "appealsNote": "Les plus anciens d'abord ; la couleur change après {warn} h puis {red} h."
+      "appealsNote": "Les plus anciens d'abord ; en rouge après {red} h.",
+      "emptyRecent": "Aucun compte récent",
+      "emptyAppeals": "Aucun recours",
+      "openOldestAppeal": "Ouvrir le plus ancien recours"
     },
     "search": {
       "title": "Trouver un compte",
@@ -11044,15 +11092,8 @@
           "text": "L'auteur d'une publication ou d'un commentaire signalé."
         }
       },
-      "phoneLabel": "Numéro de téléphone du compte",
-      "phonePlaceholder": "+216 20 123 456",
-      "find": "Chercher",
       "phoneNote": "Le numéro part dans le corps de la requête, jamais dans l'adresse de la page.",
-      "none": "Aucun compte avec ce numéro.",
-      "idLabel": "Identifiant du compte",
-      "idPlaceholder": "01a1146f-31c2-…",
-      "open": "Ouvrir",
-      "badId": "Ce n'est pas un identifiant de compte."
+      "moderatorNote": "Par numéro, la recherche est réservée aux administrateurs : un modérateur ouvre un compte par son identifiant (copié d'une réclamation, d'un ticket…)."
     },
     "shortcuts": {
       "title": "Raccourcis",
@@ -11066,8 +11107,7 @@
       "copy": "copier l'identifiant",
       "role": "changer le rôle",
       "reveal": "afficher le numéro",
-      "signOut": "déconnecter partout",
-      "help": "voir les raccourcis"
+      "signOut": "déconnecter partout"
     }
   },
   "modEvidence": {
@@ -11077,7 +11117,8 @@
       "copyId": "Copier l'identifiant {id}",
       "close": "Fermer",
       "cancel": "Annuler",
-      "ref": "réf."
+      "ref": "réf.",
+      "late": "en retard"
     },
     "parts": {
       "mask": "Masquage",
@@ -11877,9 +11918,10 @@
       "emptyText": "Rien n'attend ici pour l'instant.",
       "count": "{n} sur {total}",
       "oldest": "Plus ancienne :",
-      "ageRule": "Couleur de l'âge : orange après {warn} h, rouge après {late} h.",
       "unclassified": "Non classée",
-      "evidence": "{n, plural, one {# preuve} other {# preuves}}"
+      "evidence": "{n, plural, one {# preuve} other {# preuves}}",
+      "late": "en retard",
+      "lateRule": "« En retard » après {late} h d'attente."
     },
     "filters": {
       "all": "Toutes",
@@ -11961,22 +12003,17 @@
     "case": {
       "backToList": "Retour à la file",
       "classifiedBy": "classée par",
-      "noOutcome": "Aucune issue",
       "noCaseNumber": "Pas encore de numéro public",
       "finalReviewPending": "Revue finale en attente",
       "fastTracked": "Voie rapide",
       "contentHidden": "Contenu masqué",
       "outcomeReason": "Raison de l'issue",
-      "publicPage": "Page publique du litige",
-      "reporterAccount": "Compte de l'auteur",
       "partsAria": "Parties du dossier",
+      "meta": {
+        "filed": "déposée",
+        "incident": "faits du"
+      },
       "facts": {
-        "amount": "Montant",
-        "incident": "Date des faits",
-        "filed": "Déposée",
-        "deadline": "Délai de réponse",
-        "platform": "Plateforme",
-        "direction": "Qui signale qui",
         "type": "Type",
         "outcome": "Issue"
       }
@@ -12007,7 +12044,8 @@
       "noEvidence": "Sans preuve jointe",
       "entryId": "Entrée",
       "hide": "Masquer",
-      "labelWord": "Mot-étiquette trouvé par l'API"
+      "labelWord": "Mot-étiquette trouvé par l'API",
+      "deadline": "réponse attendue"
     },
     "evidence": {
       "openAria": "Ouvrir la preuve P{n} pour la masquer",
@@ -12714,6 +12752,32 @@
         "note": "Les mots de cette partie avec une orthographe unifiée (derja, arabizi) : ce n'est pas une traduction.",
         "terms": "Selon le glossaire :"
       }
+    },
+    "bar": {
+      "target": "{target, select, phone {Numéro vu dans les preuves} store {Boutique vue dans les preuves} carrier {Société vue dans les preuves} wallet {Portefeuille vu dans les preuves} agent {Livreur vu dans les preuves} other {Cible vue dans les preuves}}",
+      "confirmFirst": "Cochez d'abord la case : la cible signalée apparaît dans les preuves."
+    },
+    "strip": {
+      "title": "{n, plural, one {# fichier} other {# fichiers}}",
+      "summary": "{target, select, phone {numéro signalé trouvé} store {boutique signalée trouvée} carrier {société signalée trouvée} wallet {portefeuille signalé trouvé} agent {livreur signalé trouvé} other {cible signalée trouvée}} dans {found} sur {files}",
+      "notRun": "vérification automatique pas encore lancée",
+      "open": "P{n} dans les entrées : {says}",
+      "says": {
+        "found": "{target, select, phone {Le numéro signalé est lu dans ce fichier} store {La boutique signalée est lue dans ce fichier} carrier {La société signalée est lue dans ce fichier} wallet {Le portefeuille signalé est lu dans ce fichier} agent {Le livreur signalé est lu dans ce fichier} other {La cible signalée est lue dans ce fichier}}",
+        "not_found": "{target, select, phone {Le numéro signalé n'est pas lu dans ce fichier} store {La boutique signalée n'est pas lue dans ce fichier} carrier {La société signalée n'est pas lue dans ce fichier} wallet {Le portefeuille signalé n'est pas lu dans ce fichier} agent {Le livreur signalé n'est pas lu dans ce fichier} other {La cible signalée n'est pas lue dans ce fichier}}",
+        "no_text": "Aucun texte lu dans ce fichier : regardez-le vous-même",
+        "pending": "Fichier encore en lecture",
+        "unchecked": "La vérification automatique n'a pas encore été lancée",
+        "reply": "Fichier de l'autre partie : la vérification lit les fichiers de l'auteur"
+      },
+      "tags": {
+        "found": "{target, select, phone {trouvé} store {trouvée} carrier {trouvée} wallet {trouvé} agent {trouvé} other {trouvée}}",
+        "not_found": "{target, select, phone {non trouvé} store {non trouvée} carrier {non trouvée} wallet {non trouvé} agent {non trouvé} other {non trouvée}}",
+        "no_text": "pas de texte",
+        "pending": "en lecture",
+        "unchecked": "pas contrôlé",
+        "reply": "réponse"
+      }
     }
   },
   "modSystem": {
@@ -12729,11 +12793,11 @@
       "copied": "Identifiant copié",
       "copyFailed": "La copie n'a pas marché.",
       "copyId": "Copier l'identifiant",
-      "denied": "Réservé aux administrateurs : cette partie se lit et se change avec un compte administrateur.",
       "back": "Retour à la liste",
       "close": "Fermer",
       "cancel": "Annuler",
-      "readOnlyChip": "Lecture seule"
+      "readOnlyChip": "Lecture seule",
+      "pickTitle": "Ouvrez une ligne"
     },
     "errors": {
       "generic": "La demande n'a pas abouti.",
@@ -12766,8 +12830,7 @@
       "reset": "défaut",
       "add": "nouveau",
       "toggle": "actif / inactif",
-      "retry": "relancer",
-      "refresh": "actualiser"
+      "retry": "relancer"
     },
     "settings": {
       "allAreas": "Tout",
@@ -13106,7 +13169,6 @@
         "all": "Toutes"
       },
       "evidenceFailed": "{n, plural, one {# preuve n'a pas pu être traitée} other {# preuves n'ont pas pu être traitées}}",
-      "refresh": "Actualiser",
       "search": "Chercher un type ou un identifiant",
       "empty": {
         "failing": "Aucune tâche en échec.",
@@ -13142,7 +13204,6 @@
         "clear": "Retirer les filtres",
         "actorInvalid": "Un identifiant de compte a la forme 8-4-4-4-12."
       },
-      "refresh": "Actualiser",
       "emptyFiltered": "Aucune ligne avec ces filtres.",
       "empty": "Le journal est vide.",
       "more": "Lignes plus anciennes",
@@ -14036,7 +14097,6 @@
     }
   },
   "modAppeals": {
-    "refresh": "Actualiser",
     "denied": "Réservé aux administrateurs.",
     "back": "Retour à la liste",
     "cancel": "Annuler",
@@ -14251,7 +14311,8 @@
       "refresh": "Nouveau lien",
       "expired": "Le lien a expiré : demandez-en un nouveau.",
       "alt": "Capture envoyée pour la vérification"
-    }
+    },
+    "openOldest": "Ouvrir le plus ancien"
   },
   "publicLinks": {
     "meta": {

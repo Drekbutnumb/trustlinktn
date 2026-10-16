@@ -7,6 +7,7 @@ import { FullDate, Notice, OriginalImage, SectionHead } from "@/features/mod-sto
 import { Link } from "@/i18n";
 import { useLookupWords } from "@/lib/lookups";
 import { moderationHref } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 
 import type { Appeal } from "../api";
 import {
@@ -21,6 +22,7 @@ import {
   type OwnershipContext,
   type SanctionContext,
 } from "../data";
+import { OUTLINE_CHIP } from "./parts";
 import { useErrorText, useWords } from "./words";
 
 /**
@@ -38,7 +40,7 @@ export function DecisionSide({ appeal, context }: { appeal: Appeal; context: Con
           {t("case.current")}
         </p>
       ) : (
-        <Notice tone="warn" icon="alert" testId="appeal-changed">
+        <Notice tone="info" icon="alert" testId="appeal-changed">
           {t("case.changed")}
         </Notice>
       )}
@@ -180,7 +182,14 @@ function SanctionBody({ c }: { c: SanctionContext }) {
         <span className="font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
           {t("case.sanction.kind")}
         </span>
-        <Chip variant="warn" size="md" className="w-fit" data-testid="decision-sanction">
+        <Chip
+          variant="neutral"
+          size="md"
+          dot
+          dotClassName="bg-red"
+          className={cn(OUTLINE_CHIP, "w-fit")}
+          data-testid="decision-sanction"
+        >
           {kind ? t(`sanctions.${kind}`) : c.kind}
         </Chip>
       </div>

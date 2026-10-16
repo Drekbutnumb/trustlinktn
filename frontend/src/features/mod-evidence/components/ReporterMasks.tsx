@@ -2,11 +2,11 @@
 
 import { useTranslations } from "next-intl";
 
-import { Button, Chip } from "@/components/ui";
+import { Button } from "@/components/ui";
 
 import type { MasksDecision, ReporterMask } from "../api";
 import { REPORTER_COLOR } from "../data";
-import { Eyebrow, KeyHint } from "./bits";
+import { Eyebrow, KeyHint, StatusChip } from "./bits";
 import { ConfirmDialog } from "./ConfirmDialog";
 
 /**
@@ -35,7 +35,7 @@ export function ReporterMasks({
   return (
     <section
       aria-labelledby="ev-masks"
-      className="flex flex-col gap-2 rounded-lg border border-line bg-panel2 p-3"
+      className="flex flex-col gap-2 rounded-lg border border-line px-3 py-2.5"
       data-testid="reporter-masks"
     >
       <Eyebrow id="ev-masks" dot={false}>
@@ -47,26 +47,32 @@ export function ReporterMasks({
         {t("title", { n: masks.length })}
       </Eyebrow>
       <p className="m-0 text-[12.5px] leading-normal text-muted">{t("text")}</p>
-      <div className="flex flex-wrap gap-1">
-        {waiting ? <Chip variant="warn">{t("waiting", { n: waiting })}</Chip> : null}
-        {adopted ? <Chip variant="green">{t("adopted", { n: adopted })}</Chip> : null}
-        {dismissed ? <Chip variant="neutral">{t("dismissed", { n: dismissed })}</Chip> : null}
+      <div className="flex flex-wrap items-center gap-1.5">
+        {waiting ? <StatusChip tone="todo">{t("waiting", { n: waiting })}</StatusChip> : null}
+        {adopted ? <StatusChip tone="done">{t("adopted", { n: adopted })}</StatusChip> : null}
+        {dismissed ? <StatusChip>{t("dismissed", { n: dismissed })}</StatusChip> : null}
+        <span className="flex-1" />
+        {waiting ? (
+          <div className="flex flex-wrap gap-1.5">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => onAsk("adopt")}
+              data-testid="masks-adopt"
+            >
+              {t("adopt")} <KeyHint action="adopt" />
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => onAsk("dismiss")}
+              data-testid="masks-dismiss"
+            >
+              {t("dismiss")} <KeyHint action="dismiss" />
+            </Button>
+          </div>
+        ) : null}
       </div>
-      {waiting ? (
-        <div className="flex flex-wrap gap-1.5">
-          <Button size="sm" onClick={() => onAsk("adopt")} data-testid="masks-adopt">
-            {t("adopt")} <KeyHint action="adopt" className="border-current text-current" />
-          </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => onAsk("dismiss")}
-            data-testid="masks-dismiss"
-          >
-            {t("dismiss")} <KeyHint action="dismiss" />
-          </Button>
-        </div>
-      ) : null}
       <ConfirmDialog
         open={ask !== null}
         onOpenChange={(open) => (open ? undefined : onAsk(null))}

@@ -11,12 +11,12 @@ import type { QueueItem } from "../api";
 import {
   FAMILY_ICON,
   familyOf,
-  PROCESSING_CHIP,
+  PROCESSING_DOT,
   QUEUE_LIMITS,
   shortId,
   type FilterId,
 } from "../data";
-import { KeyHint, Since } from "./bits";
+import { KeyHint, Since, StatusChip } from "./bits";
 
 /**
  * The queue (left column): what waits, oldest first as the API sends it, the filters with their
@@ -242,7 +242,7 @@ function Row({
             aria-hidden
             className={cn(
               "absolute inset-y-2 start-0 w-[3px] rounded-bar",
-              current ? "bg-(--tint)" : "bg-line-hi",
+              current ? "bg-red" : "bg-line-hi",
             )}
           />
         ) : null}
@@ -253,24 +253,27 @@ function Row({
         <Since at={ev.uploaded_at} aged />
         <span className="col-span-2 mt-0.5 block min-w-0 truncate text-[12px] text-muted">
           {t(`roles.${item.entry_role}` as "roles.claimant")} ·{" "}
-          {t(`entryTypes.${item.entry_type}` as "entryTypes.opening")}
+          {t(`entryTypes.${item.entry_type}` as "entryTypes.opening")} ·{" "}
+          {t(`claimStatus.${item.claim_status}` as "claimStatus.submitted")}
         </span>
         <span className="mt-1.5 flex min-w-0 flex-wrap gap-1">
           {item.suggested_boxes > 0 ? (
-            <Chip variant="warn">{t("queue.toDecide", { n: item.suggested_boxes })}</Chip>
+            <StatusChip tone="todo">{t("queue.toDecide", { n: item.suggested_boxes })}</StatusChip>
           ) : null}
           {ev.processing_status !== "done" ? (
-            <Chip variant={PROCESSING_CHIP[ev.processing_status] ?? "neutral"}>
+            <StatusChip tone={PROCESSING_DOT[ev.processing_status] ?? "idle"}>
               {t(`processing.${ev.processing_status}` as "processing.pending")}
+            </StatusChip>
+          ) : null}
+          {ev.reused_elsewhere ? (
+            <Chip variant="neutral" className="bg-transparent">
+              <Icon name="copy" size={10} className="text-warn-text" />
+              {t("queue.reused")}
             </Chip>
           ) : null}
-          {ev.reused_elsewhere ? <Chip variant="accent">{t("queue.reused")}</Chip> : null}
           {ev.video?.duration_label ? (
             <Chip variant="neutral">{ev.video.duration_label}</Chip>
           ) : null}
-          <Chip variant="neutral">
-            {t(`claimStatus.${item.claim_status}` as "claimStatus.submitted")}
-          </Chip>
         </span>
         <span className="mt-1.5 self-end text-[10.5px] whitespace-nowrap text-faint">
           {t("common.ref")} <Mono>{shortId(ev.id)}</Mono>

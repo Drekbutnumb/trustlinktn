@@ -55,6 +55,7 @@ export function AccountView({
   appeals,
   onLoaded,
   onDecided,
+  refreshKey = 0,
 }: {
   id: string;
   part: PartId;
@@ -62,6 +63,8 @@ export function AccountView({
   appeals: StaffAppeal[] | null;
   onLoaded: (a: Account) => void;
   onDecided: () => void;
+  /** The toolbar's "Actualiser": a new value reads the account again (it stays on screen). */
+  refreshKey?: number;
 }) {
   const t = useTranslations("modUsers.account");
   const isAdmin = viewer.role === "admin";
@@ -78,6 +81,9 @@ export function AccountView({
   useEffect(() => {
     if (account) onLoaded(account);
   }, [account, onLoaded]);
+  useEffect(() => {
+    if (refreshKey) reload();
+  }, [refreshKey, reload]);
 
   const kindName = useTranslations("modUsers.sanction.kinds");
   const nameOf = (k: string) =>
