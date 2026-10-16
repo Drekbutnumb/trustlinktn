@@ -336,6 +336,11 @@ cheat sheet lists the ids under "Moderator scene M…". Invented stores and peop
 - A `.env` change did nothing: restart terminal 1 and terminal 2.
 - No fast-track: the worker must run (terminal 2); the screenshot must show the reported number or handle clearly; `ai_fast_track_enabled` must be true. Otherwise the claim just waits in `stage=submitted` with its checks.
 - AI answers never say `engine: external`: no key, or the free quota is used up (`GET /ai/status` as staff); the demo still works on internal models + rules.
+- **No internet at the venue**: everything runs on the PC (services, API, worker, website, the app over the PC's
+  Mobile Hotspot). Only these need the internet: the external AI (falls back to internal models + rules), real
+  SMS / WhatsApp (read the codes in `GET /api/v1/dev/inbox`), live TikTok / page checks (approve the ownership
+  screenshot as a moderator instead, scenario 10). Expo Go without internet: start the app window with
+  `pnpm start --offline` (Expo then makes no network requests); the APK needs nothing.
 
 ## Talking points
 - Facts, never labels: tiers describe the evidence, not the person; outcomes say what happened.

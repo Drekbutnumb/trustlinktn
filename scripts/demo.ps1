@@ -229,7 +229,7 @@ switch ($Action) {
         $ip = Select-PhoneAddress (Get-PcAddresses)
         Start-Window "TrustLinkTN API :8000" (Join-Path $Root "backend") "uv run fastapi run app/main.py --host 0.0.0.0 --port 8000"
         Start-Window "TrustLinkTN worker" (Join-Path $Root "backend") "uv run arq app.workers.main.WorkerSettings"
-        Start-Window "TrustLinkTN website :3000" (Join-Path $Root "frontend") "pnpm build && pnpm start"
+        Start-Window "TrustLinkTN website :3000" (Join-Path $Root "frontend") "call `"$(Join-Path $PSScriptRoot 'website-start.cmd')`""
         # The QR code carries the address chosen for the phone: the app finds the API (:8000) and the
         # website (:3000) on the same PC (mobile/src/lib/config.ts).
         $expo = "pnpm start"
