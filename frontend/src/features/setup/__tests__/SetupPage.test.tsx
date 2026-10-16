@@ -379,7 +379,8 @@ describe("following the store", () => {
     api.getMyStore.mockResolvedValue(store(VERIFIED)); // e.g. a moderator approved it
     renderPage();
     await screen.findByText("DÉVERROUILLÉ");
-    expect(frame.reloadMe).toHaveBeenCalled();
+    // the menu is refreshed by an effect right after the page shows it (slower under load)
+    await waitFor(() => expect(frame.reloadMe).toHaveBeenCalled());
     expect(frame.reloadCounters).toHaveBeenCalled();
   });
 });

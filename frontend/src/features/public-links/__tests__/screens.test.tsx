@@ -239,6 +239,15 @@ describe("the receipt check /r/<number>", () => {
     expect(screen.getByTestId("receipt-total")).toHaveTextContent("120,5 DT");
     expect(screen.getByText("2 articles")).toBeInTheDocument();
     expect(screen.getByText("Livrée")).toBeInTheDocument();
+    // the answer first, as one row: in the register, issued by this store on this date
+    expect(screen.getByText("Ce reçu existe dans le registre de TrustLinkTN.")).toBeInTheDocument();
+    expect(screen.getByTestId("receipt-valid")).toHaveTextContent(
+      "@chic.store.demo · Émis le 20 septembre 2026",
+    );
+    // one useful line instead of a slogan
+    expect(
+      screen.getByText("Comparez le montant et la boutique avec ce qu'on vous a envoyé."),
+    ).toBeInTheDocument();
     expect(screen.getByTestId("receipt-store")).toHaveAttribute(
       "href",
       `/check?q=${encodeURIComponent(STORE.url)}`,
@@ -249,7 +258,7 @@ describe("the receipt check /r/<number>", () => {
     api.receipt.mockResolvedValue({ valid: false, receipt_number: "FAKE-1" });
     renderWith(<ReceiptScreen number="FAKE-1" />);
     expect(await screen.findByText("Aucun reçu avec ce numéro")).toBeInTheDocument();
-    expect(screen.getByTestId("receipt-invalid")).toBeInTheDocument();
+    expect(screen.getByTestId("receipt-invalid")).toHaveTextContent("Numéro lu : FAKE-1");
   });
 });
 
@@ -270,7 +279,7 @@ function aCard(c: Partial<TrustCard> = {}): TrustCard {
       under_final_review_by_type: {},
       reviewed_total: 1,
       by_type: {},
-      by_status: {},
+      by_status: { resolved_by_agreement: 1 },
       by_outcome: {},
       tier: "resolved",
     },
@@ -295,7 +304,17 @@ describe("the trust card /c/<slug>", () => {
     renderWith(<TrustCardScreen slug="chic" />);
     expect(await screen.findByTestId("card-sheet")).toBeInTheDocument();
     expect(screen.getByTestId("card-phone")).toHaveTextContent("+216 98 100 200");
-    expect(screen.getByTestId("link-tier")).toHaveTextContent("Résolu à l'amiable");
+    // the facts a QR visitor asks first, right under the name: counts, never the tier's name
+    const strip = screen.getByTestId("card-claims");
+    expect(strip).toHaveTextContent("Vérifiée depuis");
+    expect(strip).toHaveTextContent("Signalements des acheteurs1Examinés par un modérateur");
+    expect(strip).toHaveTextContent("En examen0");
+    expect(screen.getByTestId("link-tier")).toHaveTextContent("Réglés à l'amiable1sur 1 examiné");
+    // the store's name once (the title), the "rebuilt at each visit" line once
+    expect(screen.getAllByText("@chic.store.demo")).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("@chic.store.demo");
+    expect(screen.getByTestId("verified-tag")).toHaveTextContent("Vérifiée");
+    expect(document.body.textContent?.match(/à chaque visite/g)).toHaveLength(1);
     expect(screen.getByTestId("card-views")).toHaveTextContent("12 vues");
     expect(screen.getByTestId("card-qr")).toHaveAttribute(
       "src",

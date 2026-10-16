@@ -14335,7 +14335,7 @@
       "seeStore": "Voir la boutique",
       "checkStore": "Vérifier une boutique",
       "amount": "{amount} DT",
-      "facts": "Des faits, jamais une étiquette : vous décidez."
+      "facts": "Comparez le montant et la boutique avec ce qu'on vous a envoyé."
     },
     "tierText": {
       "no_reports": "Aucun signalement examiné pour l'instant.",
@@ -14405,7 +14405,7 @@
     },
     "card": {
       "eyebrow": "Carte des faits",
-      "lead": "Des faits en direct sur cette boutique, relus à chaque visite. La boutique ne peut ni les modifier ni les cacher, et TrustLinkTN ne note personne : vous décidez.",
+      "lead": "La boutique ne peut ni modifier ni cacher ces faits, et TrustLinkTN ne note personne : vous décidez.",
       "sheetK": "Fiche de la boutique",
       "readAt": "lue le {date}",
       "verifiedK": "Vérification",
@@ -14460,12 +14460,16 @@
       "views": "{n, plural, =0 {Aucune vue} one {# vue} other {# vues}}",
       "live": "Page construite à chaque visite : les faits peuvent changer.",
       "goneTitle": "Cette carte n'est plus active",
-      "goneText": "La boutique l'a retirée, ou sa vérification a pris fin. Vérifiez la boutique directement."
+      "goneText": "La boutique l'a retirée, ou sa vérification a pris fin. Vérifiez la boutique directement.",
+      "sinceK": "Vérifiée depuis",
+      "underSub": "en attente d'un modérateur",
+      "settledK": "Réglés à l'amiable",
+      "settledOf": "{n, plural, =0 {aucun signalement examiné} one {sur # examiné} other {sur # examinés}}"
     },
     "receipt": {
       "eyebrow": "Vérification d'un reçu",
       "validTitle": "Reçu n° {number}",
-      "validLead": "Ce reçu existe dans le registre de TrustLinkTN. Il ne montre jamais l'acheteur.",
+      "validLead": "Ce reçu existe dans le registre de TrustLinkTN.",
       "ticketK": "Reçu émis sur TrustLinkTN",
       "store": "Boutique",
       "issued": "Émis le",
@@ -14555,7 +14559,11 @@
       "final": "En examen final",
       "byType": "Par type",
       "byOutcome": "Par issue",
-      "facts": "Des faits : nombre, type, issue. Les preuves restent privées. Jamais d'étiquette."
+      "facts": "Des faits : nombre, type, issue. Les preuves restent privées. Jamais d'étiquette.",
+      "reviewedSub": "détail par type, état et issue ci-dessous",
+      "reviewSub": "en attente d'un modérateur",
+      "finalSub": "publiés après les contrôles automatiques",
+      "byStatus": "Par état"
     },
     "stats": {
       "orders": "Commandes",
@@ -14567,7 +14575,12 @@
       "days": "{days} j",
       "few": "Pas assez de données pour l'instant : les taux s'affichent quand assez de commandes, confirmées par les acheteurs, viennent de plusieurs boutiques.",
       "fewShort": "Pas assez de données pour l'instant.",
-      "source": "Calculé sur les commandes confirmées par les acheteurs, venant de plusieurs boutiques."
+      "source": "Calculé sur les commandes confirmées par les acheteurs, venant de plusieurs boutiques.",
+      "rateSub": "des commandes terminées",
+      "avgSub": "de la commande à la livraison",
+      "ordersSub": "remises à la société",
+      "refusedSub": "à la livraison",
+      "returnedSub": "à la boutique"
     },
     "company": {
       "back": "Toutes les sociétés",

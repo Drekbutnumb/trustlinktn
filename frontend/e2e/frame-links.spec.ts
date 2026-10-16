@@ -40,7 +40,11 @@ test("'Livraison' lists the companies with their facts, in name order", async ({
 }) => {
   const answer = await request.get(`${API_ORIGIN}/api/v1/lookup/carriers`);
   expect(answer.ok()).toBe(true);
-  const companies = (await answer.json()) as { code: string; name: string }[];
+  const companies = (await answer.json()) as {
+    code: string;
+    name: string;
+    claims: { reviewed_total: number };
+  }[];
 
   await page.goto("/delivery");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("sociétés de livraison");
@@ -48,6 +52,15 @@ test("'Livraison' lists the companies with their facts, in name order", async ({
   await expect(list.getByRole("listitem")).toHaveCount(companies.length);
   const names = [...companies].map((c) => c.name).sort((a, b) => a.localeCompare(b, "fr"));
   await expect(list.getByRole("heading", { level: 2 })).toHaveText(names);
+  // a card's pill says the reviewed count itself (the tier's name, which counts only the open
+  // reports of independent buyers, is never printed beside it)
+  const demo = companies.find((c) => c.code === DEMO_COMPANY);
+  const reviewed = demo?.claims.reviewed_total ?? 0;
+  if (reviewed > 0) {
+    await expect(
+      list.locator(`[data-company="${DEMO_COMPANY}"]`).getByTestId("delivery-claims-pill"),
+    ).toContainText(`${reviewed} signalement`);
+  }
   // companies only: no agent, no phone number on the page
   await expect(page.getByText(/\+216/)).toHaveCount(0);
   await expectNoLabels(page);
@@ -55,15 +68,20 @@ test("'Livraison' lists the companies with their facts, in name order", async ({
 
 test("one company: its claims, its deliveries and its public disputes", async ({ page }) => {
   await page.goto("/delivery");
-  await page
-    .getByTestId("delivery-companies")
-    .locator(`[data-company="${DEMO_COMPANY}"]`)
-    .getByRole("link")
-    .click();
+  const card = page.getByTestId("delivery-companies").locator(`[data-company="${DEMO_COMPANY}"]`);
+  const pill = (await card.getByTestId("delivery-claims-pill").textContent()) ?? "";
+  await card.getByRole("link").click();
   await expect(page).toHaveURL(new RegExp(`/delivery\\?company=${DEMO_COMPANY}$`));
   const view = page.getByTestId("delivery-company");
   await expect(view.getByRole("heading", { level: 1 })).toHaveText("ColisExpress");
   await expect(view.getByRole("heading", { name: "Signalements" })).toBeVisible();
+  // the page counts what the card's pill said
+  const reviewed = /^(\d+) signalements? examinés?/.exec(pill)?.[1];
+  if (reviewed) {
+    await expect(view.getByTestId("delivery-claims-counts").locator("dd").first()).toHaveText(
+      reviewed,
+    );
+  }
   await expect(view.getByRole("heading", { name: "Livraisons" })).toBeVisible();
   await expect(view.getByRole("heading", { name: "Litiges publics" })).toBeVisible();
   await expect(view.getByRole("link", { name: "Signaler cette société" })).toHaveAttribute(

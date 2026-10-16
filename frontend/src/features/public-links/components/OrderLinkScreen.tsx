@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { Button, Chip, Icon } from "@/components/ui";
+import { Button, Icon } from "@/components/ui";
 import { Link, useRouter } from "@/i18n";
 import { logout, useMe } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -36,7 +36,7 @@ import {
   storeLinkHref,
   type OrderMove,
 } from "../rules";
-import { Block, Failure, LinkShell, Loading, Notice, Rows, StoreHead, Ticket } from "./parts";
+import { Block, Failure, LinkShell, Loading, Notice, Pill, Rows, StoreHead, Ticket } from "./parts";
 
 type MoveError = (typeof ORDER_ERRORS)[number] | "failed";
 
@@ -56,13 +56,13 @@ export function OrderLinkScreen({ token }: { token: string }) {
 
   if (order.status === "loading")
     return (
-      <LinkShell eyebrow={t("eyebrow")} icon="parcel" title={t("ticketK")} testId="order-link">
+      <LinkShell eyebrow={t("eyebrow")} title={t("ticketK")} testId="order-link">
         <Loading />
       </LinkShell>
     );
   if (order.status === "failed")
     return (
-      <LinkShell eyebrow={t("eyebrow")} icon="parcel" title={t("goneTitle")} testId="order-link">
+      <LinkShell eyebrow={t("eyebrow")} title={t("goneTitle")} testId="order-link">
         <Failure
           failure={linkFailure(order.error)}
           error={order.error}
@@ -169,7 +169,6 @@ function OrderView({
   return (
     <LinkShell
       eyebrow={t("eyebrow")}
-      icon="parcel"
       title={t("title", { reference: order.reference })}
       lead={t("lead")}
       testId="order-link"
@@ -229,13 +228,11 @@ function OrderView({
                 v: (
                   <span className="flex flex-wrap items-center gap-2" data-testid="order-status">
                     <span>{state}</span>
-                    {order.buyer_confirmed ? (
-                      <Chip variant="green">{t("confirmedByYou")}</Chip>
-                    ) : null}
+                    {order.buyer_confirmed ? <Pill>{t("confirmedByYou")}</Pill> : null}
                     {order.buyer_answer === "received" ? (
-                      <Chip variant="strong">{t("answerReceived")}</Chip>
+                      <Pill dot="var(--green)">{t("answerReceived")}</Pill>
                     ) : order.buyer_answer === "not_received" ? (
-                      <Chip variant="warn">{t("answerNotReceived")}</Chip>
+                      <Pill dot="var(--red)">{t("answerNotReceived")}</Pill>
                     ) : null}
                   </span>
                 ),

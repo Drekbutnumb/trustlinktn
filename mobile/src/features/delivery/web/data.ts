@@ -10,20 +10,39 @@ import type { CompanyStats } from "./api";
 export type StatFormat = "count" | "percent" | "days";
 
 export interface StatCell {
-  /** Messages key under `delivery.stats`. */
+  /** Messages key under `delivery.stats`: the tile's label. */
   key: "orders" | "delivered" | "refused" | "returned" | "deliveredRate" | "avgDays";
   format: StatFormat;
   value: (stats: CompanyStats) => number | null;
+  /** Messages key under `delivery.stats` of the line under the value (what it is counted on). */
+  sub?: "rateSub" | "avgSub" | "ordersSub" | "refusedSub" | "returnedSub";
+  /** Shown on a company's card in the list too (the two rates). */
+  inList?: boolean;
 }
 
-/** The delivery facts of a company, in reading order (orders confirmed by the buyers). */
+/**
+ * The delivery facts of a company, in reading order: the two rates first, then the counts they
+ * come from (orders the buyers confirmed). Six tiles, three per row: no half-empty row.
+ */
 export const STAT_CELLS: readonly StatCell[] = [
-  { key: "orders", format: "count", value: (s) => s.orders },
+  {
+    key: "deliveredRate",
+    format: "percent",
+    value: (s) => s.delivered_rate,
+    sub: "rateSub",
+    inList: true,
+  },
+  {
+    key: "avgDays",
+    format: "days",
+    value: (s) => s.avg_days_to_deliver,
+    sub: "avgSub",
+    inList: true,
+  },
+  { key: "orders", format: "count", value: (s) => s.orders, sub: "ordersSub" },
   { key: "delivered", format: "count", value: (s) => s.delivered },
-  { key: "refused", format: "count", value: (s) => s.refused },
-  { key: "returned", format: "count", value: (s) => s.returned },
-  { key: "deliveredRate", format: "percent", value: (s) => s.delivered_rate },
-  { key: "avgDays", format: "days", value: (s) => s.avg_days_to_deliver },
+  { key: "refused", format: "count", value: (s) => s.refused, sub: "refusedSub" },
+  { key: "returned", format: "count", value: (s) => s.returned, sub: "returnedSub" },
 ];
 
 /** The public states of a dispute (they describe the evidence, hard rules). */

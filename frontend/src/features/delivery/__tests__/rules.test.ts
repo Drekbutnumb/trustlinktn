@@ -3,7 +3,16 @@ import { describe, expect, it } from "vitest";
 import fr from "../../../../messages/fr.json";
 import type { Company, CompanyClaims } from "../api";
 import { DISPUTE_STATES, DISPUTE_STATUSES, STAT_CELLS } from "../data";
-import { byName, claimCounts, companyParam, countRows, stateOf, statusOf, tierOf } from "../rules";
+import {
+  byName,
+  claimCounts,
+  companyParam,
+  countRows,
+  dotOf,
+  stateOf,
+  statusOf,
+  tierOf,
+} from "../rules";
 
 const claims = (over: Partial<CompanyClaims> = {}): CompanyClaims => ({
   under_review: 1,
@@ -62,6 +71,17 @@ describe("the list", () => {
     expect(tierOf(claims({ tier: "something_new" }))).toBe("no_reports");
   });
 
+  it("tints the pill's dot by the tier, green only once settled, none with nothing on record", () => {
+    expect(dotOf("no_reports")).toBeNull();
+    expect(dotOf("resolved")).toBe("var(--green)");
+    expect(dotOf("under_review")).toBe("var(--faint)");
+    expect(dotOf("under_final_review")).toBe("var(--faint)");
+    expect(dotOf("single_report")).toBe("var(--tier-one)");
+    for (const tier of ["single_report", "multiple_reports", "corroborated", "disputed"] as const) {
+      expect(dotOf(tier)).not.toContain("green");
+    }
+  });
+
   it("lists counts largest first, zeros left out", () => {
     expect(countRows({ lost_parcel: 1, cod_not_remitted: 3, delay: 0, damaged: 1 })).toEqual([
       ["cod_not_remitted", 3],
@@ -79,7 +99,16 @@ describe("the words", () => {
   };
 
   it("word every stat, state and status", () => {
-    for (const cell of STAT_CELLS) expect(words.stats[cell.key], cell.key).toBeTruthy();
+    for (const cell of STAT_CELLS) {
+      expect(words.stats[cell.key], cell.key).toBeTruthy();
+      if (cell.sub) expect(words.stats[cell.sub], cell.sub).toBeTruthy();
+    }
+    // the list shows the two rates: one row of two tiles, never a half-empty one
+    expect(STAT_CELLS.filter((c) => c.inList).map((c) => c.key)).toEqual([
+      "deliveredRate",
+      "avgDays",
+    ]);
+    expect(STAT_CELLS.length % 3).toBe(0);
     for (const state of DISPUTE_STATES) expect(words.disputes.state[state], state).toBeTruthy();
     for (const status of DISPUTE_STATUSES) {
       expect(words.disputes.status[status], status).toBeTruthy();

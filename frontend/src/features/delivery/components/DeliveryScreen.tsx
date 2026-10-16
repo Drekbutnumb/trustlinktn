@@ -11,6 +11,7 @@ import { COMPANY_PARAM } from "../data";
 import { companyParam } from "../rules";
 import { CompanyList } from "./CompanyList";
 import { CompanyView } from "./CompanyView";
+import { Eyebrow } from "./parts";
 
 /**
  * "Livraison" (header, phone tab bar, the role card "Voir les sociétés", the assistant; api map
@@ -30,10 +31,8 @@ export function DeliveryScreen() {
         <>
           <header className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-strip border border-line bg-panel py-3.5 ps-4 pe-5 shadow-md backdrop-blur-[14px]">
             <span aria-hidden="true" className="w-1 self-stretch rounded-full bg-red-gradient-v" />
-            <div className="flex min-w-0 flex-col gap-1">
-              <p className="m-0 text-[12px] font-bold tracking-[0.12em] text-red-text uppercase">
-                {t("eyebrow")}
-              </p>
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <Eyebrow line={false}>{t("eyebrow")}</Eyebrow>
               <h1 className="m-0 font-display text-[22px] leading-[1.1] font-semibold tracking-[-0.02em] text-text md:text-[28px]">
                 {t("title")}
               </h1>

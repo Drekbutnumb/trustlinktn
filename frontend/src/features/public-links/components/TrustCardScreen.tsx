@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Button, Icon } from "@/components/ui";
 import { Link } from "@/i18n";
+import { asTier } from "@/lib/api";
 import { useLookupWords } from "@/lib/lookups";
 import { scanReportHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -18,21 +19,26 @@ import { CardCheck } from "./CardCheck";
 import {
   Block,
   Failure,
+  Kpi,
+  KpiStrip,
   LinkShell,
   Loading,
+  Part,
   Rows,
-  StoreHead,
   Ticket,
-  TierLine,
-  Tile,
+  tierDot,
+  VerifiedTag,
 } from "./parts";
 
 /**
  * `/c/<slug>` (api map 3.3; no drawing, docs/HANDOFF.md 3c): a verified store's trust card. Live
- * facts read at every visit (`GET /public/cards/{slug}`, which counts a view): who it is and since
- * when, its business number, its other stores, its name changes, the state of the buyers' reports
- * (a tier, never a score), its photos, orders and latest reviews; "Vérifier que c'est bien eux";
- * the QR code and the story image. A revoked or lapsed card says it is no longer active.
+ * facts read at every visit (`GET /public/cards/{slug}`, which counts a view). Under the store's
+ * name (said once, with its "Vérifiée" tag), what a visitor scanning the QR code asks first: since
+ * when it is verified, the buyers' reports a moderator reviewed, those still under review and how
+ * many were settled by agreement (counts, never a score). Then the record (verification, page,
+ * business number, other stores, name changes), its photos, orders and latest reviews; "Vérifier
+ * que c'est bien eux"; the QR code and the story image. A revoked or lapsed card says it is no
+ * longer active.
  */
 export function TrustCardScreen({ slug }: { slug: string }) {
   const t = useTranslations("publicLinks.card");
@@ -74,11 +80,59 @@ function Card({ slug, card, onGone }: { slug: string; card: TrustCard; onGone: (
   const day = (iso: string) =>
     format.dateTime(new Date(iso), { day: "numeric", month: "long", year: "numeric" });
   const claims = card.claims_by_buyers;
+  const tier = asTier(claims.tier);
+  const under = claims.under_review + (claims.under_final_review ?? 0);
+  // Settled by agreement: the reviewed claims whose status says so (the tier's "Résolu à
+  // l'amiable" means every still-counted one is; this is how many).
+  const settled = claims.by_status?.resolved_by_agreement ?? 0;
   const ratings = card.commerce.ratings;
   const native = card.verification_kind === "native";
+  const pageHere = card.store.platform === NATIVE_PLATFORM;
+  const page = card.store.url.replace(/^https?:\/\//, "");
 
   return (
-    <LinkShell eyebrow={t("eyebrow")} title={name} lead={t("lead")} testId="trust-card">
+    <LinkShell
+      eyebrow={t("eyebrow")}
+      title={name}
+      titleExtra={
+        <VerifiedTag
+          kind={card.verification_kind}
+          title={t("ownerSince", { date: month(card.verified_since) })}
+        />
+      }
+      lead={t("lead")}
+      testId="trust-card"
+    >
+      <KpiStrip cols={4} testId="card-claims">
+        <Kpi
+          label={t("sinceK")}
+          value={format.dateTime(new Date(card.verified_since), {
+            month: "short",
+            year: "numeric",
+          })}
+          sub={
+            native
+              ? t("howNative")
+              : t("howSocial", { platform: lookups.named("platforms", card.store.platform) })
+          }
+        />
+        <Kpi
+          label={t("claimsK")}
+          value={claims.reviewed_total}
+          sub={t("reviewed")}
+          dot={claims.reviewed_total > 0 && tier !== "resolved" ? tierDot(tier) : null}
+        />
+        <Kpi label={t("under")} value={under} sub={t("underSub")} />
+        <Kpi
+          label={t("settledK")}
+          value={settled}
+          sub={t("settledOf", { n: claims.reviewed_total })}
+          dot={settled > 0 ? "var(--green)" : null}
+          testId="link-tier"
+          tier={tier}
+        />
+      </KpiStrip>
+
       <Ticket
         label={t("sheetK")}
         meta={t("readAt", {
@@ -93,7 +147,7 @@ function Card({ slug, card, onGone }: { slug: string; card: TrustCard; onGone: (
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="flex-1">{t("live")}</span>
             <span
-              className="inline-flex items-center gap-1.5 font-mono text-[11.5px]"
+              className="inline-flex items-center gap-1.5 font-mono text-[12px]"
               data-testid="card-views"
             >
               <Icon name="eye" size={13} strokeWidth={2.2} />
@@ -103,130 +157,99 @@ function Card({ slug, card, onGone }: { slug: string; card: TrustCard; onGone: (
         }
         testId="card-sheet"
       >
-        <StoreHead store={card.store} kind={card.verification_kind} />
-        <div className="mt-4 border-t border-line2 pt-4">
-          <Rows
-            rows={[
-              {
-                k: t("verifiedK"),
-                v: (
-                  <>
-                    <span className="block">
-                      {t("ownerSince", { date: month(card.verified_since) })}
-                    </span>
-                    <span className="block text-[13px] text-muted">
-                      {native
-                        ? t("howNative")
-                        : t("howSocial", {
-                            platform: lookups.named("platforms", card.store.platform),
-                          })}
-                    </span>
-                    {card.verified_until ? (
-                      <span className="block text-[13px] text-muted">
-                        {t("validUntil", { date: day(card.verified_until) })}
-                      </span>
-                    ) : null}
-                  </>
-                ),
-              },
-              {
-                k: t("pageK"),
-                v:
-                  card.store.platform === NATIVE_PLATFORM ? (
-                    <Link
-                      href={storeLinkHref(card.store)}
-                      className="font-mono text-[13px] text-text"
-                    >
-                      {name}
-                    </Link>
-                  ) : (
-                    <a
-                      href={card.store.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-mono text-[13px] break-all text-text"
-                    >
-                      {card.store.url.replace(/^https?:\/\//, "")}
-                    </a>
-                  ),
-              },
-              {
-                k: t("phoneK"),
-                v: card.business_phone ? (
-                  <>
-                    <span className="block font-mono" dir="ltr" data-testid="card-phone">
-                      {card.business_phone}
-                    </span>
-                    <span className="block text-[13px] text-muted">{t("phoneNote")}</span>
-                  </>
+        <Rows
+          rows={[
+            ...(card.verified_until
+              ? [{ k: t("verifiedK"), v: t("validUntil", { date: day(card.verified_until) }) }]
+              : []),
+            {
+              k: t("pageK"),
+              v: pageHere ? (
+                <Link
+                  href={storeLinkHref(card.store)}
+                  className="font-mono text-[13px] break-all text-text"
+                >
+                  {page}
+                </Link>
+              ) : (
+                <a
+                  href={card.store.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-mono text-[13px] break-all text-text"
+                >
+                  {page}
+                </a>
+              ),
+            },
+            {
+              k: t("phoneK"),
+              v: card.business_phone ? (
+                <>
+                  <span className="block font-mono" dir="ltr" data-testid="card-phone">
+                    {card.business_phone}
+                  </span>
+                  <span className="block text-[13px] text-muted">{t("phoneNote")}</span>
+                </>
+              ) : (
+                <span className="text-muted">{t("phoneNone")}</span>
+              ),
+            },
+            {
+              k: t("otherK"),
+              v:
+                card.other_stores.length > 0 ? (
+                  <ul
+                    className="m-0 flex list-none flex-col gap-1 p-0"
+                    data-testid="card-other-stores"
+                  >
+                    {card.other_stores.map((s) => (
+                      <li key={s.url}>
+                        <Link href={storeLinkHref(s)} className="font-mono text-[13px] text-text">
+                          {storeName(s)}
+                        </Link>
+                        <span className="text-[13px] text-muted">
+                          {" · "}
+                          {lookups.named("platforms", s.platform)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 ) : (
-                  <span className="text-muted">{t("phoneNone")}</span>
+                  <span className="text-muted">{t("otherNone")}</span>
                 ),
-              },
-              {
-                k: t("otherK"),
-                v:
-                  card.other_stores.length > 0 ? (
-                    <ul
-                      className="m-0 flex list-none flex-col gap-1 p-0"
-                      data-testid="card-other-stores"
-                    >
-                      {card.other_stores.map((s) => (
-                        <li key={s.url}>
-                          <Link href={storeLinkHref(s)} className="font-mono text-[13px] text-text">
-                            {storeName(s)}
-                          </Link>
-                          <span className="text-[12.5px] text-muted">
-                            {" · "}
-                            {lookups.named("platforms", s.platform)}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <span className="text-muted">{t("otherNone")}</span>
-                  ),
-              },
-              { k: t("namesK"), v: t("names", { n: card.name_changes }) },
-            ]}
-          />
-        </div>
+            },
+            { k: t("namesK"), v: t("names", { n: card.name_changes }) },
+          ]}
+        />
       </Ticket>
 
-      <Block k={t("claimsK")} testId="card-claims">
-        <TierLine tier={claims.tier} />
-        <div className={cn(styles.tiles, "mt-3.5")}>
-          <Tile v={claims.reviewed_total} l={t("reviewed")} />
-          <Tile v={claims.under_review + claims.under_final_review} l={t("under")} />
-        </div>
-      </Block>
+      <Part k={t("photosK")} testId="card-photos">
+        <KpiStrip cols={3}>
+          <Kpi label={t("photosIndexed")} value={card.photos.photos_indexed} />
+          <Kpi label={t("photosElsewhere")} value={card.photos.also_on_other_stores} />
+          <Kpi label={t("photosOriginals")} value={card.photos.originals_registered} />
+        </KpiStrip>
+      </Part>
 
-      <Block k={t("photosK")} testId="card-photos">
-        <div className={cn(styles.tiles, styles.tiles3)}>
-          <Tile v={card.photos.photos_indexed} l={t("photosIndexed")} />
-          <Tile v={card.photos.also_on_other_stores} l={t("photosElsewhere")} />
-          <Tile v={card.photos.originals_registered} l={t("photosOriginals")} />
-        </div>
-      </Block>
-
-      <Block k={t("ordersK")} testId="card-orders">
-        <div className={styles.tiles}>
-          <Tile v={card.commerce.orders_delivered_confirmed} l={t("ordersConfirmed")} />
-          <Tile v={card.commerce.distinct_buyers} l={t("buyers")} />
-          <Tile v={ratings.count} l={t("ratings")} />
-          <Tile
-            v={
+      <Part k={t("ordersK")} testId="card-orders">
+        <KpiStrip cols={4}>
+          <Kpi label={t("ordersConfirmed")} value={card.commerce.orders_delivered_confirmed} />
+          <Kpi label={t("buyers")} value={card.commerce.distinct_buyers} />
+          <Kpi label={t("ratings")} value={ratings.count} />
+          <Kpi
+            label={t("averageK")}
+            value={
               ratings.average === null
                 ? "—"
                 : t("average", {
                     avg: format.number(ratings.average, { maximumFractionDigits: 1 }),
                   })
             }
-            l={t("averageK")}
           />
-        </div>
+        </KpiStrip>
         <Recent ratings={card.recent_ratings} />
-      </Block>
+      </Part>
 
       <CardCheck slug={slug} onGone={onGone} />
 
@@ -240,7 +263,7 @@ function Recent({ ratings }: { ratings: PublicRating[] }) {
   const t = useTranslations("publicLinks.card");
   return (
     <>
-      <h3 className={cn(styles.k, "mt-4 mb-0")}>{t("recentK")}</h3>
+      <h3 className={cn(styles.k, "mt-2 mb-0")}>{t("recentK")}</h3>
       {ratings.length === 0 ? (
         <p className="mt-2 mb-0 text-[13.5px] text-muted">{t("recentNone")}</p>
       ) : (

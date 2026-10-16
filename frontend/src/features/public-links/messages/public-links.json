@@ -21,7 +21,7 @@
         "seeStore": "Voir la boutique",
         "checkStore": "Vérifier une boutique",
         "amount": "{amount} DT",
-        "facts": "Des faits, jamais une étiquette : vous décidez."
+        "facts": "Comparez le montant et la boutique avec ce qu'on vous a envoyé."
       },
       "tierText": {
         "no_reports": "Aucun signalement examiné pour l'instant.",
@@ -91,10 +91,11 @@
       },
       "card": {
         "eyebrow": "Carte des faits",
-        "lead": "Des faits en direct sur cette boutique, relus à chaque visite. La boutique ne peut ni les modifier ni les cacher, et TrustLinkTN ne note personne : vous décidez.",
+        "lead": "La boutique ne peut ni modifier ni cacher ces faits, et TrustLinkTN ne note personne : vous décidez.",
         "sheetK": "Fiche de la boutique",
         "readAt": "lue le {date}",
         "verifiedK": "Vérification",
+        "sinceK": "Vérifiée depuis",
         "ownerSince": "Propriétaire vérifié depuis {date}",
         "validUntil": "Vérification à refaire avant le {date}",
         "howSocial": "Vérifiée par un code placé sur sa page {platform}.",
@@ -110,6 +111,9 @@
         "claimsK": "Signalements des acheteurs",
         "reviewed": "Examinés par un modérateur",
         "under": "En examen",
+        "underSub": "en attente d'un modérateur",
+        "settledK": "Réglés à l'amiable",
+        "settledOf": "{n, plural, =0 {aucun signalement examiné} one {sur # examiné} other {sur # examinés}}",
         "photosK": "Photos",
         "photosIndexed": "Photos vues",
         "photosElsewhere": "Déjà enregistrées par une autre boutique",
@@ -151,7 +155,7 @@
       "receipt": {
         "eyebrow": "Vérification d'un reçu",
         "validTitle": "Reçu n° {number}",
-        "validLead": "Ce reçu existe dans le registre de TrustLinkTN. Il ne montre jamais l'acheteur.",
+        "validLead": "Ce reçu existe dans le registre de TrustLinkTN.",
         "ticketK": "Reçu émis sur TrustLinkTN",
         "store": "Boutique",
         "issued": "Émis le",
@@ -243,7 +247,7 @@
         "seeStore": "عرض المتجر",
         "checkStore": "التحقق من متجر",
         "amount": "{amount} د.ت",
-        "facts": "وقائع، لا أوصاف أبدًا: القرار لك."
+        "facts": "قارن المبلغ والمتجر بما أُرسل إليك."
       },
       "tierText": {
         "no_reports": "لا بلاغ مفحوص حتى الآن.",
@@ -313,10 +317,11 @@
       },
       "card": {
         "eyebrow": "بطاقة الوقائع",
-        "lead": "وقائع مباشرة عن هذا المتجر، تُقرأ من جديد عند كل زيارة. لا يستطيع المتجر تعديلها ولا إخفاءها، ولا يقيّم TrustLinkTN أحدًا: القرار لك.",
+        "lead": "لا يستطيع المتجر تعديل هذه الوقائع ولا إخفاءها، ولا يقيّم TrustLinkTN أحدًا: القرار لك.",
         "sheetK": "بطاقة المتجر",
         "readAt": "قُرئت في {date}",
         "verifiedK": "التحقق",
+        "sinceK": "موثَّق منذ",
         "ownerSince": "مالك متحقَّق منه منذ {date}",
         "validUntil": "يُعاد التحقق قبل {date}",
         "howSocial": "تحقّق بواسطة رمز وُضع على صفحته في {platform}.",
@@ -332,6 +337,9 @@
         "claimsK": "بلاغات المشترين",
         "reviewed": "فحصها مشرف",
         "under": "قيد الفحص",
+        "underSub": "في انتظار مشرف",
+        "settledK": "سُوّيت وديًا",
+        "settledOf": "{n, plural, =0 {لا بلاغ مفحوص} one {من بلاغ واحد مفحوص} two {من بلاغين مفحوصين} few {من # بلاغات مفحوصة} many {من # بلاغًا مفحوصًا} other {من # بلاغ مفحوص}}",
         "photosK": "الصور",
         "photosIndexed": "صور مرئية",
         "photosElsewhere": "سجّلها متجر آخر من قبل",
@@ -373,7 +381,7 @@
       "receipt": {
         "eyebrow": "التحقق من إيصال",
         "validTitle": "إيصال رقم {number}",
-        "validLead": "هذا الإيصال موجود في سجلّ TrustLinkTN. لا يُظهر المشتري أبدًا.",
+        "validLead": "هذا الإيصال موجود في سجلّ TrustLinkTN.",
         "ticketK": "إيصال صادر على TrustLinkTN",
         "store": "المتجر",
         "issued": "صدر في",
@@ -465,7 +473,7 @@
         "seeStore": "See the store",
         "checkStore": "Check a store",
         "amount": "{amount} DT",
-        "facts": "Facts, never a label: you decide."
+        "facts": "Compare the amount and the store with what you were sent."
       },
       "tierText": {
         "no_reports": "No reviewed report so far.",
@@ -535,10 +543,11 @@
       },
       "card": {
         "eyebrow": "Facts card",
-        "lead": "Live facts about this store, read again at every visit. The store can neither change nor hide them, and TrustLinkTN rates no one: you decide.",
+        "lead": "The store can neither change nor hide these facts, and TrustLinkTN rates no one: you decide.",
         "sheetK": "Store sheet",
         "readAt": "read on {date}",
         "verifiedK": "Verification",
+        "sinceK": "Verified since",
         "ownerSince": "Verified owner since {date}",
         "validUntil": "Verification to renew before {date}",
         "howSocial": "Verified by a code placed on its {platform} page.",
@@ -554,6 +563,9 @@
         "claimsK": "Reports by buyers",
         "reviewed": "Reviewed by a moderator",
         "under": "Under review",
+        "underSub": "waiting for a moderator",
+        "settledK": "Settled by agreement",
+        "settledOf": "{n, plural, =0 {no reviewed report} other {of # reviewed}}",
         "photosK": "Photos",
         "photosIndexed": "Photos seen",
         "photosElsewhere": "Registered earlier by another store",
@@ -595,7 +607,7 @@
       "receipt": {
         "eyebrow": "Receipt check",
         "validTitle": "Receipt no. {number}",
-        "validLead": "This receipt is in TrustLinkTN's register. It never shows the buyer.",
+        "validLead": "This receipt is in TrustLinkTN's register.",
         "ticketK": "Receipt issued on TrustLinkTN",
         "store": "Store",
         "issued": "Issued on",

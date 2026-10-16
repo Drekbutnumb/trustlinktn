@@ -1,8 +1,9 @@
 /*
  * The public link pages (no drawing, docs/HANDOFF.md 3c): built in the look of the public pages
  * already drawn, the store's facts record above all (store-desktop `.sp-rec`): a ticket notched on
- * both sides, a dashed head strip, mono labels. Colours, radii and motion are tokens
- * (src/styles/tokens.css); reduced motion is respected globally.
+ * both sides, a dashed head strip, mono labels; the number strips are "Ma boutique"'s (parts.tsx).
+ * Colours, radii and motion are tokens (src/styles/tokens.css); reduced motion is respected
+ * globally.
  */
 
 .ticket {
@@ -31,8 +32,7 @@
 .k {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 600;
+  font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--muted);
@@ -51,23 +51,6 @@
   font-size: 18px;
   font-weight: 700;
   color: var(--text);
-}
-
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.tiles3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-@media (max-width: 640px) {
-  .tiles,
-  .tiles3 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 .fadeIn {

@@ -14335,7 +14335,7 @@
       "seeStore": "See the store",
       "checkStore": "Check a store",
       "amount": "{amount} DT",
-      "facts": "Facts, never a label: you decide."
+      "facts": "Compare the amount and the store with what you were sent."
     },
     "tierText": {
       "no_reports": "No reviewed report so far.",
@@ -14405,7 +14405,7 @@
     },
     "card": {
       "eyebrow": "Facts card",
-      "lead": "Live facts about this store, read again at every visit. The store can neither change nor hide them, and TrustLinkTN rates no one: you decide.",
+      "lead": "The store can neither change nor hide these facts, and TrustLinkTN rates no one: you decide.",
       "sheetK": "Store sheet",
       "readAt": "read on {date}",
       "verifiedK": "Verification",
@@ -14460,12 +14460,16 @@
       "views": "{n, plural, =0 {No views} one {# view} other {# views}}",
       "live": "Page built at every visit: the facts can change.",
       "goneTitle": "This card is no longer active",
-      "goneText": "The store took it down, or its verification ended. Check the store directly."
+      "goneText": "The store took it down, or its verification ended. Check the store directly.",
+      "sinceK": "Verified since",
+      "underSub": "waiting for a moderator",
+      "settledK": "Settled by agreement",
+      "settledOf": "{n, plural, =0 {no reviewed report} other {of # reviewed}}"
     },
     "receipt": {
       "eyebrow": "Receipt check",
       "validTitle": "Receipt no. {number}",
-      "validLead": "This receipt is in TrustLinkTN's register. It never shows the buyer.",
+      "validLead": "This receipt is in TrustLinkTN's register.",
       "ticketK": "Receipt issued on TrustLinkTN",
       "store": "Store",
       "issued": "Issued on",
@@ -14555,7 +14559,11 @@
       "final": "Under final review",
       "byType": "By type",
       "byOutcome": "By outcome",
-      "facts": "Facts: count, type, outcome. The evidence stays private. Never a label."
+      "facts": "Facts: count, type, outcome. The evidence stays private. Never a label.",
+      "reviewedSub": "by type, state and outcome below",
+      "reviewSub": "waiting for a moderator",
+      "finalSub": "published after the automatic checks",
+      "byStatus": "By state"
     },
     "stats": {
       "orders": "Orders",
@@ -14567,7 +14575,12 @@
       "days": "{days} d",
       "few": "Not enough data yet: the rates show once enough orders, confirmed by the buyers, come from several stores.",
       "fewShort": "Not enough data yet.",
-      "source": "From orders the buyers confirmed, coming from several stores."
+      "source": "From orders the buyers confirmed, coming from several stores.",
+      "rateSub": "of finished orders",
+      "avgSub": "from order to delivery",
+      "ordersSub": "handed to the company",
+      "refusedSub": "at delivery",
+      "returnedSub": "to the store"
     },
     "company": {
       "back": "All companies",

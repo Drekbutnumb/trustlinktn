@@ -12,13 +12,14 @@ import { byName, claimCounts, companyParam, countRows } from "../web/rules";
 describe("the delivery facts", () => {
   it("shows the rate and the time on a card, all six on a company", () => {
     expect(statCells(true).map((c) => c.key)).toEqual(["deliveredRate", "avgDays"]);
+    // the two rates first, then the counts they come from (the website's order)
     expect(statCells(false).map((c) => c.key)).toEqual([
+      "deliveredRate",
+      "avgDays",
       "orders",
       "delivered",
       "refused",
       "returned",
-      "deliveredRate",
-      "avgDays",
     ]);
   });
 

@@ -10,9 +10,8 @@ import { scanReportHref } from "@/lib/routes";
 import { sharedReport } from "../api";
 import { SHARED_COUNTS } from "../data";
 import { useOnce } from "../hooks/useOnce";
-import styles from "../public-links.module.css";
 import { linkFailure } from "../rules";
-import { Block, Failure, Loading, StoreHead, TierLine, Tile } from "./parts";
+import { Block, Failure, Kpi, KpiStrip, Loading, StoreHead, TierLine } from "./parts";
 
 /**
  * `/check/s/<code>`: what "Partager" on a store's report copies (`POST /lookup/store/share`). A
@@ -51,16 +50,16 @@ export function SharedReportScreen({ code }: { code: string }) {
               <TierLine tier={report.data.tier} />
             </Block>
             <Block k={t("countsK")}>
-              <div className={styles.tiles}>
+              <KpiStrip cols={4}>
                 {SHARED_COUNTS.map((key) => (
-                  <Tile
+                  <Kpi
                     key={key}
-                    v={report.data.counts[key]}
-                    l={t(`counts.${key}`)}
+                    label={t(`counts.${key}`)}
+                    value={report.data.counts[key]}
                     testId={`shared-count-${key}`}
                   />
                 ))}
-              </div>
+              </KpiStrip>
               <p className="mt-3 mb-0 font-mono text-[12px] text-muted" data-testid="shared-as-of">
                 {t("asOf", {
                   date: format.dateTime(new Date(report.data.as_of), {

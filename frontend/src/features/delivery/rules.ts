@@ -3,6 +3,7 @@
  * alone (facts only: nothing here grades a company).
  */
 import { asTier, type Tier } from "@/lib/api";
+import { tierLook } from "@/lib/tiers";
 
 import type { Company, CompanyClaims } from "./api";
 import { DISPUTE_STATES, DISPUTE_STATUSES, type DisputeState, type DisputeStatus } from "./data";
@@ -29,6 +30,19 @@ export function claimCounts(claims: CompanyClaims): {
   const final = claims.under_final_review ?? 0;
   const reviewed = claims.reviewed_total;
   return { review, final, reviewed, total: review + final + reviewed };
+}
+
+/**
+ * The colour of the 6 px dot in front of the claims' facts (the store dashboard's pill): the
+ * tier's colour token; the theme-aware green only once settled; the muted grey while nothing is
+ * reviewed yet; no dot when nothing is on record. A dot, never a filled chip: the words beside it
+ * say the fact (counts), the tier only tints the dot.
+ */
+export function dotOf(tier: Tier): string | null {
+  if (tier === "no_reports") return null;
+  if (tier === "resolved") return "var(--green)";
+  if (tier === "under_review" || tier === "under_final_review") return "var(--faint)";
+  return `var(${tierLook(tier).color})`;
 }
 
 /** The tier of the claims (the evidence state), `no_reports` for a code this build does not know. */

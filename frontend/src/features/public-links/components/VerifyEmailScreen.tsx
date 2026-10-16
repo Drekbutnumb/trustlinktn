@@ -43,7 +43,7 @@ export function VerifyEmailScreen() {
 
   if (token === null)
     return (
-      <LinkShell eyebrow={t("eyebrow")} icon="mail" title={t("missingTitle")} testId="verify-email">
+      <LinkShell eyebrow={t("eyebrow")} title={t("missingTitle")} testId="verify-email">
         <p className="m-0 text-[15px] text-muted">{t("missingText")}</p>
         <NewLink />
       </LinkShell>
@@ -51,7 +51,7 @@ export function VerifyEmailScreen() {
 
   if (result.status === "loading")
     return (
-      <LinkShell eyebrow={t("eyebrow")} icon="mail" title={t("checking")} testId="verify-email">
+      <LinkShell eyebrow={t("eyebrow")} title={t("checking")} testId="verify-email">
         <Loading />
       </LinkShell>
     );
@@ -60,12 +60,7 @@ export function VerifyEmailScreen() {
     const failure = emailFailure(result.error);
     if (failure === "invalid")
       return (
-        <LinkShell
-          eyebrow={t("eyebrow")}
-          icon="mail"
-          title={t("invalidTitle")}
-          testId="verify-email"
-        >
+        <LinkShell eyebrow={t("eyebrow")} title={t("invalidTitle")} testId="verify-email">
           <p className="m-0 text-[15px] text-muted" data-testid="email-invalid">
             {t("invalidText")}
           </p>
@@ -73,14 +68,14 @@ export function VerifyEmailScreen() {
         </LinkShell>
       );
     return (
-      <LinkShell eyebrow={t("eyebrow")} icon="mail" title={t("failedTitle")} testId="verify-email">
+      <LinkShell eyebrow={t("eyebrow")} title={t("failedTitle")} testId="verify-email">
         <FailedLine failure={failure} onRetry={result.reload} />
       </LinkShell>
     );
   }
 
   return (
-    <LinkShell eyebrow={t("eyebrow")} icon="mail" title={t("doneTitle")} testId="verify-email">
+    <LinkShell eyebrow={t("eyebrow")} title={t("doneTitle")} testId="verify-email">
       <Notice tone="ok" testId="email-confirmed">
         {t("doneText")}
       </Notice>

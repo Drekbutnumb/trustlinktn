@@ -6,19 +6,65 @@
 import type { ReactNode } from "react";
 import { View } from "react-native";
 
-import { Label, Text, TierChip } from "@/components/ui";
+import { Label, Text } from "@/components/ui";
 import type { Segment } from "@/lib/masked-text";
 import { useFormatter, useTranslations } from "@/lib/i18n";
-import { useTheme } from "@/theme";
+import { tierLook } from "@/lib/tiers";
+import { useTheme, type ThemeColors } from "@/theme";
 
 import { inRows, statCells } from "../logic";
 import type { CompanyClaims, CompanyStats } from "../web/api";
 import type { StatCell } from "../web/data";
-import { tierOf } from "../web/rules";
+import { claimCounts, tierOf } from "../web/rules";
 
-/** The tier of a company's claims (the evidence state), as the level map's filled chip. */
+/** "--tier-one" -> "tierOne" (the synced token names). */
+const tokenKey = (token: string) =>
+  token.replace(/^--/, "").replace(/-(w)/g, (_, c: string) => c.toUpperCase()) as keyof ThemeColors;
+
+/**
+ * A company's claims as the website's pill (delivery/components/parts.tsx `ClaimsPill`): the
+ * counts in words, the same on the list and on the company's page; the tier only tints a 6 px
+ * dot (green once settled, grey while under review, none when nothing is on record). Never the
+ * tier's name: it counts open reports only and would contradict the counts beside it.
+ */
 export function ClaimsTier({ claims }: { claims: CompanyClaims }) {
-  return <TierChip tier={tierOf(claims)} size="sm" />;
+  const t = useTranslations("delivery.claims");
+  const tiers = useTranslations("tiers");
+  const theme = useTheme();
+  const tier = tierOf(claims);
+  const counts = claimCounts(claims);
+  const dot =
+    counts.total === 0 || tier === "no_reports"
+      ? null
+      : tier === "resolved"
+        ? theme.colors.green
+        : tier === "under_review" || tier === "under_final_review"
+          ? theme.colors.faint
+          : theme.colors[tokenKey(tierLook(tier).color)];
+  return (
+    <View
+      testID="delivery-claims-pill"
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        alignSelf: "flex-start",
+        gap: 6,
+        paddingHorizontal: 10,
+        paddingVertical: 4,
+        borderRadius: theme.radii.pill,
+        borderWidth: 1,
+        borderColor: theme.colors.line,
+        backgroundColor: theme.colors.panel,
+      }}
+    >
+      {dot ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: dot }} /> : null}
+      <Text size={13} tone="text">
+        {counts.total === 0
+          ? tiers("no_reports.label")
+          : t("line", { reviewed: counts.reviewed, review: counts.review + counts.final })}
+      </Text>
+    </View>
+  );
 }
 
 /** One value of the stats, written for its kind (a count, a share, days), "—" when unknown. */

@@ -9,13 +9,15 @@ import { ROUTES } from "@/lib/routes";
 
 import { receipt } from "../api";
 import { useOnce } from "../hooks/useOnce";
-import { isKnownStatus, linkFailure, storeLinkHref } from "../rules";
-import { Failure, LinkShell, Loading, Notice, Rows, StoreHead, Ticket } from "./parts";
+import { isKnownStatus, linkFailure, storeLinkHref, storeName } from "../rules";
+import { Failure, Kpi, KpiStrip, LinkShell, Loading, StatusRow, Ticket } from "./parts";
 
 /**
  * `/r/<number>` (api map 3.5): the QR code printed on a receipt. `GET /public/receipts/{number}`
- * answers `valid: false` for an unknown number (not a 404). A real one shows the store (with a
- * link to it), the date, the total, the item count and the order's state; never the buyer.
+ * answers `valid: false` for an unknown number (not a 404). The answer comes first, as one status
+ * row: in TrustLinkTN's register, issued by this store on this date (with a link to the store);
+ * then the amount in large figures, the item count and the order's state, never the buyer. An
+ * unknown number answers the same way: the number read and what to check.
  */
 export function ReceiptScreen({ number }: { number: string }) {
   const t = useTranslations("publicLinks.receipt");
@@ -27,13 +29,13 @@ export function ReceiptScreen({ number }: { number: string }) {
 
   if (result.status === "loading")
     return (
-      <LinkShell eyebrow={t("eyebrow")} icon="clipboard" title={t("eyebrow")} testId="receipt">
+      <LinkShell eyebrow={t("eyebrow")} title={t("eyebrow")} testId="receipt">
         <Loading />
       </LinkShell>
     );
   if (result.status === "failed")
     return (
-      <LinkShell eyebrow={t("eyebrow")} icon="clipboard" title={t("eyebrow")} testId="receipt">
+      <LinkShell eyebrow={t("eyebrow")} title={t("eyebrow")} testId="receipt">
         <Failure
           failure={linkFailure(result.error)}
           error={result.error}
@@ -46,13 +48,16 @@ export function ReceiptScreen({ number }: { number: string }) {
   const r = result.data;
   if (!r.valid || !r.store)
     return (
-      <LinkShell eyebrow={t("eyebrow")} icon="clipboard" title={t("invalidTitle")} testId="receipt">
-        <Notice tone="warn" testId="receipt-invalid">
-          {t("invalidText")}
-        </Notice>
-        <p className="m-0 font-mono text-[12.5px] text-muted">
-          {t("number", { number: r.receipt_number })}
-        </p>
+      <LinkShell eyebrow={t("eyebrow")} title={t("invalidTitle")} testId="receipt">
+        <section className="rounded-xl border border-line-hi bg-panel px-[18px] py-4">
+          <StatusRow
+            icon="alert"
+            title={<span className="font-mono">{t("number", { number: r.receipt_number })}</span>}
+            testId="receipt-invalid"
+          >
+            {t("invalidText")}
+          </StatusRow>
+        </section>
         <div>
           <Button asChild variant="outline">
             <Link href={ROUTES.check}>{common("checkStore")}</Link>
@@ -65,14 +70,14 @@ export function ReceiptScreen({ number }: { number: string }) {
   return (
     <LinkShell
       eyebrow={t("eyebrow")}
-      icon="clipboard"
       title={t("validTitle", { number: r.receipt_number })}
-      lead={t("validLead")}
+      lead={common("facts")}
       testId="receipt"
     >
       <Ticket label={t("ticketK")} meta={r.receipt_number} testId="receipt-valid">
-        <StoreHead
-          store={r.store}
+        <StatusRow
+          icon="verify"
+          title={t("validLead")}
           extra={
             <Button asChild variant="outline" size="sm">
               <Link href={storeLinkHref(r.store)} data-testid="receipt-store">
@@ -81,42 +86,47 @@ export function ReceiptScreen({ number }: { number: string }) {
               </Link>
             </Button>
           }
-        />
-        <div className="mt-4 border-t border-line2 pt-4">
-          <Rows
-            rows={[
-              {
-                k: t("issued"),
-                v: r.issued_at
-                  ? format.dateTime(new Date(r.issued_at), {
-                      day: "numeric",
-                      month: "long",
-                      year: "numeric",
-                    })
-                  : "—",
-              },
-              {
-                k: t("total"),
-                v: (
-                  <span className="font-mono" data-testid="receipt-total">
-                    {r.total ? common("amount", { amount: formatDinars(r.total, locale) }) : "—"}
-                  </span>
-                ),
-              },
-              {
-                k: t("items"),
-                v: r.items === null || r.items === undefined ? "—" : t("itemsN", { n: r.items }),
-              },
-              {
-                k: t("status"),
-                v: state ? (isKnownStatus(state) ? status(state) : state) : "—",
-                testId: "receipt-status",
-              },
-            ]}
-          />
+        >
+          <strong className="font-semibold break-all text-text" data-testid="link-store">
+            {storeName(r.store)}
+          </strong>
+          {r.issued_at ? (
+            <>
+              {" · "}
+              {t("issued")}{" "}
+              {format.dateTime(new Date(r.issued_at), {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              })}
+            </>
+          ) : null}
+        </StatusRow>
+        <div className="mt-4">
+          <KpiStrip cols={3}>
+            <Kpi
+              label={t("total")}
+              value={
+                <span className="font-display" data-testid="receipt-total">
+                  {r.total ? common("amount", { amount: formatDinars(r.total, locale) }) : "—"}
+                </span>
+              }
+            />
+            <Kpi
+              label={t("items")}
+              value={r.items === null || r.items === undefined ? "—" : t("itemsN", { n: r.items })}
+            />
+            <Kpi
+              label={t("status")}
+              value={
+                <span data-testid="receipt-status">
+                  {state ? (isKnownStatus(state) ? status(state) : state) : "—"}
+                </span>
+              }
+            />
+          </KpiStrip>
         </div>
       </Ticket>
-      <p className="m-0 text-[13px] text-muted">{common("facts")}</p>
     </LinkShell>
   );
 }

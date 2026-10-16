@@ -5,6 +5,7 @@ import { useId, useState, type FormEvent } from "react";
 
 import { Button, Input } from "@/components/ui";
 import { isApiError } from "@/lib/api";
+import { cn } from "@/lib/utils";
 
 import { checkTrustCard } from "../api";
 import styles from "../public-links.module.css";
@@ -53,7 +54,8 @@ export function CardCheck({ slug, onGone }: { slug: string; onGone: () => void }
       className="rounded-lg border border-red-line bg-panel px-[18px] py-4"
       data-testid="card-check"
     >
-      <h2 id={`${id}-k`} className={styles.k}>
+      <h2 id={`${id}-k`} className={cn(styles.k, "flex items-center gap-2.5")}>
+        <span aria-hidden className="size-[7px] shrink-0 rounded-full bg-red" />
         {t("checkK")}
       </h2>
       <p className="mt-2 mb-3 text-[14px] leading-[1.55] text-text-soft">{t("checkText")}</p>

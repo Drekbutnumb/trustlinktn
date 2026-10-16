@@ -92,6 +92,9 @@ test("the trust card shows live facts and answers 'is it really them'", async ({
   await page.goto(`/c/${slug}`);
   await expect(page.getByTestId("card-sheet")).toContainText("chic.store.demo");
   await expect(page.getByTestId("card-claims").getByTestId("link-tier")).toBeVisible();
+  // the store's name once: the title (the record shows its page, not the name again)
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("chic.store.demo");
+  await expect(page.getByTestId("link-store")).toHaveCount(0);
   await expect(page.getByTestId("card-qr")).toBeVisible();
   await expect(page.getByTestId("card-story")).toHaveAttribute("href", /story\.png$/);
   await expect(page.locator("body")).not.toContainText(/certifi/i);
@@ -120,6 +123,7 @@ test("a receipt's QR code opens the receipt check", async ({ page, request }) =>
   await page.goto(`/r/${encodeURIComponent(receipt!)}`);
   const ticket = page.getByTestId("receipt-valid");
   await expect(ticket).toContainText(receipt!);
+  await expect(ticket).toContainText("Ce reçu existe dans le registre de TrustLinkTN.");
   await expect(ticket).toContainText("chic.store.demo");
   await expect(page.getByTestId("receipt-total")).toContainText("DT");
   await expect(page.getByTestId("receipt-store")).toHaveAttribute("href", /\/check\?q=/);
