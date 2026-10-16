@@ -16,7 +16,6 @@ import {
   Animated,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   Switch as RNSwitch,
@@ -26,12 +25,21 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useAppLocale } from "@/lib/i18n";
+import { useAppLocale, useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 import { fontFamily } from "@/theme/fonts";
 
 import { Icon } from "./Icon";
+import { KEYBOARD_BEHAVIOR, useKeyboardShown } from "./keyboard";
+import { hitSlopFor } from "./rules";
 import { Text } from "./Text";
+
+/** A Segmented option is drawn 32 px high; its touch area is 44. */
+const SEGMENT_HEIGHT = 32;
+const SEGMENT_SLOP = hitSlopFor(SEGMENT_HEIGHT);
+/** The sheet's X is an 18 px icon; its touch area is 44 x 44. */
+const CLOSE_ICON = 18;
+const CLOSE_SLOP = hitSlopFor(CLOSE_ICON, CLOSE_ICON);
 
 /* ---------------------------------------------------------------- Input */
 
@@ -118,7 +126,10 @@ export function Segmented<T extends string>({
       horizontal
       showsHorizontalScrollIndicator={false}
       testID={testID}
-      style={{ flexGrow: 0 }}
+      // 2 px of room above and below (taken back by the margin, so the layout is unchanged): the
+      // options' 44 px touch area reaches past the drawn box, and a scroll view clips touches.
+      style={{ flexGrow: 0, marginVertical: -2 }}
+      contentContainerStyle={{ paddingVertical: 2 }}
     >
       <View
         style={{
@@ -140,11 +151,12 @@ export function Segmented<T extends string>({
               accessibilityRole="button"
               aria-selected={on}
               onPress={() => onChange(o.id)}
+              hitSlop={SEGMENT_SLOP}
               style={{
                 flexDirection: "row",
                 alignItems: "center",
                 gap: 6,
-                height: 32,
+                height: SEGMENT_HEIGHT,
                 paddingHorizontal: 12,
                 borderRadius: t.radii.md,
                 backgroundColor: on ? t.colors.panel : "transparent",
@@ -222,7 +234,10 @@ export interface SheetProps {
 /** A bottom sheet: the phone's form of the website's windows (claim window, product window...). */
 export function Sheet({ open, onClose, title, children, footer, testID }: SheetProps) {
   const t = useTheme();
+  const tc = useTranslations("common.actions");
   const insets = useSafeAreaInsets();
+  // the keyboard covers the bottom safe area: the sheet then sits right on the keyboard
+  const keyboard = useKeyboardShown();
   return (
     <Modal
       visible={open}
@@ -230,14 +245,12 @@ export function Sheet({ open, onClose, title, children, footer, testID }: SheetP
       animationType={t.reducedMotion ? "none" : "slide"}
       onRequestClose={onClose}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={{ flex: 1 }}
-      >
+      <KeyboardAvoidingView behavior={KEYBOARD_BEHAVIOR} style={{ flex: 1 }}>
         <Pressable
-          accessibilityLabel="close"
+          accessibilityRole="button"
+          accessibilityLabel={tc("close")}
           onPress={onClose}
-          style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.5)" }}
+          style={{ flex: 1, backgroundColor: t.colors.scrim }}
         />
         <View
           testID={testID}
@@ -248,7 +261,9 @@ export function Sheet({ open, onClose, title, children, footer, testID }: SheetP
             borderTopRightRadius: t.radii.xl,
             borderWidth: 1,
             borderColor: t.colors.lineHi,
-            paddingBottom: insets.bottom + 8,
+            // the website's bottom sheet: shadow-lg over the dimmed page (--scrim)
+            boxShadow: t.shadows.lg,
+            paddingBottom: (keyboard ? 0 : insets.bottom) + 8,
           }}
         >
           <View style={{ alignItems: "center", paddingTop: 8 }}>
@@ -271,17 +286,18 @@ export function Sheet({ open, onClose, title, children, footer, testID }: SheetP
               </Text>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="close"
+                accessibilityLabel={tc("close")}
                 onPress={onClose}
-                hitSlop={10}
+                hitSlop={CLOSE_SLOP}
               >
-                <Icon name="close" size={18} tone="muted" />
+                <Icon name="close" size={CLOSE_ICON} tone="muted" />
               </Pressable>
             </View>
           ) : null}
           <ScrollView
             contentContainerStyle={{ padding: 16, gap: 14 }}
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
           >
             {children}
           </ScrollView>

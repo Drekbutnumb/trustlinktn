@@ -10,6 +10,7 @@
  * of `@/lib/api`, so the barrel stays importable from server components (`serverApi`).
  */
 import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { AppState } from "react-native";
 
 import { useAuth, type AuthStore } from "@/lib/auth/store";
 
@@ -186,8 +187,11 @@ export function useCounters(): UseCountersResult {
         // Keeps the last numbers; the error is in the snapshot.
       });
     };
-    window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
+    // The phone: the app back in front (AppState "active") stands for the window's focus.
+    const subscription = AppState.addEventListener("change", (next) => {
+      if (next === "active") onFocus();
+    });
+    return () => subscription.remove();
   }, [isSignedIn, resource]);
 
   const reload = useCallback(

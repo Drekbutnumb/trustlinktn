@@ -2,7 +2,9 @@ import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, RefreshControl, ScrollView, View } from "react-native";
 
-import { Button, Pill, Screen, Segmented, Skeleton, Text, Title } from "@/components/ui";
+import { Button, Header, Pill, Screen, Segmented, Skeleton, Text, Title } from "@/components/ui";
+import { ViewSwitch } from "@/features/home";
+import { TitleActions } from "@/features/shell";
 import { useAuth } from "@/lib/auth";
 import { useTranslations } from "@/lib/i18n";
 import { ROUTES } from "@/lib/routes";
@@ -31,8 +33,10 @@ interface Page {
 
 /**
  * The Communautés tab (website home `?feed=community`: `CommunityView` + its right column, drawing
- * home-desktop "Communautés"), in one column: the feed's tabs, what moved for the reader, her
- * communities and some to discover, the communities as chips, the open community, the week's
+ * home-desktop "Communautés"), in one column: the title row (the assistant, the bell or a guest's
+ * preferences), the website's Litiges / Communautés / Marché switch, the feed's tabs, what moved
+ * for the reader, her communities and some to discover, the communities as chips, the open
+ * community, the week's
  * subjects, then the posts (pull to refresh, more on reaching the end). "Poser une question" stays at
  * the bottom and opens the composer sheet. Sorting is the feed's own: never paid, never a ranking.
  *
@@ -141,9 +145,8 @@ export function CommunitiesScreen() {
 
   const header = (
     <View style={{ gap: 16, paddingBottom: 14 }}>
-      <Title size={26} accessibilityRole="header">
-        {tTabs("communities")}
-      </Title>
+      <Header title={tTabs("communities")} titleLines={0} end={<TitleActions id="communities" />} />
+      <ViewSwitch value="communities" testID="communities-views" />
       <Segmented<CommunityTab>
         testID="community-tabs"
         options={tabsFor(signedIn).map((k) => ({ id: k, label: t(`tabs.${k}`) }))}

@@ -640,9 +640,9 @@ function Checkout({ storeId }: { storeId: string }) {
                             disabled={!v.in_stock}
                             onPress={pick}
                             style={{
-                              width: 40,
-                              height: 40,
-                              borderRadius: 20,
+                              width: 44,
+                              height: 44,
+                              borderRadius: 22,
                               borderWidth: 2,
                               borderColor: on ? theme.colors.text : theme.colors.line,
                               padding: 3,
@@ -653,7 +653,7 @@ function Checkout({ storeId }: { storeId: string }) {
                             <View
                               style={{
                                 flex: 1,
-                                borderRadius: 16,
+                                borderRadius: 18,
                                 backgroundColor: v.hex ?? theme.colors.panel2,
                               }}
                             />
@@ -669,7 +669,7 @@ function Checkout({ storeId }: { storeId: string }) {
                             onPress={pick}
                             style={{
                               minWidth: 44,
-                              height: 40,
+                              height: 44,
                               paddingHorizontal: 10,
                               borderRadius: theme.radii.sm,
                               borderWidth: 1,
@@ -1029,7 +1029,7 @@ function StepButton({
       onPress={onPress}
       style={({ pressed }) => ({
         width: 44,
-        height: 40,
+        height: 44,
         borderRadius: theme.radii.sm,
         borderWidth: 1,
         borderColor: theme.colors.line,

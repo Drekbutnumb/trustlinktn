@@ -292,7 +292,7 @@ export function SinceStrip({
             flexDirection: "row",
             alignItems: "center",
             gap: 6,
-            minHeight: 36,
+            minHeight: 44,
             paddingHorizontal: 12,
             borderRadius: t.radii.pill,
             borderWidth: 1,
@@ -578,8 +578,10 @@ export function LayoutSwitch({
               if (!on) tick();
               onChange(l);
             }}
+            // 44 wide; 38 tall inside the group's 3 px padding, which the hit slop covers (44)
+            hitSlop={{ top: 3, bottom: 3 }}
             style={{
-              width: 40,
+              width: 44,
               height: 38,
               alignItems: "center",
               justifyContent: "center",

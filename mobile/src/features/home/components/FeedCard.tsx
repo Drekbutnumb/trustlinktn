@@ -19,7 +19,7 @@ import {
 import { webOrigin } from "@/lib/config";
 import { toSegments } from "@/lib/masked-text";
 import { disputeHref } from "@/lib/routes";
-import { useAppLocale, useFormatter, useTranslations } from "@/lib/i18n";
+import { useFormatter, useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
 import { absoluteUrl, EDGE_TONE, STATE_TONE } from "../data";
@@ -48,7 +48,6 @@ export function FeedCard({ card, now, actions }: { card: Card; now: Date; action
   const t = useTranslations("home.card");
   const format = useFormatter();
   const theme = useTheme();
-  const { rtl } = useAppLocale();
   const toast = useToast();
   const [menuOpen, setMenuOpen] = useState(false);
   const [open, setOpen] = useState(false);
@@ -618,7 +617,7 @@ export function FeedCard({ card, now, actions }: { card: Card; now: Date; action
           <Flat
             testID="feed-card-open"
             label={t("open")}
-            iconEnd={rtl ? "arrowLeft" : "arrowRight"}
+            iconEnd="arrowRight"
             strong
             onPress={openPage}
           />

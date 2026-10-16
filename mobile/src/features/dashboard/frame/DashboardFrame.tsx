@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams, type Href } from "expo-router";
-import { useCallback, useRef, useState, type ReactNode } from "react";
-import { Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { useCallback, useRef, useState, type ReactNode, type RefObject } from "react";
+import { KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
@@ -8,12 +8,17 @@ import {
   Button,
   Card,
   Header,
+  hitSlopFor,
   Icon,
   IconButton,
+  KEYBOARD_BEHAVIOR,
   Screen,
+  ScreenFooter,
   Skeleton,
   Text,
   tick,
+  useFieldInView,
+  useFooterInset,
 } from "@/components/ui";
 import { useMe } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
@@ -54,6 +59,13 @@ export interface DashboardFrameProps {
 
 /** The tabs whose number asks for action now (red), as drawn. */
 const HOT = new Set<DashTabId>(["today", "reputation"]);
+
+/** "Ma boutique" is pushed above the tabs: only the top is kept clear; the footer keeps the bottom. */
+const EDGES: ("top" | "bottom")[] = ["top"];
+
+/** A section switch is drawn 36 px high; its touch area is 44. */
+const SUB_HEIGHT = 36;
+const SUB_SLOP = hitSlopFor(SUB_HEIGHT);
 
 /**
  * The frame of every "Ma boutique" tab on the phone (drawing dashboard-desktop, the website's
@@ -132,6 +144,9 @@ function Frame({
   const tint = tokenOfVar(TINT_VAR[current?.tint ?? "red"], "redText");
   const [refreshing, setRefreshing] = useState(false);
   const [searching, setSearching] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
+  const field = useFieldInView(scrollRef, !theme.reducedMotion);
+  const bottomInset = useFooterInset(EDGES);
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -184,60 +199,59 @@ function Frame({
 
   const strip = <TabStrip tab={tab} head={head} tourTab={step !== null ? TOUR[step] : undefined} />;
   const job = <JobLine tab={tab} tint={tint} sub={sub ?? null} onSub={onSub} />;
-  const tourBottom = footer ? 84 : 16;
+  // the tour card sits above the footer, and above the phone's bottom safe area
+  const tourBottom = (footer ? 84 : 16) + bottomInset;
 
   return (
     <SafeAreaView
-      edges={["top"]}
+      edges={EDGES}
       style={{ flex: 1, backgroundColor: theme.colors.bg }}
       testID={testID}
     >
-      {scroll ? (
-        <ScrollView
-          stickyHeaderIndices={[1]}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{
-            paddingHorizontal: 16,
-            paddingTop: 8,
-            paddingBottom: step !== null ? 260 : 28,
-            gap: 14,
-          }}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={() => void refresh()}
-              tintColor={theme.colors.red}
-              colors={[theme.colors.red]}
-              progressBackgroundColor={theme.colors.panel2}
-            />
-          }
-        >
-          {top}
-          {strip}
-          {job}
-          {children}
-        </ScrollView>
-      ) : (
-        <View style={{ flex: 1, paddingHorizontal: 16, paddingTop: 8, gap: 14 }}>
-          {top}
-          {strip}
-          {job}
-          <View style={{ flex: 1 }}>{children}</View>
-        </View>
-      )}
-      {footer ? (
-        <View
-          style={{
-            paddingHorizontal: 16,
-            paddingVertical: 10,
-            borderTopWidth: 1,
-            borderTopColor: theme.colors.line,
-            backgroundColor: theme.colors.paper,
-          }}
-        >
-          {footer}
-        </View>
-      ) : null}
+      <KeyboardAvoidingView behavior={KEYBOARD_BEHAVIOR} style={{ flex: 1 }}>
+        {scroll ? (
+          <ScrollView
+            ref={scrollRef}
+            innerViewRef={field.innerRef as RefObject<View>}
+            stickyHeaderIndices={[1]}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            onLayout={field.onLayout}
+            onScroll={field.onScroll}
+            onScrollEndDrag={field.onScroll}
+            onMomentumScrollEnd={field.onScroll}
+            scrollEventThrottle={field.scrollEventThrottle}
+            contentContainerStyle={{
+              paddingHorizontal: 16,
+              paddingTop: 8,
+              paddingBottom: step !== null ? 260 : 28,
+              gap: 14,
+            }}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={() => void refresh()}
+                tintColor={theme.colors.red}
+                colors={[theme.colors.red]}
+                progressBackgroundColor={theme.colors.panel2}
+              />
+            }
+          >
+            {top}
+            {strip}
+            {job}
+            {children}
+          </ScrollView>
+        ) : (
+          <View style={{ flex: 1, paddingHorizontal: 16, paddingTop: 8, gap: 14 }}>
+            {top}
+            {strip}
+            {job}
+            <View style={{ flex: 1 }}>{children}</View>
+          </View>
+        )}
+        {footer ? <ScreenFooter edges={EDGES}>{footer}</ScreenFooter> : null}
+      </KeyboardAvoidingView>
       {step !== null ? (
         <Tour
           step={step}
@@ -538,8 +552,9 @@ function JobLine({
                     if (href) router.replace(href as Href);
                     else onSub?.(s);
                   }}
+                  hitSlop={SUB_SLOP}
                   style={{
-                    height: 36,
+                    height: SUB_HEIGHT,
                     justifyContent: "center",
                     paddingHorizontal: 13,
                     borderRadius: theme.radii.sm,

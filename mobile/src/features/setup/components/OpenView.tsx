@@ -9,6 +9,7 @@ import { Button, Card, Icon, Kicker, tap, Text, Title } from "@/components/ui";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme, type ThemeColors } from "@/theme";
 
+import { FIRST_POST_HREF } from "../logic";
 import { getMyStoreQr, type StoreSetup } from "../web/api";
 import { NEXTS, OPEN_LINKS, shareLabelOf } from "../web/data";
 import { useTint } from "./parts";
@@ -163,7 +164,7 @@ export function OpenView({ store, name }: { store: StoreSetup; name: string }) {
               variant="outline"
               size="lg"
               label={tr("firstPost")}
-              onPress={() => router.push(OPEN_LINKS.firstPost as Href)}
+              onPress={() => router.push(FIRST_POST_HREF as Href)}
             />
             <Button
               block

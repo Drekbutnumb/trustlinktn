@@ -11,6 +11,7 @@ import {
 import { useTheme, type Theme } from "@/theme";
 
 import { Icon, type IconName } from "./Icon";
+import { hitSlopFor } from "./rules";
 import { Text } from "./Text";
 
 /** The website's button variants and sizes (frontend/src/components/ui/button.tsx). */
@@ -33,6 +34,14 @@ export interface ButtonProps extends Omit<PressableProps, "children" | "style"> 
 }
 
 const HEIGHT: Record<ButtonSize, number> = { sm: 34, md: 42, lg: 48, xl: 60, icon: 44 };
+/** sm and md are drawn smaller than the 44 px tap target: their touch area grows, not the look. */
+const SLOP = {
+  sm: hitSlopFor(HEIGHT.sm),
+  md: hitSlopFor(HEIGHT.md),
+  lg: undefined,
+  xl: undefined,
+  icon: undefined,
+} satisfies Record<ButtonSize, ReturnType<typeof hitSlopFor>>;
 const FONT: Record<ButtonSize, number> = { sm: 13, md: 14.5, lg: 15, xl: 18, icon: 14 };
 
 function look(theme: Theme, variant: ButtonVariant) {
@@ -76,6 +85,7 @@ export function Button({
       aria-disabled={!!off}
       aria-busy={loading}
       disabled={off}
+      hitSlop={SLOP[size]}
       onPress={(e) => {
         if (haptic && Platform.OS !== "web")
           void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);

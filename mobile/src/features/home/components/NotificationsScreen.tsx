@@ -10,7 +10,7 @@ import {
   useCounters,
   useMe,
 } from "@/lib/api";
-import { useAppLocale, useFormatter, useTranslations } from "@/lib/i18n";
+import { useFormatter, useTranslations } from "@/lib/i18n";
 import { ROUTES } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
@@ -275,7 +275,6 @@ function Row({ item, now, onOpen }: { item: NotificationView; now: Date; onOpen:
   const ago = useTranslations("home.card.ago");
   const format = useFormatter();
   const theme = useTheme();
-  const { rtl } = useAppLocale();
   let when: string;
   try {
     when = format.relativeTime(item.createdAt, now);
@@ -338,11 +337,8 @@ function Row({ item, now, onOpen }: { item: NotificationView; now: Date; onOpen:
           style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: theme.colors.red }}
         />
       )}
-      {item.href ? (
-        <View style={{ transform: [{ scaleX: rtl ? -1 : 1 }] }}>
-          <Icon name="chevronRight" size={15} tone="faint" />
-        </View>
-      ) : null}
+      {/* the kit's Icon mirrors the chevron in Arabic by itself */}
+      {item.href ? <Icon name="chevronRight" size={15} tone="faint" /> : null}
     </Pressable>
   );
 }

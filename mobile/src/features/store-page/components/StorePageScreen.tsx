@@ -408,7 +408,7 @@ function Store({
               <Pressable
                 accessibilityRole="link"
                 onPress={() => router.push(ROUTES.setup as Href)}
-                hitSlop={8}
+                hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
               >
                 <Text size={13.5} weight={700}>
                   {t("preview.go")} ›

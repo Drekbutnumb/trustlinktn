@@ -5,6 +5,7 @@ import {
   LocaleProvider,
   Stack,
   ThemeProvider as NavThemeProvider,
+  type ErrorBoundaryProps,
 } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -15,12 +16,18 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ToastProvider } from "@/components/ui";
+import { PermissionNotice, RootErrorBoundary, ScreenFrame } from "@/features/frame";
 import { AuthProvider } from "@/lib/auth";
 import { I18nProvider, useAppLocale } from "@/lib/i18n";
 import { ThemeProvider, useTheme } from "@/theme";
 import { FONT_FILES } from "@/theme/fonts";
 
 void SplashScreen.preventAutoHideAsync();
+
+/** The layout itself threw: the error screen with its own providers (the website's global-error). */
+export function ErrorBoundary(props: ErrorBoundaryProps) {
+  return <RootErrorBoundary {...props} />;
+}
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(FONT_FILES);
@@ -37,6 +44,7 @@ export default function RootLayout() {
             <AuthProvider>
               <ToastProvider>
                 <Frame />
+                <PermissionNotice />
               </ToastProvider>
             </AuthProvider>
           </I18nProvider>
@@ -46,7 +54,11 @@ export default function RootLayout() {
   );
 }
 
-/** The navigator in the theme's colours, laid out right to left in Arabic. */
+/**
+ * The navigator in the theme's colours, laid out right to left in Arabic. Each screen has its own
+ * error boundary (`ScreenFrame`): a render error shows the error screen in its place, the
+ * navigator stays.
+ */
 function Frame() {
   const t = useTheme();
   const { rtl, locale } = useAppLocale();
@@ -85,6 +97,7 @@ function Frame() {
               contentStyle: { backgroundColor: t.colors.bg },
               animation: t.reducedMotion ? "none" : "default",
             }}
+            screenLayout={({ children }) => <ScreenFrame>{children}</ScreenFrame>}
           />
         </View>
       </NavThemeProvider>

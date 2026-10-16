@@ -10,7 +10,7 @@
  */
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Animated, KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
+import { Animated, KeyboardAvoidingView, Pressable, View } from "react-native";
 
 import { Crescent } from "@/components/brand";
 import { Icon, Screen, Text } from "@/components/ui";
@@ -97,7 +97,7 @@ export function SigninScreen() {
   return (
     <FooterActionContext.Provider value={setFooter}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior="padding"
         style={{ flex: 1, backgroundColor: theme.colors.bg }}
       >
         <Screen
@@ -227,12 +227,7 @@ export function SigninScreen() {
                 <Text size={14.5} weight={700} tone="redText">
                   {t("signUp")}
                 </Text>
-                <Icon
-                  name={rtl ? "arrowLeft" : "arrowRight"}
-                  size={14}
-                  strokeWidth={2.4}
-                  tone="redText"
-                />
+                <Icon name="arrowRight" size={14} strokeWidth={2.4} tone="redText" />
               </Pressable>
             </View>
           ) : null}

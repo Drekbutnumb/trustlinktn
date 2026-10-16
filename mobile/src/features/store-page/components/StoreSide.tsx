@@ -124,7 +124,7 @@ export function StoreSide({ page, onInfos }: { page: Any; onInfos: () => void })
           <Pressable
             accessibilityRole="link"
             onPress={() => router.push(ROUTES.orders as Href)}
-            hitSlop={8}
+            hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
           >
             <Text size={13} weight={700}>
               {t("you.all")} ›
@@ -218,7 +218,7 @@ export function StoreSide({ page, onInfos }: { page: Any; onInfos: () => void })
             testID="store-business-phone"
             accessibilityRole="link"
             onPress={() => void Linking.openURL(telLink(businessPhone))}
-            style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 40 }}
+            style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44 }}
           >
             <Icon name="phone" size={15} />
             <Text face="mono" size={16} weight={700} style={{ writingDirection: "ltr" }}>
@@ -265,10 +265,13 @@ export function StoreSide({ page, onInfos }: { page: Any; onInfos: () => void })
                   accessibilityRole="button"
                   aria-selected={on}
                   accessibilityLabel={`${t(`days.${d}`)} ${h || t("shop.closedDay")}`}
+                  // seven days share the width (about 41 px each on a 375 px phone): the slop
+                  // reaches into the 5 px gaps without overlapping the next day
+                  hitSlop={{ left: 2, right: 2 }}
                   onPress={() => setDay(d)}
                   style={{
                     flex: 1,
-                    height: 40,
+                    height: 44,
                     alignItems: "center",
                     justifyContent: "center",
                     borderRadius: theme.radii.sm,
@@ -314,7 +317,11 @@ export function StoreSide({ page, onInfos }: { page: Any; onInfos: () => void })
               <FaqRow key={i} q={str(f.q)} a={str(f.a)} first={i === 0} small />
             ))}
           </View>
-          <Pressable accessibilityRole="button" onPress={onInfos} hitSlop={8}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onInfos}
+            hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+          >
             <Text size={13} weight={700}>
               {t("faq.all")} ›
             </Text>

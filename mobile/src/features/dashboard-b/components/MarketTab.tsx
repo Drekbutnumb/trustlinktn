@@ -427,7 +427,7 @@ function List({
             flexDirection: "row" as const,
             alignItems: "center" as const,
             gap: 10,
-            minHeight: 42,
+            minHeight: 44,
             borderBottomWidth: 1,
             borderBottomColor: theme.colors.line2,
           };

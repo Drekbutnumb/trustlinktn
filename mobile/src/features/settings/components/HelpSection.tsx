@@ -1,14 +1,14 @@
 /**
  * Aide (website: OtherSections' HelpSection): the help topics (rules-based: they answer even when
- * the AI is off), "Comment on vérifie" (the website's page, opened in the browser), and
+ * the AI is off), "Comment on vérifie" (the app's own page of the website's landing section), and
  * "Contacter un modérateur" (the ticket window).
  */
-import { Linking, View } from "react-native";
+import { router, type Href } from "expo-router";
+import { View } from "react-native";
 
 import { Button, Card, Icon, Text } from "@/components/ui";
-import { webOrigin } from "@/lib/config";
+import { HOW_WE_VERIFY } from "@/features/journey";
 import { useTranslations } from "@/lib/i18n";
-import { ANCHORS, ROUTES } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
 import { helpTopics } from "../web/api";
@@ -62,7 +62,8 @@ export function HelpSection({ onContact }: { onContact: () => void }) {
         iconEnd="arrowRight"
         label={t("howWeVerify")}
         haptic={false}
-        onPress={() => void Linking.openURL(`${webOrigin()}${ROUTES.landing}#${ANCHORS.verify}`)}
+        testID="help-how-we-verify"
+        onPress={() => router.push(HOW_WE_VERIFY as Href)}
       />
       <Button
         variant="secondary"

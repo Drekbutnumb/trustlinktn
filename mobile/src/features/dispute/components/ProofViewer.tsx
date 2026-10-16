@@ -1,10 +1,11 @@
 /**
  * The proof viewer (website `ProofViewer`, drawing "the proof viewer"), as a sheet: one proof
  * large, the previous / next ones, "Comparer avec" another proof under it, and for a party the
- * switch between the original and the public (masked) copy.
+ * switch between the original and the public (masked) copy. The phone's own touch (`ZoomFrame`):
+ * pinch or double tap to zoom into a proof, swipe sideways to the previous / next one.
  */
 import { Image } from "expo-image";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
 import { Icon, Segmented, Sheet, Text } from "@/components/ui";
@@ -14,6 +15,7 @@ import { useTheme } from "@/theme";
 import { withAlpha } from "../logic";
 import type { Proof, Side } from "../web/types";
 import { K } from "./bits";
+import { ZoomFrame } from "./ZoomFrame";
 
 export interface ViewerProof {
   proof: Proof;
@@ -47,12 +49,16 @@ export function ProofViewer({
   const open = index !== null && proofs[index] !== undefined;
   const current = open ? proofs[index] : null;
   const other = compare !== null && compare !== index ? (proofs[compare] ?? null) : null;
+  const count = proofs.length;
 
-  const go = (step: number) => {
-    if (index === null || proofs.length === 0) return;
-    setCompare(null);
-    onIndex((index + step + proofs.length) % proofs.length);
-  };
+  const go = useCallback(
+    (step: number) => {
+      if (index === null || count === 0) return;
+      setCompare(null);
+      onIndex((index + step + count) % count);
+    },
+    [index, count, onIndex],
+  );
   const close = () => {
     setCompare(null);
     onClose();
@@ -71,7 +77,7 @@ export function ProofViewer({
             <Text size={13.5} tone="textSoft" numberOfLines={1} style={{ flex: 1 }}>
               {current.proof.kindLabel}
             </Text>
-            {proofs.length > 1 ? (
+            {count > 1 ? (
               <>
                 <NavButton label={t("prev")} icon="arrowLeft" onPress={() => go(-1)} />
                 <NavButton label={t("next")} icon="chevronRight" onPress={() => go(1)} />
@@ -91,9 +97,14 @@ export function ProofViewer({
               />
             </View>
           ) : null}
-          <Pane item={current} srcOf={srcOf} />
+          <Pane
+            item={current}
+            srcOf={srcOf}
+            onSwipe={count > 1 ? go : undefined}
+            testID="viewer-zoom"
+          />
           {other ? <Pane item={other} srcOf={srcOf} /> : null}
-          {proofs.length > 1 ? (
+          {count > 1 ? (
             <View
               style={{
                 gap: 8,
@@ -112,14 +123,15 @@ export function ProofViewer({
                   i === index ? null : (
                     <Pressable
                       key={p.proof.number}
+                      testID={`viewer-compare-${p.proof.number}`}
                       accessibilityRole="button"
                       aria-selected={i === compare}
                       accessibilityLabel={`P${p.proof.number} · ${p.proof.kindLabel}`}
                       onPress={() => setCompare(compare === i ? null : i)}
                       style={{
-                        minWidth: 44,
-                        height: 36,
-                        paddingHorizontal: 10,
+                        minWidth: 52,
+                        height: 44,
+                        paddingHorizontal: 12,
                         alignItems: "center",
                         justifyContent: "center",
                         borderRadius: theme.radii.xs,
@@ -188,81 +200,106 @@ function NavButton({
 function Pane({
   item,
   srcOf,
+  onSwipe,
+  testID,
 }: {
   item: ViewerProof;
   srcOf: (src: string | null) => string | null;
+  /** The main proof swipes to the previous / next one; a compared proof only zooms. */
+  onSwipe?: (step: 1 | -1) => void;
+  testID?: string;
 }) {
   const t = useTranslations("dispute");
+  const tApp = useTranslations("app.dispute");
   const format = useFormatter();
   const theme = useTheme();
   const c = theme.colors;
   const { proof } = item;
   const src = srcOf(proof.src);
-  return (
-    <View style={{ gap: 8 }}>
+  const alt = t("viewer.alt", { n: proof.number, label: proof.kindLabel });
+
+  const badges = (
+    <>
       <View
+        pointerEvents="none"
         style={{
-          height: 340,
-          borderRadius: theme.radii.strip,
-          backgroundColor: c.panel2,
-          overflow: "hidden",
-          alignItems: "center",
+          position: "absolute",
+          start: 10,
+          top: 10,
+          height: 22,
+          paddingHorizontal: 8,
           justifyContent: "center",
+          borderRadius: theme.radii.xs,
+          backgroundColor: withAlpha(c.screen, 0.75),
         }}
       >
-        {src ? (
+        <Text face="mono" size={12} weight={600} tone="screenText">
+          P{proof.number}
+        </Text>
+      </View>
+      {proof.masked && src ? (
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            end: 10,
+            bottom: 10,
+            height: 22,
+            paddingHorizontal: 8,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 5,
+            borderRadius: theme.radii.xs,
+            backgroundColor: withAlpha(c.screen, 0.75),
+          }}
+        >
+          <Icon name="eyeOff" size={12} tone="screenText" strokeWidth={2.6} />
+          <Text size={11.5} weight={700} tone="screenText">
+            {t("viewer.maskedBadge")}
+          </Text>
+        </View>
+      ) : null}
+    </>
+  );
+
+  const frame = {
+    height: 340,
+    borderRadius: theme.radii.strip,
+    backgroundColor: c.panel2,
+  } as const;
+
+  return (
+    <View style={{ gap: 8 }}>
+      {src ? (
+        <ZoomFrame
+          // a new proof, or the other version of it, starts unzoomed
+          key={`${proof.number}:${src}`}
+          testID={testID}
+          label={alt}
+          hint={onSwipe ? `${tApp("zoomHint")} ${tApp("swipeHint")}` : tApp("zoomHint")}
+          resetLabel={tApp("zoomReset")}
+          onSwipe={onSwipe}
+          overlay={badges}
+          style={frame}
+        >
           <Image
             source={{ uri: src }}
             style={{ width: "100%", height: "100%" }}
             contentFit="contain"
-            accessibilityLabel={t("viewer.alt", { n: proof.number, label: proof.kindLabel })}
+            accessibilityLabel={alt}
           />
-        ) : (
+        </ZoomFrame>
+      ) : (
+        <View style={[frame, { overflow: "hidden", alignItems: "center", justifyContent: "center" }]}>
           <View style={{ alignItems: "center", gap: 8 }}>
             <Icon name="eyeOff" size={28} tone="muted" strokeWidth={1.8} />
             <Text size={13} tone="muted">
               {proof.awaitingMask ? t("proofs.awaitingMask") : t("viewer.unavailable")}
             </Text>
           </View>
-        )}
-        <View
-          style={{
-            position: "absolute",
-            start: 10,
-            top: 10,
-            height: 22,
-            paddingHorizontal: 8,
-            justifyContent: "center",
-            borderRadius: theme.radii.xs,
-            backgroundColor: withAlpha(c.screen, 0.75),
-          }}
-        >
-          <Text face="mono" size={12} weight={600} tone="screenText">
-            P{proof.number}
-          </Text>
+          {badges}
         </View>
-        {proof.masked && src ? (
-          <View
-            style={{
-              position: "absolute",
-              end: 10,
-              bottom: 10,
-              height: 22,
-              paddingHorizontal: 8,
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 5,
-              borderRadius: theme.radii.xs,
-              backgroundColor: withAlpha(c.screen, 0.75),
-            }}
-          >
-            <Icon name="eyeOff" size={12} tone="screenText" strokeWidth={2.6} />
-            <Text size={11.5} weight={700} tone="screenText">
-              {t("viewer.maskedBadge")}
-            </Text>
-          </View>
-        ) : null}
-      </View>
+      )}
       <Text size={12.5} tone="muted">
         <Text size={12.5} weight={700}>
           {proof.kindLabel}

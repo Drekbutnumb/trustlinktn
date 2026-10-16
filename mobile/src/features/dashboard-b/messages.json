@@ -11,7 +11,6 @@
       "copied": "Lien copié.",
       "monthHint": "Touchez un mois pour voir ses chiffres.",
       "searchTag": "Chercher #{tag} sur le Marché",
-      "webOnly": "s'ouvre sur le site",
       "openThread": "Ouvrir le fil"
     }
   },
@@ -27,7 +26,6 @@
       "copied": "تم نسخ الرابط.",
       "monthHint": "المس شهرًا لترى أرقامه.",
       "searchTag": "ابحث عن #{tag} في السوق",
-      "webOnly": "يُفتح على الموقع",
       "openThread": "فتح المحادثة"
     }
   },
@@ -43,7 +41,6 @@
       "copied": "Link copied.",
       "monthHint": "Tap a month to see its figures.",
       "searchTag": "Search #{tag} on the Marché",
-      "webOnly": "opens on the website",
       "openThread": "Open the thread"
     }
   }

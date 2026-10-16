@@ -39,7 +39,7 @@ export function TopBar({ onBack }: { onBack: () => void }) {
         onPress={onBack}
         style={square}
       >
-        <Icon name={rtl ? "arrowRight" : "arrowLeft"} size={16} strokeWidth={2.4} tone="muted" />
+        <Icon name="arrowLeft" size={16} strokeWidth={2.4} tone="muted" />
       </Pressable>
       <View style={{ flex: 1, alignItems: "flex-start" }}>
         <Wordmark />

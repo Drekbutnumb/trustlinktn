@@ -7,14 +7,15 @@
  */
 import { router, type Href } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Linking, View } from "react-native";
+import { View } from "react-native";
 
 import { Button, EmptyState, Header, Screen, Skeleton, Text, useToast } from "@/components/ui";
+import { HOW_WE_VERIFY } from "@/features/journey";
 import type { PickedAsset } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { apiOrigin, webOrigin } from "@/lib/config";
 import { useFormatter, useNow, useTranslations } from "@/lib/i18n";
-import { ANCHORS, disputeHref, ROUTES, scanReportHref, settingsHref } from "@/lib/routes";
+import { disputeHref, ROUTES, scanReportHref, settingsHref } from "@/lib/routes";
 
 import {
   answerSettlement,
@@ -445,11 +446,8 @@ function DisputePage(props: {
             size="sm"
             label={t("page.how")}
             haptic={false}
-            onPress={() =>
-              void Linking.openURL(`${webOrigin()}${ROUTES.landing}#${ANCHORS.verify}`).catch(
-                () => undefined,
-              )
-            }
+            testID="dispute-how-we-verify"
+            onPress={() => router.push(HOW_WE_VERIFY as Href)}
           />
           <Button
             variant="ghost"
@@ -502,11 +500,7 @@ function DisputePage(props: {
         open={moreOpen}
         onClose={() => setMoreOpen(false)}
         onPersonal={() => router.push(settingsHref("tickets") as Href)}
-        onHow={() =>
-          void Linking.openURL(`${webOrigin()}${ROUTES.landing}#${ANCHORS.verify}`).catch(
-            () => undefined,
-          )
-        }
+        onHow={() => router.push(HOW_WE_VERIFY as Href)}
         onReport={
           view.target?.reportHref ? () => router.push(view.target!.reportHref as Href) : null
         }

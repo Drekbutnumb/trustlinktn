@@ -198,6 +198,8 @@ export function OrderCard({
             accessibilityLabel={tApp("more")}
             onPress={onMore}
             testID="board-more"
+            // 34 px high like the card's small buttons; the touch reaches 44 px
+            hitSlop={{ top: 5, bottom: 5 }}
             style={({ pressed }) => ({
               width: 44,
               height: 34,

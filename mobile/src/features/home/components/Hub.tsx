@@ -152,6 +152,8 @@ export function Hub() {
               const text = await Clipboard.getStringAsync().catch(() => "");
               if (text.trim()) fill(text.trim());
             }}
+            // 34 px drawn inside the 52 px box, 44 px to the finger
+            hitSlop={{ top: 5, bottom: 5 }}
             style={({ pressed }) => ({
               height: 34,
               paddingHorizontal: 10,

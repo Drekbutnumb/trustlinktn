@@ -20,10 +20,14 @@ const COLUMNS = 3;
 export function ProofsStep({ form }: { form: ClaimForm }) {
   const t = useTranslations("claim");
   const tApp = useTranslations("app.claim");
+  const tKinds = useTranslations("evidenceKinds");
   const toast = useToast();
   const [openId, setOpenId] = useState<string | null>(null);
   const openIndex = form.proofs.findIndex((p) => p.id === openId);
   const open = openIndex >= 0 ? form.proofs[openIndex] : null;
+  // A proof restored from a draft has no file name: its kind says what it is.
+  const nameOf = (p: Proof) =>
+    p.name || (tKinds.has(p.kind) ? tKinds(p.kind) : tKinds("other"));
 
   const add = async (options: PickOptions) => {
     try {
@@ -83,7 +87,7 @@ export function ProofsStep({ form }: { form: ClaimForm }) {
       <Sheet
         open={open !== null}
         onClose={() => setOpenId(null)}
-        title={open ? `P${openIndex + 1} · ${open.name}` : undefined}
+        title={open ? `P${openIndex + 1} · ${nameOf(open)}` : undefined}
         testID="claim-proof-sheet"
         footer={
           open ? (
@@ -110,7 +114,7 @@ export function ProofsStep({ form }: { form: ClaimForm }) {
           ) : null
         }
       >
-        {open ? <ProofView proof={open} /> : null}
+        {open ? <ProofView key={`${open.id}:${open.uri ?? ""}`} proof={open} /> : null}
       </Sheet>
     </View>
   );
@@ -174,6 +178,9 @@ function ProofTile({
   const tApp = useTranslations("app.claim");
   const theme = useTheme();
   const toMask = proof.toMask && !proof.masked;
+  // A draft's view link that no longer opens: the file's icon, as before it loaded.
+  const [failed, setFailed] = useState<string | null>(null);
+  const picture = proof.image && proof.uri !== failed ? proof.uri : null;
   return (
     <Pressable
       testID={`claim-proof-${n}`}
@@ -189,12 +196,13 @@ function ProofTile({
         overflow: "hidden",
       }}
     >
-      {proof.uri && proof.image ? (
+      {picture ? (
         <Image
-          source={{ uri: proof.uri }}
+          source={{ uri: picture }}
           style={{ flex: 1 }}
           contentFit="cover"
           accessibilityIgnoresInvertColors
+          onError={() => setFailed(picture)}
         />
       ) : (
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 4 }}>
@@ -305,7 +313,14 @@ function ProofView({ proof }: { proof: Proof }) {
   const tApp = useTranslations("app.claim");
   const t = useTranslations("claim");
   const theme = useTheme();
-  const ratio = proof.width && proof.height ? proof.width / proof.height : 3 / 4;
+  // A restored proof's size is known once its picture loaded: the zones need the true ratio.
+  const [loaded, setLoaded] = useState<{ w: number; h: number } | null>(null);
+  const ratio =
+    proof.width && proof.height
+      ? proof.width / proof.height
+      : loaded && loaded.w > 0 && loaded.h > 0
+        ? loaded.w / loaded.h
+        : 3 / 4;
   return (
     <View style={{ gap: 12 }}>
       {proof.uri && proof.image ? (
@@ -319,7 +334,16 @@ function ProofView({ proof }: { proof: Proof }) {
             backgroundColor: theme.colors.panel2,
           }}
         >
-          <Image source={{ uri: proof.uri }} style={{ flex: 1 }} contentFit="contain" />
+          <Image
+            source={{ uri: proof.uri }}
+            style={{ flex: 1 }}
+            contentFit="contain"
+            onLoad={(e) => {
+              if (!proof.width || !proof.height) {
+                setLoaded({ w: e.source.width, h: e.source.height });
+              }
+            }}
+          />
           {/* The zones are measured on the picture itself: physical left / top, also in Arabic. */}
           {proof.boxes.map((b: Box, i) => (
             <View

@@ -1,9 +1,12 @@
 import { describe, expect, it } from "@jest/globals";
 
+import { ROUTES } from "@/lib/routes";
+
 import {
   absUrl,
   chipToneOf,
   errorLineOf,
+  FIRST_POST_HREF,
   feePlanLabel,
   feeText,
   heroToneOf,
@@ -27,6 +30,7 @@ import type {
   SetupStep,
   StoreReference,
 } from "../web/components/steps/types";
+import { OPEN_LINKS } from "../web/data";
 
 const L = (fr: string, ar = fr, en = fr) => ({ fr, ar, en });
 
@@ -306,6 +310,14 @@ describe("the set-up card's errors", () => {
     expect(otherErrorOf({ description: "invalid_input", tagline: undefined })).toBe(
       "invalid_input",
     );
+  });
+});
+
+describe("'Publier un premier post'", () => {
+  it("opens the Communautés tab, not the website's /dashboard/posts that no screen has", () => {
+    expect(FIRST_POST_HREF).toBe(ROUTES.communities);
+    expect(FIRST_POST_HREF).toBe("/communities");
+    expect(OPEN_LINKS.firstPost).not.toBe(FIRST_POST_HREF);
   });
 });
 

@@ -25,7 +25,7 @@ import {
   type Rules,
 } from "../dashboard/api";
 import { initials, nameOf, onePerPage, toggleCode } from "../logic";
-import { Choice, go, LinkText, ListCard, LoadState, openWeb, StateTag, useLoad } from "./parts";
+import { Choice, go, LinkText, ListCard, LoadState, StateTag, useLoad } from "./parts";
 
 type Any = Record<string, unknown>;
 
@@ -58,7 +58,6 @@ const SHOP_FIELDS = ["description", "return_policy_text"] as const;
 
 function Shop() {
   const t = useTranslations("dashboard.settings.shop");
-  const tApp = useTranslations("app.dashboardB");
   const errors = useTranslations("errors.codes");
   const theme = useTheme();
   const toast = useToast();
@@ -161,12 +160,7 @@ function Shop() {
               {note}
             </Text>
           ) : null}
-          <View>
-            <LinkText label={t("more")} onPress={() => openWeb(ROUTES.setup)} />
-            <Text size={12} tone="faint">
-              {tApp("webOnly")}
-            </Text>
-          </View>
+          <LinkText label={t("more")} onPress={() => go(ROUTES.setup)} />
         </View>
       </Card>
       <Pages />

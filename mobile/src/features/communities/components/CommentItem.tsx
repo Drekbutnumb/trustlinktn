@@ -275,6 +275,8 @@ export function CommentItem({
             testID="accept-answer"
             accessibilityRole="button"
             onPress={() => void ctx.onAccept(c.is_accepted ? null : c.id)}
+            // 34 px drawn, 44 px to the finger (as the row's other actions)
+            hitSlop={{ top: 5, bottom: 5 }}
             style={{
               marginStart: "auto",
               height: 34,
@@ -311,7 +313,7 @@ export function CommentItem({
         <Pressable
           accessibilityRole="button"
           onPress={() => void moreReplies()}
-          style={{ minHeight: 36, justifyContent: "center", alignSelf: "flex-start" }}
+          style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
         >
           <Text size={12.5} weight={700}>
             {t("moreReplies", { n: c.more_replies })}

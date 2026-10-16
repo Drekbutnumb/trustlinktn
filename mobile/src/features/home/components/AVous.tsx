@@ -115,7 +115,7 @@ export function AVous({ refreshKey }: { refreshKey: number }) {
             <Button
               testID="avous-cta"
               label={t(`cta.${urgent.kind}`)}
-              iconEnd={rtl ? "arrowLeft" : "arrowRight"}
+              iconEnd="arrowRight"
               variant="outline"
               onPress={() => go(todoHref(urgent))}
             />

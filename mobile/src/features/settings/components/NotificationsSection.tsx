@@ -284,6 +284,7 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
                       tick();
                       void save({ quiet_hours: { ...quiet, [k]: stepHour(quiet[k], -1) } });
                     }}
+                    hitSlop={2}
                     style={{
                       width: 40,
                       height: 44,
@@ -308,6 +309,7 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
                       tick();
                       void save({ quiet_hours: { ...quiet, [k]: stepHour(quiet[k], 1) } });
                     }}
+                    hitSlop={2}
                     style={{
                       width: 40,
                       height: 44,
@@ -332,6 +334,8 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
                       tick();
                       void save({ quiet_hours: { start: s, end: e } });
                     }}
+                    // 36 px high pills; the touch reaches 44 px
+                    hitSlop={{ top: 4, bottom: 4 }}
                     style={{
                       minHeight: 36,
                       paddingHorizontal: 14,

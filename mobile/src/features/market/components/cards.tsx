@@ -265,7 +265,7 @@ export function FeedCard({ card, labels, signedIn, onOpen, ago }: CardProps) {
               flexDirection: "row",
               alignItems: "center",
               gap: 6,
-              height: 40,
+              height: 44,
               paddingHorizontal: 12,
               borderWidth: 1,
               borderColor: theme.colors.line,

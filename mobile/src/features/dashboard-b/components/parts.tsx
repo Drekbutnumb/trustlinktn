@@ -14,7 +14,6 @@ import {
   type ReactNode,
 } from "react";
 import {
-  Linking,
   Pressable,
   ScrollView,
   View,
@@ -34,7 +33,6 @@ import {
   Text,
   type IconName,
 } from "@/components/ui";
-import { webOrigin } from "@/lib/config";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme, type ThemeColors } from "@/theme";
 
@@ -119,11 +117,6 @@ export function useLoad<T>(
 /** Opens an app page (the website's URL). */
 export function go(href: string) {
   router.push(href as Href);
-}
-
-/** Opens a page that lives on the website only (the set-up). */
-export function openWeb(path: string) {
-  void Linking.openURL(`${webOrigin()}${path}`);
 }
 
 /* ---------------------------------------------------------------- states */

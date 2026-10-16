@@ -2,7 +2,8 @@ import { router, type Href } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, RefreshControl, View } from "react-native";
 
-import { Button, Screen, Segmented, Skeleton, Text } from "@/components/ui";
+import { Button, Screen, Skeleton, Text } from "@/components/ui";
+import { TitleActions, useRefocus } from "@/features/shell";
 import { useCounters, useMe } from "@/lib/api";
 import { useFormatter, useTranslations } from "@/lib/i18n";
 import { ROUTES } from "@/lib/routes";
@@ -22,18 +23,20 @@ import { cardOf } from "../web/adapters";
 import { followStore, getWhy, setNotInterested } from "../web/api";
 import type { FeedTab, PlatformFilter } from "../web/types";
 import { AVous } from "./AVous";
-import { Bell } from "./Bell";
 import { FeedCard, type CardActions } from "./FeedCard";
 import { FeedHeader, openClaim } from "./FeedHeader";
 import { Hub } from "./Hub";
 import { Agenda, FirstVisit, FooterLinks, MineTiles, StoreNews, WeekStats } from "./Side";
+import { ViewSwitch } from "./ViewSwitch";
 
 /**
  * "Accueil" on the phone (drawing home-desktop, the Litiges view in one column): the hub's box,
  * what is due ("À vous", the week's deadlines, "MES LITIGES"), the followed stores, then the public
  * disputes (tabs, platforms, the reading guide's filter) grouped by day, with pull to refresh and
- * the next page on reaching the end; the platform's week and the footer close the list. The bell
- * in the title row opens the notifications. A guest sees the same page without her own parts.
+ * the next page on reaching the end; the platform's week and the footer close the list. The title
+ * row holds the assistant, then the bell (its list of notifications), or for a guest the
+ * preferences globe and "Se connecter". A guest sees the same page without her own parts. What is
+ * due comes back fresh each time the tab is chosen again (tabs stay mounted).
  */
 export function HomeScreen() {
   const t = useTranslations("home");
@@ -83,9 +86,17 @@ export function HomeScreen() {
     setRefreshing(false);
   }, [feed, reloadCounters]);
 
+  // Back on the tab (a reply sent, a message read elsewhere): "À vous", the agenda, "MES LITIGES",
+  // the stores' news and the counters load again; the feed keeps its place.
+  useRefocus(() => {
+    setNow(new Date());
+    setRefreshKey((k) => k + 1);
+    void reloadCounters().catch(() => null);
+  });
+
   const header = (
     <View style={{ gap: 16, paddingBottom: 14 }}>
-      <ViewSwitch />
+      <ViewSwitch value="disputes" />
       <FirstVisit />
       <Hub />
       <AVous refreshKey={refreshKey} />
@@ -141,17 +152,17 @@ export function HomeScreen() {
       contentStyle={{ paddingBottom: 0, gap: 6 }}
       testID="home-screen"
       titleEnd={
-        isSignedIn ? (
-          <Bell />
-        ) : meLoading ? null : (
-          <Button
-            testID="home-sign-in"
-            label={tGuest("signIn")}
-            size="sm"
-            variant="outline"
-            onPress={() => router.push(ROUTES.signIn as Href)}
-          />
-        )
+        <TitleActions id="home">
+          {isSignedIn || meLoading ? null : (
+            <Button
+              testID="home-sign-in"
+              label={tGuest("signIn")}
+              size="sm"
+              variant="outline"
+              onPress={() => router.push(ROUTES.signIn as Href)}
+            />
+          )}
+        </TitleActions>
       }
     >
       <FlatList<FeedRow>
@@ -230,27 +241,6 @@ function DayRow({ day, count }: { day: string; count: number }) {
         {t("count", { n: count })}
       </Text>
       <View style={{ flex: 1, height: 1, backgroundColor: theme.colors.line2 }} />
-    </View>
-  );
-}
-
-/** Litiges / Communautés / Marché: the other two are their own screens on the phone. */
-function ViewSwitch() {
-  const t = useTranslations("home");
-  return (
-    <View accessibilityLabel={t("viewsAria")}>
-      <Segmented
-        testID="home-views"
-        options={(["disputes", "communities", "market"] as const).map((v) => ({
-          id: v,
-          label: t(`views.${v}`),
-        }))}
-        value="disputes"
-        onChange={(v) => {
-          if (v === "communities") router.push("/(tabs)/communities" as Href);
-          else if (v === "market") router.push(ROUTES.market as Href);
-        }}
-      />
     </View>
   );
 }

@@ -185,11 +185,7 @@ export function AssistantScreen() {
         ) : null}
       </View>
 
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        keyboardVerticalOffset={0}
-      >
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={0}>
         {moduleState === "unknown" ? (
           <View style={{ flex: 1, padding: 16, gap: 12 }} testID="assistant-loading">
             <Skeleton height={44} width="78%" radius={theme.radii.tile} />

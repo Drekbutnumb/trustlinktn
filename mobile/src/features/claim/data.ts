@@ -163,11 +163,12 @@ export interface Box {
 
 /** A proof of the flow: the website's `ProofState` + what the phone shows of it. */
 export interface Proof extends ProofState {
+  /** The file's name ("" for a proof restored from a draft: the account does not keep it). */
   name: string;
   mime: string;
-  /** The zones the automatic check proposed (0..1 of the picture). */
+  /** The zones the automatic check proposed, or the ones masked (0..1 of the picture). */
   boxes: Box[];
-  /** The picture on the phone (a proof restored from a draft has none). */
+  /** The picture: on the phone, or a short-lived link for a proof restored from a draft. */
   uri: string | null;
   width?: number;
   height?: number;
@@ -187,22 +188,63 @@ export function evidenceKindFor(mime: string): string {
   return mime.startsWith("image/") ? "chat_screenshot" : "other";
 }
 
-/** A draft's evidence back as proofs (`MyClaimDraftOut.evidence`). */
-export function proofFromEvidence(
-  ev: { id: string; kind: string; mime: string },
-  index: number,
-): Proof {
+/**
+ * A draft's evidence back as proofs (`MyClaimDraftOut.evidence`). The picture and the masks come
+ * right after (`evidenceViewUrl`, `withMasks`): until then the tile shows the file's icon.
+ */
+export function proofFromEvidence(ev: { id: string; kind: string; mime: string }): Proof {
   return {
     id: ev.id,
     kind: ev.kind,
     image: ev.mime.startsWith("image/"),
     toMask: false,
     masked: false,
-    name: `P${index + 1}`,
+    name: "",
     mime: ev.mime,
     boxes: [],
     uri: null,
   };
+}
+
+/** A restored proof whose picture can be shown (an image the account still lets me open). */
+export function needsPicture(ev: { mime: string; viewable?: boolean }): boolean {
+  return ev.mime.startsWith("image/") && ev.viewable !== false;
+}
+
+/** What `GET /evidence/{id}/mask-suggestions` says of a proof (the parts the phone uses). */
+export interface MaskState {
+  /** The zones I masked myself (`POST /evidence/{id}/reporter-masks`). */
+  boxes: Box[];
+  /** The zones the automatic check proposes. */
+  suggestions: Box[];
+  processing_status: string;
+}
+
+const box = ({ x, y, w, h }: Box): Box => ({ x, y, w, h });
+
+/**
+ * A proof with its masks as the account keeps them: masked when I masked zones on it (they are
+ * shown filled), else the zones the automatic check proposes (to mask), else unchanged.
+ */
+export function withMasks(proof: Proof, s: MaskState | null): Proof {
+  if (!s) return proof;
+  if (s.boxes.length > 0) {
+    return { ...proof, toMask: true, masked: true, boxes: s.boxes.map(box) };
+  }
+  if (s.suggestions.length > 0) {
+    return { ...proof, toMask: true, masked: false, boxes: s.suggestions.map(box) };
+  }
+  return proof;
+}
+
+/** The file is still being read: ask for the proposed zones again a moment later. */
+export function masksPending(s: MaskState | null): boolean {
+  return (
+    s !== null &&
+    s.boxes.length === 0 &&
+    s.suggestions.length === 0 &&
+    (s.processing_status === "pending" || s.processing_status === "processing")
+  );
 }
 
 /* ---------------------------------------------------------------- dates */

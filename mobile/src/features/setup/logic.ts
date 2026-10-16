@@ -7,6 +7,7 @@
  */
 import type { Reference } from "@/lib/api";
 import { apiOrigin } from "@/lib/config";
+import { ROUTES } from "@/lib/routes";
 
 import { DESCRIBED_MODES, type DescribedMode, type PricedPlan } from "./web/components/steps/data";
 import { formatFee, isPricedPlan, planFees, stepStateOf } from "./web/components/steps/rules";
@@ -346,3 +347,10 @@ export function storePathOf(pageUrl: string | null | undefined): string | null {
   const m = /^(?:https?:\/\/[^/]+)?(\/stores\/[^?#\s]+)/i.exec(pageUrl.trim());
   return m ? m[1].replace(/\/+$/, "") : null;
 }
+
+/**
+ * "Publier un premier post": the Communautés tab, where a verified store posts (as the store page's
+ * "Publier depuis votre page"). The website's `OPEN_LINKS.firstPost` points to /dashboard/posts, a
+ * page neither the app nor the website has, so the phone does not use it.
+ */
+export const FIRST_POST_HREF = ROUTES.communities;

@@ -5,7 +5,10 @@
       "camera": "Prendre une photo",
       "uploading": "Envoi des preuves…",
       "published": "Publié. Les entrées ne se modifient pas : on ajoute.",
-      "proposalSent": "Proposition d'accord envoyée."
+      "proposalSent": "Proposition d'accord envoyée.",
+      "zoomHint": "Pincez ou touchez deux fois pour agrandir.",
+      "swipeHint": "Glissez sur le côté pour passer à la preuve précédente ou suivante.",
+      "zoomReset": "Revenir à la taille normale"
     }
   },
   "ar": {
@@ -14,7 +17,10 @@
       "camera": "التقاط صورة",
       "uploading": "جارٍ إرسال الإثباتات…",
       "published": "تم النشر. لا تُعدَّل المداخلات: نضيف فقط.",
-      "proposalSent": "تم إرسال اقتراح الاتفاق."
+      "proposalSent": "تم إرسال اقتراح الاتفاق.",
+      "zoomHint": "قرّب بإصبعين أو المس مرتين للتكبير.",
+      "swipeHint": "اسحب جانبًا للانتقال إلى الدليل السابق أو التالي.",
+      "zoomReset": "العودة إلى الحجم العادي"
     }
   },
   "en": {
@@ -23,7 +29,10 @@
       "camera": "Take a photo",
       "uploading": "Sending the proofs…",
       "published": "Published. Entries are never edited: you add.",
-      "proposalSent": "Settlement proposal sent."
+      "proposalSent": "Settlement proposal sent.",
+      "zoomHint": "Pinch or double-tap to zoom in.",
+      "swipeHint": "Swipe sideways for the previous or next proof.",
+      "zoomReset": "Back to normal size"
     }
   }
 }

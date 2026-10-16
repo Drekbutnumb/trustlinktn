@@ -414,7 +414,7 @@ export function ReviewSheet({
                 accessibilityRole="button"
                 accessibilityLabel={tApp("removePhoto")}
                 onPress={() => setPhotos((all) => all.filter((x) => x.id !== p.id))}
-                hitSlop={8}
+                hitSlop={10}
                 style={{
                   position: "absolute",
                   top: 4,

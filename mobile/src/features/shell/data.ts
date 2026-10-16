@@ -5,10 +5,12 @@
  * - the bottom bar of the website's phone drawing (`hm-tabbar`, words `shell.tabs`): Accueil, Vérifier, Réclamer,
  *   Communautés, Profil (a guest: Accueil, Vérifier, Communautés);
  * - the rest of the website's left menu (Mes litiges, Mes commandes or Ma boutique, Messages,
- *   Enregistrés, Paramètres, Modération for staff) lives in the Profil tab's account menu.
+ *   Enregistrés, Paramètres, Modération for staff) lives in the Profil tab's account menu, after
+ *   the notifications (the website's bell, in every page's title row).
  */
 import type { IconName } from "@/components/ui";
 import type { Me } from "@/lib/api";
+import { ROUTES } from "@/lib/routes";
 
 export type Audience = "guest" | "buyer" | "store";
 
@@ -42,27 +44,52 @@ export function tabsFor(audience: Audience): TabItem[] {
 
 /** The account menu (the website's left menu minus the bottom bar), in the website's order. */
 export type MenuId =
-  "disputes" | "orders" | "dashboard" | "messages" | "saved" | "settings" | "moderation";
+  | "notifications"
+  | "disputes"
+  | "orders"
+  | "dashboard"
+  | "messages"
+  | "saved"
+  | "settings"
+  | "moderation";
+
+/** A counter of `GET /me/counters` shown on a menu row (the website's `badge`, and the bell's). */
+export type MenuBadge =
+  | "notifications_unread"
+  | "disputes_to_answer"
+  | "orders_to_act"
+  | "store_to_do"
+  | "messages_unread"
+  | "saved_unseen";
 
 export interface MenuItem {
   id: MenuId;
   icon: IconName;
   href: string;
   /** The counter of `GET /me/counters` shown on it (the website's `badge`). */
-  badge?:
-    "disputes_to_answer" | "orders_to_act" | "store_to_do" | "messages_unread" | "saved_unseen";
+  badge?: MenuBadge;
+  /** Only the website has the page (the moderator pages): it opens there, in the browser. */
+  web?: true;
 }
 
 const MENU: Record<MenuId, MenuItem> = {
+  notifications: {
+    id: "notifications",
+    icon: "bell",
+    href: ROUTES.notifications,
+    badge: "notifications_unread",
+  },
   disputes: { id: "disputes", icon: "claims", href: "/disputes", badge: "disputes_to_answer" },
   orders: { id: "orders", icon: "orders", href: "/orders", badge: "orders_to_act" },
   dashboard: { id: "dashboard", icon: "verify", href: "/dashboard", badge: "store_to_do" },
   messages: { id: "messages", icon: "chat", href: "/messages", badge: "messages_unread" },
   saved: { id: "saved", icon: "bookmark", href: "/saved", badge: "saved_unseen" },
   settings: { id: "settings", icon: "sliders", href: "/settings" },
-  moderation: { id: "moderation", icon: "moderator", href: "/moderation" },
+  // Moderator pages stay on the website (mobile/CLAUDE.md).
+  moderation: { id: "moderation", icon: "moderator", href: ROUTES.moderation, web: true },
 };
 
+/** The website's left menu below the bottom bar: Mes litiges ... Paramètres, Modération for staff. */
 export function menuFor(audience: Audience, staff: boolean): MenuItem[] {
   if (audience === "guest") return [];
   const ids: MenuId[] =
@@ -70,4 +97,27 @@ export function menuFor(audience: Audience, staff: boolean): MenuItem[] {
       ? ["disputes", "dashboard", "messages", "saved", "settings"]
       : ["disputes", "orders", "messages", "saved", "settings"];
   return [...ids, ...(staff ? (["moderation"] as const) : [])].map((id) => MENU[id]);
+}
+
+/**
+ * The Profil tab's account menu: the notifications first (the website's bell, on top of every
+ * page), then `menuFor`. A guest has none.
+ */
+export function hubMenuFor(audience: Audience, staff: boolean): MenuItem[] {
+  if (audience === "guest") return [];
+  return [MENU.notifications, ...menuFor(audience, staff)];
+}
+
+/** Where a menu row goes: a screen of the app, or a page of the website opened in the browser. */
+export type MenuTarget = { kind: "app"; href: string } | { kind: "web"; url: string };
+
+export function menuTarget(item: MenuItem, webOrigin: string): MenuTarget {
+  return item.web
+    ? { kind: "web", url: `${webOrigin.replace(/\/+$/, "")}${item.href}` }
+    : { kind: "app", href: item.href };
+}
+
+/** Whether a badge's number is red (something waits for the reader), as on the website. */
+export function badgeIsHot(badge: MenuBadge): boolean {
+  return badge !== "saved_unseen";
 }

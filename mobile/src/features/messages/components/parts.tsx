@@ -335,7 +335,7 @@ export function Kv({
             accessibilityRole="link"
             accessibilityHint={hint}
             onPress={onPress}
-            hitSlop={10}
+            hitSlop={12}
           >
             {value}
           </Pressable>

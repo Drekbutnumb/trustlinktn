@@ -30,7 +30,30 @@ const FILES = [
   "src/lib/api/dev.ts",
   "src/lib/api/errors.ts",
   "src/lib/api/frame.ts",
-  "src/lib/api/hooks.ts",
+  {
+    // the phone has no window focus: the counters are read again when the app comes back to
+    // the front (AppState "active"), the website's window focus
+    file: "src/lib/api/hooks.ts",
+    replace: [
+      [
+        'import { useCallback, useEffect, useSyncExternalStore } from "react";',
+        'import { useCallback, useEffect, useSyncExternalStore } from "react";\n' +
+          'import { AppState } from "react-native";',
+      ],
+      [
+        "    // A runtime without window events (React Native's `window` is the bare global object) skips\n" +
+          "    // the listener instead of throwing.\n" +
+          '    if (typeof window === "undefined" || typeof window.addEventListener !== "function") return;\n' +
+          '    window.addEventListener("focus", onFocus);\n' +
+          '    return () => window.removeEventListener("focus", onFocus);\n',
+        "    // The phone: the app back in front (AppState \"active\") stands for the window's focus.\n" +
+          '    const subscription = AppState.addEventListener("change", (next) => {\n' +
+          '      if (next === "active") onFocus();\n' +
+          "    });\n" +
+          "    return () => subscription.remove();\n",
+      ],
+    ],
+  },
   "src/lib/api/lookup.ts",
   "src/lib/api/reference.ts",
   "src/lib/api/resource.ts",

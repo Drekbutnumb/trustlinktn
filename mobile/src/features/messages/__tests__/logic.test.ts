@@ -7,6 +7,7 @@ import {
   kindTone,
   mergeStream,
   partySeed,
+  productLinks,
   streamRows,
   tintOf,
   TINTS,
@@ -154,5 +155,34 @@ describe("the box in the browser preview", () => {
     expect(linesOf("", 30)).toBe(1);
     expect(linesOf("a".repeat(31), 30)).toBe(2);
     expect(linesOf("un\ndeux\n", 30)).toBe(3);
+  });
+});
+
+describe("the context sheet's product box", () => {
+  it("sends the buyer to the phone's product page, never to /market?p=", () => {
+    const links = productLinks({ id: "p1", in_stock: true, published: true }, false);
+    expect(links).toEqual({ side: "buyer", order: "/products/p1", see: "/products/p1" });
+    if (links.side === "buyer") expect(links.see).not.toContain("/market");
+  });
+
+  it("offers Commander only for a product in stock and published", () => {
+    expect(productLinks({ id: "p1", in_stock: false }, false)).toMatchObject({
+      order: null,
+      see: "/products/p1",
+    });
+    expect(productLinks({ id: "p1", in_stock: true, published: false }, false)).toMatchObject({
+      order: null,
+    });
+    // published unknown counts as published, as on the website
+    expect(productLinks({ id: "p1", in_stock: true }, false)).toMatchObject({
+      order: "/products/p1",
+    });
+  });
+
+  it("opens the product's sheet in Ma boutique for the store", () => {
+    expect(productLinks({ id: "p1", in_stock: true }, true)).toEqual({
+      side: "store",
+      sheet: "/dashboard/products?product=p1",
+    });
   });
 });

@@ -24,7 +24,7 @@ import {
 import { MISSING, STATUSES, type ProductStatus } from "../../catalogue/data";
 import { axesFor, stepDone, STEPS, type Cell, type Step } from "../../catalogue/rules";
 import { useErrorText } from "../../hooks";
-import { formOf, releaseIso, unique } from "../../logic";
+import { formOf, releaseCheck, unique } from "../../logic";
 import { Bar } from "../parts";
 import {
   BaseStep,
@@ -263,10 +263,18 @@ export function ProductEditor({
 
   const doPublish = async () => {
     setError(null);
-    const at = when === "later" ? releaseIso(releaseText) : null;
-    if (when === "later" && !at) {
-      setError(tApp("badDate", { example: "2026-10-20 14:30" }));
-      return;
+    let at: string | null = null;
+    if (when === "later") {
+      const release = releaseCheck(releaseText, new Date());
+      if (release.problem === "bad") {
+        setError(tApp("badDate", { example: "2026-10-20 14:30" }));
+        return;
+      }
+      if (release.problem === "pick") {
+        setError(tApp("pickRelease"));
+        return;
+      }
+      at = release.at;
     }
     setBusy(true);
     try {
@@ -332,8 +340,9 @@ export function ProductEditor({
         testID="product-editor"
         accessibilityLabel={t("aria")}
       >
+        {/* a full-screen Modal is not resized by Android's keyboard: padding on both systems */}
         <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          behavior={Platform.OS === "web" ? undefined : "padding"}
           style={{ flex: 1 }}
         >
           {/* the sheet: its state, its name, how complete it is */}
@@ -408,6 +417,7 @@ export function ProductEditor({
                       setPreview(false);
                       setStep(s);
                     }}
+                    hitSlop={{ top: 2, bottom: 2 }}
                     style={{
                       flexDirection: "row",
                       alignItems: "center",

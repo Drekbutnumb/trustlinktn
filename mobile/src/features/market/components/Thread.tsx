@@ -158,7 +158,11 @@ export function Thread({
           </Text>
         </Pressable>
       ) : (
-        <Pressable accessibilityRole="link" onPress={() => router.push(ROUTES.signIn as Href)}>
+        <Pressable
+          accessibilityRole="link"
+          hitSlop={{ top: 12, bottom: 12 }}
+          onPress={() => router.push(ROUTES.signIn as Href)}
+        >
           <Text size={13} tone="muted" style={{ textDecorationLine: "underline" }}>
             {t("signIn")}
           </Text>
@@ -214,6 +218,7 @@ export function Thread({
         {replyTo ? (
           <Pressable
             accessibilityRole="button"
+            hitSlop={12}
             onPress={() => setReplyTo(null)}
             style={{ alignSelf: "flex-start" }}
           >

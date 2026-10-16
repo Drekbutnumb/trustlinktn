@@ -681,6 +681,8 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
                 <Pressable
                   key={h}
                   accessibilityRole="button"
+                  // 36 px as drawn, 44 px to the finger
+                  hitSlop={{ top: 4, bottom: 4 }}
                   onPress={() => router.push(`${ROUTES.market}?q=${encodeURIComponent(h)}` as Href)}
                   style={({ pressed }) => ({
                     height: 36,

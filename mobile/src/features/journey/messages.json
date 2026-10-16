@@ -1,0 +1,47 @@
+{
+  "fr": {
+    "journey": {
+      "back": "Retour",
+      "web": "Voir sur le site",
+      "states": {
+        "title": "Les trois états d'un litige public",
+        "lead": "Chaque litige public affiche l'état de ses preuves, jamais un avis sur la boutique.",
+        "unverified": "Les contrôles automatiques des preuves sont passés. Aucun modérateur ne l'a encore relu.",
+        "final_review": "Publié par la voie rapide de l'IA. Un modérateur doit encore le confirmer.",
+        "verified": "Un modérateur a confirmé que la boutique ou le numéro apparaît dans les preuves.",
+        "counts": "compte dans le niveau",
+        "notYet": "ne compte pas encore"
+      }
+    }
+  },
+  "ar": {
+    "journey": {
+      "back": "رجوع",
+      "web": "عرض على الموقع",
+      "states": {
+        "title": "الحالات الثلاث للنزاع العلني",
+        "lead": "كل نزاع علني يعرض حالة أدلّته، وليس رأيًا في المتجر أبدًا.",
+        "unverified": "نجحت الفحوص الآلية للأدلّة. لم يراجعه أيّ مشرف بعد.",
+        "final_review": "نُشر عبر المسار السريع للذكاء الاصطناعي. لا يزال على مشرف أن يؤكّده.",
+        "verified": "أكّد مشرف أنّ المتجر أو الرقم يظهر في الأدلّة.",
+        "counts": "يُحتسب في المستوى",
+        "notYet": "لا يُحتسب بعد"
+      }
+    }
+  },
+  "en": {
+    "journey": {
+      "back": "Back",
+      "web": "See on the website",
+      "states": {
+        "title": "The three states of a public dispute",
+        "lead": "Each public dispute shows the state of its evidence, never an opinion about the store.",
+        "unverified": "The automatic evidence checks passed. No moderator has read it yet.",
+        "final_review": "Published through the AI fast track. A moderator still has to confirm it.",
+        "verified": "A moderator confirmed that the store or the number appears in the evidence.",
+        "counts": "counts in the level",
+        "notYet": "doesn't count yet"
+      }
+    }
+  }
+}

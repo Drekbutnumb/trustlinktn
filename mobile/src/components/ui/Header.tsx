@@ -9,6 +9,7 @@ import { Pressable, View, type ViewStyle } from "react-native";
 
 import { useTheme, type ThemeColors } from "@/theme";
 
+import { tick } from "./haptics";
 import { Icon, type IconName } from "./Icon";
 import { Text, Title } from "./Text";
 
@@ -35,13 +36,16 @@ export interface IconButtonProps {
   strokeWidth?: number;
   /** The icon's colour token; default `text`, `red` when `on`. */
   tone?: keyof ThemeColors;
-  /** A toggle that is on (a saved bookmark). */
+  /**
+   * A toggle (a saved bookmark): given (`true` or `false`), the button is a toggle, says whether it
+   * is on, and ticks under the finger when pressed; on = the icon in red.
+   */
   on?: boolean;
   /** The icon filled (a saved bookmark). */
   fill?: boolean;
   /** A red count in the corner (the basket). */
   count?: number;
-  /** Mirror the icon in Arabic (an arrow). */
+  /** Mirror the icon in Arabic; arrows and chevrons mirror by themselves (see `Icon`). */
   flipRtl?: boolean;
   disabled?: boolean;
   hitSlop?: number;
@@ -59,15 +63,16 @@ export function IconButton({
   iconSize = 18,
   strokeWidth,
   tone,
-  on = false,
+  on,
   fill = false,
   count,
-  flipRtl = false,
+  flipRtl,
   disabled,
   hitSlop,
   testID,
 }: IconButtonProps) {
   const t = useTheme();
+  const toggle = on !== undefined;
   return (
     <Pressable
       testID={testID}
@@ -76,7 +81,10 @@ export function IconButton({
       aria-selected={on}
       aria-disabled={!!disabled}
       disabled={disabled}
-      onPress={onPress}
+      onPress={() => {
+        if (toggle) tick();
+        onPress();
+      }}
       hitSlop={hitSlop}
       style={({ pressed }) => ({
         width: size,

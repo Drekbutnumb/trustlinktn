@@ -126,7 +126,7 @@ export function FeedHeader({
           accessibilityRole="button"
           onPress={() => setGuideOpen(true)}
           style={({ pressed }) => ({
-            height: 40,
+            minHeight: 44,
             paddingHorizontal: 11,
             borderRadius: theme.radii.md,
             borderWidth: 1,
@@ -152,7 +152,7 @@ export function FeedHeader({
           accessibilityRole="button"
           onPress={() => setClaimOpen(true)}
           style={({ pressed }) => ({
-            height: 40,
+            minHeight: 44,
             paddingStart: 6,
             paddingEnd: 12,
             borderRadius: theme.radii.lg,
@@ -311,7 +311,7 @@ function ReadingGuide({
                 onFilter({ ...filter, status: picked ? null : e });
               }}
               style={({ pressed }) => ({
-                height: 40,
+                minHeight: 44,
                 paddingStart: 9,
                 paddingEnd: 12,
                 borderRadius: theme.radii.sm,

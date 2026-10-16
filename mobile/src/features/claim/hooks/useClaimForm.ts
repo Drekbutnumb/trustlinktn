@@ -25,6 +25,8 @@ import {
   draftData,
   evidenceKindFor,
   isoToday,
+  masksPending,
+  needsPicture,
   newDraftId,
   parsePhone,
   proofFromEvidence,
@@ -32,9 +34,11 @@ import {
   sanitizeAmount,
   TEXT_MAX,
   TITLE_MAX,
+  withMasks,
   type Pending,
   type Proof,
 } from "../data";
+import { evidenceViewUrl } from "../api";
 import {
   fileClaim,
   getCarriers,
@@ -200,6 +204,49 @@ export function useClaimForm({ verifiedStore, startAbout, resumeId }: UseClaimFo
     setResolving(false);
   }, []);
 
+  /* ---- the zones to mask, and a draft's files shown again ---- */
+
+  const pollMasks = useCallback(async (evidenceId: string) => {
+    for (let attempt = 0; attempt < MASK_POLL_TRIES; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, MASK_POLL_MS));
+      if (!live.current) return;
+      const s = await maskSuggestions(evidenceId).catch(() => null);
+      if (!live.current || !s) return;
+      if (s.suggestions.length > 0) {
+        const boxes = s.suggestions.map(({ x, y, w, h }) => ({ x, y, w, h }));
+        setProofs((prev) =>
+          prev.map((p) => (p.id === evidenceId ? { ...p, toMask: true, boxes } : p)),
+        );
+        return;
+      }
+      // Still being processed: ask again a moment later (the website asks once).
+      if (s.processing_status !== "pending" && s.processing_status !== "processing") return;
+    }
+  }, []);
+
+  /**
+   * A draft's pictures: the view link for the thumbnail and the full view, and the masks the
+   * account keeps (masked by me, or the zones proposed). The website's window starts its files over.
+   */
+  const restorePictures = useCallback(
+    async (evidence: { id: string; mime: string; viewable?: boolean }[], signal: AbortSignal) => {
+      await Promise.all(
+        evidence.filter(needsPicture).map(async (ev) => {
+          const [view, masks] = await Promise.all([
+            evidenceViewUrl(ev.id, signal).catch(() => null),
+            maskSuggestions(ev.id).catch(() => null),
+          ]);
+          if (!live.current || signal.aborted) return;
+          setProofs((prev) =>
+            prev.map((p) => (p.id === ev.id ? withMasks({ ...p, uri: view ?? p.uri }, masks) : p)),
+          );
+          if (masksPending(masks)) void pollMasks(ev.id);
+        }),
+      );
+    },
+    [pollMasks],
+  );
+
   /* ---- the lists, and a draft to resume ---- */
 
   useEffect(() => {
@@ -224,7 +271,8 @@ export function useClaimForm({ verifiedStore, startAbout, resumeId }: UseClaimFo
             setAmountState(f.amount);
             setTargetInput(f.targetInput);
             // The phone keeps the draft's files too (the website's window starts them over).
-            setProofs(d.evidence.map(proofFromEvidence));
+            setProofs(d.evidence.map((ev) => proofFromEvidence(ev)));
+            void restorePictures(d.evidence, controller.signal);
             if (f.targetInput) void resolveTarget(f.about, f.targetInput);
           }
           loaded.current = true;
@@ -300,24 +348,6 @@ export function useClaimForm({ verifiedStore, startAbout, resumeId }: UseClaimFo
   }, [helperBusy, text, direction, type, incidentDate, amount, proofs, title]);
 
   /* ---- the proofs ---- */
-
-  const pollMasks = useCallback(async (evidenceId: string) => {
-    for (let attempt = 0; attempt < MASK_POLL_TRIES; attempt += 1) {
-      await new Promise((resolve) => setTimeout(resolve, MASK_POLL_MS));
-      if (!live.current) return;
-      const s = await maskSuggestions(evidenceId).catch(() => null);
-      if (!live.current || !s) return;
-      if (s.suggestions.length > 0) {
-        const boxes = s.suggestions.map(({ x, y, w, h }) => ({ x, y, w, h }));
-        setProofs((prev) =>
-          prev.map((p) => (p.id === evidenceId ? { ...p, toMask: true, boxes } : p)),
-        );
-        return;
-      }
-      // Still being processed: ask again a moment later (the website asks once).
-      if (s.processing_status !== "pending" && s.processing_status !== "processing") return;
-    }
-  }, []);
 
   const addAssets = useCallback(
     async (assets: PickedAsset[]) => {

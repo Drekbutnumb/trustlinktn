@@ -19,7 +19,7 @@ import {
   PhoneRow as KitPhoneRow,
   Text,
 } from "@/components/ui";
-import { useAppLocale, useTranslations } from "@/lib/i18n";
+import { useTranslations } from "@/lib/i18n";
 import { ROUTES } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
@@ -330,7 +330,6 @@ export function CodeStatus({
 export function NoAccount({ onChangeNumber }: { onChangeNumber: () => void }) {
   const t = useTranslations("signin.sms.noAccount");
   const theme = useTheme();
-  const { rtl } = useAppLocale();
   return (
     <View
       testID="no-account"
@@ -359,7 +358,7 @@ export function NoAccount({ onChangeNumber }: { onChangeNumber: () => void }) {
         label={t("signUp")}
         size="lg"
         block
-        iconEnd={rtl ? "arrowLeft" : "arrowRight"}
+        iconEnd="arrowRight"
         onPress={() => router.push(ROUTES.signUp as Href)}
       />
       <Button label={t("change")} variant="outline" size="lg" block onPress={onChangeNumber} />

@@ -1,0 +1,29 @@
+{
+  "fr": {
+    "frame": {
+      "camera": {
+        "title": "Appareil photo non autorisé",
+        "text": "TrustLinkTN ne peut pas ouvrir l'appareil photo. Autorisez-le dans les réglages du téléphone, puis réessayez.",
+        "openSettings": "Ouvrir les réglages"
+      }
+    }
+  },
+  "ar": {
+    "frame": {
+      "camera": {
+        "title": "الكاميرا غير مسموح بها",
+        "text": "لا يستطيع TrustLinkTN فتح الكاميرا. اسمح بها في إعدادات الهاتف، ثم أعد المحاولة.",
+        "openSettings": "فتح الإعدادات"
+      }
+    }
+  },
+  "en": {
+    "frame": {
+      "camera": {
+        "title": "Camera not allowed",
+        "text": "TrustLinkTN can't open the camera. Allow it in the phone's settings, then try again.",
+        "openSettings": "Open settings"
+      }
+    }
+  }
+}

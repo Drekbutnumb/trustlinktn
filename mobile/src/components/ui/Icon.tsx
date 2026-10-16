@@ -6,6 +6,7 @@ import { useAppLocale } from "@/lib/i18n";
 import { useTheme, type ThemeColors } from "@/theme";
 
 import { iconShape, type IconName } from "./icons";
+import { mirrorsInRtl } from "./rules";
 
 export interface IconProps {
   name: IconName;
@@ -16,7 +17,12 @@ export interface IconProps {
   strokeWidth?: number;
   /** Filled icons (the star of a review). */
   fill?: boolean;
-  /** Mirror in Arabic (arrows, chevrons that point "forward"). */
+  /**
+   * Mirror in Arabic. By default the icons that point along the reading direction (`FLIPS`:
+   * arrowRight, arrowLeft, chevronRight) mirror by themselves, so pass the left-to-right name
+   * ("arrowRight" = forward) and never pick by `rtl`. `true` mirrors any other icon, `false`
+   * keeps a directional one as drawn.
+   */
   flipRtl?: boolean;
 }
 
@@ -28,7 +34,7 @@ export function Icon({
   color,
   strokeWidth = 2,
   fill = false,
-  flipRtl = false,
+  flipRtl,
 }: IconProps) {
   const theme = useTheme();
   const { rtl } = useAppLocale();
@@ -41,7 +47,11 @@ export function Icon({
       fill={fill}
     />
   );
-  return flipRtl && rtl ? <View style={{ transform: [{ scaleX: -1 }] }}>{svg}</View> : svg;
+  return rtl && mirrorsInRtl(name, flipRtl) ? (
+    <View style={{ transform: [{ scaleX: -1 }] }}>{svg}</View>
+  ) : (
+    svg
+  );
 }
 
 function IconSvg({

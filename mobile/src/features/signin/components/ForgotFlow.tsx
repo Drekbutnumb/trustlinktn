@@ -12,7 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 
 import { Icon, Label, PasswordField, Text, Title } from "@/components/ui";
-import { useAppLocale, useTranslations } from "@/lib/i18n";
+import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
 import { getMe, passwordReset, passwordResetStart, passwordResetVerify, toApiError } from "../api";
@@ -54,7 +54,6 @@ export function ForgotFlow({ onSignedIn, onBack, onDemoTarget }: ForgotFlowProps
   const t = useTranslations("signin.forgot");
   const tsms = useTranslations("signin.sms");
   const theme = useTheme();
-  const { rtl } = useAppLocale();
   const [resetToken, setResetToken] = useState<string | null>(null);
   const [newOpen, setNewOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -149,7 +148,7 @@ export function ForgotFlow({ onSignedIn, onBack, onDemoTarget }: ForgotFlowProps
             paddingEnd: 10,
           }}
         >
-          <Icon name={rtl ? "arrowRight" : "arrowLeft"} size={15} strokeWidth={2.4} tone="muted" />
+          <Icon name="arrowLeft" size={15} strokeWidth={2.4} tone="muted" />
           <Text size={13.5} weight={700} tone="muted">
             {t("back")}
           </Text>

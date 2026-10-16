@@ -392,7 +392,7 @@ export function ComposerSheet(props: ComposerSheetProps) {
                 setFiles((list) => list.filter((_, j) => j !== i));
                 setPreview(null);
               }}
-              hitSlop={10}
+              hitSlop={11}
               style={{
                 position: "absolute",
                 end: 3,
@@ -510,10 +510,10 @@ export function ComposerSheet(props: ComposerSheetProps) {
                   aria-selected={on}
                   onPress={() => setSettle(on ? null : option.outcome)}
                   style={{
-                    height: 36,
-                    paddingHorizontal: 12,
+                    height: 44,
+                    paddingHorizontal: 14,
                     justifyContent: "center",
-                    borderRadius: 18,
+                    borderRadius: 22,
                     borderWidth: 1,
                     borderColor: on ? c.text : c.line,
                     backgroundColor: on ? c.text : "transparent",

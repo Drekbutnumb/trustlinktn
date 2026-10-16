@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform, View } from "react-native";
 
 import { Button, Screen, Text } from "@/components/ui";
+import { TitleActions } from "@/features/shell";
 import {
   ApiError,
   lookupPhone,
@@ -142,6 +143,8 @@ export function VerifyScreen() {
     <Screen
       title={t("title")}
       testID="verify-screen"
+      // the website's title row: the assistant, then the bell (an account) or the preferences
+      titleEnd={<TitleActions id="check" />}
       onRefresh={() => void refresh()}
       refreshing={refreshing}
       footer={

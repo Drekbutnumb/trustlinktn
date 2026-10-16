@@ -8,10 +8,11 @@ import { ROUTES } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
 /**
- * The bell of the title row (home-desktop: the bell and its red number): the phone opens the full
- * list (`/notifications`) instead of the website's popover.
+ * The bell of a title row (the website's shell Bell, in every app page's title row for an
+ * account; home-desktop: the bell and its red number): the phone opens the full list
+ * (`/notifications`) instead of the website's popover.
  */
-export function Bell() {
+export function Bell({ testID = "bell" }: { testID?: string }) {
   const t = useTranslations("shell.bell");
   const theme = useTheme();
   const { counters } = useCounters();
@@ -19,7 +20,7 @@ export function Bell() {
   const label = unread > 0 ? t("labelUnread", { count: unread }) : t("label");
   return (
     <Pressable
-      testID="bell"
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={() => {

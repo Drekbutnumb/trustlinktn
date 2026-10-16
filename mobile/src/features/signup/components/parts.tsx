@@ -9,7 +9,7 @@ import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Animated, Easing, Pressable, View } from "react-native";
 
 import { Button, ErrorLine, Icon, Text, type IconName } from "@/components/ui";
-import { useAppLocale, useTranslations } from "@/lib/i18n";
+import { useTranslations } from "@/lib/i18n";
 import { useTheme, type ThemeColors } from "@/theme";
 
 import { useStepErrorText } from "../errors";
@@ -412,8 +412,7 @@ export function Spinner({ tone = "text" }: { tone?: keyof ThemeColors }) {
   return <ActivityIndicator size="small" color={t.colors[tone]} />;
 }
 
-/** The arrow that points forward in the reading direction (left in Arabic). */
+/** The arrow that points forward: the kit's Icon mirrors it in Arabic by itself. */
 export function useForwardIcon(): IconName {
-  const { rtl } = useAppLocale();
-  return rtl ? "arrowLeft" : "arrowRight";
+  return "arrowRight";
 }

@@ -358,6 +358,8 @@ function SystemRow({ line, last }: { line: SystemLine; last: boolean }) {
             aria-expanded={open}
             accessibilityLabel={t("checksPassed", { n: checks.length })}
             onPress={() => setOpen((o) => !o)}
+            // 36 px drawn, 44 px to the thumb (the timeline stays compact)
+            hitSlop={4}
             style={({ pressed }) => ({
               alignSelf: "flex-start",
               flexDirection: "row",

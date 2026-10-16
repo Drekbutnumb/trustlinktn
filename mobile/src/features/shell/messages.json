@@ -10,7 +10,11 @@
       "language": "Langue",
       "darkMode": "Mode sombre",
       "reducedMotion": "Réduire les animations",
-      "signedOut": "Vous êtes déconnecté."
+      "signedOut": "Vous êtes déconnecté.",
+      "onWebsite": "S'ouvre sur le site TrustLinkTN"
+    },
+    "prefs": {
+      "open": "Langue et affichage"
     },
     "soon": {
       "title": "Bientôt dans l'application",
@@ -28,7 +32,11 @@
       "language": "اللغة",
       "darkMode": "الوضع الداكن",
       "reducedMotion": "تقليل الحركة",
-      "signedOut": "تم تسجيل خروجك."
+      "signedOut": "تم تسجيل خروجك.",
+      "onWebsite": "يُفتح على موقع TrustLinkTN"
+    },
+    "prefs": {
+      "open": "اللغة والعرض"
     },
     "soon": {
       "title": "قريبًا في التطبيق",
@@ -46,7 +54,11 @@
       "language": "Language",
       "darkMode": "Dark mode",
       "reducedMotion": "Reduce motion",
-      "signedOut": "You are signed out."
+      "signedOut": "You are signed out.",
+      "onWebsite": "Opens on the TrustLinkTN website"
+    },
+    "prefs": {
+      "open": "Language and display"
     },
     "soon": {
       "title": "Coming to the app",

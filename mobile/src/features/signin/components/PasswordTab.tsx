@@ -13,7 +13,7 @@ import { Platform, TextInput, View } from "react-native";
 
 import { TunisiaFlag } from "@/components/brand";
 import { Icon, PasswordField, Text } from "@/components/ui";
-import { useAppLocale, useTranslations } from "@/lib/i18n";
+import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 import { fontFamily } from "@/theme/fonts";
 
@@ -47,7 +47,6 @@ export function PasswordTab({
 }: PasswordTabProps) {
   const t = useTranslations("signin");
   const theme = useTheme();
-  const { rtl } = useAppLocale();
   const passwordRef = useRef<TextInput>(null);
 
   const [identifier, setIdentifier] = useState("");
@@ -120,7 +119,7 @@ export function PasswordTab({
       : t("password.submit"),
     ready,
     busy,
-    iconEnd: rtl ? "arrowLeft" : "arrowRight",
+    iconEnd: "arrowRight",
     onPress: () => void submit(),
   });
 

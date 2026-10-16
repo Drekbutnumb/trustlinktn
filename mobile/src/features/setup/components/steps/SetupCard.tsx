@@ -286,6 +286,7 @@ function LaterLinks({ native }: { native: boolean }) {
               testID={`later-${id}`}
               accessibilityRole="link"
               onPress={() => router.push(link.href as Href)}
+              hitSlop={{ top: 4, bottom: 4 }}
               style={({ pressed }) => ({
                 flexDirection: "row",
                 alignItems: "center",

@@ -135,6 +135,7 @@ export function Showcase({
                   </Text>
                   <Pressable
                     accessibilityRole="link"
+                    hitSlop={{ top: 8, bottom: 8 }}
                     onPress={() => router.push(postHref(str(p.id)) as Href)}
                   >
                     <Text face="display" weight={700} size={16} lineHeight={21}>

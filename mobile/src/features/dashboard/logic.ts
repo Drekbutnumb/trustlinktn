@@ -4,7 +4,8 @@
  * orders/components/StoreOrdersBoard.tsx, catalogue/components); here they are plain functions so the
  * screens stay thin.
  */
-import { dashboardHref, disputeHref, orderHref } from "@/lib/routes";
+import { addDays, localDateTime } from "@/components/ui/calendar";
+import { dashboardHref, disputeHref, orderHref, ROUTES } from "@/lib/routes";
 import { formatDinars } from "@/lib/money";
 import type { ThemeColors } from "@/theme";
 
@@ -34,6 +35,15 @@ export function tabHref(tab: DashTabId): string {
 /** The product window over "Ma boutique › Produits" (`?product=new|<id>`, as on the website). */
 export function productEditorHref(id: string): string {
   return `${dashboardHref("products")}?product=${encodeURIComponent(id)}`;
+}
+
+/**
+ * "Partager dans une communauté": the Communautés tab, whose composer opens with the product
+ * (`?share=<id>`; the website's link goes to its home's community feed, which the phone's Accueil
+ * does not have).
+ */
+export function shareInCommunityHref(productId: string): string {
+  return `${ROUTES.communities}?share=${encodeURIComponent(productId)}`;
 }
 
 /** One order as its store sees it (the order page with `?as=store`). */
@@ -288,6 +298,59 @@ export function releaseIso(text: string): string | null {
   const date = new Date(y, mo, d, h, mi);
   if (date.getMonth() !== mo || date.getDate() !== d) return null;
   return date.toISOString();
+}
+
+/** The minutes of the release time sheet (00, 15, 30, 45). */
+export const RELEASE_STEP = 15;
+/** How far ahead a release may be scheduled (the API's rule; `limits.release_max_days` if sent). */
+export const RELEASE_MAX_DAYS = 365;
+
+/**
+ * The moments the release sheet allows, on the phone's clock: from the next minute (the API wants
+ * a release ahead) to `maxDays` days ahead.
+ */
+export function releaseBounds(now: Date, maxDays: number): { min: string; max: string } {
+  return {
+    min: localDateTime(new Date(now.getTime() + 60_000)),
+    max: localDateTime(new Date(now.getTime() + maxDays * 86_400_000)),
+  };
+}
+
+/** A moment picked in the sheet (`2026-10-20T14:30`) as the release field writes it. */
+export function releaseTextOf(value: string): string {
+  return value.replace("T", " ");
+}
+
+/**
+ * The scheduled release, or why it cannot be sent: nothing picked or a moment already past
+ * ("pick"), or a date typed the wrong way ("bad").
+ */
+export function releaseCheck(
+  text: string,
+  now: Date,
+): { at: string; problem: null } | { at: null; problem: "pick" | "bad" } {
+  if (!text.trim()) return { at: null, problem: "pick" };
+  const at = releaseIso(text);
+  if (!at) return { at: null, problem: "bad" };
+  if (new Date(at).getTime() <= now.getTime()) return { at: null, problem: "pick" };
+  return { at, problem: null };
+}
+
+/** The promotion's quick picks: today, tomorrow, in 7 days. */
+export function promoQuick(today: string): { key: "today" | "tomorrow" | "inWeek"; day: string }[] {
+  return [
+    { key: "today", day: today },
+    { key: "tomorrow", day: addDays(today, 1) },
+    { key: "inWeek", day: addDays(today, 7) },
+  ];
+}
+
+/** The release's quick picks: today, tomorrow (the time comes next). */
+export function releaseQuick(today: string): { key: "today" | "tomorrow"; day: string }[] {
+  return [
+    { key: "today", day: today },
+    { key: "tomorrow", day: addDays(today, 1) },
+  ];
 }
 
 /** A number typed in a price field ("89,5" on a French keyboard) as the API takes it. */

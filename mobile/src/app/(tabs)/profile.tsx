@@ -1,6 +1,6 @@
 import { router, type Href } from "expo-router";
-import { useState } from "react";
-import { View } from "react-native";
+import { useCallback, useState } from "react";
+import { Linking, View } from "react-native";
 
 import {
   Avatar,
@@ -11,37 +11,72 @@ import {
   Label,
   ListRow,
   Screen,
-  Segmented,
-  SwitchRow,
   Text,
   useToast,
 } from "@/components/ui";
 import { AssistantRow } from "@/features/assistant";
 import { DemoPersonas } from "@/features/demo";
 import { TicketSheet } from "@/features/settings";
-import { menuFor, useAudience } from "@/features/shell";
+import {
+  badgeIsHot,
+  Bell,
+  hubMenuFor,
+  menuTarget,
+  PreferencesCard,
+  useAudience,
+  useRefocus,
+  type MenuItem,
+} from "@/features/shell";
 import { logout, useCounters, useMe } from "@/lib/api";
-import { DEMO_TOOLS } from "@/lib/config";
-import { LOCALES, useAppLocale, useTranslations, type Locale } from "@/lib/i18n";
-import { useTheme, useThemeControls } from "@/theme";
+import { DEMO_TOOLS, webOrigin } from "@/lib/config";
+import { useTranslations } from "@/lib/i18n";
 
 /**
- * Profil: the account hub of the phone. The website keeps these in its left menu and account menu;
- * here: who I am, the rest of the menu with its counters, my preferences, signing out.
+ * Profil: the account hub of the phone. The website keeps these in its left menu, its account
+ * menu and the bell of its title row; here: who I am, the notifications and the rest of the menu
+ * with their counters, my preferences, signing out. Pull to refresh, and the numbers come back
+ * fresh each time the tab is chosen again.
  */
 export default function ProfileTab() {
   const tApp = useTranslations("app.profileTab");
   const tMenu = useTranslations("shell.menu");
   const tAccount = useTranslations("shell.account");
-  const tLocales = useTranslations("common.locales");
-  const { me } = useMe();
-  const { counters } = useCounters();
+  const tBell = useTranslations("shell.bell");
+  const { me, isSignedIn, reload: reloadMe } = useMe();
+  const { counters, reload: reloadCounters } = useCounters();
   const { audience, staff } = useAudience();
-  const { locale, setLocale } = useAppLocale();
-  const theme = useTheme();
-  const { setMode, setReducedMotion } = useThemeControls();
   const toast = useToast();
   const [ticketOpen, setTicketOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const reload = useCallback(async () => {
+    if (!isSignedIn) return;
+    await Promise.all([reloadCounters().catch(() => null), reloadMe().catch(() => null)]);
+  }, [isSignedIn, reloadCounters, reloadMe]);
+
+  useRefocus(() => void reload());
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await reload();
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const titleOf = (item: MenuItem): string =>
+    item.id === "notifications"
+      ? tBell("title")
+      : item.id === "settings"
+        ? tAccount("settings")
+        : tMenu(item.id);
+
+  const open = (item: MenuItem) => {
+    const target = menuTarget(item, webOrigin());
+    if (target.kind === "web") void Linking.openURL(target.url).catch(() => undefined);
+    else router.push(target.href as Href);
+  };
 
   const kind = !me
     ? null
@@ -56,7 +91,13 @@ export default function ProfileTab() {
           : tAccount("buyer");
 
   return (
-    <Screen title={tMenu("profile")} testID="profile-tab">
+    <Screen
+      title={tMenu("profile")}
+      testID="profile-tab"
+      titleEnd={isSignedIn ? <Bell testID="profile-bell" /> : null}
+      onRefresh={isSignedIn ? () => void onRefresh() : undefined}
+      refreshing={refreshing}
+    >
       {me ? (
         <Card onPress={() => me.nickname && router.push(`/profile/${me.nickname}` as Href)}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
@@ -97,19 +138,21 @@ export default function ProfileTab() {
 
       {me ? (
         <Card padded={false}>
-          {menuFor(audience, staff).map((item, i) => (
+          {hubMenuFor(audience, staff).map((item, i) => (
             <View key={item.id}>
               {i > 0 ? <Divider inset={44} /> : null}
               <ListRow
                 testID={`menu-${item.id}`}
                 icon={item.icon}
-                title={item.id === "settings" ? tAccount("settings") : tMenu(item.id)}
+                title={titleOf(item)}
+                // the moderator pages stay on the website: the row says where it opens
+                subtitle={item.web ? tApp("onWebsite") : undefined}
                 end={
                   item.badge && counters ? (
-                    <Badge count={counters[item.badge] ?? 0} hot={item.badge !== "saved_unseen"} />
+                    <Badge count={counters[item.badge] ?? 0} hot={badgeIsHot(item.badge)} />
                   ) : null
                 }
-                onPress={() => router.push(item.href as Href)}
+                onPress={() => open(item)}
               />
             </View>
           ))}
@@ -129,27 +172,7 @@ export default function ProfileTab() {
       <View style={{ gap: 8 }}>
         <Label>{tApp("preferences")}</Label>
         <Card>
-          <View style={{ gap: 6 }}>
-            <Text size={13} weight={600} tone="muted">
-              {tApp("language")}
-            </Text>
-            <Segmented
-              testID="locale-switch"
-              options={LOCALES.map((l) => ({ id: l, label: tLocales(l) }))}
-              value={locale}
-              onChange={(l: Locale) => setLocale(l)}
-            />
-            <SwitchRow
-              label={tApp("darkMode")}
-              value={theme.mode === "dark"}
-              onChange={(on) => setMode(on ? "dark" : "light")}
-            />
-            <SwitchRow
-              label={tApp("reducedMotion")}
-              value={theme.reducedMotion}
-              onChange={setReducedMotion}
-            />
-          </View>
+          <PreferencesCard />
         </Card>
       </View>
 

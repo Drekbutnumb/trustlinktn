@@ -38,7 +38,8 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 160
         }
-      ]
+      ],
+      "./plugins/with-cleartext-traffic.js"
     ],
     "scheme": "trustlinktn"
   }

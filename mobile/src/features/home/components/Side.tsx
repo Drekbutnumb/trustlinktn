@@ -6,14 +6,14 @@
  */
 import { router, type Href } from "expo-router";
 import { useState } from "react";
-import { Linking, Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import type { DateTimeFormatOptions } from "use-intl";
 
 import { Button, Card, Icon, Text, tick } from "@/components/ui";
+import { HOW_WE_VERIFY } from "@/features/journey";
 import { useCounters, useMe } from "@/lib/api";
-import { webOrigin } from "@/lib/config";
 import { useAppLocale, useFormatter, useTranslations } from "@/lib/i18n";
-import { ANCHORS, disputeHref, ROUTES, scanReportHref } from "@/lib/routes";
+import { disputeHref, ROUTES, scanReportHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
 import { barHeight, MINE_TILES, NEWS_TONE } from "../data";
@@ -603,14 +603,15 @@ export function FirstVisit() {
 
 /* ---------------------------------------------------------------- footer */
 
-/** "Comment on vérifie" (the website's landing section) and the copyright line. */
+/** "Comment on vérifie" (the app's own page of the website's landing section) and the copyright line. */
 export function FooterLinks() {
   const t = useTranslations("home.side.footer");
   return (
     <View style={{ gap: 2, paddingTop: 4 }}>
       <Pressable
         accessibilityRole="link"
-        onPress={() => void Linking.openURL(`${webOrigin()}/#${ANCHORS.verify}`)}
+        testID="home-how-we-verify"
+        onPress={() => router.push(HOW_WE_VERIFY as Href)}
         style={{ minHeight: 36, justifyContent: "center", alignSelf: "flex-start" }}
       >
         <Text size={12} tone="faint" style={{ textDecorationLine: "underline" }}>

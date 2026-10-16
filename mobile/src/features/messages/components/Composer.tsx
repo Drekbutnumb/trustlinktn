@@ -137,6 +137,8 @@ export function Composer({ conv, onSent }: { conv: Conv; onSent: (m: StreamItem)
             <Pressable
               key={r.id ?? r.title}
               accessibilityRole="button"
+              // 32 px as drawn, 44 px to the finger
+              hitSlop={{ top: 6, bottom: 6 }}
               onPress={() => {
                 const text = fillReply(r.body, vars);
                 setDraft((d) => (d ? `${d} ${text}` : text));

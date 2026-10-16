@@ -14,7 +14,22 @@
       "badDate": "Écrivez la date comme ceci : {example}",
       "notPickedUp": "Non retirée en boutique",
       "selected": "Sélectionnée",
-      "tourOn": "Étape de la visite"
+      "tourOn": "Étape de la visite",
+      "pickDay": "Choisir le jour",
+      "pickMoment": "Choisir le jour et l'heure",
+      "today": "Aujourd'hui",
+      "tomorrow": "Demain",
+      "inWeek": "Dans 7 jours",
+      "prevMonth": "Mois précédent",
+      "nextMonth": "Mois suivant",
+      "hour": "Heure",
+      "minute": "Minutes",
+      "done": "Valider",
+      "changeDay": "Changer le jour",
+      "clearDate": "Retirer la date",
+      "typeDate": "Écrire la date au clavier",
+      "useCalendar": "Choisir dans le calendrier",
+      "pickRelease": "Choisissez un jour et une heure à venir pour la sortie."
     }
   },
   "ar": {
@@ -32,7 +47,22 @@
       "badDate": "اكتب التاريخ هكذا: {example}",
       "notPickedUp": "لم يُستلم من المتجر",
       "selected": "محدّدة",
-      "tourOn": "خطوة من الجولة"
+      "tourOn": "خطوة من الجولة",
+      "pickDay": "اختر اليوم",
+      "pickMoment": "اختر اليوم والساعة",
+      "today": "اليوم",
+      "tomorrow": "غدًا",
+      "inWeek": "بعد 7 أيام",
+      "prevMonth": "الشهر السابق",
+      "nextMonth": "الشهر التالي",
+      "hour": "الساعة",
+      "minute": "الدقائق",
+      "done": "تأكيد",
+      "changeDay": "تغيير اليوم",
+      "clearDate": "إزالة التاريخ",
+      "typeDate": "كتابة التاريخ بلوحة المفاتيح",
+      "useCalendar": "الاختيار من التقويم",
+      "pickRelease": "اختر يومًا وساعة قادمين لموعد الصدور."
     }
   },
   "en": {
@@ -50,7 +80,22 @@
       "badDate": "Write the date like this: {example}",
       "notPickedUp": "Not picked up at the shop",
       "selected": "Selected",
-      "tourOn": "Tour step"
+      "tourOn": "Tour step",
+      "pickDay": "Pick the day",
+      "pickMoment": "Pick the day and time",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "inWeek": "In 7 days",
+      "prevMonth": "Previous month",
+      "nextMonth": "Next month",
+      "hour": "Hour",
+      "minute": "Minutes",
+      "done": "Done",
+      "changeDay": "Change the day",
+      "clearDate": "Remove the date",
+      "typeDate": "Type the date instead",
+      "useCalendar": "Pick from the calendar",
+      "pickRelease": "Pick a day and time ahead for the release."
     }
   }
 }

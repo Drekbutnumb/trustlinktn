@@ -22,7 +22,8 @@ export function DemoPersonas() {
   const tDemo = useTranslations("demo");
   const toast = useToast();
   const { me, reload } = useMe();
-  // one signed-in account replaces another: its counters, not the previous account's
+  // one signed-in account replaces another: its counters, not the previous account's (the open
+  // tabs are drawn again for it by the frame, keyed by the account: features/frame useAccountKey)
   const { reload: reloadCounters } = useCounters();
   const [personas, setPersonas] = useState<DevPersona[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);

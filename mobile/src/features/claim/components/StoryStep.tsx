@@ -198,7 +198,7 @@ function TypeChip({ type, on, onPress }: { type: ClaimType; on: boolean; onPress
       aria-selected={on}
       onPress={onPress}
       style={{
-        minHeight: 40,
+        minHeight: 44,
         justifyContent: "center",
         paddingHorizontal: 14,
         borderRadius: theme.radii.pill * 4,

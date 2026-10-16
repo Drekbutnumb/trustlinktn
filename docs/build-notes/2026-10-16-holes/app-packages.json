@@ -1,0 +1,381 @@
+{
+ "packages": [
+  {
+   "key": "frame",
+   "title": "App frame: native-safe counters, error and 404 screens, account switch, camera permission notice",
+   "app_areas": [
+    "mobile/src/app/_layout.tsx",
+    "mobile/src/app/(tabs)/_layout.tsx",
+    "mobile/src/app/+not-found.tsx (new)",
+    "mobile/src/features/frame/** (new folder: NotFound / error screen / permission notice + its messages.json)",
+    "mobile/src/features/demo/**",
+    "frontend/src/lib/api/hooks.ts -> mobile/src/lib/api/hooks.ts (pnpm sync) and mobile/scripts/sync-shared.mjs if a replace is used",
+    "mobile/src/lib/api/files.ts",
+    "mobile/e2e-web/ (new flow test for the account switch)"
+   ],
+   "holes": [
+    {
+     "title": "Counters hook calls window.addEventListener, which a real phone does not have, and never refreshes when the app comes back",
+     "what_to_build": "Guard the listener in the website's hooks.ts (typeof window.addEventListener === 'function'), then pnpm sync. On native, reload the counters when AppState turns 'active' (a checked replace in sync-shared.mjs, or a small native twin hook). Add a jest test that mounts useCounters signed in with window.addEventListener undefined. Pull-to-refresh and tab-focus reloads on Profil and Home are in the tabs-shell package.",
+     "evidence": "mobile/src/lib/api/hooks.ts:189-190 runs window.addEventListener('focus', ...) inside useCounters. React Native only sets global.window = global (node_modules/react-native/Libraries/Core/setUpGlobals.js:18-20). Nothing in RN setup or expo/src/winter adds addEventListener to it. So on a device the effect should throw a TypeError for every signed-in user: (tabs)/profile.tsx:38, home Bell.tsx:17, CheckoutScreen.tsx:86, OrderScreen.tsx:133, OrdersScreen.tsx:267, SetupScreen.tsx:120. AppState is used only in messages ListScreen.tsx:123 and ConversationScreen.tsx:155. Only the browser build was ever run.",
+     "website_reference": "frontend/src/lib/api/hooks.ts useCounters (reloads GET /me/counters on window focus), used by shell/components/AppFrame.tsx",
+     "size": "S"
+    },
+    {
+     "title": "No branded 404 and no error screen: unknown links and render errors fall on Expo's English default screens",
+     "what_to_build": "Add app/+not-found.tsx using the kit (Screen, EmptyState, Button) with the synced words errors.notFound and common.actions.backHome; its button goes to /(tabs)/home. Export an ErrorBoundary from app/_layout.tsx and app/(tabs)/_layout.tsx with errors.generic and common.actions.retry. Both themed, RTL-safe and in 3 languages.",
+     "evidence": "find mobile/src -name '+*' returns nothing, and no file exports ErrorBoundary. Any unknown path, such as the documented backend links /c/{slug}, /r/{n}, /o/{token} (mobile/src/lib/routes.ts) or an old link, opens Expo Router's English 'Unmatched Route' debug screen. A render error shows the default error screen with no retry and no way home.",
+     "website_reference": "frontend/src/app/[locale]/not-found.tsx, [locale]/error.tsx, (app)/error.tsx, (site)/error.tsx, global-error.tsx",
+     "size": "S"
+    },
+    {
+     "title": "Switching account (demo persona, or sign out then in as someone else) leaves open tabs on the old account's data",
+     "what_to_build": "When the signed-in user changes from one account to another, remount the tab screens (key the Tabs / root Stack on the user id, or dismissAll + replace('/(tabs)/home') after a persona switch). Keep the sign-in 'next' redirect working. Add a flow test: open Home as A, switch to B in Profil, Home shows B's À vous.",
+     "evidence": "features/demo/index.tsx:70-76 only calls devLoginAs, useMe().reload and reloadCounters. The root Stack (app/_layout.tsx Frame) and Tabs are unkeyed, so the tab screens stay mounted. HomeScreen.tsx:91-94 reloads AVous / Agenda / MineTiles / StoreNews only on refreshKey. features/home/useFeed.ts depends only on key/tab/platform. After A -> B, Pour vous and À vous still show A's private items until a pull to refresh. This matters for the jury demo, which switches personas.",
+     "website_reference": "frontend/src/features/demo/components/DemoBox.tsx:80-90 (loginAs then router.push, so the pages remount)",
+     "size": "M"
+    },
+    {
+     "title": "Camera permission refused: the photo button does nothing and says nothing",
+     "what_to_build": "Have pickFiles report 'denied' separately from 'cancelled'. Show it once with a notice that has 'Ouvrir les réglages' (Linking.openSettings). Use a notifier that a small component mounted in app/_layout.tsx registers, so no caller changes. Put the words (fr/ar/en) in the new frame folder's messages.json and run pnpm words.",
+     "evidence": "mobile/src/lib/api/files.ts:46-48: `const perm = await requestCameraPermissionsAsync(); if (!perm.granted) return [];`. That result looks the same as a cancel. No permission words or settings link exist anywhere in mobile/src. pickFiles({ camera }) is used by claim proofs, the dispute and messages composers, order and parcel photos, the product editor, tickets, the post composer and the setup logo.",
+     "website_reference": "none on the website (browser file inputs have no permission state); this is the phone's own photo touch (mobile/CLAUDE.md 'photos with pickFiles({ camera })')",
+     "size": "S"
+    }
+   ]
+  },
+  {
+   "key": "tabs-shell",
+   "title": "Tabs and account hub: bell, notifications row, assistant door, guest preferences, view switch, Profil refresh",
+   "app_areas": [
+    "mobile/src/features/shell/**",
+    "mobile/src/app/(tabs)/profile.tsx",
+    "mobile/src/features/home/** (except components/Side.tsx)",
+    "mobile/src/features/verify/components/VerifyScreen.tsx",
+    "mobile/src/features/communities/**",
+    "mobile/src/features/signup/**",
+    "mobile/src/features/signin/**",
+    "mobile/src/features/assistant/** (except data.ts and its test)"
+   ],
+   "holes": [
+    {
+     "title": "The bell and the unread count exist only on Accueil; the Profil menu has no Notifications row",
+     "what_to_build": "Move or export Bell so other screens can use it. Show it in the title row of Vérifier, Communautés and Profil. Add a 'Notifications' row with the counters.notifications_unread badge to the Profil menu (extend the MenuItem badge union in shell/data.ts).",
+     "evidence": "<Bell /> renders only at features/home/components/HomeScreen.tsx:143-145, the only titleEnd in the app. menuFor() in features/shell/data.ts:66-73 lists disputes, orders|dashboard, messages, saved, settings and no notifications. So /notifications is reachable only from Home's bell.",
+     "website_reference": "frontend/src/features/shell/components/AppPage.tsx:60 (Bell with counters.notifications_unread in every app page's title row) and shell/components/Bell.tsx",
+     "size": "S"
+    },
+    {
+     "title": "The assistant's title-row button is built but never placed; the only door is in Profil and always reports '/profile'",
+     "what_to_build": "Put <AssistantButton /> in the title row (Screen titleEnd) of Accueil, Vérifier and Communautés, for guests and signed-in users, so ?from= carries the real screen. Keep the Profil row. The button already hides itself when the module answers 404.",
+     "evidence": "AssistantButton (features/assistant/components/AssistantEntry.tsx:62) is exported by assistant/index.ts:11 and imported nowhere. The only door is <AssistantRow /> at app/(tabs)/profile.tsx:124, inside the `me ?` card, so guests have no door at all. useOpenAssistant (AssistantEntry.tsx:21-26) sends usePathname(), which from Profil is always /profile.",
+     "website_reference": "frontend/src/features/assistant/components/AssistantBubble.tsx, mounted for every visitor in app/[locale]/(app)/layout.tsx:17 and (site)/layout.tsx",
+     "size": "S"
+    },
+    {
+     "title": "A signed-out visitor cannot change language, light/dark or reduced motion (and sign-up has no controls)",
+     "what_to_build": "Extract the Profil preferences card (language Segmented, dark mode, reduced motion) into a shell PreferencesSheet. Open it from a globe/sun button in the title row of Accueil, Vérifier and Communautés for guests, and from the top of the sign-up screen (like sign-in's TopBar). Profil keeps the inline card.",
+     "evidence": "tabsFor('guest') (features/shell/data.ts:36-40) drops Profil, the only place with setLocale / setMode / setReducedMotion (app/(tabs)/profile.tsx:130-152). Grep finds those calls only there and in features/signin/components/TopBar.tsx. SignupScreen.tsx:116 has only BackButton + progress. Home's guest title row (HomeScreen.tsx:143-155) holds only 'Se connecter'. The guest card at profile.tsx:77-96 is unreachable from the tab bar.",
+     "website_reference": "frontend/src/features/shell/components/AppPage.tsx:57-58 (LanguageSwitch + ThemeToggle on every page, guests too); frontend/src/features/chrome/components/SignupHeaderActions.tsx",
+     "size": "S"
+    },
+    {
+     "title": "Staff 'Modération' row in Profil opens a route the app does not have",
+     "what_to_build": "For the moderation item, open `${webOrigin()}/moderation` with Linking.openURL and say it opens on the website, as assistant/data.ts:79 already does. Moderator pages stay on the website.",
+     "evidence": "features/shell/data.ts:63 MENU.moderation href '/moderation', added for staff by menuFor (:72). profile.tsx:112 router.push(item.href). There is no src/app/moderation route, so moderators and admins land on Expo's unmatched-route screen.",
+     "website_reference": "frontend/src/features/shell/data.ts ITEMS.moderation -> frontend/src/app/[locale]/(app)/moderation/*",
+     "size": "S"
+    },
+    {
+     "title": "Communautés has no Litiges / Communautés / Marché switch, so the Marché is reachable only from Accueil",
+     "what_to_build": "Put the same Segmented (value 'communities', words home.viewsAria and home.views.*) at the top of CommunitiesScreen. Litiges goes to /(tabs)/home, Marché pushes ROUTES.market. Share one ViewSwitch from the home feature instead of copying it.",
+     "evidence": "HomeScreen.tsx:236-253 draws ViewSwitch (Communautés goes to the tab, Marché pushes ROUTES.market). CommunitiesScreen.tsx:141-153 has only the community tabs Segmented, and no 'market' anywhere in the file.",
+     "website_reference": "frontend/src/features/home/components/HomeScreen.tsx:120-181 (ViewSwitch above both the Litiges and Communautés views)",
+     "size": "S"
+    },
+    {
+     "title": "Profil cannot be refreshed, and Home / Profil keep old numbers when their tab gets focus again",
+     "what_to_build": "Give the Profil tab onRefresh (useCounters().reload + useMe().reload) and reload on useFocusEffect. Reload Home's À vous / Agenda / MineTiles / StoreNews (bump refreshKey) when the Home tab regains focus. Works with the frame package's AppState reload.",
+     "evidence": "app/(tabs)/profile.tsx:59 <Screen> has no onRefresh. Tab screens stay mounted, and useFocusEffect is used only in assistant, basket, orders, claim, market and messages. Profil badges and Home's À vous tiles stay stale after replying on a dispute or receiving a message.",
+     "website_reference": "frontend/src/features/shell/components/AppFrame.tsx (reloadCounters) and Rail.tsx badges; website pages remount on navigation",
+     "size": "S"
+    },
+    {
+     "title": "Phone touch in these folders: tap targets under 44 px and Android keyboard behaviour",
+     "what_to_build": "Raise to minHeight/minWidth 44 or add hitSlop at home FeedHeader.tsx:124,150,305 and Hub.tsx:149 (paste), and communities CommentItem.tsx:274 (accept answer, 34) and :311. Give KeyboardAvoidingView behavior 'padding' on Android too in SigninScreen.tsx:100, SignupScreen.tsx:126 and AssistantScreen.tsx:190. After the kit flips direction icons by itself, change home/components/AVous.tsx:118 (iconEnd={rtl ? 'arrowLeft' : 'arrowRight'}) to plain 'arrowRight' so it does not flip twice.",
+     "evidence": "Pressables with fixed heights of 34-40 and no hitSlop at the lines listed. Each KeyboardAvoidingView uses `Platform.OS === 'ios' ? 'padding' : undefined`, which does nothing on Android edge-to-edge (docs/phone-app-choices.md:371: never tried on a device).",
+     "website_reference": "app-only phone touch (mobile/CLAUDE.md: tap targets >= 44 px, keyboard-avoiding forms)",
+     "size": "S"
+    }
+   ]
+  },
+  {
+   "key": "kit",
+   "title": "Kit fixes: safe-area footer, keyboard, RTL arrows, tap targets, localized close, haptic toggles, tokens",
+   "app_areas": [
+    "mobile/src/components/ui/** (except DateSheet.tsx and calendar.ts)",
+    "mobile/src/features/dashboard/frame/DashboardFrame.tsx",
+    "frontend/src/styles/tokens.css -> mobile/src/shared/tokens.ts (pnpm sync)"
+   ],
+   "holes": [
+    {
+     "title": "Footer of pushed screens sits under the home indicator / Android navigation bar",
+     "what_to_build": "In Screen and DashboardFrame, add paddingBottom = useSafeAreaInsets().bottom to the footer view unless edges already contains 'bottom'. Check on a 3-button Android and an iPhone.",
+     "evidence": "components/ui/Screen.tsx:90-103: footer has paddingVertical 10 and the default edges are ['top']. The /checkout footer (CheckoutScreen.tsx:369), /orders/[id] (OrderScreen.tsx:296) and /settings/[section] (SectionScreen.tsx:116) use the default edges with no tab bar below. DashboardFrame.tsx:191 uses edges ['top'] and draws its footer at :228-240 (Commandes and Produits). Other screens work around it by passing ['top','bottom'] by hand.",
+     "website_reference": "app-only (main action in Screen's footer, mobile/CLAUDE.md)",
+     "size": "S"
+    },
+    {
+     "title": "No keyboard avoidance on Screen / DashboardFrame, and the Sheet's avoidance is iOS-only",
+     "what_to_build": "Wrap Screen's and DashboardFrame's content in keyboard handling that works on both platforms (KeyboardAvoidingView 'padding', or automaticallyAdjustKeyboardInsets plus Android padding) with keyboardDismissMode 'on-drag', so the footer rides above the keyboard. Make Sheet's behavior 'padding' on Android too (controls.tsx:233-234). Check on a device.",
+     "evidence": "Screen.tsx and DashboardFrame.tsx wrap a plain ScrollView. Inline inputs under them: CheckoutScreen.tsx:812-871 (address form), OrderScreen.tsx:1006, setup IdentityStep/ReturnsStep/IdentityParts, dashboard-b SettingsTab.tsx:478-560, ReputationTab.tsx:527, InboxTab.tsx:423, ZonesEditor.tsx:241, StockScreen.tsx:115. Sheet uses behavior={Platform.OS === 'ios' ? 'padding' : undefined}. Expo SDK 57 is edge-to-edge on Android, so the window is not resized.",
+     "website_reference": "app-only (a browser scrolls the focused field into view itself)",
+     "size": "M"
+    },
+    {
+     "title": "Direction arrows and chevrons never mirror in Arabic (kit ListRow, Button iconEnd and about 35 feature sites)",
+     "what_to_build": "In Icon, flip automatically in RTL when the name is in a FLIPS set (arrowRight, arrowLeft, chevronRight, chevronLeft, maybe arrowUpRight), so every caller is fixed at once. Keep the flipRtl prop. Add a kit test. Note: home AVous.tsx:118 already picks by rtl; the tabs-shell package changes it.",
+     "evidence": "surfaces.tsx:414 ListRow draws chevronRight without flipRtl. Button.tsx:119 draws iconEnd without flip, and 12+ callers pass arrowRight/chevronRight. About 35 inline Icon chevronRight/arrowRight sites in features (OrderScreen.tsx:1228, ReviewStep.tsx:131, NotificationsScreen.tsx:343, ProductScreen.tsx:421, SettingsHome.tsx:185, StoreReport.tsx:440, AssistantEntry.tsx:57...). Only Header's back arrow and DateSheet use flipRtl.",
+     "website_reference": "frontend rtl:-scale-x-100 on directional icons (e.g. features/home/components/LitigesSide.tsx:122, chrome/components/SignupHeaderActions.tsx:34)",
+     "size": "S"
+    },
+    {
+     "title": "Kit tap targets under 44 px: Button sm 34 / md 42 (the default), Segmented 32, Sheet close about 38, search clear 40",
+     "what_to_build": "Give Button, Segmented options, Sheet's close and SearchField's clear a minimum hit area of 44 (hitSlop of (44 - height)/2), without changing the drawn size.",
+     "evidence": "Button.tsx:35 HEIGHT {sm:34, md:42} and no hitSlop (374 uses, 105 of them sm). controls.tsx:147 Segmented option height 32. controls.tsx:272-279 Sheet close is an 18 px icon with hitSlop 10. SearchField.tsx:90 clear is 40x40. DashboardFrame.tsx:531 (36) is also in this package.",
+     "website_reference": "app-only (mobile/CLAUDE.md: tap targets >= 44 px)",
+     "size": "S"
+    },
+    {
+     "title": "Every sheet's close control is announced with the hard-coded English word 'close'",
+     "what_to_build": "Use useTranslations('common.actions')('close') for the scrim and the title-row X in Sheet.",
+     "evidence": "components/ui/controls.tsx:238 (scrim Pressable) and :274 (close button) use accessibilityLabel=\"close\" on every sheet of the app.",
+     "website_reference": "frontend dialogs take a localized close label (common.actions.close)",
+     "size": "S"
+    },
+    {
+     "title": "Raw colours in the kit: Sheet scrim and TierChip ink",
+     "what_to_build": "Add a scrim token and the tier-chip ink tokens to the website's tokens.css (both themes), pnpm sync, use t.colors.* in Sheet and TierChip. Check contrast in light mode.",
+     "evidence": "controls.tsx:240 backgroundColor 'rgba(0,0,0,0.5)'. TierChip.tsx:34 color '#ffffff' / '#000000'. No scrim token exists in tokens.css or shared/tokens.ts. mobile/CLAUDE.md: never a raw colour.",
+     "website_reference": "frontend/src/styles/tokens.css",
+     "size": "S"
+    },
+    {
+     "title": "Toggles done with IconButton give no haptic",
+     "what_to_build": "IconButton gives a tick() on press when it is a toggle (the `on` prop is set). Feature code can add buzz('error') when an optimistic toggle rolls back.",
+     "evidence": "IconButton (components/ui/Header.tsx:75-113) has no haptic. Save toggles such as market/components/cards.tsx:36-47 (SaveOnPhoto) and ProductScreen.tsx:205-218 use it, while Button already taps.",
+     "website_reference": "app-only (phone touch: haptics on main actions)",
+     "size": "S"
+    }
+   ]
+  },
+  {
+   "key": "phone-setup",
+   "title": "Real phone and jury APK: website origin, storage address, cleartext HTTP",
+   "app_areas": [
+    "mobile/src/lib/config.ts",
+    "mobile/app.json",
+    "mobile/eas.json",
+    "mobile/plugins/ (new local config plugin)",
+    "mobile/README.md",
+    "scripts/demo.ps1",
+    "backend/.env.example (S3_PUBLIC_ENDPOINT_URL comment)",
+    "docs/dev-setup.md"
+   ],
+   "holes": [
+    {
+     "title": "On a real phone, uploads, proof and photo display, and every website link point at 127.0.0.1",
+     "what_to_build": "Derive webOrigin() from Expo's hostUri (port 3000), like apiOrigin(). Document EXPO_PUBLIC_WEB_ORIGIN, S3_PUBLIC_ENDPOINT_URL=http://<PC IP>:8333 and firewall rules for 8333 and 3000 in mobile/README.md. Have demo-start print and check them, the same way it prints EXPO_PUBLIC_API_ORIGIN.",
+     "evidence": "mobile/src/lib/config.ts:24-26: webOrigin() defaults to http://127.0.0.1:3000 and EXPO_PUBLIC_WEB_ORIGIN is documented nowhere. Every share link and Linking.openURL(webOrigin()...) therefore opens the phone itself. Uploads PUT to the presigned request.url (lib/api/uploads.ts:195,221), which the backend signs with 127.0.0.1:8333 unless S3_PUBLIC_ENDPOINT_URL is set (backend/app/core/config.py s3_public_endpoint_url None; .env.example:26 empty). README step 5 and scripts/demo.ps1 open and print only port 8000 (plus Expo 8081).",
+     "website_reference": "app-only (the website uploads from the PC's own browser through same-origin rewrites)",
+     "size": "S"
+    },
+    {
+     "title": "The preview (jury) APK cannot call the http:// demo API",
+     "what_to_build": "Allow cleartext traffic for the demo APK with a small local config plugin built on expo/config-plugins (ships with expo, so no new package) that sets android:usesCleartextTraffic. Put EXPO_PUBLIC_API_ORIGIN / EXPO_PUBLIC_WEB_ORIGIN in the eas 'preview' env (or document setting them before the build). Then check one sign-in with the preview APK.",
+     "evidence": "mobile/README.md 'A real app on the phone' builds the preview APK pointed at http://<PC IP>:8000. Android release builds block cleartext HTTP. app.json plugins (expo-router, secure-store, image, localization, font, splash-screen) have no cleartext setting, and eas.json preview/production set no API origin. Every API call of that APK would fail.",
+     "website_reference": "app-only (the website goes through Next rewrites on one origin)",
+     "size": "S"
+    }
+   ]
+  },
+  {
+   "key": "how-we-verify",
+   "title": "In-app 'Comment on vérifie' page (journey and level map)",
+   "app_areas": [
+    "mobile/src/app/how-we-verify.tsx (new)",
+    "mobile/src/features/journey/** and/or mobile/src/features/levels/** (new, with shared.json pulling the website's data.ts)",
+    "mobile/src/features/home/components/Side.tsx",
+    "mobile/src/features/dispute/components/DisputeScreen.tsx",
+    "mobile/src/features/settings/components/HelpSection.tsx",
+    "mobile/src/features/assistant/data.ts (+ its __tests__/assistant.test.ts)"
+   ],
+   "holes": [
+    {
+     "title": "No in-app explanation of the evidence states: five entry points throw the reader out to the website",
+     "what_to_build": "A static screen at /how-we-verify built from the website's journey and levels data arrays and words (tiers.*, verify.report.rule.*): the five steps and what Non vérifié / Revue finale / Vérifié par un modérateur mean. Point the four Linking.openURL(#verif) sites and the assistant's '/help/tiers' target at it. Keep 'see on the website' as a footer link.",
+     "evidence": "Linking.openURL(`${webOrigin()}...#verif`) at features/home/components/Side.tsx:613, features/dispute/components/DisputeScreen.tsx:449 and :506, features/settings/components/HelpSection.tsx:65. The assistant maps '/help/tiers' to web(ROUTES.landing, ANCHORS.verify) at features/assistant/data.ts:77. With the default webOrigin these links are dead on a phone, and even fixed they need the PC's website running.",
+     "website_reference": "frontend/src/features/journey/* and frontend/src/features/levels/* (landing section #verif, ANCHORS.verify)",
+     "size": "M"
+    }
+   ]
+  },
+  {
+   "key": "store",
+   "title": "Ma boutique, set-up and store settings: dead links, date pickers, logo camera, phone touch",
+   "app_areas": [
+    "mobile/src/features/dashboard/** (except frame/DashboardFrame.tsx)",
+    "mobile/src/features/dashboard-b/**",
+    "mobile/src/features/setup/**",
+    "mobile/src/features/settings/** (except components/HelpSection.tsx)",
+    "mobile/src/components/ui/DateSheet.tsx and mobile/src/components/ui/calendar.ts (kit files owned by this package only)"
+   ],
+   "holes": [
+    {
+     "title": "'Partager dans une communauté' (Ma boutique > Produits) opens Accueil, and the product never reaches a post",
+     "what_to_build": "Push `${ROUTES.communities}?share=<product id>` instead of /home?feed=community&share=. Add a test that the composer opens with the product.",
+     "evidence": "features/dashboard/components/products/CatalogueScreen.tsx:350 pushes `${ROUTES.home}?feed=community&share=${row.id}`. Home reads no route params. Only CommunitiesScreen.tsx:49-75 reads ?share= and opens the composer with the product.",
+     "website_reference": "frontend/src/features/catalogue/components/CatalogueScreen.tsx:405 + home/components/CommunityView.tsx (reads share)",
+     "size": "S"
+    },
+    {
+     "title": "Réglages > La boutique 'Mise en route' link opens the website although the app has /setup",
+     "what_to_build": "Replace openWeb(ROUTES.setup) with go(ROUTES.setup). Drop the 'opens on the website' line (app.dashboardB.webOnly) and the now-unused openWeb helper. Update docs/phone-app-choices.md:130.",
+     "evidence": "features/dashboard-b/components/SettingsTab.tsx:165 openWeb(ROUTES.setup) (parts.tsx:125 Linking.openURL(webOrigin()+path)), the only openWeb call. src/app/setup.tsx exists and DashboardFrame.tsx:102 already pushes it in-app.",
+     "website_reference": "frontend/src/features/dashboard/components/SettingsTab.tsx:152 <Link href={ROUTES.setup}>",
+     "size": "S"
+    },
+    {
+     "title": "'Publier un premier post' after opening the store goes to /dashboard/posts, a route that does not exist",
+     "what_to_build": "In OpenView.tsx, send the button to ROUTES.communities (where a verified store posts), as the store page's 'Publier depuis votre page' does (store-page StoreTabs.tsx:311). Do not edit the synced OPEN_LINKS. The website has the same dead link: fix it there separately.",
+     "evidence": "features/setup/web/data.ts:176 OPEN_LINKS.firstPost = dashboardHref('posts'). OpenView.tsx:165-166 router.push(that). src/app/dashboard has no posts route, so the button opens the unmatched-route screen.",
+     "website_reference": "frontend/src/features/setup/components/OpenView.tsx:136-139 (same link); working equivalent frontend/src/features/store/components/StoreTabs.tsx:182",
+     "size": "S"
+    },
+    {
+     "title": "Product editor: promotion end and release date/time are typed as text",
+     "what_to_build": "Extend the kit DateSheet with min/max (future days) and an hour/minute step. Use it for the promotion end (EditorSteps.tsx:520-531) and the release time (:825-836). Send the same ISO values and keep the typed field only as a fallback.",
+     "evidence": "EditorSteps.tsx:520-531 (promo_ends_at Input, placeholder AAAA-MM-JJ, badDate error) and :825-836 (release 'AAAA-MM-JJ HH:MM'). ProductEditor.tsx:266-270 shows 'Écrivez la date comme ceci'. DateSheet (components/ui/DateSheet.tsx:30-31) allows only days up to today.",
+     "website_reference": "frontend/src/features/catalogue/components/ProductEditor.tsx:721 (type='date') and :983 (type='datetime-local')",
+     "size": "M"
+    },
+    {
+     "title": "Store logo in Paramètres > Boutique cannot be taken with the camera",
+     "what_to_build": "Offer 'Appareil photo / Galerie' in the logo picker exactly like the set-up's IdentityParts, with the existing words.",
+     "evidence": "features/settings/components/IdentityEditor.tsx:537-538 pickFiles({}) opens the gallery only. features/setup/components/steps/IdentityParts.tsx:367 offers pickFiles({ camera }).",
+     "website_reference": "frontend/src/features/setup/components/steps/LogoRow.tsx (file input; a phone browser offers the camera)",
+     "size": "S"
+    },
+    {
+     "title": "Phone touch in these folders: tap targets under 44 px and Android keyboard in the product editor",
+     "what_to_build": "Raise to 44 or add hitSlop: dashboard orders/OrderCard.tsx:196 (44x34 '⋯' on every board card), dashboard-b InboxTab.tsx:114 (38), settings IdentityEditor.tsx:285 (32x32 remove hashtag) and :585 (40), DeliverySection.tsx:261, NotificationsSection.tsx:327. Set KeyboardAvoidingView behavior 'padding' on Android in ProductEditor.tsx:336.",
+     "evidence": "Fixed heights/widths under 44 with no hitSlop at the lines listed. ProductEditor uses `Platform.OS === 'ios' ? 'padding' : undefined`.",
+     "website_reference": "app-only phone touch (mobile/CLAUDE.md)",
+     "size": "S"
+    }
+   ]
+  },
+  {
+   "key": "buyer-journey",
+   "title": "Buyer journey: messages, Marché, checkout and orders, saved, store page",
+   "app_areas": [
+    "mobile/src/features/messages/**",
+    "mobile/src/features/market/**",
+    "mobile/src/features/checkout-orders/**",
+    "mobile/src/features/saved/**",
+    "mobile/src/features/store-page/**"
+   ],
+   "holes": [
+    {
+     "title": "Messages context sheet 'Voir le produit' pushes /market?p=<id>, which the phone's Marché ignores",
+     "what_to_build": "Change the target to productHref(p.id) (the phone's product window /products/[id]).",
+     "evidence": "features/messages/components/ContextSheet.tsx:284 go(`${ROUTES.market}?p=${p.id}`). The Marché reads only ?q (MarketScreen.tsx:77). The buyer lands on the plain feed. 'Commander' just above (:276) already uses productHref.",
+     "website_reference": "frontend/src/features/messages/components/ContextColumn.tsx:270 (?p= opens the product window on the website's market)",
+     "size": "S"
+    },
+    {
+     "title": "Phone touch in these folders: tap targets under 44 px and Android keyboard in conversations",
+     "what_to_build": "Raise to 44 or add hitSlop: checkout CheckoutScreen.tsx:634 (40x40 variant swatches), :662, :1024 (44x40 quantity); market cards.tsx:261, ProductScreen.tsx:681 (36); messages Composer.tsx:137 (ready replies, 32), ConversationScreen.tsx:276 (36); saved parts.tsx:285, :571; store-page Hero.tsx:89 (42), StoreSide.tsx:217, :263, StoreTabs.tsx:675. Set KeyboardAvoidingView behavior 'padding' on Android in ConversationScreen.tsx:246.",
+     "evidence": "Pressables with fixed sizes under 44 and no hitSlop at the lines listed. ConversationScreen uses `Platform.OS === 'ios' ? 'padding' : undefined`. Android keyboard was never tried on a device (docs/phone-app-choices.md:371).",
+     "website_reference": "app-only phone touch (mobile/CLAUDE.md)",
+     "size": "M"
+    }
+   ]
+  },
+  {
+   "key": "claim-dispute",
+   "title": "Claim and dispute: draft proofs, proof viewer zoom, phone touch",
+   "app_areas": [
+    "mobile/src/features/claim/**",
+    "mobile/src/features/dispute/** (except components/DisputeScreen.tsx)"
+   ],
+   "holes": [
+    {
+     "title": "Proof viewer has no pinch-zoom or swipe between proofs",
+     "what_to_build": "Wrap the proof image in pinch / double-tap zoom with pan (Gesture.Pinch + Gesture.Pan on reanimated shared values, reset on proof change). Add a horizontal swipe for prev/next. Respect reduced motion. Gesture-handler 2.32 and reanimated 4.5 are already installed.",
+     "evidence": "features/dispute/components/ProofViewer.tsx has only prev/next buttons and compare. Grep Gesture|pinch|zoom in dispute: none. GestureHandlerRootView is used only in app/_layout.tsx. docs/phone-app-choices.md:164 lists swipe and pinch-zoom as not built. A 375 px screen cannot read a screenshot's small text.",
+     "website_reference": "frontend/src/features/dispute/components/ProofViewer.tsx (prev/next + compare; zoom is the phone's touch)",
+     "size": "M"
+    },
+    {
+     "title": "A proof restored from a claim draft shows a blank 'P1' tile and loses its masked state",
+     "what_to_build": "When draft evidence is restored, fetch its view link (GET /evidence/{id}/view, as dispute/web/api.ts:70 does) for the thumbnail and the full-size viewer. Carry the evidence's masked flag so a masked proof shows 'masqué'.",
+     "evidence": "claim/hooks/useClaimForm.ts:227 setProofs(d.evidence.map(proofFromEvidence)). claim/data.ts:191-206 sets uri: null, boxes: [], masked: false, name 'P<n>'. ProofsStep.tsx:192 and :311 show an image only when proof.uri is set.",
+     "website_reference": "frontend/src/features/claim/components/ClaimWindow.tsx:100-136 (draft resume); the file restore is an app addition left half-done",
+     "size": "S"
+    },
+    {
+     "title": "Phone touch in these folders: tap targets under 44 px and Android keyboard in the claim window",
+     "what_to_build": "Raise to 44 or add hitSlop at dispute Composer.tsx:507 (36), ProofViewer.tsx:113 (36), Thread.tsx:355. Set KeyboardAvoidingView behavior 'padding' on Android in ClaimFlow.tsx:178.",
+     "evidence": "Fixed sizes under 44 with no hitSlop at the lines listed. ClaimFlow uses `Platform.OS === 'ios' ? 'padding' : undefined`.",
+     "website_reference": "app-only phone touch (mobile/CLAUDE.md)",
+     "size": "S"
+    }
+   ]
+  }
+ ],
+ "dropped": [
+  {
+   "title": "Marché 'Recherches enregistrées' opens Enregistrés on 'All' (kind=search ignored)",
+   "why": "Website hole, not an app hole: frontend SavedScreen also starts on useState('all') and never reads ?kind. Fix it on the website first, then the app follows."
+  },
+  {
+   "title": "Assistant buttons 'report a buyer / a delivery company / help me write' open the generic claim window",
+   "why": "Website hole: frontend ClaimWindow.tsx:59-64 reads only ?about (and draft), and its assistant mapping drops direction/helper too. The app behaves the same as the website."
+  },
+  {
+   "title": "Web links the app shares do not open the app (no https App Links / associated domains)",
+   "why": "Cannot be done here: the site is never deployed (local demo over http on 127.0.0.1 / LAN), and Android App Links and iOS associated domains need a verified https domain. trustlinktn:// links already open the app. The website has no such feature."
+  },
+  {
+   "title": "expo-image-picker config plugin missing in app.json: camera crashes in an iOS build",
+   "why": "False: prebuild applies expo-image-picker by itself as a legacy auto-plugin (node_modules/@expo/prebuild-config/build/plugins/withDefaultPlugins.js:185), so the iOS usage descriptions are written. Only the default English permission wording differs, and the demo phone is Android."
+  },
+  {
+   "title": "Dead code: ComingSoon placeholder and unused app words (app.profileTab.openProfile, app.dashboard.selected)",
+   "why": "Cleanup, not a missing feature. The tabs-shell package (owns features/shell) and the store package (owns features/dashboard) can remove them in passing and then run pnpm words."
+  },
+  {
+   "title": "Duplicates merged",
+   "why": "Counters/window.addEventListener (3 copies) -> frame. Bell only on Home (3) -> tabs-shell. Assistant door never placed (3) -> tabs-shell. Modération row (4) -> tabs-shell. 404/ErrorBoundary (3) -> frame. Catalogue share (2) and SettingsTab openWeb (3) and firstPost (2) -> store. Comment on vérifie (2) -> how-we-verify. LAN origins (2) and cleartext APK (2) -> phone-setup. Keyboard (2), Sheet close label (2), kit + feature RTL arrows (2) -> kit. Product editor dates (2) -> store. Guest preferences (2) -> tabs-shell. Push, PDF, screen capture and share target -> needs_package."
+  }
+ ],
+ "needs_package": [
+  {
+   "title": "Push notifications: register the phone (POST/DELETE /me/push-devices), route a tapped notification to data.url, add the 'push' column to Paramètres > Notifications (settings/web/data.ts:84 CHANNELS has only app/whatsapp/email); needs a development build",
+   "package": "expo-notifications"
+  },
+  {
+   "title": "PDF proofs from the phone in the claim proofs step, the dispute composer, the ticket sheet's 'file' proof (TicketSheet.tsx:168 is wired to the image picker) and the message report; the website accepts application/pdf (ClaimWindow.tsx:536, dispute Composer.tsx:286, shell/tickets/data.ts:50)",
+   "package": "expo-document-picker"
+  },
+  {
+   "title": "Block screenshots on the private screens: the number report (verify PhoneReport.tsx), a buyer's record seen by a store (profile RecordCard / ProfileScreen) and the original-proof viewer (dispute ProofViewer.tsx); keep the watermark and the log",
+   "package": "expo-screen-capture"
+  },
+  {
+   "title": "'Share to TrustLinkTN' from Facebook / Instagram / TikTok opens Vérifier with the shared store link (store links only; a phone number never goes in a URL); docs/open-questions.md lists it as waiting for approval",
+   "package": "a share-intent config plugin (e.g. expo-share-intent) + development build"
+  }
+ ]
+}

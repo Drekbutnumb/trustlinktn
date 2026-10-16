@@ -7,13 +7,13 @@ import { Button, Divider, Input, Pill, Segmented, Text } from "@/components/ui";
 import { webOrigin } from "@/lib/config";
 import { useAppLocale, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
-import { productHref, ROUTES } from "@/lib/routes";
+import { productHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
 import { getReference, listProducts, type ProductRow, type Reference } from "../../catalogue/api";
 import { DashboardFrame } from "../../frame/DashboardFrame";
 import { useErrorText, useIsStore, useLoad } from "../../hooks";
-import { stateOf } from "../../logic";
+import { shareInCommunityHref, stateOf } from "../../logic";
 import { LoadBlock, PillRow } from "../parts";
 import { ProductEditor } from "./ProductEditor";
 
@@ -347,7 +347,7 @@ function ProductCard({
             <CardAction
               label={t("shareCommunity")}
               testID="share-community"
-              onPress={() => router.push(`${ROUTES.home}?feed=community&share=${row.id}` as Href)}
+              onPress={() => router.push(shareInCommunityHref(row.id) as Href)}
             />
           </>
         ) : null}
@@ -372,7 +372,7 @@ function CardAction({
       onPress={onPress}
       testID={testID}
       style={({ pressed }) => ({
-        minHeight: 40,
+        minHeight: 44,
         paddingHorizontal: 10,
         justifyContent: "center",
         backgroundColor: pressed ? theme.colors.panel2 : "transparent",

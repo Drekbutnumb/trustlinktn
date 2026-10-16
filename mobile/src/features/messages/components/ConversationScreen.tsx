@@ -243,7 +243,10 @@ function Conversation({ id }: { id: string }) {
       testID="conversation"
     >
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        // padding on Android too: the app is edge-to-edge (SDK 54+), so the window no longer
+        // shrinks for the keyboard by itself; where it still does, the overlap is 0 and no
+        // padding is added. The browser build has no keyboard to avoid.
+        behavior={Platform.OS === "web" ? undefined : "padding"}
         style={{ flex: 1 }}
       >
         {conv ? <Head conv={conv} onContext={() => setCtxOpen(true)} /> : null}
@@ -278,7 +281,7 @@ function Conversation({ id }: { id: string }) {
                   onPress={() => void loadOlder()}
                   style={{
                     alignSelf: "center",
-                    minHeight: 36,
+                    minHeight: 44,
                     justifyContent: "center",
                     paddingHorizontal: 12,
                   }}

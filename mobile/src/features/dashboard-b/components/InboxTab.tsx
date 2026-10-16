@@ -117,6 +117,8 @@ function InboxFilters({
             aria-selected={on}
             onPress={() => onFilter(f)}
             testID={`inbox-filter-${f}`}
+            // 38 px high like the website's pills; the touch reaches 44 px
+            hitSlop={{ top: 3, bottom: 3 }}
             style={{
               flexDirection: "row",
               alignItems: "center",

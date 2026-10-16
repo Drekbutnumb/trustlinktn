@@ -12,12 +12,12 @@ import { PriceTag } from "@/components/brand";
 import { Button, Icon, Label, Sheet, Text } from "@/components/ui";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
-import { dashboardHref, orderHref, productHref, ROUTES, storeHref } from "@/lib/routes";
+import { orderHref, ROUTES, storeHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
 import { showContact, type ConversationStream } from "../api";
 import { STEP_STATUS } from "../data";
-import { partySeed } from "../logic";
+import { partySeed, productLinks } from "../logic";
 import { RAIL, RULES } from "../web/data";
 import { initials, otherName, railOf, stepState } from "../web/rules";
 import { Kv, Node, Perf, TintTile, Thumb, VerifiedTag } from "./parts";
@@ -239,7 +239,8 @@ function ProductCard({ conv, go }: { conv: Conv; go: (href: string) => void }) {
   const t = useTranslations("messages");
   const locale = useLocale();
   const p = conv.product!;
-  const store = conv.side === "store";
+  // the store's sheet, or the buyer's "Commander" / "Voir le produit" (the phone's product page)
+  const links = productLinks(p, conv.side === "store");
   return (
     <Box testID="conversation-product">
       <Label tone="faint">{t("ctx.product")}</Label>
@@ -258,22 +259,22 @@ function ProductCard({ conv, go }: { conv: Conv; go: (href: string) => void }) {
         {t(p.in_stock ? "ctx.inStock" : "ctx.soldOut")}
       </Text>
       <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
-        {store ? (
+        {links.side === "store" ? (
           <Button
             variant="outline"
             label={t("ctx.openSheet")}
             style={{ flex: 1 }}
             block
-            onPress={() => go(`${dashboardHref("products")}?product=${p.id}`)}
+            onPress={() => go(links.sheet)}
           />
         ) : (
           <>
-            {p.in_stock && p.published !== false ? (
+            {links.order ? (
               <Button
                 label={t("ctx.orderIt")}
                 style={{ flex: 1 }}
                 block
-                onPress={() => go(productHref(p.id))}
+                onPress={() => go(links.order!)}
               />
             ) : null}
             <Button
@@ -281,7 +282,8 @@ function ProductCard({ conv, go }: { conv: Conv; go: (href: string) => void }) {
               label={t("ctx.seeProduct")}
               style={{ flex: 1 }}
               block
-              onPress={() => go(`${ROUTES.market}?p=${p.id}`)}
+              testID="conversation-see-product"
+              onPress={() => go(links.see)}
             />
           </>
         )}

@@ -7,7 +7,7 @@
  * `actionHref`, `MODULE_PAGES`). The phone keeps its rules: a route without a screen, or a screen
  * of a switchable module that is off, shows no button. Lists are data: one item = one line.
  */
-import { ANCHORS, dashboardHref, ROUTES } from "@/lib/routes";
+import { dashboardHref, ROUTES } from "@/lib/routes";
 
 import type { AssistantEngine } from "./types";
 
@@ -49,8 +49,8 @@ const web = (pathname: string, hash?: string): ActionTarget =>
 /**
  * Key = the route exactly as the backend sends it (backend/app/services/ai/data/help_kb.json,
  * `actions.*.route`). Value = the phone screen it means, a website page for what stays on the
- * website (the level map of « Comment on vérifie », the moderator pages), or `null` when neither
- * has a page. A route is first looked up whole, then by its path with the query kept, so
+ * website (the moderator pages), or `null` when neither has a page. A route is first looked up
+ * whole, then by its path with the query kept, so
  * `/claims/new?direction=to_delivery` follows `/claims/new` and the claim flow receives it.
  * Whether the button shows is `actionLink()`'s call (screen built, module on).
  */
@@ -73,8 +73,9 @@ export const ACTION_ROUTES: Readonly<Record<string, ActionTarget | null>> = {
   "/stores/verify": app(ROUTES.setup),
   // "Ma boutique › Commandes": shown once the app has the screen.
   "/store/orders": app(dashboardHref("orders")),
-  // "Les niveaux expliqués": the level map of the website's « Comment on vérifie ».
-  "/help/tiers": web(ROUTES.landing, ANCHORS.verify),
+  // "Les niveaux expliqués": the app's own « Comment on vérifie » (the website's landing section
+  // `#verif`: the five steps, the public states and the level map), `/how-we-verify`.
+  "/help/tiers": app("/how-we-verify"),
   // Moderator pages stay on the website (mobile/CLAUDE.md).
   "/moderation": web(ROUTES.moderation),
   // No page anywhere yet: always hidden.

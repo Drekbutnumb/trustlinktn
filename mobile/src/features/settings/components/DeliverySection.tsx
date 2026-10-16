@@ -254,7 +254,7 @@ function AddressSheet({
       />
       <View style={{ gap: 8 }}>
         <Label>{t("governorate")}</Label>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {govs.map((g) => {
             const on = f.governorate_code === g.code;
             return (
@@ -266,6 +266,8 @@ function AddressSheet({
                   tick();
                   set("governorate_code")(g.code);
                 }}
+                // 36 px high pills; the touch reaches 44 px
+                hitSlop={{ top: 4, bottom: 4 }}
                 style={{
                   minHeight: 36,
                   paddingHorizontal: 12,

@@ -40,14 +40,43 @@ export interface PickOptions {
   camera?: boolean;
 }
 
-/** Pick screenshots / photos (or take one): asks the permission it needs; `[]` when cancelled. */
-export async function pickFiles(options: PickOptions = {}): Promise<PickedAsset[]> {
+/** A permission of the phone that the reader refused (the camera, for a photo taken now). */
+export interface PermissionDenied {
+  readonly permission: "camera";
+  /** The phone may still ask (Android before "don't ask again"); else only its settings can. */
+  readonly canAskAgain: boolean;
+}
+
+/** How a pick ended: files, nothing chosen, or the permission it needs refused. */
+export type PickResult =
+  | { readonly status: "picked"; readonly assets: PickedAsset[] }
+  | { readonly status: "cancelled" }
+  | ({ readonly status: "denied" } & PermissionDenied);
+
+const deniedListeners = new Set<(denied: PermissionDenied) => void>();
+
+/**
+ * Hears every refused permission of `pickFiles()` (the app frame's notice, mounted once in
+ * app/_layout.tsx, says it with a way to the phone's settings, so no caller has to). Returns the
+ * function that stops listening.
+ */
+export function onPermissionDenied(listener: (denied: PermissionDenied) => void): () => void {
+  deniedListeners.add(listener);
+  return () => {
+    deniedListeners.delete(listener);
+  };
+}
+
+/** Pick screenshots / photos (or take one), asking the permission it needs; says how it ended. */
+export async function pickFilesResult(options: PickOptions = {}): Promise<PickResult> {
   const mediaTypes: ImagePicker.MediaType[] = options.videos ? ["images", "videos"] : ["images"];
   if (options.camera) {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
-    if (!perm.granted) return [];
+    if (!perm.granted) {
+      return { status: "denied", permission: "camera", canAskAgain: perm.canAskAgain };
+    }
     const r = await ImagePicker.launchCameraAsync({ mediaTypes, quality: 0.9, exif: false });
-    return r.canceled ? [] : r.assets;
+    return picked(r);
   }
   const r = await ImagePicker.launchImageLibraryAsync({
     mediaTypes,
@@ -55,5 +84,27 @@ export async function pickFiles(options: PickOptions = {}): Promise<PickedAsset[
     quality: 0.9,
     exif: false,
   });
-  return r.canceled ? [] : r.assets;
+  return picked(r);
+}
+
+function picked(r: ImagePicker.ImagePickerResult): PickResult {
+  return r.canceled || !r.assets?.length
+    ? { status: "cancelled" }
+    : { status: "picked", assets: r.assets };
+}
+
+/**
+ * Pick screenshots / photos (or take one): asks the permission it needs; `[]` when cancelled or
+ * refused. A refusal is never silent: the frame's notice tells it (`onPermissionDenied`).
+ */
+export async function pickFiles(options: PickOptions = {}): Promise<PickedAsset[]> {
+  const result = await pickFilesResult(options);
+  if (result.status === "denied") {
+    const denied: PermissionDenied = {
+      permission: result.permission,
+      canAskAgain: result.canAskAgain,
+    };
+    for (const listener of [...deniedListeners]) listener(denied);
+  }
+  return result.status === "picked" ? result.assets : [];
 }

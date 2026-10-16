@@ -286,6 +286,7 @@ function Hashtags({ reference, details, onDetailsChange, errors }: SetupCardProp
               accessibilityRole="button"
               accessibilityLabel={t("removeTag", { tag: `#${tag}` })}
               onPress={() => onDetailsChange({ hashtags: tags.filter((x) => x !== tag) })}
+              hitSlop={6}
               style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}
             >
               <Icon name="close" size={11} strokeWidth={3} tone="muted" />
@@ -521,6 +522,8 @@ function Logo({
   name,
 }: SetupCardProps & { name: string }) {
   const t = useTranslations("setup.steps.identity");
+  // the set-up's own word for the camera (the same logo row)
+  const ta = useTranslations("app.setup");
   const theme = useTheme();
   const [upload, setUpload] = useState<Upload>({ status: "idle" });
   const tints = reference.tints.length > 0 ? reference.tints : [DEFAULT_TINT];
@@ -534,8 +537,9 @@ function Logo({
   };
   const tintName = (code: string) =>
     (NAMED_TINTS as readonly string[]).includes(code) ? t(`tints.${code}`) : code;
-  const pick = async () => {
-    const assets = await pickFiles({});
+  // "Appareil photo / Galerie", as the set-up's logo row
+  const pick = async (camera: boolean) => {
+    const assets = await pickFiles({ camera }).catch(() => []);
     const asset = assets[0];
     if (!asset) return;
     setUpload({ status: "busy" });
@@ -591,6 +595,7 @@ function Logo({
                   tick();
                   onDetailsChange({ tint: code });
                 }}
+                hitSlop={2}
                 style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}
               >
                 <View
@@ -608,19 +613,28 @@ function Logo({
           })}
         </View>
       </View>
-      <View style={{ flexDirection: "row", gap: 8 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
         <Button
+          testID="logo-import"
           variant="outline"
-          size="sm"
-          icon="picture"
+          icon={busy ? undefined : "picture"}
           loading={busy}
           label={busy ? t("logoImporting") : logoUrl ? t("logoChange") : t("logoImport")}
-          onPress={() => void pick()}
+          disabled={busy}
+          onPress={() => void pick(false)}
+        />
+        <Button
+          testID="logo-camera"
+          variant="outline"
+          icon="image"
+          label={ta("takePhoto")}
+          disabled={busy}
+          onPress={() => void pick(true)}
         />
         {logoUrl && !busy ? (
           <Button
+            testID="logo-remove"
             variant="subtle"
-            size="sm"
             label={t("logoRemove")}
             onPress={() => onDetailsChange({ logo: null })}
           />

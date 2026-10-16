@@ -97,7 +97,11 @@ export function SectionLabel({
       <View style={{ flex: 1, height: 1, backgroundColor: t.colors.line }} />
       {end}
       {action ? (
-        <Pressable accessibilityRole="button" onPress={onAction} hitSlop={10}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={onAction}
+          hitSlop={{ top: 13, bottom: 13, left: 10, right: 10 }}
+        >
           <Text size={13} weight={700}>
             {action} ›
           </Text>

@@ -6,6 +6,11 @@ import { useTheme } from "@/theme";
 import { fontFamily } from "@/theme/fonts";
 
 import { Icon, type IconName } from "./Icon";
+import { hitSlopFor } from "./rules";
+
+/** The clear button is drawn 40 x 40 inside the 46 px box; its touch area is 44 x 44. */
+const CLEAR_SIZE = 40;
+const CLEAR_SLOP = hitSlopFor(CLEAR_SIZE, CLEAR_SIZE);
 
 export interface SearchFieldProps extends Omit<
   TextInputProps,
@@ -87,7 +92,13 @@ export function SearchField({
           accessibilityRole="button"
           accessibilityLabel={clearLabel}
           onPress={() => onChangeText("")}
-          style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}
+          hitSlop={CLEAR_SLOP}
+          style={{
+            width: CLEAR_SIZE,
+            height: CLEAR_SIZE,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
         >
           <Icon name="close" size={15} tone="muted" />
         </Pressable>

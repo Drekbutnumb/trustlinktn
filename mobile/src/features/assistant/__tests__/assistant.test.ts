@@ -81,10 +81,11 @@ describe("actionTarget: backend route -> phone screen or website page", () => {
     expect(actionTarget("/notifications")).toEqual({ kind: "app", pathname: "/notifications" });
     expect(actionTarget("/stores/verify")).toEqual({ kind: "app", pathname: "/setup" });
     expect(actionTarget("/store/orders")).toEqual({ kind: "app", pathname: "/dashboard/orders" });
+    // "Les niveaux expliqués": the app's own « Comment on vérifie », not the website's landing.
+    expect(actionTarget("/help/tiers")).toEqual({ kind: "app", pathname: "/how-we-verify" });
   });
 
   it("sends what stays on the website to the website", () => {
-    expect(actionTarget("/help/tiers")).toEqual({ kind: "web", pathname: "/", hash: "verif" });
     expect(actionTarget("/moderation")).toEqual({ kind: "web", pathname: "/moderation" });
   });
 
@@ -169,11 +170,15 @@ describe("actionLink: whether a button shows", () => {
     });
   });
 
-  it("opens the website for its own pages, whatever the app has", () => {
-    expect(actionLink("/help/tiers", { routes: [], modules: {} })).toEqual({
-      kind: "web",
-      path: "/#verif",
+  it("opens « Comment on vérifie » in the app once it has the screen", () => {
+    expect(actionLink("/help/tiers", { routes: [["how-we-verify"]], modules: {} })).toEqual({
+      kind: "app",
+      href: "/how-we-verify",
     });
+    expect(actionLink("/help/tiers", { routes: [], modules: {} })).toBeNull();
+  });
+
+  it("opens the website for its own pages, whatever the app has", () => {
     expect(actionLink("/moderation", { routes: [], modules: {} })).toEqual({
       kind: "web",
       path: "/moderation",

@@ -174,10 +174,8 @@ function Flow({ me, inTab }: { me: Me; inTab: boolean }) {
       style={{ flex: 1, backgroundColor: theme.colors.bg }}
       testID="claim-flow"
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={{ flex: 1 }}
-      >
+      {/* Android draws edge to edge (the window no longer resizes for the keyboard): pad there too. */}
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         {/* the window's head: title, who it is about, the draft, close */}
         <View
           style={{

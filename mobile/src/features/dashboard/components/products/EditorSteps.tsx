@@ -8,9 +8,26 @@ import { useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 
 import { mediaUrl, ProductPhoto } from "@/components/brand";
-import { Button, Card, Icon, Input, Label, Pill, SwitchRow, Text } from "@/components/ui";
+import {
+  Button,
+  Card,
+  DateSheet,
+  Icon,
+  Input,
+  Label,
+  Pill,
+  SwitchRow,
+  Text,
+} from "@/components/ui";
+import {
+  clockOf,
+  dayDate,
+  localDay,
+  splitDateTime,
+  withTime,
+} from "@/components/ui/calendar";
 import { groupGovernorates } from "@/lib/governorates";
-import { useAppLocale, useLocale, useTranslations } from "@/lib/i18n";
+import { useAppLocale, useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
 import { useTheme } from "@/theme";
 import { fontFamily } from "@/theme/fonts";
@@ -18,7 +35,19 @@ import { fontFamily } from "@/theme/fonts";
 import { limitOf, type Product, type ProductPatch, type Reference } from "../../catalogue/api";
 import { DELIVERY_TERMS, TIPS, WARRANTIES, type ProductStatus } from "../../catalogue/data";
 import { gridOf, keepChosen, setCell, totalStock, type Cell } from "../../catalogue/rules";
-import { digits, photoSlots, priceText, promoEndsOf, tagFrom } from "../../logic";
+import {
+  digits,
+  photoSlots,
+  priceText,
+  promoEndsOf,
+  promoQuick,
+  RELEASE_MAX_DAYS,
+  RELEASE_STEP,
+  releaseBounds,
+  releaseQuick,
+  releaseTextOf,
+  tagFrom,
+} from "../../logic";
 import { PillRow, Spinner } from "../parts";
 
 export type Names = { fr: string; ar: string; en: string };
@@ -333,6 +362,7 @@ export function VariantsStep({
                     accessibilityLabel={name(v.name, v.code)}
                     aria-selected={on}
                     onPress={toggle}
+                    hitSlop={2}
                     style={{
                       width: 40,
                       height: 40,
@@ -467,10 +497,19 @@ function NumberBox({
 export function PriceStep({ ctx }: { ctx: StepCtx }) {
   const t = useTranslations("catalogue.editor");
   const tApp = useTranslations("app.dashboard");
+  const format = useFormatter();
   const { form, change } = ctx;
   const [day, setDay] = useState((form.promo_ends_at ?? "").slice(0, 10));
+  // the typed field is the fallback of the calendar; the sheet opens on the phone's today
+  const [typing, setTyping] = useState(false);
+  const [sheetToday, setSheetToday] = useState<string | null>(null);
   const promoOn = form.promo_price !== null && form.promo_price !== undefined;
   const dayBad = day.trim() !== "" && promoEndsOf(day) === null;
+  const picked = splitDateTime((form.promo_ends_at ?? "").slice(0, 10));
+  const pickDay = (iso: string) => {
+    setDay(iso);
+    change({ promo_ends_at: promoEndsOf(iso) });
+  };
   return (
     <View style={{ gap: 16 }}>
       <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 10 }}>
@@ -517,24 +556,160 @@ export function PriceStep({ ctx }: { ctx: StepCtx }) {
                 inputMode="decimal"
                 mono
               />
-              <Input
-                label={t("promoEnds")}
-                value={day}
-                onChangeText={(v) => {
-                  setDay(v);
-                  const iso = promoEndsOf(v);
-                  if (iso || v.trim() === "") change({ promo_ends_at: iso });
+              {typing ? (
+                <Input
+                  label={t("promoEnds")}
+                  value={day}
+                  onChangeText={(v) => {
+                    setDay(v);
+                    const iso = promoEndsOf(v);
+                    if (iso || v.trim() === "") change({ promo_ends_at: iso });
+                  }}
+                  placeholder={tApp("datePh")}
+                  keyboardType="numbers-and-punctuation"
+                  mono
+                  testID="editor-promo-ends-typed"
+                  error={dayBad ? tApp("badDate", { example: "2026-10-31" }) : null}
+                />
+              ) : (
+                <DateField
+                  label={t("promoEnds")}
+                  shown={
+                    picked ? format.dateTime(dayDate(picked.day), { dateStyle: "long" }) : null
+                  }
+                  placeholder={tApp("pickDay")}
+                  onOpen={() => setSheetToday(localDay(new Date()))}
+                  onClear={
+                    form.promo_ends_at
+                      ? () => {
+                          setDay("");
+                          change({ promo_ends_at: null });
+                        }
+                      : undefined
+                  }
+                  clearLabel={tApp("clearDate")}
+                  testID="editor-promo-ends"
+                />
+              )}
+              <TypeLink
+                typing={typing}
+                onToggle={() => {
+                  setTyping((v) => !v);
+                  setDay((form.promo_ends_at ?? "").slice(0, 10));
                 }}
-                placeholder={tApp("datePh")}
-                keyboardType="numbers-and-punctuation"
-                mono
-                error={dayBad ? tApp("badDate", { example: "2026-10-31" }) : null}
               />
             </View>
           ) : null}
         </View>
       </Card>
+      {sheetToday ? (
+        <DateSheet
+          open
+          onClose={() => setSheetToday(null)}
+          value={picked?.day ?? ""}
+          today={sheetToday}
+          min={sheetToday}
+          onPick={pickDay}
+          title={t("promoEnds")}
+          labels={{ prevMonth: tApp("prevMonth"), nextMonth: tApp("nextMonth") }}
+          quick={promoQuick(sheetToday).map((q) => ({ label: tApp(q.key), day: q.day }))}
+          testID="promo-ends-sheet"
+          dayTestIDPrefix="promo-day"
+        />
+      ) : null}
     </View>
+  );
+}
+
+/**
+ * A date of the product window as a field that opens the calendar (the website's date inputs):
+ * the date picked, or what to pick; the cross takes the date away.
+ */
+function DateField({
+  label,
+  shown,
+  placeholder,
+  onOpen,
+  onClear,
+  clearLabel,
+  testID,
+}: {
+  label: string;
+  shown: string | null;
+  placeholder: string;
+  onOpen: () => void;
+  onClear?: () => void;
+  clearLabel: string;
+  testID: string;
+}) {
+  const theme = useTheme();
+  return (
+    <View style={{ gap: 6 }}>
+      <Text size={13} weight={600} tone="muted">
+        {label}
+      </Text>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <Pressable
+          testID={testID}
+          accessibilityRole="button"
+          accessibilityLabel={shown ? `${label}, ${shown}` : label}
+          onPress={onOpen}
+          style={({ pressed }) => ({
+            flex: 1,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 10,
+            minHeight: 46,
+            paddingHorizontal: 12,
+            borderRadius: theme.radii.md,
+            borderWidth: 1,
+            borderColor: pressed ? theme.colors.lineHi : theme.colors.line,
+            backgroundColor: theme.colors.input,
+          })}
+        >
+          <Icon name="calendar" size={17} tone="muted" />
+          <Text face="mono" size={14} tone={shown ? "text" : "faint"} style={{ flex: 1 }}>
+            {shown ?? placeholder}
+          </Text>
+          <Icon name="chevronDown" size={15} tone="faint" />
+        </Pressable>
+        {onClear ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={clearLabel}
+            onPress={onClear}
+            testID={`${testID}-clear`}
+            style={({ pressed }) => ({
+              width: 44,
+              height: 44,
+              borderRadius: theme.radii.md,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: pressed ? theme.colors.panel2 : "transparent",
+            })}
+          >
+            <Icon name="close" size={14} tone="muted" />
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+/** "Écrire la date au clavier" / "Choisir dans le calendrier": the typed field, as a fallback. */
+function TypeLink({ typing, onToggle }: { typing: boolean; onToggle: () => void }) {
+  const tApp = useTranslations("app.dashboard");
+  return (
+    <Pressable
+      accessibilityRole="button"
+      aria-expanded={typing}
+      onPress={onToggle}
+      style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
+    >
+      <Text size={13} weight={700} tone="textSoft" style={{ textDecorationLine: "underline" }}>
+        {typing ? tApp("useCalendar") : tApp("typeDate")}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -626,6 +801,7 @@ export function TagsStep({ ctx }: { ctx: StepCtx }) {
             accessibilityRole="button"
             accessibilityLabel={t("removeTag", { tag: h })}
             onPress={() => change({ hashtags: list.filter((x) => x !== h) })}
+            hitSlop={{ top: 4, bottom: 4 }}
             style={{
               flexDirection: "row",
               alignItems: "center",
@@ -799,6 +975,22 @@ export function PublishStep({
   const t = useTranslations("catalogue.editor");
   const tApp = useTranslations("app.dashboard");
   const theme = useTheme();
+  const format = useFormatter();
+  // the typed field is the fallback of the calendar; the sheet opens on the phone's clock
+  const [typing, setTyping] = useState(false);
+  const [sheetNow, setSheetNow] = useState<Date | null>(null);
+  const picked = splitDateTime(releaseText);
+  const moment =
+    picked && picked.hour !== null && picked.minute !== null
+      ? { day: picked.day, hour: picked.hour, minute: picked.minute }
+      : null;
+  const bounds = sheetNow
+    ? releaseBounds(
+        sheetNow,
+        limitOf(ctx.reference, "release_max_days", RELEASE_MAX_DAYS),
+      )
+    : null;
+  const sheetToday = sheetNow ? localDay(sheetNow) : null;
   return (
     <View style={{ gap: 10 }}>
       {(["now", "later", "draft"] as const).map((w) => {
@@ -826,14 +1018,32 @@ export function PublishStep({
             </Text>
             {w === "later" && on ? (
               <View style={{ marginTop: 8 }}>
-                <Input
-                  label={t("releaseAt")}
-                  value={releaseText}
-                  onChangeText={setReleaseText}
-                  placeholder={tApp("dateTimePh")}
-                  keyboardType="numbers-and-punctuation"
-                  mono
-                />
+                {typing ? (
+                  <Input
+                    label={t("releaseAt")}
+                    value={releaseText}
+                    onChangeText={setReleaseText}
+                    placeholder={tApp("dateTimePh")}
+                    keyboardType="numbers-and-punctuation"
+                    mono
+                    testID="editor-release-typed"
+                  />
+                ) : (
+                  <DateField
+                    label={t("releaseAt")}
+                    shown={
+                      moment
+                        ? `${format.dateTime(dayDate(moment.day), { dateStyle: "medium" })} · ${clockOf(moment.hour, moment.minute)}`
+                        : null
+                    }
+                    placeholder={tApp("pickMoment")}
+                    onOpen={() => setSheetNow(new Date())}
+                    onClear={releaseText ? () => setReleaseText("") : undefined}
+                    clearLabel={tApp("clearDate")}
+                    testID="editor-release"
+                  />
+                )}
+                <TypeLink typing={typing} onToggle={() => setTyping((v) => !v)} />
               </View>
             ) : null}
           </Pressable>
@@ -855,6 +1065,31 @@ export function PublishStep({
           variant="outline"
           disabled={busy}
           onPress={() => onPause(status === "published")}
+        />
+      ) : null}
+      {bounds && sheetToday ? (
+        <DateSheet
+          open
+          onClose={() => setSheetNow(null)}
+          value={moment ? withTime(moment.day, moment.hour, moment.minute) : ""}
+          today={sheetToday}
+          min={bounds.min}
+          max={bounds.max}
+          time={{
+            step: RELEASE_STEP,
+            labels: {
+              hour: tApp("hour"),
+              minute: tApp("minute"),
+              done: tApp("done"),
+              changeDay: tApp("changeDay"),
+            },
+          }}
+          onPick={(v) => setReleaseText(releaseTextOf(v))}
+          title={t("releaseAt")}
+          labels={{ prevMonth: tApp("prevMonth"), nextMonth: tApp("nextMonth") }}
+          quick={releaseQuick(sheetToday).map((q) => ({ label: tApp(q.key), day: q.day }))}
+          testID="release-sheet"
+          dayTestIDPrefix="release-day"
         />
       ) : null}
     </View>

@@ -184,6 +184,9 @@ export function useCounters(): UseCountersResult {
         // Keeps the last numbers; the error is in the snapshot.
       });
     };
+    // A runtime without window events (React Native's `window` is the bare global object) skips
+    // the listener instead of throwing.
+    if (typeof window === "undefined" || typeof window.addEventListener !== "function") return;
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
   }, [isSignedIn, resource]);

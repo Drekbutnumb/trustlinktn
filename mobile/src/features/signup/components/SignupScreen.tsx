@@ -16,7 +16,6 @@ import {
   Animated,
   BackHandler,
   KeyboardAvoidingView,
-  Platform,
   ScrollView,
   TextInput,
   View,
@@ -24,6 +23,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BackButton, Text } from "@/components/ui";
+import { PreferencesButton } from "@/features/shell";
 import { useTranslations } from "@/lib/i18n";
 import { ROUTES } from "@/lib/routes";
 import { useTheme } from "@/theme";
@@ -120,12 +120,12 @@ function SignupLayout() {
         <Text face="mono" size={12} weight={600} tone="faint" testID="signup-meta">
           {meta}
         </Text>
+        {/* the website's language pill and light / dark switch on the sign-up page */}
+        <PreferencesButton testID="signup-prefs" />
       </View>
 
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={{ flex: 1 }}
-      >
+      {/* "padding" on Android too: with edge-to-edge the window no longer resizes for the keyboard */}
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <ScrollView
           ref={scrollRef}
           keyboardShouldPersistTaps="handled"

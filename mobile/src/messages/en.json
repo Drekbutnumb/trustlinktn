@@ -58,7 +58,22 @@
     "badDate": "Write the date like this: {example}",
     "notPickedUp": "Not picked up at the shop",
     "selected": "Selected",
-    "tourOn": "Tour step"
+    "tourOn": "Tour step",
+    "pickDay": "Pick the day",
+    "pickMoment": "Pick the day and time",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "inWeek": "In 7 days",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "hour": "Hour",
+    "minute": "Minutes",
+    "done": "Done",
+    "changeDay": "Change the day",
+    "clearDate": "Remove the date",
+    "typeDate": "Type the date instead",
+    "useCalendar": "Pick from the calendar",
+    "pickRelease": "Pick a day and time ahead for the release."
   },
   "dashboardB": {
     "failed": "This part could not be shown. Try again.",
@@ -71,7 +86,6 @@
     "copied": "Link copied.",
     "monthHint": "Tap a month to see its figures.",
     "searchTag": "Search #{tag} on the Marché",
-    "webOnly": "opens on the website",
     "openThread": "Open the thread"
   },
   "demo": {
@@ -84,11 +98,34 @@
     "camera": "Take a photo",
     "uploading": "Sending the proofs…",
     "published": "Published. Entries are never edited: you add.",
-    "proposalSent": "Settlement proposal sent."
+    "proposalSent": "Settlement proposal sent.",
+    "zoomHint": "Pinch or double-tap to zoom in.",
+    "swipeHint": "Swipe sideways for the previous or next proof.",
+    "zoomReset": "Back to normal size"
+  },
+  "frame": {
+    "camera": {
+      "title": "Camera not allowed",
+      "text": "TrustLinkTN can't open the camera. Allow it in the phone's settings, then try again.",
+      "openSettings": "Open settings"
+    }
   },
   "home": {
     "back": "Back",
     "notificationsGuest": "Sign in to see your notifications: answers to your disputes, orders, messages."
+  },
+  "journey": {
+    "back": "Back",
+    "web": "See on the website",
+    "states": {
+      "title": "The three states of a public dispute",
+      "lead": "Each public dispute shows the state of its evidence, never an opinion about the store.",
+      "unverified": "The automatic evidence checks passed. No moderator has read it yet.",
+      "final_review": "Published through the AI fast track. A moderator still has to confirm it.",
+      "verified": "A moderator confirmed that the store or the number appears in the evidence.",
+      "counts": "counts in the level",
+      "notYet": "doesn't count yet"
+    }
   },
   "market": {
     "back": "Back",
@@ -167,7 +204,11 @@
     "language": "Language",
     "darkMode": "Dark mode",
     "reducedMotion": "Reduce motion",
-    "signedOut": "You are signed out."
+    "signedOut": "You are signed out.",
+    "onWebsite": "Opens on the TrustLinkTN website"
+  },
+  "prefs": {
+    "open": "Language and display"
   },
   "soon": {
     "title": "Coming to the app",

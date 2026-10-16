@@ -8,7 +8,9 @@ import {
   evidenceKindFor,
   isPublicAbout,
   maskNumbers,
+  masksPending,
   monthGrid,
+  needsPicture,
   newDraftId,
   parsePhone,
   proofFromEvidence,
@@ -17,6 +19,7 @@ import {
   shiftMonth,
   STEPS,
   stepDone,
+  withMasks,
 } from "../data";
 import { checklist, numbersIn, type ClaimDraftState } from "../web/rules";
 
@@ -116,11 +119,53 @@ describe("the draft", () => {
   });
 
   it("brings a draft's files back as proofs", () => {
-    const p = proofFromEvidence({ id: "e9", kind: "chat_screenshot", mime: "image/png" }, 1);
-    expect(p).toMatchObject({ id: "e9", image: true, name: "P2", uri: null, masked: false });
-    expect(proofFromEvidence({ id: "e8", kind: "other", mime: "application/pdf" }, 0).image).toBe(
+    const p = proofFromEvidence({ id: "e9", kind: "chat_screenshot", mime: "image/png" });
+    expect(p).toMatchObject({ id: "e9", image: true, name: "", uri: null, masked: false });
+    expect(proofFromEvidence({ id: "e8", kind: "other", mime: "application/pdf" }).image).toBe(
       false,
     );
+  });
+
+  it("opens a restored picture only when the account lets me", () => {
+    expect(needsPicture({ mime: "image/jpeg", viewable: true })).toBe(true);
+    expect(needsPicture({ mime: "image/jpeg" })).toBe(true);
+    expect(needsPicture({ mime: "image/jpeg", viewable: false })).toBe(false);
+    expect(needsPicture({ mime: "video/mp4", viewable: true })).toBe(false);
+  });
+
+  it("gives a restored proof its masks back", () => {
+    const p = proofFromEvidence({ id: "e9", kind: "chat_screenshot", mime: "image/png" });
+    const zone = { x: 0.1, y: 0.4, w: 0.3, h: 0.05 };
+    const other = { x: 0.5, y: 0.1, w: 0.2, h: 0.2 };
+    // masked by me: shown masked, my zones filled
+    const mine = withMasks(p, {
+      boxes: [zone],
+      suggestions: [{ ...other, kind: "face" } as typeof other],
+      processing_status: "done",
+    });
+    expect(mine).toMatchObject({ masked: true, toMask: true, boxes: [zone] });
+    // proposed only: still to mask
+    const proposed = withMasks(p, { boxes: [], suggestions: [other], processing_status: "done" });
+    expect(proposed).toMatchObject({ masked: false, toMask: true, boxes: [other] });
+    // nothing found, or no answer: unchanged
+    expect(withMasks(p, { boxes: [], suggestions: [], processing_status: "done" })).toBe(p);
+    expect(withMasks(p, null)).toBe(p);
+    // the checklist counts a masked proof as done
+    const checks = checklist({ ...base, proofs: [mine, proposed] }, "2026-10-16");
+    expect(checks.find((c) => c.key === "masking")).toMatchObject({ state: "warn", n: 1 });
+  });
+
+  it("asks again while the file is still being read", () => {
+    expect(masksPending({ boxes: [], suggestions: [], processing_status: "pending" })).toBe(true);
+    expect(masksPending({ boxes: [], suggestions: [], processing_status: "processing" })).toBe(
+      true,
+    );
+    expect(masksPending({ boxes: [], suggestions: [], processing_status: "done" })).toBe(false);
+    const zone = { x: 0, y: 0, w: 1, h: 1 };
+    expect(masksPending({ boxes: [zone], suggestions: [], processing_status: "pending" })).toBe(
+      false,
+    );
+    expect(masksPending(null)).toBe(false);
   });
 });
 

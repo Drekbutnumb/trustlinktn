@@ -4,6 +4,7 @@
  * the website keeps inside its components: the row's time, the other side's tint, the composer's
  * guards, the stream as list rows, the report's rules.
  */
+import { dashboardHref, productHref } from "@/lib/routes";
 import type { ThemeColors } from "@/theme";
 
 import type { StreamItem } from "./web/api";
@@ -124,4 +125,25 @@ export function composerHeight(contentHeight: number): number {
 /** How many lines a draft takes in a box of `perLine` characters (the browser preview sizes its box with it). */
 export function linesOf(text: string, perLine: number): number {
   return text.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(line.length / perLine)), 0);
+}
+
+/**
+ * Where the context sheet's product box leads (website ContextColumn): the store opens the product's
+ * sheet in "Ma boutique"; the buyer gets "Commander" (in stock and published only) and "Voir le
+ * produit". The website's "Voir le produit" opens `/market?p=<id>`, its product window over the
+ * feed; the phone's product window is its own page, `/products/[id]`, so both lead there.
+ */
+export type ProductLinks =
+  { side: "store"; sheet: string } | { side: "buyer"; order: string | null; see: string };
+
+export function productLinks(
+  p: { id: string; in_stock?: boolean | null; published?: boolean | null },
+  store: boolean,
+): ProductLinks {
+  if (store) return { side: "store", sheet: `${dashboardHref("products")}?product=${p.id}` };
+  return {
+    side: "buyer",
+    order: p.in_stock && p.published !== false ? productHref(p.id) : null,
+    see: productHref(p.id),
+  };
 }

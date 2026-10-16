@@ -92,8 +92,8 @@ export function Hero({
       accessibilityLabel={a11y}
       onPress={onPress}
       style={({ pressed }) => ({
-        width: 42,
-        height: 42,
+        width: 44,
+        height: 44,
         borderRadius: theme.radii.tile,
         alignItems: "center",
         justifyContent: "center",
@@ -322,7 +322,7 @@ export function Hero({
                 key={h}
                 accessibilityRole="link"
                 onPress={() => router.push(hashtagSearch(h) as Href)}
-                hitSlop={4}
+                hitSlop={6}
                 style={{ minHeight: 32, justifyContent: "center", paddingHorizontal: 4 }}
               >
                 <Text face="mono" size={13.5} weight={700} tone={tint.text}>

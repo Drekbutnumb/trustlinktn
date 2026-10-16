@@ -676,7 +676,7 @@ function Infos({ page }: { page: Any }) {
             key={str(a.url)}
             accessibilityRole="link"
             onPress={() => void Linking.openURL(str(a.url))}
-            style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 36 }}
+            style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44 }}
           >
             <Icon name="check" size={13} tone="green" />
             <Text size={13.5} weight={700}>
@@ -685,7 +685,8 @@ function Infos({ page }: { page: Any }) {
           </Pressable>
         ))}
         {verification.kind === "native" ? (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 36 }}>
+          // the same row height as the account links above
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44 }}>
             <Icon name="check" size={13} tone="green" />
             <Text size={13.5} style={{ flex: 1 }}>
               {t("nativeProof")}
