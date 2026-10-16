@@ -81,8 +81,11 @@ test("every queue has its count, its oldest item and its way to the section", as
   await signInAs(page, demo.personas.moderator);
   await openOverview(page);
 
-  // the frame: every tab fits a 1440 px screen (no hidden end to fade), one toolbar
-  await expect(page.getByTestId("moderation-tabs")).not.toHaveAttribute("data-fade", /.+/);
+  // the frame: fourteen sections no longer fit a 1440 px row: it scrolls, its hidden end fades,
+  // and the open section's tab stays in view; one toolbar
+  const tabs = page.getByTestId("moderation-tabs");
+  await expect(tabs).toBeVisible();
+  await expect(tabs.locator('[aria-current="page"]').first()).toBeInViewport();
   await expect(page.getByTestId("overview-refresh")).toContainText("Actualiser");
   await expect(page.getByTestId("mod-help")).toBeVisible();
   // a tab's red count is the section's own number (here: the open tickets of the tile)
