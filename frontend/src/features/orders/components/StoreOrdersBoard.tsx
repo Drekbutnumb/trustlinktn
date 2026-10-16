@@ -572,7 +572,11 @@ function PackMode({
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const [shotFor, setShotFor] = useState<string | null>(null);
-  const n = packed.length;
+  // only what a carrier takes is shipped; a pickup or own delivery is handed over from its card
+  const toShip = items
+    .filter((o) => packed.includes(o.id) && boardMove("to_prepare", o)?.action === "ship")
+    .map((o) => o.id);
+  const n = toShip.length;
   return (
     <div
       role="dialog"
@@ -588,7 +592,9 @@ function PackMode({
               {t("pack.k")}
             </p>
             <p className="m-0 mt-1.5 font-display text-[34px] leading-none font-bold">
-              {items.length ? t("pack.say", { n, total: items.length }) : t("pack.nothing")}
+              {items.length
+                ? t("pack.say", { n: packed.length, total: items.length })
+                : t("pack.nothing")}
             </p>
           </div>
           <button
@@ -715,7 +721,7 @@ function PackMode({
             disabled={busy || n === 0}
             onClick={async () => {
               setBusy(true);
-              await Promise.all(packed.map((id) => storeAction(id, "ship").catch(() => undefined)));
+              await Promise.all(toShip.map((id) => storeAction(id, "ship").catch(() => undefined)));
               setBusy(false);
               onDone();
               onClose();

@@ -59,7 +59,7 @@
     "test": "jest",
     "check": "node scripts/sync-shared.mjs --check && node scripts/merge-words.mjs --check && pnpm typecheck && pnpm lint && pnpm test",
     "words": "node scripts/merge-words.mjs",
-    "e2e": "../frontend/node_modules/.bin/playwright test -c e2e-web"
+    "e2e": "node ../frontend/node_modules/@playwright/test/cli.js test -c e2e-web"
   },
   "private": true,
   "jest": {

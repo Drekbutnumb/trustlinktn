@@ -9,7 +9,7 @@ import { useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
 import { useTheme } from "@/theme";
 
-import { labelText, nameOf } from "../../logic";
+import { carrierTakes, labelText, nameOf } from "../../logic";
 import { setParcelPhoto, storeAction, type BoardItem } from "../../orders/api";
 import { Bar, CheckBox } from "../parts";
 
@@ -59,7 +59,9 @@ function Pack({
   const [packed, setPacked] = useState<string[]>([]);
   const [shots, setShots] = useState<Record<string, Shot>>({});
   const [busy, setBusy] = useState(false);
-  const n = packed.length;
+  // only what a carrier takes is shipped; a pickup or own delivery is handed over from its card
+  const toShip = items.filter((o) => packed.includes(o.id) && carrierTakes(o)).map((o) => o.id);
+  const n = toShip.length;
   const cash = (total: string) => t("label.cash", { total: formatDinars(total, lang) });
 
   const photo = async (id: string) => {
@@ -84,7 +86,9 @@ function Pack({
               {t("pack.k")}
             </Text>
             <Text face="display" weight={700} size={28} lineHeight={32} accessibilityRole="header">
-              {items.length ? t("pack.say", { n, total: items.length }) : t("pack.nothing")}
+              {items.length
+                ? t("pack.say", { n: packed.length, total: items.length })
+                : t("pack.nothing")}
             </Text>
           </View>
           <Button label={t("pack.close")} variant="outline" onPress={onClose} />
@@ -205,7 +209,7 @@ function Pack({
           testID="pack-ship"
           onPress={async () => {
             setBusy(true);
-            await Promise.all(packed.map((id) => storeAction(id, "ship").catch(() => undefined)));
+            await Promise.all(toShip.map((id) => storeAction(id, "ship").catch(() => undefined)));
             setBusy(false);
             onDone();
             onClose();
