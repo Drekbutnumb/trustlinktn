@@ -37,3 +37,5 @@ data/private/
 *.log
 # the demo database saved by demo-snapshot.cmd (local, restored by demo-restore.cmd)
 data/demo-snapshot.dump
+# The backup recording of the demo (frontend/scripts/demo-video): large, made again after each seed
+data/demo-video/
