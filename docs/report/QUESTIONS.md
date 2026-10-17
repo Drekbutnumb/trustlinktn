@@ -10,3 +10,7 @@
 3. **Appeal window**: the setting says 7 days, an older decision says 30; the report says 7 (the code's value).
 4. **The comparison of existing solutions (Chapter 1)** is a judgment table (Yes / No / Partial), not measured
    facts; tell me if your supervisor prefers a lighter version.
+5. **The defence slides** are `docs/defence/index.html` (offline; PDF copy by `node docs/defence/export-pdf.mjs`).
+   Their red brackets are the same as the report's (company, supervisors, year). An empty online deck "TrustLinkTN
+   defence" was also created on claude.ai before the image upload was refused; it can be deleted (tell me) or
+   ignored.
