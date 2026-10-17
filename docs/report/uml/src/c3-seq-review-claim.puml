@@ -1,0 +1,50 @@
+@startuml
+!include ../style.iuml
+mainframe sd Review and approve a claim
+autonumber
+
+actor "Moderator" as M
+boundary "Moderation\npage" as P
+control "Moderation API\n(ModerationService)" as A
+database "PostgreSQL" as DB
+participant "Worker" as W
+participant "WhatsApp /\nSMS gateway" as WA
+
+M -> P : opens "À revoir"
+activate P
+P -> A : GET /moderation/claims
+activate A
+A -> DB : submitted claims,\noldest first, none the\nmoderator is party to
+A --> P : queue with triage flags
+deactivate A
+
+M -> P : opens a claim
+P -> A : GET /moderation/claims/{id}
+activate A
+alt assigned to another moderator
+  A --> P : 409 (assigned)
+else free
+  A -> DB : assign for 30 min
+  A --> P : case (entries, evidence,\nsummaries, checks)
+end
+deactivate A
+
+M -> P : opens the originals (audited),\nticks the target box, "Approuver"
+P -> A : POST .../approve\n(target_confirmed)
+activate A
+alt target not confirmed
+  A --> P : 422 confirm_target
+else target confirmed
+  A -> DB : awaiting_response,\ndeadline, case number
+  A -> DB : notices, outbox row,\naudit log
+  A --> P : 200
+end
+deactivate A
+deactivate P
+
+W -> DB : takes the row
+activate W
+W -> DB : recomputes\nthe score
+W -> WA : neutral message to\nthe reported party
+deactivate W
+@enduml

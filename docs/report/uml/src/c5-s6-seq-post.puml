@@ -1,0 +1,51 @@
+@startuml
+!include ../style.iuml
+' Six lifelines: the API route and PostService are one controller; Redis (limits, queue) is folded into its steps.
+mainframe sd Publish a post with the text rules
+autonumber
+
+actor "Member" as Member
+boundary "Composer\n(website or app)" as UI
+control "Post API\n(PostService)" as API
+control "Text rules\n(filters)" as Filters
+database "PostgreSQL" as DB
+control "arq worker" as Worker
+
+ref over Member, UI : Authenticate
+
+Member -> UI : type the text
+activate UI
+UI -> API : POST /content-check
+activate API
+API --> UI : spans found by check_text()
+deactivate API
+UI --> Member : highlights while typing
+deactivate UI
+
+Member -> UI : publish
+activate UI
+UI -> API : POST /posts
+activate API
+API -> Filters : ensure_allowed(title, body)
+activate Filters
+alt a phone number or a label word
+  Filters --> API : blocked (spans)
+  API --> UI : 422, suggest: file_claim
+  UI --> Member : the words highlighted,\na link to the claim window
+else allowed
+  Filters --> API : store mentions
+  deactivate Filters
+  API -> DB : limits; one transaction:\npost, hot score, outbox job
+  API --> UI : 201 post
+  UI --> Member : the post in the feed
+end
+deactivate API
+deactivate UI
+
+DB -> Worker : outbox job\n(through Redis)
+activate Worker
+opt AI check: accusation or insult
+  Worker -> DB : report (source ai);\npost stays visible
+end
+deactivate Worker
+@enduml

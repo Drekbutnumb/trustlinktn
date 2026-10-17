@@ -1,0 +1,120 @@
+% The report's look, measured from the reference report (docs/report/STYLE.md).
+% A4, 2.5 cm margins, Times 12 pt, one and a half spacing; chapters "Chapter N" + title in \Huge bold;
+% running head "Chapter N. Title" top right over a 0.4 pt rule; page number bottom right.
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}         % Times (Nimbus Roman) for text and the few formulas
+\usepackage{courier}          % Courier (Nimbus Mono) for \texttt and URLs, as in the reference
+\usepackage[english]{babel}
+\hyphenation{Trust-Link-TN}
+\usepackage[a4paper,margin=2.5cm,headheight=15pt]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{microtype}
+
+% ---------- colours ----------
+\usepackage[table]{xcolor}
+\definecolor{coverred}{RGB}{139,0,0}        % the cover's title
+\definecolor{headerblue}{RGB}{207,226,243}  % table header rows and group rows
+\definecolor{signgrey}{RGB}{232,232,232}    % the signature table's header
+\definecolor{todo}{RGB}{176,0,0}            % placeholders still to fill
+
+% ---------- figures and tables ----------
+\usepackage{graphicx}
+\graphicspath{{figures/}{uml/out/}}
+\usepackage{tikz}
+\usetikzlibrary{calc}
+\usepackage{float}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{makecell}
+\setlength{\arrayrulewidth}{0.4pt}
+\renewcommand{\arraystretch}{1.35}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{J}[1]{>{\arraybackslash}p{#1}}
+
+\usepackage{caption}
+\captionsetup{labelsep=colon,justification=centering}
+\captionsetup[figure]{font=normalsize,skip=16pt}
+\setlength{\intextsep}{14pt plus 2pt minus 2pt}
+\captionsetup[table]{font=small,width=0.66\textwidth,skip=8pt,position=top}
+
+% A table's header row: filled, bold.
+\newcommand{\headrow}{\rowcolor{headerblue}}
+\newcommand{\hcell}[1]{\textbf{#1}}
+% A group row spanning n columns (the product backlog's areas).
+\newcommand{\grouprow}[2]{\rowcolor{headerblue}\multicolumn{#1}{|l|}{\textbf{#2}}\\ \hline}
+
+% ---------- headings ----------
+\usepackage{titlesec}
+\titleformat{\chapter}[display]{\normalfont\Huge\bfseries\raggedright}{\chaptertitlename\ \thechapter}{20pt}{\Huge}
+\titlespacing*{\chapter}{0pt}{50pt}{40pt}
+\titleformat{\section}{\normalfont\Large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries}{\thesubsubsection}{1em}{}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+
+% An unnumbered chapter (General Introduction, References...): title, contents entry, running head.
+\newcommand{\unnumberedchapter}[1]{%
+  \chapter*{#1}%
+  \addcontentsline{toc}{chapter}{#1}%
+  \markboth{#1}{#1}}
+% A chapter's Introduction / Conclusion: unnumbered section listed in the contents.
+\newcommand{\unnumberedsection}[1]{%
+  \section*{#1}%
+  \addcontentsline{toc}{section}{#1}}
+% "Textual Description – ...", "Sequence Diagram – ...": a bold line of its own, not numbered.
+% It moves to the next page when fewer than five lines are left, so it never ends a page alone; right under a
+% section title it stays with that title.
+% (No needspace: its \penalty-100 makes TeX prefer a break before every such heading.)
+\makeatletter
+\newcommand{\runin}[1]{\par
+  \if@nobreak\else
+    \ifdim\dimexpr\pagegoal-\pagetotal\relax<5\baselineskip\newpage\else\medskip\fi
+  \fi
+  \noindent{\bfseries #1}\par\nobreak\smallskip\@afterheading}
+\makeatother
+% "Microsoft Power Platform:"-like tool headings: bold, larger, at the start of the paragraph.
+\newcommand{\toolhead}[1]{\par\medskip\noindent{\large\bfseries #1:}\hspace{0.6em}}
+
+% ---------- lists: "— Term: text", flush with the margin ----------
+\usepackage{enumitem}
+\newlist{facts}{itemize}{1}
+\setlist[facts]{label=\textemdash,leftmargin=0pt,labelindent=0pt,itemindent=1.25em,labelwidth=0.9em,%
+  labelsep=0.35em,align=left,topsep=4pt,itemsep=6pt,parsep=0pt}
+\setlist[itemize]{label=\textemdash,topsep=4pt,itemsep=2pt}
+\setlist[enumerate]{topsep=4pt,itemsep=2pt}
+
+% ---------- running heads ----------
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\nouppercase{\leftmark}}
+\fancyfoot[R]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[R]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+\renewcommand{\chaptermark}[1]{\markboth{\chaptername\ \thechapter.\ #1}{}}
+\renewcommand{\sectionmark}[1]{}
+% Front matter: the running head stays, no page number (as in the reference).
+\fancypagestyle{front}{\fancyhf{}\fancyhead[R]{\nouppercase{\leftmark}}\renewcommand{\headrulewidth}{0.4pt}}
+\fancypagestyle{frontplain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}}
+
+% ---------- links, URLs, references ----------
+\usepackage{url}
+\urlstyle{tt}
+\def\UrlBreaks{\do\/\do-\do.\do_\do=\do?\do&\do a\do b\do c\do d\do e\do f\do g\do h\do i\do j\do k\do l\do m%
+  \do n\do o\do p\do q\do r\do s\do t\do u\do v\do w\do x\do y\do z\do 0\do 1\do 2\do 3\do 4\do 5\do 6\do 7\do 8\do 9}
+\usepackage[hidelinks]{hyperref}
+\usepackage{bookmark}
+
+% ---------- small helpers ----------
+% A value still to be filled in (company, supervisors, dates, names): visible in red, easy to find.
+\newcommand{\placeholder}[1]{\textcolor{todo}{[#1]}}
+% Product words as they appear on screen (French labels of the application), in italic.
+\newcommand{\ui}[1]{\textit{#1}}
+\newcommand{\TL}{TrustLinkTN}

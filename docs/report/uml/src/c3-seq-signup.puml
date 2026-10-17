@@ -1,0 +1,48 @@
+@startuml
+!include ../style.iuml
+mainframe sd Sign up with an SMS code
+autonumber
+
+actor "Visitor" as V
+boundary "Sign-up page" as P
+control "Auth API\n(AuthService)" as A
+database "Redis" as R
+database "PostgreSQL" as DB
+participant "SMS gateway" as SMS
+
+V -> P : types the phone number
+activate P
+P -> A : POST /signup/start
+activate A
+A -> A : E.164, +216 only
+A -> R : count requests (number, IP)
+A -> DB : INSERT otp_challenge\n(HMACs, 5 min)
+A -> SMS : send the 6-digit code
+A --> P : 202 (same answer for any number)
+deactivate A
+
+V -> P : types the code
+P -> A : POST /signup/verify-phone
+activate A
+A -> DB : newest challenge (row lock)
+alt wrong code
+  A --> P : 401 otp_invalid (attempts left)
+else number already registered
+  A --> P : 409 account_exists
+else code accepted
+  A -> R : SET sign-up token (15 min)
+  A --> P : 200 (sign-up token)
+end
+deactivate A
+
+V -> P : name, nickname, e-mail,\npassword, account type
+P -> A : POST /signup (token, form)
+activate A
+A -> A : validate every field,\nargon2id hash
+A -> DB : one transaction: identifier,\nuser, store challenge, session,\noutbox email.verify
+A -> R : GETDEL sign-up token
+A --> P : 201 (tokens)
+deactivate A
+P --> V : signed in, next step
+deactivate P
+@enduml

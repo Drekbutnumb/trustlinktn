@@ -1,0 +1,46 @@
+@startuml
+!include ../style.iuml
+' Six lifelines: the API route and ConversationService are one controller.
+mainframe sd Write in a conversation (pay-first warning)
+autonumber
+
+actor "Store Owner" as Store
+boundary "Website\n(Messages)" as Web
+control "Conversation API\n(ConversationService)" as API
+control "guard_message" as Guard
+database "PostgreSQL" as DB
+actor "Buyer" as Buyer
+
+ref over Store, Web : Authenticate
+
+Store -> Web : write "payez d'avance..."
+activate Web
+Web -> API : POST /me/conversations/\n{id}/messages
+activate API
+API -> DB : lock the conversation\n(a stranger gets 404)
+API -> Guard : guard_message(text, store)
+activate Guard
+alt a label word
+  Guard --> API : 422 accusation_not_allowed
+  API --> Web : 422, "describe the facts\nor open a dispute"
+else no label word
+  Guard -> Guard : mask phone numbers;\nfind pay_first_phrases
+  Guard --> API : text, masked, pay_first
+  deactivate Guard
+  API -> DB : message (pay_first = true),\nread dates, notification
+  API --> Web : 201 message
+end
+deactivate API
+Web --> Store : the message is sent
+deactivate Web
+
+Buyer -> Web : open the conversation
+activate Web
+Web -> API : GET /me/conversations/{id}
+activate API
+API -> DB : messages + the order's\nevents (merged when read)
+API --> Web : 200 stream
+deactivate API
+Web --> Buyer : the message with the warning;\nnothing is blocked
+deactivate Web
+@enduml

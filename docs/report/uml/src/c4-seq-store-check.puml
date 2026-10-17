@@ -1,0 +1,34 @@
+@startuml
+!include ../style.iuml
+' Sprint 3: a store lookup through the identity graph (api/v1 POST /lookup/store and
+' services/lookup.py LookupService.store, services/identity.py). Figure fig:c4-seq-store.
+' Six lifelines: the route and its service are one controller. Accents as <U+00E9>.
+mainframe sd Check a Store
+autonumber
+
+actor "Visitor" as V
+boundary "V<U+00E9>rifier" as P
+control "LookupService\n/lookup/store" as L
+control "Identity\nService" as I
+database "Redis" as RD
+database "PostgreSQL" as DB
+
+V -> P : paste a link
+activate P
+P -> L : POST {url}
+activate L
+L -> RD : count (hashed IP, 1 h)
+L -> L : parse: internal id or handle
+L -> DB : identifier by HMAC
+L -> I : cluster_id_of()
+activate I
+I -> DB : active link
+I --> L : cluster
+deactivate I
+L -> DB : public claims, tier, facts
+L -> DB : INSERT lookups
+L --> P : the report
+deactivate L
+P --> V : facts, tier, timeline
+deactivate P
+@enduml

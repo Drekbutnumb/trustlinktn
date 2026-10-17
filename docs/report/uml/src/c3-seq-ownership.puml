@@ -1,0 +1,57 @@
+@startuml
+!include ../style.iuml
+mainframe sd Verify store ownership by a code
+autonumber
+
+actor "Store owner" as O
+boundary "Verification\nwindow" as P
+control "Stores API\n(OwnershipService)" as A
+database "PostgreSQL" as DB
+participant "Worker\n(Playwright)" as W
+participant "Store's page" as SP
+
+O -> P : "Vérifier ma boutique"
+activate P
+P -> A : POST /stores/ownership
+activate A
+A -> DB : get or create\nthe store profile
+alt owned by another account
+  A --> P : 409 store_already_verified
+else no valid owner
+  A -> DB : INSERT challenge\n(TL- code, 48 h)
+  A --> P : 201 (code)
+end
+deactivate A
+P --> O : the code, where to put it
+O -> SP : puts the code on the page
+
+O -> P : "Vérifier maintenant"
+P -> A : POST .../{id}/check
+activate A
+A -> DB : checking +\noutbox row
+A --> P : 200 (checking)
+deactivate A
+
+W -> DB : takes the row
+activate W
+W -> SP : GET as a visitor
+SP --> W : page text
+W -> DB : snapshot
+alt code found
+  W -> DB : period (90 days),\nphone linked
+else not found or blocked
+  W -> DB : pending,\ncheck result
+end
+deactivate W
+
+loop until the status changes
+  P -> A : GET .../{id}
+  A --> P : status
+end
+P --> O : "Votre boutique est vérifiée."
+deactivate P
+
+opt code not found or page blocked
+  ref over O, A : Send a page screenshot for review
+end
+@enduml

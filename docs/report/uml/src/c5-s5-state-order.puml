@@ -1,0 +1,37 @@
+@startuml
+!include ../style.iuml
+hide empty description
+' Labels with plain line ends: Graphviz ortho lines do not place edge labels well (as in chapters 3 and 4).
+' Top to bottom along the main path; the end states have no outgoing move (no shared final node, fewer crossings).
+skinparam linetype polyline
+skinparam nodesep 40
+skinparam ranksep 45
+
+
+state "pending_confirmation" as Pending
+state "confirmed" as Confirmed
+state "shipped" as Shipped
+state "delivered" as Delivered
+state "declined" as Declined
+state "cancelled" as Cancelled
+state "refused" as Refused
+state "returned" as Returned
+state "not_picked_up" as NotPicked
+
+Delivered : the buyer says received or not
+Delivered : received by itself after 3 days
+Delivered : how it went: both answers together
+
+[*] --> Pending : placed\n(stock taken)
+Pending --> Confirmed : store confirms
+Pending --> Declined : store declines\n[reason code]
+Pending --> Cancelled : buyer cancels /\nno answer in 24 h
+Confirmed --> Cancelled : store cancels\n[reason code]
+Confirmed --> Shipped : handed to the courier\n[tracking number]
+Confirmed --> Delivered : own delivery or\npickup handed over
+Confirmed --> NotPicked : pickup not\ncollected in 3 days
+Shipped --> Delivered : parcel delivered
+Shipped --> Refused : refused at\nthe door
+Shipped --> Returned : parcel came back
+Delivered --> Returned : returned after\ndelivery
+@enduml

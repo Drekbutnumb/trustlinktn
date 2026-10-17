@@ -1,0 +1,49 @@
+@startuml
+!include ../style.iuml
+' Included and extending use cases are written "base <.. other" so that they sit in the second column.
+left to right direction
+skinparam linetype polyline
+skinparam nodesep 26
+skinparam ranksep 70
+
+actor "Visitor" as Visitor
+actor "Buyer" as Buyer
+actor "Store Owner" as Owner
+actor "Moderator" as Moderator
+actor "SMS Gateway" as Sms <<secondary>>
+actor "Social Platform" as Platform <<secondary>>
+
+Buyer -[hidden]left- Visitor
+Owner -left-|> Buyer
+Moderator -[hidden]left- Owner
+
+rectangle "TrustLinkTN -- Sprint 1" {
+  usecase "Sign up" as UC1
+  usecase "Sign in" as UC3
+  usecase "Manage account\nsettings" as UC13
+  usecase "Verify a store born\non TrustLinkTN" as UC8
+  usecase "Verify store ownership\nby a code" as UC6
+  usecase "Prepare and open\nthe store" as UC9
+  usecase "Review an ownership\nscreenshot" as UC12
+  usecase "Confirm the number\nby an SMS code" as UC2
+  usecase "Confirm the e-mail" as UC5
+  usecase "Send a page\nscreenshot" as UC7
+}
+
+Visitor --> UC1
+Visitor --> UC3
+Buyer --> UC13
+Owner --> UC8
+Owner --> UC6
+Owner --> UC9
+Moderator --> UC12
+
+UC1 ..> UC2 : <<include>>
+UC1 <.. UC5 : <<extend>>
+UC8 ..> UC5 : <<include>>
+UC6 <.. UC7 : <<extend>>
+
+UC2 --> Sms
+UC6 --> Platform
+UC7 -[hidden]-> Platform
+@enduml

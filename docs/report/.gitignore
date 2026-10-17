@@ -1,0 +1,9 @@
+_*.tex
+_*.pdf
+_*.log
+*.aux
+fronttest.*
+tools/pages/
+main.log
+main.pdf
+overleaf.zip

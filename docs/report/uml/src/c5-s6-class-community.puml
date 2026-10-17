@@ -1,0 +1,78 @@
+@startuml
+!include ../style.iuml
+' Sprint 6: communities and the proof locker in one object class diagram (ten classes).
+' Reactions and content reports point at a post or a comment through target_type (no drawn link).
+skinparam linetype polyline
+hide methods
+hide empty members
+
+class Community {
+  name : String
+  archived_at : DateTime
+}
+
+class User {
+  nickname : String
+  created_at : DateTime
+}
+
+class Post {
+  kind : String
+  title : String
+  status : visible | hidden | removed
+  hot_score : Float
+}
+
+class Comment {
+  depth : Int
+  status : String
+}
+
+class Reaction {
+  target_type : String
+  kind : String
+  counted : Bool
+}
+
+class ContentReport {
+  target_type : String
+  source : user | ai | animateur
+  status : open | actioned | dismissed
+}
+
+class ProofPurchase {
+  side : buyer | store
+  store_url : Text
+  purchased_on : Date
+  note : Text
+}
+
+class CaptureSession {
+  purpose : unboxing | packing
+  nonce : String
+  started_at : DateTime
+  stopped_at : DateTime
+}
+
+class ProofFile {
+  removed_at : DateTime
+}
+
+class Evidence {
+  sha256 : Bytes
+  strength_level : Int
+  captured_in_app : Bool
+}
+
+Community "1" *-- "0..*" Post
+User "1" -- "0..*" Post : author >
+Post "1" *-- "0..*" Comment
+Comment "0..1" -- "0..*" Comment : replies
+User "1" -- "0..*" Reaction
+User "0..1" -- "0..*" ContentReport : reports >
+User "1" -- "0..*" ProofPurchase : keeps >
+User "1" -- "0..*" CaptureSession : films >
+ProofPurchase "1" *-- "0..*" ProofFile
+ProofFile "0..1" -- "1" Evidence
+CaptureSession "0..1" -- "0..1" Evidence : recording >
+@enduml

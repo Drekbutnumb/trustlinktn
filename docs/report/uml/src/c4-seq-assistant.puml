@@ -1,0 +1,44 @@
+@startuml
+!include ../style.iuml
+' Sprint 4: the assistant (api/v1/ai.py POST /ai/assistant, services/ai/assistant.py ask(),
+' router.py task help_answer with the help_intent model). Figure fig:c4-seq-assistant.
+' Six lifelines: the route and its service are one controller.
+mainframe sd Ask the Assistant
+autonumber
+
+actor "User" as U
+boundary "Assistant\npanel" as P
+control "Assistant\nService" as A
+control "router.py\nhelp_intent" as RT
+participant "AI\nprovider" as AI
+database "PostgreSQL" as DB
+
+U -> P : a question
+activate P
+P -> A : POST /ai/assistant
+activate A
+A -> A : limit, language
+A -> RT : help_answer (low)
+activate RT
+RT -> RT : intent, confidence
+alt confidence >= 0.6
+  RT --> A : local intent
+  A -> A : topic or own state
+else not confident
+  RT -> AI : knowledge (masked)
+  AI --> RT : answer
+  RT --> A : no label word
+else nobody answered
+  RT --> A : none
+  A -> A : rules
+end
+deactivate RT
+A -> DB : message, prediction
+A --> P : answer, links, engine
+deactivate A
+P --> U : the answer
+U -> P : Oui, utile
+P -> A : feedback
+A -> DB : ai_feedback
+deactivate P
+@enduml

@@ -1,0 +1,81 @@
+@startuml
+!include ../style.iuml
+' Sprint 5: catalog, orders and conversations in one object class diagram (ten classes).
+' Three ranks: the buyer and the store, then Order and Product, then what they hold (no crossing lines).
+skinparam linetype polyline
+hide methods
+hide empty members
+
+class User {
+  nickname : String
+  phone_identifier_id : UUID
+}
+
+class "Profile (store)" as Profile {
+  current_handle : String
+}
+
+class Order {
+  reference : String
+  source : book | market
+  status : String
+  delivery_encrypted : Bytes
+  total : Decimal
+  buyer_received_at : DateTime
+}
+
+class Product {
+  name : String
+  category_code : String
+  price : Decimal
+  status : String
+}
+
+class OrderEvent {
+  status : String
+  created_at : DateTime
+}
+
+class OrderContactView {
+  field : phone | address | record
+  created_at : DateTime
+}
+
+class OrderLine {
+  name : String
+  options : JSON
+  unit_price : Decimal
+  quantity : Int
+}
+
+class Conversation {
+  kind_code : question | order
+  buyer_read_at : DateTime
+  store_read_at : DateTime
+  closed_at : DateTime
+}
+
+class ProductVariant {
+  options : JSON
+  stock : Int
+}
+
+class ConversationMessage {
+  side : buyer | store
+  body : Text
+  masked : Bool
+  pay_first : Bool
+  removed_at : DateTime
+}
+
+User "0..1" -- "0..*" Order : buyer >
+Profile "1" -- "0..*" Order : store >
+Profile "1" -- "0..*" Product : sells >
+Order "1" *-- "1..*" OrderEvent : append-only
+Order "1" *-- "0..*" OrderContactView : logged
+Order "1" *-- "0..*" OrderLine : copies
+Order "0..1" -- "0..1" Conversation : thread
+Product "0..1" -- "0..*" Conversation : question
+Product "1" *-- "1..*" ProductVariant : stock
+Conversation "1" *-- "0..*" ConversationMessage
+@enduml

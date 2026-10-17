@@ -1,0 +1,51 @@
+@startuml
+!include ../style.iuml
+' Six lifelines: the API route and its services are one controller (CheckoutService, order_flow).
+mainframe sd Place an order paid at delivery and its confirmation
+autonumber
+
+actor "Buyer" as Buyer
+boundary "Website" as Web
+control "Order API\n(CheckoutService,\norder_flow)" as API
+database "PostgreSQL" as DB
+control "arq worker" as Worker
+actor "Store Owner" as Store
+
+ref over Buyer, Web : Authenticate
+
+Buyer -> Web : confirm the order\n(both boxes ticked)
+activate Web
+Web -> API : POST /me/orders/market
+activate API
+API -> DB : lock the account row;\nstore, products, order limit
+alt limit reached
+  API --> Web : 409 first_order_pending
+else allowed
+  API -> DB : one transaction: lock the\nvariants (FOR UPDATE), take\nthe stock; order, lines, event
+  API --> Web : 201 order (reference)
+end
+deactivate API
+Web --> Buyer : the order slip
+deactivate Web
+
+Store -> Web : confirm on the board
+activate Web
+Web -> API : POST /me/store/\norders/{id}/confirm
+activate API
+API -> API : move(order, confirmed):\nan allowed transition?
+API -> DB : status, event,\nnotification
+API --> Web : 200 order
+deactivate API
+Web --> Store : the card moves on
+deactivate Web
+
+opt no answer within 24 h
+  Worker -> DB : pending orders\n(SKIP LOCKED)
+  activate Worker
+  Worker -> API : move(order, cancelled)
+  activate API
+  API -> DB : status, event,\nstock given back
+  deactivate API
+  deactivate Worker
+end
+@enduml

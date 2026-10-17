@@ -1,0 +1,62 @@
+@startuml
+!include ../style.iuml
+' Global use case diagram, part 2: commerce, community and moderation (chapter 2, Figure "c2-uc-commerce").
+' "Run the store" sits behind the gate has_verified_store (services/permissions.py); roles moderator /
+' admin (models/users.py Role), the admin has every moderator right. Every use case except "Browse the
+' Marché" includes "Authenticate" (part 1); the links are left out for readability (said in the text).
+' Hidden links only put the staff use cases in a second column.
+left to right direction
+skinparam linetype polyline
+skinparam nodesep 22
+skinparam ranksep 60
+
+actor "Visitor" as V
+actor "Buyer" as B
+actor "Store owner" as S
+
+B -left-|> V
+S -left-|> B
+
+rectangle "TrustLinkTN" {
+  usecase "Browse the Marché" as BROWSE
+  usecase "Order on the Marché" as ORDER
+  usecase "Exchange messages" as MSG
+  usecase "Take part\nin communities" as COMM
+  usecase "Open a ticket" as TICKET
+  usecase "Run the store" as RUN
+  usecase "Moderate claims" as MC
+  usecase "Review store ownership" as OWN
+  usecase "Decide appeals" as APP
+  usecase "Moderate content\nand tickets" as CONT
+  usecase "Manage accounts\nand identities" as IDS
+  usecase "Configure the\nplatform and the AI" as CONF
+}
+
+actor "AI providers" as AI
+actor "Moderator" as M
+actor "Administrator" as A
+
+A -left-|> M
+
+V -- BROWSE
+B -- ORDER
+B -- MSG
+B -- COMM
+B -- TICKET
+S -- RUN
+
+BROWSE -[hidden]- MC
+ORDER -[hidden]- OWN
+MSG -[hidden]- APP
+COMM -[hidden]- CONT
+TICKET -[hidden]- IDS
+RUN -[hidden]- CONF
+
+MC -- AI
+MC -- M
+OWN -- M
+APP -- M
+CONT -- M
+IDS -- M
+CONF -- A
+@enduml

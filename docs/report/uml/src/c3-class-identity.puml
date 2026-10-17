@@ -1,0 +1,90 @@
+@startuml
+!include ../style.iuml
+' Sprint 1: accounts, identity core and store ownership (models/users.py, identity.py, ownership.py, stores.py).
+hide empty methods
+hide empty members
+skinparam nodesep 70
+skinparam ranksep 50
+
+class Session {
+  family_id : UUID
+  refresh_token_hash : Bytes
+  expires_at : DateTime
+  revoked_at : DateTime [0..1]
+}
+
+class User {
+  nickname : String
+  full_name_encrypted : Bytes
+  email_hmac : Bytes
+  email_encrypted : Bytes
+  password_hash : String
+  account_type : buyer | store
+  status : active | suspended | deleted
+}
+
+class OtpChallenge {
+  phone_hmac : Bytes
+  code_hash : Bytes
+  purpose : String
+  attempts : Integer
+  expires_at : DateTime
+}
+
+class Identifier {
+  type_code : String
+  value_hmac : Bytes
+  hmac_key_version : Integer
+  value_encrypted : Bytes
+  display_hint : String
+}
+
+class Cluster {
+  status : active | merged
+}
+
+class IdentifierEdge {
+  reason_code : String
+  status : active | suggested | removed
+}
+
+class Profile {
+  platform_code : String
+  platform_internal_id : String [0..1]
+  current_handle : String [0..1]
+  url : Text
+}
+
+class OwnershipChallenge {
+  code : String
+  status : String
+  method : bio_code | screenshot | email
+  expires_at : DateTime
+}
+
+class OwnershipPeriod {
+  verification_kind : social | native
+  started_at : DateTime
+  valid_until : DateTime
+  ended_at : DateTime [0..1]
+}
+
+class StoreDetails {
+  slug : String
+  name : String
+  status : in_preparation | open\n| paused | closed
+}
+
+
+User "1" -- "0..*" Session : signs in >
+User "1" -- "1" Identifier : phone >
+OtpChallenge "0..*" ..> "0..1" Identifier : same HMAC
+User "1" -- "0..*" OwnershipChallenge : starts >
+Identifier "0..*" -- "1" Cluster : linked to >
+Identifier "2" -- "0..*" IdentifierEdge : connects >
+Identifier "1" -- "0..1" Profile : store page >
+OwnershipChallenge "0..*" -- "1" Profile : claims >
+OwnershipChallenge "1" -- "0..1" OwnershipPeriod : grants >
+Profile "1" -right- "0..*" OwnershipPeriod
+Profile "1" -- "0..1" StoreDetails : details >
+@enduml

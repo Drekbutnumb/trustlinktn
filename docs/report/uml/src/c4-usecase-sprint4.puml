@@ -1,0 +1,44 @@
+@startuml
+!include ../style.iuml
+' Sprint 4: AI assistance and moderation support (chapter 4, figure fig:c4-usecase-s4).
+' Left to right: the people on the left, the external AI provider on the right.
+skinparam linetype polyline
+left to right direction
+
+actor "Visitor" as VIS
+actor "Reporter" as REP
+actor "Moderator" as MOD
+actor "Administrator" as ADM
+actor "External AI\nprovider" as EXT
+
+REP -right-|> VIS
+ADM -left-|> MOD
+
+rectangle "TrustLinkTN - Sprint 4" {
+  usecase "Ask the assistant" as UC5
+  usecase "Get a factual draft\nof a claim" as UC4
+  usecase "File a claim\n(Sprint 2)" as UC1
+  usecase "Run the evidence\nchecks" as UC2
+  usecase "Fast-track to\nRevue finale" as UC3
+  usecase "Do the final review" as UC6
+  usecase "Read the checks\nand the brief" as UC7
+  usecase "Teach an\ninternal model" as UC9
+  usecase "Follow the\nwatcher's alerts" as UC11
+  usecase "Retrain or activate\na version" as UC12
+}
+
+VIS -- UC5
+REP -- UC4
+REP -- UC1
+UC1 ..> UC2 : <<include>>
+UC2 <.. UC3 : <<extend>>
+MOD -- UC6
+MOD -- UC9
+MOD -- UC11
+ADM -- UC12
+UC6 ..> UC7 : <<include>>
+
+UC5 -- EXT
+UC4 -- EXT
+UC2 -- EXT
+@enduml

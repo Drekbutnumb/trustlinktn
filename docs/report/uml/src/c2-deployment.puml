@@ -1,0 +1,44 @@
+@startuml
+!include ../style.iuml
+' Deployment for the live demonstration and the path of a background job (chapter 2, Figure "c2-deployment").
+' Sources: README.md (demo-start.cmd), docker-compose.yml, mobile/README.md, frontend/next.config.ts
+' (/api/v1 forwarded), app/core/config.py (providers), app/services/outbox.py (dispatcher every 3 s,
+' job id outbox:<row>:<run>, 5 runs at most), app/workers/main.py, app/services/auth.py (codes sent by the API).
+' The three external systems share one cloud to keep the figure readable at the page's width.
+left to right direction
+skinparam linetype polyline
+skinparam nodesep 30
+skinparam ranksep 55
+skinparam cloud {
+  BorderColor #000000
+  BackgroundColor #FFFFFF
+}
+
+node "Web browser" as BR
+node "Android phone" as PHONE {
+  component "Expo application" as APP
+}
+
+node "Demonstration computer (Windows)" as PC {
+  component "Next.js website" as WEB
+  component "FastAPI API /api/v1\n(routes, services)" as API
+  component "arq worker\n(outbox dispatcher,\njobs)" as WRK
+  node "WSL 2 Ubuntu,\nDocker Engine" as WSL {
+    database "SeaweedFS\n(S3 API)" as S3
+    database "PostgreSQL 18\n+ pgvector" as PG
+    database "Redis" as RD
+  }
+}
+
+cloud "External services:\nAI providers,\nmessaging gateway,\npublic store pages" as EXT
+
+BR --> WEB : HTTP
+WEB -right-> API : /api/v1
+APP --> API : JSON, token
+API --> S3 : files
+API --> PG : data + outbox row\n(one transaction)
+WRK --> PG : pending rows
+WRK --> RD : job queue
+API ..> EXT : codes, assistant
+WRK ..> EXT : notifications,\nAI analysis, Chromium
+@enduml

@@ -1,0 +1,72 @@
+@startuml
+!include ../style.iuml
+' Global class diagram, part 2: catalog, orders, messaging and communities (chapter 2, Figure
+' "c2-class-commerce"). Real entities and columns of backend/app/models (catalogue.py, commerce.py,
+' messaging.py, community.py); User, Profile, Identifier and Claim are detailed in part 1.
+' An Order serves the order book (source book, items kept on the order) and the Marché (source
+' market, with its OrderLine rows). No packages, as in part 1. The conversation's store is left out (it is
+' the store of its product or order): with it, the K4 of Profile, Conversation, Product and Order crossed lines.
+hide empty methods
+hide empty fields
+skinparam nodesep 55
+skinparam ranksep 55
+
+class Community {
+  slug : string
+  name : string
+}
+class Ticket {
+  number : string
+  subject_code : string
+  reason_code : string
+  status_code : string
+}
+class Post {
+  kind : string
+  title : string
+  status : string
+  hot_score : float
+}
+class User
+class Profile
+class Conversation {
+  kind_code : string
+  last_message_at : datetime
+  closes_at : datetime
+}
+class Identifier
+class Claim
+class Product {
+  name : string
+  category_code : string
+  price : decimal
+  hashtags : list
+  status : string
+}
+class OrderLine {
+  name : string
+  unit_price : decimal
+  quantity : int
+}
+class Order {
+  reference : string
+  source : string
+  status : string
+  total : decimal
+  consent_at : datetime
+}
+
+Community "1" -down- "*" Post
+Post "*" -right- "1" User : author >
+Ticket "*" -down- "1" User : author >
+User "1" -down- "*" Conversation : buyer <
+Conversation "*" -down- "0..1" Product
+Conversation "*" -down- "0..1" Order
+Product "1" -right- "*" OrderLine
+OrderLine "0..*" -right-* "1" Order
+Profile "1" -up- "*" Product : sells >
+Profile "1" -up- "*" Order : receives >
+Post "*" -down- "0..1" Profile : as store >
+Identifier "1" -down- "*" Order : buyer number <
+Claim "*" -down- "0..1" Order
+@enduml

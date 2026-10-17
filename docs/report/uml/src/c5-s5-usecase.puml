@@ -1,0 +1,47 @@
+@startuml
+!include ../style.iuml
+' Sprint 5: Marché, orders and messages (chapter 5, figure fig:c5-s5-usecase).
+' Labels with plain line ends: Graphviz ortho lines do not place edge labels well (as in chapter 4).
+' Left to right: actors, then the base use cases, then the extensions on their right; a small nodesep keeps it short.
+skinparam linetype polyline
+skinparam nodesep 12
+skinparam ranksep 70
+left to right direction
+
+actor "Visitor" as Visitor
+actor "Buyer" as Buyer
+actor "Store Owner\n(verified store)" as Store
+actor "Moderator" as Mod
+
+Buyer -|> Visitor
+Store -|> Buyer
+
+rectangle "TrustLinkTN -- Sprint 5: Marché, Orders and Messages" {
+  usecase "Browse and search\nthe Marché" as UC1
+  usecase "Place an order\npaid at delivery" as UC3
+  usecase "Exchange messages\n(product or order)" as UC5
+  usecase "Send a ticket" as UC6
+  usecase "Follow my orders" as UC4
+  usecase "Manage an order\nas a store" as UC8
+  usecase "Record an order\noutside the Marché" as UC12
+  usecase "Publish products,\ndelivery and returns" as UC7
+  usecase "Say how the\norder went" as UC10
+  usecase "Display the buyer's\nphone or address" as UC9
+  usecase "Handle tickets" as UC11
+}
+
+Visitor --> UC1
+Buyer --> UC3
+Buyer --> UC4
+Buyer --> UC5
+Buyer --> UC6
+Store --> UC7
+Store --> UC8
+Store --> UC12
+UC6 -[hidden]-> UC11
+UC11 <-- Mod
+
+UC4 <.. UC10 : <<extend>>
+UC8 <.. UC10 : <<extend>>
+UC8 <.. UC9 : <<extend>>
+@enduml

@@ -1,0 +1,62 @@
+@startuml
+!include ../style.iuml
+' Global use case diagram, part 1: trust and reporting (chapter 2, Figure "c2-uc-trust").
+' Actors: account roles (models/users.py Role) + verified store (services/permissions.py
+' has_verified_store) + carrier representative (models/commerce.py CarrierRepresentative).
+' "Authenticate" (sign-up, sign-in, the account) is included by every use case that needs an account.
+left to right direction
+skinparam linetype polyline
+skinparam nodesep 20
+skinparam ranksep 70
+
+actor "Visitor" as V
+actor "Buyer" as B
+actor "Delivery company\nrepresentative" as R
+actor "Store owner" as S
+
+B -left-|> V
+R -left-|> B
+S -left-|> B
+
+rectangle "TrustLinkTN" {
+  usecase "Look up a store or\na delivery company" as LOOK
+  usecase "Read public disputes" as PUB
+  usecase "Ask the assistant" as ASK
+  usecase "File a claim" as FILE
+  usecase "Keep proofs\nof a purchase" as PROOF
+  usecase "Check a phone number" as PHONE
+  usecase "Check a buyer\nbefore shipping" as BUY
+  usecase "Verify store ownership" as OWN
+  usecase "Answer a claim" as ANS
+  usecase "Analyze the evidence" as ANA
+  usecase "Authenticate" as AUTH
+}
+
+actor "AI providers" as AI
+actor "Messaging\ngateway" as GW
+actor "Social\nplatforms" as SP
+
+V -- LOOK
+V -- PUB
+V -- ASK
+B -- FILE
+B -- PROOF
+B -- PHONE
+B -- ANS
+B -- OWN
+R -- ANS
+S -- BUY
+
+FILE ..> ANA : <<include>>
+FILE ..> AUTH : <<include>>
+PHONE ..> AUTH : <<include>>
+PROOF ..> AUTH : <<include>>
+ANS ..> AUTH : <<include>>
+OWN ..> AUTH : <<include>>
+BUY ..> AUTH : <<include>>
+
+
+ANA -- AI
+AUTH -- GW
+OWN --- SP
+@enduml

@@ -1,0 +1,86 @@
+' The diagrams' shared look (the reference's UML: black on white, thin lines, a sans serif face).
+skinparam dpi 300
+skinparam shadowing false
+skinparam monochrome false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam defaultFontColor #000000
+skinparam backgroundColor #FFFFFF
+skinparam ArrowColor #000000
+skinparam ArrowThickness 0.8
+skinparam linetype ortho
+skinparam roundcorner 0
+skinparam classAttributeIconSize 0
+skinparam minClassWidth 90
+skinparam nodesep 40
+skinparam ranksep 40
+
+skinparam actor {
+  BorderColor #000000
+  BackgroundColor #FFFFFF
+}
+skinparam usecase {
+  BorderColor #000000
+  BackgroundColor #FFFFFF
+  BorderThickness 0.8
+}
+skinparam rectangle {
+  BorderColor #000000
+  BackgroundColor #FFFFFF
+  BorderThickness 0.8
+}
+skinparam package {
+  BorderColor #000000
+  BackgroundColor #FFFFFF
+  FontStyle bold
+}
+skinparam class {
+  BorderColor #000000
+  BackgroundColor #F2F2F2
+  HeaderBackgroundColor #E6E6E6
+  BorderThickness 0.8
+  AttributeFontSize 10
+}
+skinparam stereotypeCBackgroundColor #ADD1B2
+skinparam sequence {
+  LifeLineBorderColor #000000
+  LifeLineBackgroundColor #FFFFFF
+  ParticipantBorderColor #000000
+  ParticipantBackgroundColor #FFFFFF
+  ActorBorderColor #000000
+  ActorBackgroundColor #FFFFFF
+  GroupBorderColor #000000
+  GroupBackgroundColor #FFFFFF
+  BoxBorderColor #000000
+  DividerBorderColor #000000
+  ReferenceBorderColor #C00000
+  ReferenceBackgroundColor #FFFFFF
+  ArrowThickness 0.8
+}
+skinparam activity {
+  BorderColor #000000
+  BackgroundColor #FFFFFF
+  DiamondBorderColor #000000
+  DiamondBackgroundColor #FFFFFF
+}
+skinparam state {
+  BorderColor #000000
+  BackgroundColor #FFFFFF
+}
+skinparam component {
+  BorderColor #000000
+  BackgroundColor #FFFFFF
+}
+skinparam node {
+  BorderColor #000000
+  BackgroundColor #FFFFFF
+}
+skinparam database {
+  BorderColor #000000
+  BackgroundColor #FFFFFF
+}
+' class diagrams keep the "C" marker, as in the reference
+' sequence diagrams: wrapped labels, no repeated participants at the bottom (as in the reference), compact
+skinparam maxMessageSize 150
+skinparam SequenceMessageAlignment left
+hide footbox

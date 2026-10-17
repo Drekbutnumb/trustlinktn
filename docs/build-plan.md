@@ -165,6 +165,13 @@ dashboard tabs, moderator screens, phone versions.
 
 ## 9. Progress (update at every stop)
 
+**2026-10-17 — the internship report (`docs/report/`).** A LaTeX report that copies the look of the school's
+reference report rule by rule (`docs/report/STYLE.md`: Times 12 pt, A4, the cover, the signature page, the chapter
+pages, the running heads, the tables). It has 5 chapters and six sprints, 34 UML diagrams from PlantUML
+(`uml/src/`), 86 references and screenshots of the real demo (`screens/c*.md`). It is built with Tectonic
+(`build.ps1`), and `tools/overleaf-zip.ps1` packs it for Overleaf. Red placeholders wait for the user: the company,
+the supervisors, the dates and the dedication names. Questions are in `docs/report/QUESTIONS.md`.
+
 **2026-10-16 night — rehearsal, the guide, motion (pushed 9bca032).** A rehearsal of the whole demo script by six
 helpers (Sonnet) in a real browser found 4 blockers, 34 visible and 66 small problems and 20 out-of-date script lines;
 all were fixed or answered (the review on an order-book order, the late answer and a store-filed claim's roles, photo

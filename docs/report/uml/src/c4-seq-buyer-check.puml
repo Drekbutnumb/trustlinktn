@@ -1,0 +1,38 @@
+@startuml
+!include ../style.iuml
+' Sprint 3: a verified store checks a buyer's full number (api/v1 POST /lookup/phone and
+' services/lookup.py LookupService.phone, services/permissions.py can_check_buyers).
+' Figure fig:c4-seq-buyer. Six lifelines: the route and its service are one controller.
+mainframe sd Check a Buyer before Shipping
+autonumber
+
+actor "Store\nOwner" as O
+boundary "V<U+00E9>rifier" as P
+control "LookupService\n/lookup/phone" as L
+control "permissions" as PM
+database "Redis" as RD
+database "PostgreSQL" as DB
+
+O -> P : the full number
+activate P
+P -> L : POST {phone}
+activate L
+L -> L : E.164, HMAC
+L -> RD : count (account, 1 day)
+L -> DB : cluster, buyers' claims
+L -> PM : can_check_buyers()
+activate PM
+PM -> DB : verified 7 days,\nnot revoked
+PM --> L : yes or no
+deactivate PM
+alt yes
+  L -> DB : reviewed store claims:\nmonth, type, outcome
+else no
+  L -> L : no buyer report
+end
+L -> DB : INSERT lookups\n(purpose, code)
+L --> P : reports, code
+deactivate L
+P --> O : RAPPORT ACHETEUR
+deactivate P
+@enduml

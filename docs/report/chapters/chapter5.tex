@@ -1,0 +1,665 @@
+% Chapter 5 -- Commerce, Communities and Mobile Implementation (Sprints 5 and 6).
+% Diagrams: uml/src/c5-*.puml (rendered to uml/out/c5-*.png). Screenshots: screens/c5.md.
+% References: chapters/bib-c5.tex.
+
+\chapter{Commerce, Communities and Mobile Implementation}
+\label{chap:c5}
+
+\unnumberedsection{Introduction}
+
+Chapters 3 and 4 presented the trust side of \TL{}: accounts and verified stores, claims with
+mandatory evidence and their moderation, the public disputes, the lookups and the AI assistance.
+This chapter presents the last two sprints, which add the places where buyers and stores trade and
+talk on the platform, and the phone application.
+
+Sprint 5 adds the \ui{Marché}, its orders, the conversations between a buyer and a store, and the
+tickets sent to the moderators. The Marché was added to the product backlog during the design of the
+signed-in screens, on top of the validated proposal: a buyer can check a store, order from it and
+keep the record of the order as it happens, so the proofs already exist if a dispute is opened.
+Sprint 6 adds the communities, the proof locker \ui{Mes preuves} with its in-app recorder, the guide
+\ui{Premiers pas} for new accounts, and the phone application built with Expo and React Native on
+the same backend and rules.
+
+% =====================================================================================
+\section{Sprint 5 -- Marché, Orders and Messages}
+\label{sec:c5-sprint5}
+
+The goal of Sprint 5 was that a buyer can find a product of a verified store, order it paid at
+delivery, follow it and talk to the store about it, while the store moves each order to its end with
+every step recorded. Two rules frame the sprint. No money ever passes through the site: an order is
+paid to the courier at delivery, or at the shop for a pickup. And a store's public level is computed
+the same way whether it sells on the Marché or not.
+
+\subsection{Sprint Backlog}
+\label{sec:c5-s5-backlog}
+
+Table~\ref{tab:c5-s5-backlog} lists the stories of the product backlog
+(Table~\ref{tab:c2-backlog}) planned for Sprint 5.
+
+\begingroup
+\small
+\begin{longtable}{|L{1.0cm}|J{11.9cm}|L{1.3cm}|}
+\caption{Backlog of Sprint 5}\label{tab:c5-s5-backlog}\\
+\hline
+\headrow \hcell{ID} & \hcell{User Story} & \hcell{Prio.} \\ \hline
+\endfirsthead
+\hline
+\headrow \hcell{ID} & \hcell{User Story} & \hcell{Prio.} \\ \hline
+\endhead
+5.1 & As a verified store owner, I want to publish products of any category with photos, options,
+stock and hashtags, as drafts or at a chosen date, so that my products appear on the Marché. &
+Should \\ \hline
+5.2 & As a verified store owner, I want to set my delivery fees for each governorate and my return
+rule, so that buyers know the full price and the conditions before ordering. & Should \\ \hline
+5.3 & As a visitor, I want to search products by words, hashtags or a photo, with a neutral sort, so
+that I find products without paid placement. & Should \\ \hline
+5.4 & As a buyer, I want a basket grouped by store and an ordering page with payment at delivery only,
+sharing my number and address with that store for that order, so that no money passes through the
+site. & Should \\ \hline
+5.5 & As a verified store owner, I want a board to confirm, prepare and ship my orders through my own
+carrier account, so that every order follows clear steps with timers. & Should \\ \hline
+5.6 & As a verified store owner, I want to record an order taken outside the Marché, send the buyer a
+confirmation link and issue a PDF receipt with a QR code, so that my sales elsewhere also leave
+records. & Should \\ \hline
+5.7 & As a buyer, I want to write to a store about a product or an order only, with a warning when a
+store asks to be paid first, so that the talk stays useful and safe. & Should \\ \hline
+5.8 & As a buyer and as a store, we want to say how a finished order went and to leave a review with a
+proof of purchase, so that real orders build the record of each side. & Should \\ \hline
+5.9 & As a registered user, I want to open a ticket about the platform or a community from any page
+and follow its answer, so that problems outside an order reach the moderators. & Should \\ \hline
+5.10 & As a verified store owner, I want \ui{Ma boutique} with today's tasks, orders, products,
+messages, analysis, market prices, delivery, reputation and settings, so that I run my store from
+one place. & Could \\ \hline
+5.11 & As a registered user, I want to save products, stores, disputes and searches and to be told
+when a price drops, so that I can come back to them. & Could \\ \hline
+\end{longtable}
+\endgroup
+
+\subsection{Sprint Design}
+\label{sec:c5-s5-design}
+
+\runin{Detailed Use Case Diagram}
+
+Figure~\ref{fig:c5-s5-usecase} presents the detailed use case diagram of Sprint 5.
+A visitor can browse and search the Marché without an account; every other use case needs one. A
+store owner inherits the buyer's use cases, because a store can also buy on the Marché. Every store
+use case passes through one gate, \texttt{has\_verified\_store}: until its store is verified, a
+store account has a buyer's rights only. Displaying the buyer's phone or address extends the
+management of an order, since the store uses it only when it needs it and every display is recorded.
+Saying how the order went extends the order use cases of both sides.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{c5-s5-usecase}
+  \caption{Detailed use case diagram of Sprint 5}
+  \label{fig:c5-s5-usecase}
+\end{figure}
+
+\runin{Textual Description -- Place an Order}
+
+Table~\ref{tab:c5-td-order} describes the main use case of the sprint.
+
+\begingroup
+\small
+\begin{longtable}{|L{3.0cm}|J{12.0cm}|}
+\caption{Textual description of the use case ``Place an order''}\label{tab:c5-td-order}\\
+\hline
+\headrow \hcell{Item} & \hcell{Description} \\ \hline
+\endfirsthead
+\hline
+\headrow \hcell{Item} & \hcell{Description} \\ \hline
+\endhead
+\textbf{Use case} & Place an order \\ \hline
+\textbf{Actor} & Buyer \\ \hline
+\textbf{Objective} & Order products of one verified store, paid to the courier at delivery or at
+the shop for a pickup. \\ \hline
+\textbf{Precondition} & The buyer is signed in. The store is verified, open and offers at least one
+delivery mode. The products are published and in stock. \\ \hline
+\textbf{Main scenario} &
+1. The buyer chooses the options in a product window and clicks \ui{Commander}; the ordering page
+opens in a new tab.\newline
+2. Step \ui{Le produit}: the system checks each line's options and stock.\newline
+3. Step \ui{La livraison}: the buyer chooses a mode the store offers (its courier, its own delivery
+or a pickup), the governorate and the address; the system shows the fee and the expected day.\newline
+4. Step \ui{Ce que la boutique verra}: the system lists what the store will and will never see; the
+buyer ticks the consent box.\newline
+5. Step \ui{Vérifier et confirmer}: the buyer reads the total to give the courier and ticks the
+commitment box.\newline
+6. The buyer confirms. The system checks the account's order limit, takes the stock, records the
+order with its first event and notifies the store.\newline
+7. The system shows the order slip with its reference. \\ \hline
+\textbf{Postcondition} & The order is \texttt{pending\_confirmation}. The store has 24 hours (a
+setting) to confirm it; until then, the buyer may cancel without a reason. \\ \hline
+\textbf{Exception} &
+\textemdash{} The account has no received order yet (or two uncontested missed deliveries since the
+last one) and already has an open order: \texttt{409 first\_order\_pending}; the basket is
+kept.\newline
+\textemdash{} The store does not deliver to the governorate: its delivered modes are grayed out, and
+the pickup stays if it offers one.\newline
+\textemdash{} A cell ran out of stock meanwhile: \texttt{409 out\_of\_stock}; a box is not ticked:
+\texttt{422 consent\_required}. \\ \hline
+\end{longtable}
+\endgroup
+
+\runin{Textual Description -- Manage an Order as a Store}
+
+Table~\ref{tab:c5-td-store} describes how a verified store handles an order it received.
+
+\begingroup
+\small
+\begin{longtable}{|L{3.0cm}|J{12.0cm}|}
+\caption{Textual description of the use case ``Manage an order as a store''}\label{tab:c5-td-store}\\
+\hline
+\headrow \hcell{Item} & \hcell{Description} \\ \hline
+\endfirsthead
+\hline
+\headrow \hcell{Item} & \hcell{Description} \\ \hline
+\endhead
+\textbf{Use case} & Manage an order as a store \\ \hline
+\textbf{Actor} & Store owner (verified store) \\ \hline
+\textbf{Objective} & Move a received order from its confirmation to its end, each step dated and
+recorded. \\ \hline
+\textbf{Precondition} & The store owner is signed in and has a verified store. The order belongs to
+this store; another store's order answers \texttt{404}. \\ \hline
+\textbf{Main scenario} &
+1. The store opens \ui{Ma boutique}, tab \ui{Commandes}, and an order of the column
+\ui{À confirmer}.\newline
+2. It confirms the order (or several at once). The system records the event and tells the
+buyer.\newline
+3. When it needs them, the store clicks \ui{Voir le numéro} or \ui{Voir l'adresse}; the system
+returns the value and logs the display, which the buyer sees on her order.\newline
+4. It packs the parcel and declares it handed to the courier with the tracking number.\newline
+5. When the parcel reaches the buyer, the store marks the order delivered and the buyer is asked
+whether she received it.\newline
+6. After the reception, both sides say how the order went; the two answers show at the same
+time. \\ \hline
+\textbf{Postcondition} & The order ends in a final state with an append-only history, which feeds
+the store's facts record and the buyer's private record. \\ \hline
+\textbf{Exception} &
+\textemdash{} The store declines, or cancels before shipping, with a reason code: the stock goes back
+on sale and the buyer is told the code.\newline
+\textemdash{} No answer within 24 hours: the worker cancels the order.\newline
+\textemdash{} The parcel was refused or came back: \texttt{refused} or \texttt{returned}; the buyer
+may contest the fact.\newline
+\textemdash{} The contact is asked more than 14 days after delivery (a setting):
+\texttt{403 contact\_closed}. \\ \hline
+\end{longtable}
+\endgroup
+
+\runin{Sequence Diagram -- Place an Order}
+
+Figure~\ref{fig:c5-s5-seq-order} shows how an order is placed and confirmed, and what happens when
+the store does not answer.
+Everything the checkout writes happens in one database transaction, after every check. The account
+row is locked first, so that two requests of the same account cannot pass the one-order limit
+together. The stock cells are then locked with \texttt{SELECT \dots{} FOR UPDATE}, always in the
+same order, so that two buyers of the last piece cannot both get it and two orders cannot block each
+other\cite{c5-pg-locking}. The order keeps a copy of each line (name, options, price), so a later
+change of the product never changes an order already placed. Every later move goes through
+\texttt{order\_flow.move()}, the only function that changes the state of an order: it checks the
+move against one table of allowed transitions, writes an append-only event and gives the stock back
+when the parcel did not stay with the buyer. The worker's timers use the same function and select
+their rows with \texttt{SKIP LOCKED}, so a timer that runs twice never moves the same order twice.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{c5-s5-seq-order}
+  \caption{Sequence diagram of placing an order and its confirmation}
+  \label{fig:c5-s5-seq-order}
+\end{figure}
+
+\runin{Sequence Diagram -- Write in a Conversation}
+
+Figure~\ref{fig:c5-s5-seq-message} follows a store's message that asks to be paid before delivery,
+from the moment it is written to the moment the buyer reads it.
+A conversation exists only around a product question or an order, and an account that is not one of
+its two sides receives \texttt{404}, as for a conversation that does not exist. Every message goes
+through one guard, \texttt{guard\_message}, with three rules in this order. A label word refuses the
+message, because a wrong belongs in a dispute. A phone number is masked, since the buyer's number
+stays on the order. A store's message that contains a phrase of the setting
+\texttt{pay\_first\_phrases} (34 phrases by default, in French, English, Arabic and Derja, with the
+Arabizi digits read as letters) is saved with a flag. The flag never blocks or hides the message:
+the buyer reads it with a warning that paying at delivery is the rule. The order's events are not
+copied into the conversation; the service merges them into the stream when it is read, so the
+history keeps a single source.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.93\textwidth]{c5-s5-seq-message}
+  \caption{Sequence diagram of a message in a conversation}
+  \label{fig:c5-s5-seq-message}
+\end{figure}
+
+\runin{Object Class Diagram -- Catalog, Orders and Conversations}
+
+Figure~\ref{fig:c5-s5-class-commerce} shows the classes of the sprint with the attributes that carry
+its rules.
+One table \texttt{orders} holds both kinds of order: \texttt{source} is \texttt{book} for an order
+the store typed in its order book and the buyer confirmed through a WhatsApp link, and
+\texttt{market} for an order placed on the Marché, so receipts, ratings and the delivery companies'
+statistics read both kinds in the same way. The states are rows of the lookup table
+\texttt{order\_statuses}, not a database enumeration. The address is stored encrypted, and each
+display of the buyer's phone, address or record is a row of \texttt{order\_contact\_views}. The stock
+lives on the variants, one row per combination of options, so one size can be sold out while the
+others stay on sale. Two partial unique indexes keep one conversation per order and one question per
+buyer and product\cite{c5-pg-partial}, and messages are append-only: a moderator may only remove a
+reported one, whose row stays with its \texttt{removed\_at}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{c5-s5-class-commerce}
+  \caption{Object class diagram of the catalog, the orders and the conversations}
+  \label{fig:c5-s5-class-commerce}
+\end{figure}
+
+\runin{State Diagram -- Life of a Marché Order}
+
+Figure~\ref{fig:c5-s5-state-order} draws the states of an order and the moves between them.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.81\textwidth]{c5-s5-state-order}
+  \caption{State diagram of a Marché order}
+  \label{fig:c5-s5-state-order}
+\end{figure}
+
+The diagram is the transition table of \texttt{order\_flow} drawn as states, so adding a state means
+adding one row to \texttt{order\_statuses} and its moves to that table. ``Received'' is not a state:
+it is the buyer's own answer on a delivered order, and it ends the one-order limit of a new account.
+Every delay is a setting that an administrator changes without new code: 24 hours to confirm, 3 days
+before a delivered order without an answer counts as received, 3 days to collect a pickup, and 7 days
+before an unanswered side of ``how it went'' becomes ``went well''.
+
+\subsection{Sprint Realization}
+\label{sec:c5-s5-realization}
+
+This part shows the screens of Sprint 5 as they run in the demo, with its invented stores and
+buyers. Figure~\ref{fig:c5-market} shows the Marché. Its sorts are \ui{Nouveautés}, \ui{Prix} and
+\ui{Suivies}; nothing is ranked by payment or marked as recommended, and each card gives the total to
+hand to the courier for the reader's governorate.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{screens/c5-market}
+  \caption{The Marché with its neutral sorts}
+  \label{fig:c5-market}
+\end{figure}
+
+The list ends with \ui{Voir plus} instead of an endless scroll, because with payment at delivery a
+regretted purchase becomes a refused parcel. The search box reads words as filters (a price such as
+\ui{taht 100} in Derja, a size, a color); every other word goes through the same normalized key as
+the hashtags, and names and descriptions are matched with PostgreSQL's full-text
+search\cite{c5-pg-fts}.
+
+Figure~\ref{fig:c5-checkout} shows the ordering page at the step \ui{Ce que la boutique verra}. It
+lists what the store will see for this order only and what it will never see (her e-mail, her other
+orders), then asks for the consent tick; the order slip on the right fills itself as the buyer
+answers.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{screens/c5-checkout}
+  \caption{The ordering page and its order slip}
+  \label{fig:c5-checkout}
+\end{figure}
+
+Figure~\ref{fig:c5-order} shows one order as its buyer sees it. The block \ui{Vos données, pour
+cette commande} lists each time the store displayed her phone, her address or her record, with the
+date, so the one exception to the rule that a user's phone is never shown stays visible to her.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{screens/c5-order}
+  \caption{One order, the buyer's view}
+  \label{fig:c5-order}
+\end{figure}
+
+Figure~\ref{fig:c5-board} shows the store's side: the board of \ui{Ma boutique}, tab
+\ui{Commandes}, in five columns from \ui{À confirmer} to \ui{Terminées}. Its button \ui{+ Commande
+hors Marché} opens the order book for an order taken on Facebook, Instagram or by phone; the buyer
+confirms it through a WhatsApp link, so a confirmed order is a record of both sides.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{screens/c5-board}
+  \caption{The Commandes board of Ma boutique}
+  \label{fig:c5-board}
+\end{figure}
+
+Figure~\ref{fig:c5-messages} shows the Messages page with a store's message asking to be paid in
+advance. The message stays, and under it the buyer reads \ui{Cette boutique demande un paiement avant
+la livraison}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{screens/c5-messages}
+  \caption{Messages, with the warning under a pay-first message}
+  \label{fig:c5-messages}
+\end{figure}
+
+A problem that is not about an order reaches the moderators as a ticket, from the account menu or
+from \ui{Signaler} under a message, and the reported side never learns who wrote it.
+
+% =====================================================================================
+\section[Sprint 6 -- Communities, Phone Application and Onboarding]{Sprint 6 -- Communities, Phone
+Application\\ and Onboarding}
+\label{sec:c5-sprint6}
+
+The goal of Sprint 6 was to let members talk about online shopping without naming or accusing anyone,
+to let a buyer keep the proofs of a purchase before any problem, to welcome a new account with a
+guide on the real pages, and to bring the website's features to a phone application built on the
+same API.
+
+\subsection{Sprint Backlog}
+\label{sec:c5-s6-backlog}
+
+Table~\ref{tab:c5-s6-backlog} lists the stories planned for Sprint 6.
+
+\begingroup
+\small
+\begin{longtable}{|L{1.0cm}|J{11.9cm}|L{1.3cm}|}
+\caption{Backlog of Sprint 6}\label{tab:c5-s6-backlog}\\
+\hline
+\headrow \hcell{ID} & \hcell{User Story} & \hcell{Prio.} \\ \hline
+\endfirsthead
+\hline
+\headrow \hcell{ID} & \hcell{User Story} & \hcell{Prio.} \\ \hline
+\endhead
+6.1 & As a registered user, I want to post questions and experiences, comment and react in
+communities that anyone can read, so that buyers and stores share what they know. & Should \\ \hline
+6.2 & As a moderator, I want phone numbers and label words refused in posts, comments, names and
+hashtags, with a hint to file a claim instead, so that communities never accuse people. & Must \\
+\hline
+6.3 & As a moderator, I want member reports and AI flags in one queue, decided with a written reason,
+so that content is handled fairly and the AI never hides anything alone. & Should \\ \hline
+6.4 & As a buyer, I want to keep the proofs of a purchase and to record an unboxing video whose time
+is checked by the server, so that I hold strong evidence before any problem. & Should \\ \hline
+6.5 & As a buyer or a store owner, I want an Android application with the features of the website on
+the same API, so that I can use \TL{} on my phone. & Must \\ \hline
+6.6 & As a user, I want the website and the application in French, Arabic (right to left) and English,
+so that I can use them in my language. & Must \\ \hline
+6.7 & As a new user, I want a short guide, adapted to my role, that lights the parts of the real
+pages, so that I understand the platform quickly. & Could \\ \hline
+6.8 & As a phone user, I want push notifications, the sharing of a screenshot to the application and
+the blocking of screenshots on screens with private data, so that the application fits the phone. &
+Could \\ \hline
+\end{longtable}
+\endgroup
+
+\subsection{Sprint Design}
+\label{sec:c5-s6-design}
+
+\runin{Detailed Use Case Diagram}
+
+Figure~\ref{fig:c5-s6-usecase} presents the detailed use case diagram of Sprint 6. Reading needs no
+account, and a member is a buyer or a store owner. Publishing a post or a comment always includes
+the text check, and filming a video extends the proof locker. The moderator decides on reported
+content with a written reason, and the administrator creates the communities and names the members
+who animate them. The AI module is a secondary actor: it flags content for the moderators after
+publication and never hides or removes anything.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.83\textwidth]{c5-s6-usecase}
+  \caption{Detailed use case diagram of Sprint 6}
+  \label{fig:c5-s6-usecase}
+\end{figure}
+
+\runin{Textual Description -- Publish in a Community}
+
+Table~\ref{tab:c5-td-post} describes how a member publishes a post.
+
+\begingroup
+\small
+\begin{longtable}{|L{3.0cm}|J{12.0cm}|}
+\caption{Textual description of the use case ``Publish in a community''}\label{tab:c5-td-post}\\
+\hline
+\headrow \hcell{Item} & \hcell{Description} \\ \hline
+\endfirsthead
+\hline
+\headrow \hcell{Item} & \hcell{Description} \\ \hline
+\endhead
+\textbf{Use case} & Publish in a community \\ \hline
+\textbf{Actor} & Member (a verified store for a store post) \\ \hline
+\textbf{Objective} & Ask a question or share an experience of online shopping, in facts. \\ \hline
+\textbf{Precondition} & The member is signed in and not suspended. The community is not
+archived. \\ \hline
+\textbf{Main scenario} &
+1. The member opens the view \ui{Communautés} of the home and the writing box.\newline
+2. The member chooses the community and the kind of post (a question, a discussion, or a store post
+with a price for a verified store).\newline
+3. The member writes the title and the details and may add photos.\newline
+4. While the member types, the system checks the text with the server's rules and highlights a phone
+number or a label word.\newline
+5. The member publishes. The system checks the text again, the posting limits and the photos (a
+photo showing a phone number must be masked first).\newline
+6. The system saves the post, turns the @handles of verified stores into fact cards and queues the
+AI check.\newline
+7. The post appears in the feeds. \\ \hline
+\textbf{Postcondition} & The post is visible. Reactions sort it among other posts; they never
+change a trust tier, a store's facts or a rating. \\ \hline
+\textbf{Exception} &
+\textemdash{} A phone number in any form: \texttt{422 phone\_number\_not\_allowed}.\newline
+\textemdash{} A label word: \texttt{422 accusation\_not\_allowed} with \texttt{suggest: file\_claim};
+the box offers the claim window.\newline
+\textemdash{} Hourly or daily limit reached: \texttt{429 rate\_limited}. \\ \hline
+\end{longtable}
+\endgroup
+
+\runin{Textual Description -- Keep a Proof of Purchase}
+
+Table~\ref{tab:c5-td-proof} describes the proof locker, which gives the buyer of a store outside the
+platform what a Marché order records by itself.
+
+\begingroup
+\small
+\begin{longtable}{|L{3.0cm}|J{12.0cm}|}
+\caption{Textual description of the use case ``Keep a proof of purchase''}\label{tab:c5-td-proof}\\
+\hline
+\headrow \hcell{Item} & \hcell{Description} \\ \hline
+\endfirsthead
+\hline
+\headrow \hcell{Item} & \hcell{Description} \\ \hline
+\endhead
+\textbf{Use case} & Keep a proof of purchase \\ \hline
+\textbf{Actor} & Buyer (a store for its packing videos) \\ \hline
+\textbf{Objective} & Keep the proofs of a purchase and reuse them later in a claim. \\ \hline
+\textbf{Precondition} & The buyer is signed in. \\ \hline
+\textbf{Main scenario} &
+1. The buyer opens \ui{Mes preuves}, from \ui{Mes commandes}.\newline
+2. The buyer adds a purchase: one of her orders, or a purchase outside the platform given by the
+store's link, the day and a private note.\newline
+3. The buyer adds files (the confirmation in a chat, the payment receipt, the parcel label); each is
+uploaded as a private evidence row of the account.\newline
+4. The buyer may film the unboxing in the app (Figure~\ref{fig:c5-s6-seq-recorder}).\newline
+5. When a problem arises, the buyer chooses \ui{Depuis mes preuves} in the claim window: the same
+files join the claim, with no new upload. \\ \hline
+\textbf{Postcondition} & The files stay private: seen by the buyer, the staff, and the other party
+of a claim once a moderator approved it. \\ \hline
+\textbf{Exception} &
+\textemdash{} The purchase already holds 12 files (a setting): \texttt{409 proof\_files\_full}.\newline
+\textemdash{} A recording sent too late, or a session not finished within 15 minutes:
+\texttt{409 recording\_too\_late} or \texttt{409 recording\_expired}; the buyer films again. \\
+\hline
+\end{longtable}
+\endgroup
+
+\runin{Sequence Diagram -- Publish a Post}
+
+Figure~\ref{fig:c5-s6-seq-post} shows a post going through the text rules. These rules are
+deterministic, and the live check calls the same rules as the server, so what the member sees while
+typing is what the server will answer. A phone number is caught in any form: spaced, dotted, with
+\texttt{+216} or \texttt{00216}, in Arabic-Indic digits or glued to a word; dates, clock times and
+amounts are not taken for numbers. The label words are the setting
+\texttt{label\_words} (31 by default, in French, English, Arabic script and Arabizi), compared after
+normalization. The post and its outbox job are written in the same transaction, so the AI check of a
+saved post cannot be lost; an accusation found later becomes an AI report in the moderators' queue
+while the post stays visible.
+
+The feeds sort posts by a hot score $H$, stored with the post and updated in the same transaction as
+each interaction:
+\[
+  H = \log_2(1 + s) + \frac{t_c - t_0}{h}
+\]
+where $s$ is the weighted sum of the counted interactions, $t_c$ the creation time of the post, $t_0$
+a fixed origin and $h$ the half-life, 12 hours by default. Ordering by $H$ is the same as ordering by
+$(1 + s)/2^{a/h}$, where $a$ is the age of the post, so no periodic job has to score the posts again.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1\textwidth]{c5-s6-seq-post}
+  \caption{Sequence diagram of publishing a post}
+  \label{fig:c5-s6-seq-post}
+\end{figure}
+
+\runin{Sequence Diagram -- Film an Unboxing Video}
+
+Figure~\ref{fig:c5-s6-seq-recorder} shows the in-app recorder; the same flow serves a store filming
+its packing.
+The recorder does not trust the clock of the device. The server opens a capture session with its own
+time and a one-time nonce, and the moment the client asks for the upload is the end of the
+recording: it must come within the longest recording (120 seconds) plus a slack of 20 seconds, or
+the session is refused. The video goes straight to object storage through a presigned URL, as every
+evidence file does\cite{c3-s3-presigned}; the website drives the camera with the MediaRecorder
+interface\cite{c5-mdn-mediarecorder}, the phone with its own camera application. At completion the
+evidence service copies the bytes to a key no upload URL points to, checks the real type from the
+first bytes and computes the SHA-256 fingerprint\cite{c5-fips180}. The file is marked
+\texttt{captured\_in\_app} and starts at evidence level 2, unless another account already sent the
+same bytes. Videos stay private: no video is ever public on \TL{}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.83\textwidth]{c5-s6-seq-recorder}
+  \caption{Sequence diagram of the in-app recorder}
+  \label{fig:c5-s6-seq-recorder}
+\end{figure}
+
+\runin{Object Class Diagram -- Communities and Proofs}
+
+Figure~\ref{fig:c5-s6-class-community} shows the classes of the communities and of the proof locker.
+A reaction is one row per member, target and kind, with a \texttt{counted} flag. It counts only when
+it is not on the member's own content, the account is at least 3 days old and the same device has
+not already counted one on that target; otherwise it is kept for the member but weighs nothing in
+the ranking. Content reports are one per member and target, with a source (\texttt{user},
+\texttt{ai} or \texttt{animateur}); three open reports from accounts at least 3 days old hide the
+content until a moderator decides, whereas AI reports never hide anything. A proof file is not a copy: it points to an evidence row of the account,
+the same row a claim uses later, which is why attaching a kept file needs no new upload. A capture
+session is used once, and its evidence is set once.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.93\textwidth]{c5-s6-class-community}
+  \caption{Object class diagram of the communities and the proofs}
+  \label{fig:c5-s6-class-community}
+\end{figure}
+
+\runin{Architecture of the Phone Application}
+
+The phone application lives in the same repository, in \texttt{mobile/}, built with Expo SDK 57,
+React Native and Expo Router\cite{c2-expo,c2-reactnative,c5-expo-router}, Android first. Its routes
+are the website's URLs (\texttt{/disputes/[id]}, \texttt{/market}, \texttt{/orders/[id]}), so a link
+shared from the website opens the same page in the application. Five tabs replace the left menu:
+\ui{Accueil}, \ui{Vérifier}, \ui{Réclamer} (the raised red button), \ui{Communautés} and
+\ui{Profil}, which holds the rest of the menu; the moderators' pages stay on the website.
+
+The website is the source of what both clients share: the script \texttt{sync-shared.mjs} copies
+the words of the three languages, the design tokens, the icon table and the pure helpers into
+\texttt{mobile/}, and the application's checks fail when a copy is stale. What the phone adds keeps
+the same rules. Screens with private data (evidence originals, a buyer's contact, a watermarked
+report) set Android's \texttt{FLAG\_SECURE}, so their screenshots come out
+black\cite{c5-expo-screen-capture,c5-android-flag-secure}. Push notifications, a fourth channel next
+to the bell, WhatsApp and e-mail, go through the Expo push service\cite{c5-expo-push} and carry a
+neutral sentence, never a name, a number or a piece of evidence.
+
+\runin{Arabic, the Guide and Motion}
+
+In Arabic, both clients lay the screens out from right to left, with start and end sides instead of
+left and right. Data needs more care than words, because the Unicode bidirectional algorithm reorders
+neutral characters around strong letters\cite{c5-uax9}: phone numbers, references and dates go
+through one component that isolates them left to right\cite{c5-w3c-bidi}. Without it,
+\texttt{+216 22 123 456} would be drawn \texttt{456 123 22 +216} on an Arabic page.
+
+The guide \ui{Premiers pas} is one data list of steps shared by both clients. A step is a real page,
+the part it lights (marked by an anchor in the page) and two lines of words, so adding a step means
+adding one item and one anchor. The server computes the account's track (buyer, store not yet
+verified, or store) and keeps the position on the account, so the website and the phone resume at
+the same step; the guide never opens by itself for staff or on the ordering page. Both clients also
+share one motion language from the tokens, and nothing moves when the system asks for reduced
+motion\cite{c5-mdn-reduced-motion}.
+
+\subsection{Sprint Realization}
+\label{sec:c5-s6-realization}
+
+This part shows the screens of Sprint 6, first on the website, then in the phone application.
+Figure~\ref{fig:c5-composer} shows the writing box of the communities refusing a post that puts a
+Derja label on a store: the word is highlighted while the member types, and the box offers the claim
+window, where an accusation becomes a claim with evidence and a right of reply.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\textwidth]{screens/c5-composer}
+  \caption{A post refused for a label word, with the claim path}
+  \label{fig:c5-composer}
+\end{figure}
+
+Figure~\ref{fig:c5-recorder} shows, on a store's side of \ui{Mes preuves}, a packing video filmed
+with the in-app recorder: \ui{Filmé ici}, \ui{Niveau 2}, the start and end times taken from the
+server and the file's fingerprint. The demo data records it through the real recorder service.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.75\textwidth]{screens/c5-recorder}
+  \caption{A packing video filmed with the in-app recorder}
+  \label{fig:c5-recorder}
+\end{figure}
+
+Figure~\ref{fig:c5-guide-step} shows the first step of the guide on the real page \ui{Vérifier}: the
+page is dimmed except the scan box, and the popover gives the chapter, the position of the step and
+two lines of facts.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{screens/c5-guide-step}
+  \caption{A step of the guide on the page Vérifier}
+  \label{fig:c5-guide-step}
+\end{figure}
+
+Figure~\ref{fig:c5-app} shows the phone application: the Marché with the totals for the courier,
+\ui{Mes preuves} with \ui{Filmer le déballage}, and the orders in Arabic, laid out from right to left
+while references and amounts keep their reading order.
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[t]{0.28\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{screens/c5-app-market}\par\smallskip
+    {\small (a) \ui{Marché}}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.28\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{screens/c5-app-proofs}\par\smallskip
+    {\small (b) \ui{Mes preuves}}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.28\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{screens/c5-app-ar-orders}\par\smallskip
+    {\small (c) The orders in Arabic}
+  \end{minipage}
+  \caption{The Marché, Mes preuves and the Arabic layout in the phone application}
+  \label{fig:c5-app}
+\end{figure}
+
+At the end of Sprint 6, the phone application counted 911 unit tests run with Jest and 28 flows run
+with Playwright against its browser preview, among them an Arabic flow, an order on the Marché and
+the guide.
+
+\unnumberedsection{Conclusion}
+
+This chapter presented the last two sprints of \TL{}. Sprint 5 added the Marché and its orders paid
+at delivery, with one state machine for both kinds of order, the buyer's contact given to the store
+for one order only, and conversations that exist only around a product or an order. Sprint 6 added
+the communities, where deterministic rules send accusations to the claim path, the proof locker with
+a recorder that relies on the server's time, the guide \ui{Premiers pas}, and a phone application
+that shares the website's words and code. Both sprints keep the earlier rules on both clients: facts
+and never labels, evidence before any accusation, people never listed, and no money through the
+site.

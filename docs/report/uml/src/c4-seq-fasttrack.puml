@@ -1,0 +1,52 @@
+@startuml
+!include ../style.iuml
+' Sprint 4: evidence reading, deterministic checks, the router and the fast-track
+' (services/evidence_processing.py, services/ai/checks.py, router.py, fasttrack.py,
+' services/moderation.py). Figure fig:c4-seq-fasttrack. Six lifelines.
+mainframe sd Evidence Reading, Checks and Fast-Track
+autonumber
+
+database "PostgreSQL\n(outbox)" as DB
+participant "arq\nworker" as W
+control "Evidence\nprocessing" as EP
+participant "AI\nprovider" as AI
+control "checks.py\nrouter.py" as CK
+control "Moderation\nService" as MS
+
+ref over DB, W : File a Claim (Sprint 2)
+DB -> W : claim.submitted
+activate W
+W -> EP : each image
+activate EP
+EP -> EP : metadata, pHash,\nfaces, RapidOCR
+opt a key is set
+  EP -> AI : evidence_read
+  AI --> EP : text, numbers, dates
+end
+EP -> DB : merged reading
+deactivate EP
+W -> CK : run_checks()
+activate CK
+opt no type
+  CK -> CK : claim_type (medium)
+end
+CK -> DB : nine checks, confidence
+CK --> W : decision (high risk)
+deactivate CK
+alt fast-track conditions met
+  W -> MS : fast_track()
+  activate MS
+  MS -> DB : Revue finale, case no.
+  deactivate MS
+else only the required checks passed
+  W -> MS : publish_unverified()
+  activate MS
+  MS -> DB : Non v<U+00E9>rifi<U+00E9>
+  deactivate MS
+else otherwise
+  W -> DB : private, reason codes
+end
+W -> DB : name boxes, brief
+deactivate W
+ref over W, MS : Final review by a moderator
+@enduml

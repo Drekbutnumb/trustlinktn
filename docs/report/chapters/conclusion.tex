@@ -1,0 +1,47 @@
+% General Conclusion (unnumbered chapter).
+\unnumberedchapter{General Conclusion}
+
+This internship aimed to design and build TrustLinkTN, a cross-platform trust verification system for the informal
+e-commerce that runs on Facebook, Instagram, TikTok and Tayara in Tunisia. The starting point was a simple
+observation: buyers and sellers who meet on these platforms rely on cash on delivery and on warning posts in
+groups, and neither gives them verified information before a transaction. The project answered with a platform
+where a report is a claim backed by evidence, handled as a controlled dispute with a right of reply, and shown to
+the public as facts rather than as a judgement on a person.
+
+The three objectives of the validated proposal are met. The platform is registration-gated and evidence-mandatory:
+an account exists only after its phone number has been confirmed by an SMS code, and a claim cannot be sent
+without at least one photo or screenshot. Artificial intelligence reads and cross-checks the evidence: optical
+character recognition, the normalization of Tunisian Derja and Arabizi, deterministic checks on numbers, dates,
+amounts and reused pictures, and a provider router that sends work to internal models first and to external
+models only when they are configured. Identities are resolved across platforms through a graph of identifiers
+(store pages, phone numbers, payment handles, parcel labels) that moderators can confirm, refuse or split, and a
+weighted trust score, kept internal, places every store in a public tier that describes the state of its evidence.
+The expected outcomes of the proposal are delivered as a working prototype: evidence-based reports on stores and on
+buyers, cross-platform identity resolution, an AI-assisted reporting and moderation pipeline, and access-controlled
+handling of personal data, with phone numbers stored as a keyed hash and an encrypted value.
+
+The product also grew beyond the proposal when its screens were designed. Disputes against stores and delivery
+companies became public threads that show masked copies of the evidence; verified stores gained a catalogue and a
+\ui{Marché} where orders are paid at delivery only; conversations were limited to a product question or an order;
+communities gave buyers a place to ask before buying, without naming anyone; and a phone application, built on the
+same API, carries every feature of the website. The work was organized in six sprints and is covered by automated
+tests: 3,424 backend tests, 2,413 unit tests and 434 end-to-end scenarios for the website, and 920 unit tests and
+28 end-to-end flows for the phone application.
+
+The project has limits that a real launch would have to address. The prototype is demonstrated locally and is not
+deployed. The demonstration runs without keys for external language models, so the internal models and the rules
+do all the analysis. Real SMS and WhatsApp delivery depends on credentials that were not configured, the tracking of
+parcels through the carriers' systems was left out, and some platforms forbid automated reading of their pages,
+which limits the resolution of a listing to its seller. Publishing reports about real stores would also require
+the legal framework of personal data protection in Tunisia, starting with Organic Law No. 2004-63, to be applied
+before opening the service.
+
+Several perspectives follow from this work. A deployment with a declared data processing and a moderation team
+would allow the platform to be tested with real users. Agreements with delivery companies could bring their
+delivery and return data into the facts of each store. The internal models would improve with real, moderated
+claims, and the phone application could be published on the stores once its development build is signed.
+
+On a personal level, this project taught me to design software where fairness and privacy are requirements rather
+than features: every screen had to show facts without accusing anyone, and every piece of personal data had to have
+a clear reader. It also taught me to build in vertical slices, from the database to the screen, to keep business
+rules in one place, and to rely on tests before calling a feature finished.

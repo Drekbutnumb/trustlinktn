@@ -1,0 +1,79 @@
+@startuml
+!include ../style.iuml
+' Sprint 4: the AI module's classes (backend/app/models/ai.py, with the AI fields of claims.py).
+' Figure fig:c4-class-s4. Dashed: a logical reference (polymorphic target, "name@vN").
+skinparam linetype polyline
+hide methods
+
+class User {
+  role_code : String
+}
+
+class AiModel {
+  name : String
+  version : int
+  samples : int
+  metrics : JSON
+  storage_key : String
+  active : bool
+}
+
+class AiPrediction {
+  task : String
+  source : String
+  model : String
+  target_id : UUID
+  confidence : float
+}
+
+class AiFeedback {
+  signal : String
+  target_id : UUID
+  detail : JSON
+}
+
+class AiCache {
+  key : String
+  prompt_version : String
+  response : JSON
+}
+
+class AssistantMessage {
+  role : String
+  content : String
+}
+
+class WatcherAlert {
+  kind : String
+  dedup_key : String
+  resolved_at : DateTime
+}
+
+class DerjaTerm {
+  term : String
+  normalized : String
+  active : bool
+}
+
+class Claim {
+  claim_type_code : String
+  ai_checks : JSON
+  ai_confidence : float
+}
+
+class Evidence {
+  ocr_text : String
+  strength_level : int
+}
+
+AiPrediction "0..*" ..> "0..1" AiModel : name@version
+AiPrediction "0..*" ..> "0..1" Claim : target
+AiPrediction "0..*" ..> "0..1" Evidence : target
+Claim "1" -- "1..*" Evidence : through its entries
+AiModel "0..*" -- "0..1" User : trained by
+DerjaTerm "0..*" -- "0..1" User : added by
+User "0..1" -- "0..*" AiFeedback
+User "0..1" -- "0..*" AssistantMessage
+User "0..1" -- "0..*" WatcherAlert : resolves
+AiCache -[hidden]- DerjaTerm
+@enduml

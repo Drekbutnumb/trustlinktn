@@ -1,0 +1,51 @@
+@startuml
+!include ../style.iuml
+mainframe sd File a claim with presigned uploads
+autonumber
+
+actor "Buyer" as U
+boundary "Claim window" as P
+control "Claims API\n(Evidence, Claims)" as A
+participant "Object storage\n(S3 API)" as S3
+database "PostgreSQL" as DB
+participant "Worker" as W
+
+loop for each file
+  U -> P : adds a file
+  activate P
+  P -> A : POST /evidence/uploads
+  activate A
+  A -> DB : INSERT evidence\n(pending_upload)
+  A --> P : presigned PUT URL (15 min)
+  deactivate A
+  P -> S3 : PUT the bytes
+  P -> A : POST /evidence/{id}/complete
+  activate A
+  A -> S3 : copy to a frozen key
+  A -> A : size, magic bytes,\nSHA-256
+  A -> DB : uploaded (duplicate_of_id?),\noutbox evidence.uploaded
+  A --> P : evidence
+  deactivate A
+  deactivate P
+  W -> DB : takes the outbox row
+  activate W
+  W -> S3 : reads it
+  W -> DB : metadata, pHash, faces,\nOCR lines as suggested masks
+  deactivate W
+end
+
+U -> P : "Envoyer la réclamation"
+activate P
+P -> A : POST /claims
+activate A
+A -> A : one photo at least,\nevidence groups of the type
+A -> DB : target identifier, its cluster
+A -> A : not oneself, no double,\ndaily limit
+A -> DB : INSERT claim\n(submitted, private),\nopening entry,\nevidence links,\noutbox row, COMMIT
+A --> P : 201 (claim)
+deactivate A
+P --> U : "Réclamation envoyée"
+deactivate P
+
+ref over A, W : Automatic evidence checks (Chapter 4)
+@enduml

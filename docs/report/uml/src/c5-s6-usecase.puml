@@ -1,0 +1,46 @@
+@startuml
+!include ../style.iuml
+' Sprint 6: communities, proofs and the guide (chapter 5, figure fig:c5-s6-usecase).
+' Labels with plain line ends: Graphviz ortho lines do not place edge labels well (as in chapter 4).
+' Left to right: actors, then the base use cases, then the included / extending ones on their right.
+skinparam linetype polyline
+skinparam nodesep 12
+skinparam ranksep 70
+left to right direction
+
+actor "Visitor" as Visitor
+actor "Member" as Member
+actor "Moderator" as Mod
+actor "Administrator" as Admin
+actor "AI module" as AI <<secondary>>
+
+Member -|> Visitor
+
+rectangle "TrustLinkTN -- Sprint 6: Communities, Proofs and Onboarding" {
+  usecase "Read communities\nand posts" as UC1
+  usecase "Publish a post\nor a comment" as UC2
+  usecase "React, follow and\nreport content" as UC5
+  usecase "Keep a proof\nof purchase" as UC6
+  usecase "Follow the guide\nPremiers pas" as UC8
+  usecase "Check the text\n(numbers, label words)" as UC3
+  usecase "Film an unboxing\nor packing video" as UC7
+  usecase "Decide on reported\ncontent" as UC9
+  usecase "Flag content for\nthe moderators" as UC11
+  usecase "Create communities,\nname animateurs" as UC10
+}
+
+Visitor --> UC1
+Member --> UC2
+Member --> UC5
+Member --> UC6
+Member --> UC8
+
+UC2 ..> UC3 : <<include>>
+UC6 <.. UC7 : <<extend>>
+UC9 <-- Mod
+UC11 <-- AI
+UC10 <-- Admin
+UC5 -[hidden]-> UC9
+UC5 -[hidden]-> UC11
+UC1 -[hidden]-> UC10
+@enduml

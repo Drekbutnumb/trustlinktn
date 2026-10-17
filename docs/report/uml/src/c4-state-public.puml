@@ -1,0 +1,37 @@
+@startuml
+!include ../style.iuml
+' Sprint 3: the public states of a dispute against a store or a delivery company
+' (services/public_disputes.py public_state, services/moderation.py approve / fast_track /
+' publish_unverified / final_review). Figure fig:c4-state-public.
+' Left to right: no crossing lines. Confirmer and Retirer are the moderator's final review.
+skinparam linetype polyline
+hide empty description
+left to right direction
+
+state "Private" as PRIV
+state "Non v<U+00E9>rifi<U+00E9>" as NV
+state "Revue finale" as RF
+state "V<U+00E9>rifi<U+00E9> par\nun mod<U+00E9>rateur" as VER
+state "Removed" as REM
+
+PRIV : reporter, staff;
+PRIV : the other side knows
+PRIV : a claim exists
+NV : public, weight 0
+RF : public, weight 0
+VER : public, counts in
+VER : score and tier
+REM : not public,
+REM : history kept
+
+[*] --> PRIV : filed with\na photo
+PRIV --> NV : required\nchecks passed
+PRIV --> RF : fast-track\nconditions
+PRIV --> VER : moderator\napproves
+NV --> VER : Confirmer
+RF --> VER : Confirmer
+NV --> REM : Retirer\n(reason)
+RF --> REM : Retirer\n(reason)
+PRIV --> REM : dismissed
+VER --> REM : dismissed\n(reason)
+@enduml
