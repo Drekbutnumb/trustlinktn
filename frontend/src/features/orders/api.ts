@@ -11,7 +11,7 @@ const id = (orderId: string) => ({ path: { order_id: orderId } });
 
 /** One page of "Mes commandes": a group (`tab`), a search (`q`), older than `before`. */
 export type MineQuery = {
-  tab?: "all" | "to_do" | "on_the_way" | "done";
+  tab?: "all" | "to_do" | "waiting" | "on_the_way" | "done";
   q?: string;
   before?: string;
   limit?: number;
@@ -255,7 +255,8 @@ export function whatsappAgain(orderId: string) {
 }
 
 /** "Noter la boutique": the review of a finished order (stars, "comme annoncé", a text, photos a
- * moderator checks before they show). One per order. */
+ * moderator checks before they show). One per order: the order says whether it has one (`rated`),
+ * so the page never asks `GET …/review` to find out (a 404 on every order page). */
 export function writeReview(
   orderId: string,
   body: { stars: number; as_described: boolean; text: string; photo_media_ids: string[] },
@@ -263,9 +264,6 @@ export function writeReview(
   return unwrap(
     api.POST("/api/v1/me/orders/{order_id}/review", { params: id(orderId), body: body as never }),
   );
-}
-export function myReview(orderId: string, signal?: AbortSignal) {
-  return unwrap(api.GET("/api/v1/me/orders/{order_id}/review", { params: id(orderId), signal }));
 }
 
 /** The order's conversation as drawn inside the order page: its newest messages and events, and

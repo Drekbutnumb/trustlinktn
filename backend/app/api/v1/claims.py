@@ -653,9 +653,15 @@ class ClaimCountsOut(BaseModel):
     """The four numbers of "Mes litiges" (my claims = filed by me + about me, no overlap: a
     claim is in exactly one of to_answer, open, finished)."""
 
-    to_answer: int = Field(description="À vous: it is your move (the menu badge counts the same)")
+    to_answer: int = Field(
+        description="À vous: it is your move, a late first answer still possible included (the "
+        "menu badge and the disputes of /me/todo count the same claims)"
+    )
     open: int = Field(description="En cours: still open and not waiting for you")
-    finished: int = Field(description="Terminés: closed, whatever the outcome")
+    finished: int = Field(
+        description="Terminés: closed, whatever the outcome (a late answer still possible is in "
+        "to_answer)"
+    )
     drafts: int = Field(description="Brouillons: your claim drafts (GET /me/claim-drafts)")
     moved_since_visit: int = Field(
         description="how many of your claims and of the public disputes you follow moved since "

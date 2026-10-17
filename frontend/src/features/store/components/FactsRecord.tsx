@@ -9,7 +9,7 @@ import { useFormatter } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 import { WHYS } from "../data";
-import { monthBars, outOfTen, replyFill, replySpeed } from "../rules";
+import { monthBars, outOfTen, rawCounts, replyFill, replySpeed } from "../rules";
 import styles from "./Store.module.css";
 
 type Any = Record<string, unknown>;
@@ -39,7 +39,12 @@ export function FactsRecord({ facts }: { facts: Any }) {
   const disputes = obj(facts.disputes);
   const state = str(facts.evidence_state);
   const bars = monthBars((orders.by_month as { month: string; n: number }[] | undefined) ?? []);
-  const ten = outOfTen(num(pictured.yes), num(pictured.answered));
+  const minAnswers = num(pictured.min_answers) || 1;
+  const ten = outOfTen(num(pictured.yes), num(pictured.answered), minAnswers);
+  // fewer answers than the setting: the two counts ("1 sur 2"), never a score out of ten
+  const raw = rawCounts(num(pictured.yes), num(pictured.answered), minAnswers);
+  const boxes = raw ? Math.min(raw.answered, 10) : 10;
+  const filled = raw ? raw.yes : (ten ?? 0);
   const reply = facts.reply_hours == null ? null : Math.max(1, Math.round(num(facts.reply_hours)));
   const speed = replySpeed(facts.reply_hours as number | null | undefined);
   const avg = num(ratings.average);
@@ -111,14 +116,17 @@ export function FactsRecord({ facts }: { facts: Any }) {
           </p>
         </Cell>
         <Cell k={t("asPictured")}>
-          <Value v={ten ?? "—"} small={ten != null ? t("outOf10") : undefined} />
+          <Value
+            v={raw ? raw.yes : (ten ?? "—")}
+            small={raw ? t("outOfN", { n: raw.answered }) : ten != null ? t("outOf10") : undefined}
+          />
           <span className={cn(VIZ, "gap-1")} aria-hidden>
-            {Array.from({ length: 10 }, (_, i) => (
+            {Array.from({ length: boxes }, (_, i) => (
               <i
                 key={i}
                 className={cn(
                   "h-[17px] w-[13px] rounded-bar border-[1.5px]",
-                  ten != null && i < ten
+                  (ten != null || raw) && i < filled
                     ? "border-green bg-[color-mix(in_srgb,var(--green)_30%,transparent)]"
                     : "border-dashed border-line-hi",
                 )}

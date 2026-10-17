@@ -13,6 +13,7 @@
         "cash": "À préparer",
         "zero": {
           "toYou": "Rien à répondre",
+          "waiting": "Rien en attente",
           "onTheWay": "Rien en route",
           "cash": "Rien à préparer"
         }
@@ -36,6 +37,7 @@
         "cash": "للتحضير",
         "zero": {
           "toYou": "لا شيء للردّ عليه",
+          "waiting": "لا شيء قيد الانتظار",
           "onTheWay": "لا شيء في الطريق",
           "cash": "لا شيء للتحضير"
         }
@@ -59,6 +61,7 @@
         "cash": "To prepare",
         "zero": {
           "toYou": "Nothing to answer",
+          "waiting": "Nothing waiting",
           "onTheWay": "Nothing on the way",
           "cash": "Nothing to prepare"
         }

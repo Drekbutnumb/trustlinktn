@@ -19,6 +19,7 @@ import {
   countsOf,
   detectedPlatform,
   dropsUpload,
+  followedOf,
   followsStore,
   humanize,
   initialsOf,
@@ -356,6 +357,22 @@ describe("the report", () => {
     // unknown: signed out or not loaded yet, or a store with nothing public
     expect(followsStore(null, "p-chic")).toBeNull();
     expect(followsStore(checks, null)).toBeNull();
+  });
+
+  it("starts '+ Suivre' from the report's own state, her tap winning", () => {
+    const following = { viewer: { following: true } };
+    const notFollowing = { viewer: { following: false } };
+    // the report says it (`POST /lookup/store` `viewer`, signed in): "Suivie" at once
+    expect(followedOf(null, following, null)).toBe(true);
+    expect(followedOf(null, notFollowing, null)).toBe(false);
+    // the report wins over checks read earlier
+    expect(followedOf(null, notFollowing, true)).toBe(false);
+    // a report read before the session came back (no viewer): her checks say it
+    expect(followedOf(null, { viewer: null }, true)).toBe(true);
+    expect(followedOf(null, {}, null)).toBe(false);
+    // what she tapped here wins until the next report
+    expect(followedOf(false, following, true)).toBe(false);
+    expect(followedOf(true, notFollowing, false)).toBe(true);
   });
 
   it("words a known claim status, humanizes any other", () => {

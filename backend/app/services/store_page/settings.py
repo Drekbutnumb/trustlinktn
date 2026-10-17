@@ -16,6 +16,9 @@ DEFAULTS: dict[str, Any] = {
     # SPG-2: months of "orders per month" on the record, and the days the delivery median reads.
     "store_facts_months": 12,
     "store_facts_median_days": 365,
+    # "Comme sur la photo": fewer shown answers than this, and the record gives the two counts
+    # ("1 sur 2") instead of a score out of ten.
+    "store_facts_as_pictured_min_answers": 5,
     # SPG-4: how many of my orders / disputes with a store "vous et cette boutique" lists.
     "store_page_you_and_store_max": 5,
     # C7 "Afficher le numéro": how many times one reader (account, else device) may ask for a

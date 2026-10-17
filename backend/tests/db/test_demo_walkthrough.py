@@ -137,7 +137,7 @@ async def s01_is_this_store_safe(w: Walk):
     cc = chic["claims_by_buyers"]
     assert cc["tier"] == "resolved" and any("refund" in k for k in cc["by_outcome"]), cc
     assert chic["photos"]["originals_registered"] == 6
-    assert chic["commerce"]["orders_delivered_confirmed"] == 7
+    assert chic["commerce"]["orders_delivered_confirmed"] == 5  # finished: received by the buyer
     assert chic["commerce"]["ratings"]["count"] >= 4 and chic["commerce"]["ratings"]["average"]
     # facts only: no label word in the whole answer
     text = str(best).lower() + str(chic).lower()

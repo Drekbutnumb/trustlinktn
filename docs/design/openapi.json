@@ -18084,7 +18084,7 @@
      "orders, ratings, trust cards"
     ],
     "summary": "My orders (as a buyer)",
-    "description": "Signed-in, active user. Your orders as a buyer (placed on the Marché, or recorded for your\nphone number by a store), newest first. Each card has the store, the first product and the\nnumber of lines, the state's name in three languages, the expected day, the total (the lines\nplus the delivery fee: given to the delivery person), the tracking number, the last event and\n`next_action`: `answer_received` (it says delivered: did you get it?), `answer_as_pictured`\n(\"comme sur la photo ?\"), `confirm` (a store typed this order for your number: confirm it with\n`POST /me/orders/{id}/confirm`), `cancel_possible` (the store has not confirmed yet), or null.\n`confirm_by` is when an unconfirmed Marché order cancels itself; `receipt_number` is set once\nthe store issued the receipt.\n\nThe groups (`tab`): `to_do` is what waits for you, `done` is closed orders and delivered ones\nwith nothing left to answer, `on_the_way` is the rest. `q` finds a product, a store's name or\nan order number.",
+    "description": "Signed-in, active user. Your orders as a buyer (placed on the Marché, or recorded for your\nphone number by a store), newest first. Each card has the store, the first product and the\nnumber of lines, the state's name in three languages, the expected day, the total (the lines\nplus the delivery fee: given to the delivery person), the tracking number, the last event and\n`next_action`: `answer_received` (it says delivered: did you get it?), `answer_as_pictured`\n(\"comme sur la photo ?\"), `confirm` (a store typed this order for your number: confirm it with\n`POST /me/orders/{id}/confirm`), `cancel_possible` (the store has not confirmed yet), or null.\n`confirm_by` is when an unconfirmed Marché order cancels itself; `receipt_number` is set once\nthe store issued the receipt.\n\nThe groups (`tab`): `to_do` is what waits for you, `waiting` what waits for the store (to\nconfirm or to prepare: not shipped yet), `on_the_way` the shipped ones, `done` is closed orders\nand delivered ones with nothing left to answer. `q` finds a product, a store's name or an\norder number.",
     "operationId": "listMyOrders",
     "security": [
      {
@@ -18100,15 +18100,16 @@
        "enum": [
         "all",
         "to_do",
+        "waiting",
         "on_the_way",
         "done"
        ],
        "type": "string",
-       "description": "all, or one group: to_do (waits for you), on_the_way, done",
+       "description": "all, or one group: to_do (waits for you), waiting (the store confirms or prepares it), on_the_way (shipped), done",
        "default": "all",
        "title": "Tab"
       },
-      "description": "all, or one group: to_do (waits for you), on_the_way, done"
+      "description": "all, or one group: to_do (waits for you), waiting (the store confirms or prepares it), on_the_way (shipped), done"
      },
      {
       "name": "q",
@@ -18204,8 +18205,8 @@
     "tags": [
      "orders, ratings, trust cards"
     ],
-    "summary": "The four facts above my orders",
-    "description": "Signed-in. The counts of the groups (`all`, `to_do`, `on_the_way`, `done`), the cash to\nprepare for the delivery people (confirmed and shipped orders), and the nearest expected day.",
+    "summary": "The facts above my orders",
+    "description": "Signed-in. The counts of the groups (`all`, `to_do`, `waiting`, `on_the_way`, `done`), the\ncash to prepare for the delivery people (confirmed and shipped orders), and the nearest\nexpected day.",
     "operationId": "getMyOrdersSummary",
     "responses": {
      "200": {
@@ -43274,7 +43275,7 @@
      "to_answer": {
       "type": "integer",
       "title": "To Answer",
-      "description": "À vous: it is your move (the menu badge counts the same)"
+      "description": "À vous: it is your move, a late first answer still possible included (the menu badge and the disputes of /me/todo count the same claims)"
      },
      "open": {
       "type": "integer",
@@ -43284,7 +43285,7 @@
      "finished": {
       "type": "integer",
       "title": "Finished",
-      "description": "Terminés: closed, whatever the outcome"
+      "description": "Terminés: closed, whatever the outcome (a late answer still possible is in to_answer)"
      },
      "drafts": {
       "type": "integer",
@@ -45680,7 +45681,8 @@
     "properties": {
      "orders_delivered_confirmed": {
       "type": "integer",
-      "title": "Orders Delivered Confirmed"
+      "title": "Orders Delivered Confirmed",
+      "description": "finished orders: delivered and received by the buyer (the facts record's count, commerce_facts.finished_sql)"
      },
      "distinct_buyers": {
       "type": "integer",
@@ -46981,7 +46983,7 @@
      "orders_finished": {
       "type": "integer",
       "title": "Orders Finished",
-      "description": "orders delivered and confirmed by the buyer"
+      "description": "finished orders: delivered and received by the buyer (the facts record's count, commerce_facts.finished_sql)"
      }
     },
     "type": "object",
@@ -47070,7 +47072,8 @@
      },
      "disputes_to_answer": {
       "type": "integer",
-      "title": "Disputes To Answer"
+      "title": "Disputes To Answer",
+      "description": "my disputes (reporter or reported party) where the next move is mine: the same claims as `to_answer` of /me/claims/counts and the disputes of /me/todo (a late first answer still possible included)"
      },
      "orders_to_act": {
       "type": "integer",
@@ -47085,7 +47088,8 @@
         "type": "null"
        }
       ],
-      "title": "Store To Do"
+      "title": "Store To Do",
+      "description": "store accounts only (null otherwise): 1 while not verified, then the tasks of its Aujourd'hui (GET /me/store/today, every group; the tasks put off until tomorrow left out)"
      },
      "messages_unread": {
       "anyOf": [
@@ -53671,6 +53675,17 @@
         "type": "null"
        }
       ]
+     },
+     "viewer": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LookupViewerOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "store lookups, signed in, of a store TrustLinkTN names (`store.profile_id`): the reader's own state (the follow button starts from it); null otherwise"
      }
     },
     "type": "object",
@@ -53722,6 +53737,20 @@
     ],
     "title": "LookupTimelineEventOut",
     "description": "A dated fact. `values` by kind: owner_verified {kind: social | native}; name_change\n{from, to: handles}; first_report {month}; first_public_dispute {case_number}; resolved and\ndecided {outcome, case_number?}. A claim that is not a public dispute only gives a month."
+   },
+   "LookupViewerOut": {
+    "properties": {
+     "following": {
+      "type": "boolean",
+      "title": "Following",
+      "description": "you follow this store (PUT / DELETE /stores/{id}/follow)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "following"
+    ],
+    "title": "LookupViewerOut"
    },
    "LookupWords": {
     "properties": {
@@ -55642,7 +55671,8 @@
      },
      "rated": {
       "type": "boolean",
-      "title": "Rated"
+      "title": "Rated",
+      "description": "a review of this order exists (written by you, of either shape): GET /me/orders/{id}/review answers it; false: that route answers 404, offer \"Noter la boutique\" instead (once the order is received)"
      },
      "items": {
       "items": {
@@ -57031,7 +57061,8 @@
     "properties": {
      "orders_confirmed": {
       "type": "integer",
-      "title": "Orders Confirmed"
+      "title": "Orders Confirmed",
+      "description": "finished orders: delivered and received by the buyer (the facts record's count, commerce_facts.finished_sql)"
      },
      "buyers": {
       "type": "integer",
@@ -57049,7 +57080,7 @@
      "ratings_count"
     ],
     "title": "MarketStoreNumbersOut",
-    "description": "The store's public numbers, from orders buyers confirmed and ratings (never who)."
+    "description": "The store's public numbers, from the orders buyers received and ratings (never who)."
    },
    "MarketStoreOut": {
     "properties": {
@@ -59883,7 +59914,8 @@
      },
      "rated": {
       "type": "boolean",
-      "title": "Rated"
+      "title": "Rated",
+      "description": "a review of this order exists (written by you, of either shape): GET /me/orders/{id}/review answers it; false: that route answers 404, offer \"Noter la boutique\" instead (once the order is received)"
      },
      "items": {
       "items": {
@@ -60213,7 +60245,8 @@
      },
      "rated": {
       "type": "boolean",
-      "title": "Rated"
+      "title": "Rated",
+      "description": "a review of this order exists (written by you, of either shape): GET /me/orders/{id}/review answers it; false: that route answers 404, offer \"Noter la boutique\" instead (once the order is received)"
      },
      "items": {
       "items": {
@@ -60458,9 +60491,15 @@
       "type": "integer",
       "title": "To Do"
      },
+     "waiting": {
+      "type": "integer",
+      "title": "Waiting",
+      "description": "the store's move: to confirm the order, or to prepare it (not shipped yet)"
+     },
      "on_the_way": {
       "type": "integer",
-      "title": "On The Way"
+      "title": "On The Way",
+      "description": "shipped: the parcel is with the delivery company"
      },
      "done": {
       "type": "integer",
@@ -60490,6 +60529,7 @@
     "required": [
      "all",
      "to_do",
+     "waiting",
      "on_the_way",
      "done",
      "to_pay_on_delivery",
@@ -63720,12 +63760,18 @@
      "answered": {
       "type": "integer",
       "title": "Answered"
+     },
+     "min_answers": {
+      "type": "integer",
+      "title": "Min Answers",
+      "description": "setting store_facts_as_pictured_min_answers: with fewer `answered`, show the two counts ('1 sur 2'), never a score out of ten"
      }
     },
     "type": "object",
     "required": [
      "yes",
-     "answered"
+     "answered",
+     "min_answers"
     ],
     "title": "PageAsPicturedOut",
     "description": "\"Reçu comme sur la photo ?\": answers shown (both sides answered, or the 7-day timer)."
@@ -79197,6 +79243,18 @@
        }
       ]
      },
+     "buyer_phone_tail": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Buyer Phone Tail",
+      "description": "order book only: the last 3 digits of the number the store itself typed ('client · …103'); never on a Marché order (its buyer is `buyer`)"
+     },
      "lines_summary": {
       "$ref": "#/components/schemas/StoreOrderLinesSummaryOut"
      },
@@ -79356,18 +79414,6 @@
        }
       ],
       "description": "a Marché order the buyer received: the two answers; null otherwise"
-     },
-     "buyer_phone_tail": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Buyer Phone Tail",
-      "description": "order book only: the last 3 digits of the number the store itself typed; never on a Marché order"
      }
     },
     "type": "object",
@@ -79379,6 +79425,7 @@
      "status_name",
      "created_at",
      "buyer",
+     "buyer_phone_tail",
      "lines_summary",
      "total",
      "fee",
@@ -79392,8 +79439,7 @@
      "city",
      "channel",
      "parcel_photo",
-     "went_well",
-     "buyer_phone_tail"
+     "went_well"
     ],
     "title": "StoreBoardRowOut",
     "description": "A card of the board: the order's row, plus what the card shows. No buyer record here (it is\nread only inside one confirmed order, and logged)."
@@ -79546,7 +79592,8 @@
      },
      "orders_delivered_confirmed": {
       "type": "integer",
-      "title": "Orders Delivered Confirmed"
+      "title": "Orders Delivered Confirmed",
+      "description": "finished orders: delivered and received by the buyer (the facts record's count, commerce_facts.finished_sql)"
      },
      "ratings": {
       "$ref": "#/components/schemas/RatingsOut"
@@ -81211,6 +81258,18 @@
        }
       ]
      },
+     "buyer_phone_tail": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Buyer Phone Tail",
+      "description": "order book only: the last 3 digits of the number the store itself typed ('client · …103'); never on a Marché order (its buyer is `buyer`)"
+     },
      "lines_summary": {
       "$ref": "#/components/schemas/StoreOrderLinesSummaryOut"
      },
@@ -81431,6 +81490,7 @@
      "status_name",
      "created_at",
      "buyer",
+     "buyer_phone_tail",
      "lines_summary",
      "total",
      "fee",
@@ -81558,6 +81618,18 @@
        }
       ]
      },
+     "buyer_phone_tail": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Buyer Phone Tail",
+      "description": "order book only: the last 3 digits of the number the store itself typed ('client · …103'); never on a Marché order (its buyer is `buyer`)"
+     },
      "lines_summary": {
       "$ref": "#/components/schemas/StoreOrderLinesSummaryOut"
      },
@@ -81676,6 +81748,7 @@
      "status_name",
      "created_at",
      "buyer",
+     "buyer_phone_tail",
      "lines_summary",
      "total",
      "fee",

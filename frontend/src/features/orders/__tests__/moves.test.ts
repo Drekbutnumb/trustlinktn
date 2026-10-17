@@ -89,6 +89,7 @@ describe("Mes commandes", () => {
     expect(LIST_TABS).toEqual({
       all: "all",
       toYou: "to_do",
+      waiting: "waiting",
       onTheWay: "on_the_way",
       done: "done",
     });

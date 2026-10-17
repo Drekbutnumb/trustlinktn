@@ -358,7 +358,7 @@ async def issue_receipt(
 # The buyer's schemas (items, one order) live in market_order_schemas.py; the moves only the buyer
 # makes on a Marché order (cancel, "comme sur la photo ?", contest) in market_orders.py.
 
-OrdersTab = Literal["all", "to_do", "on_the_way", "done"]
+OrdersTab = Literal["all", "to_do", "waiting", "on_the_way", "done"]
 
 
 @router.get("/me/orders", response_model=list[MyOrderOut], summary="My orders (as a buyer)")
@@ -367,7 +367,10 @@ async def list_my_orders(
     buyer: Buyer,
     tab: Annotated[
         OrdersTab,
-        Query(description="all, or one group: to_do (waits for you), on_the_way, done"),
+        Query(
+            description="all, or one group: to_do (waits for you), waiting (the store confirms or "
+            "prepares it), on_the_way (shipped), done"
+        ),
     ] = "all",
     q: Annotated[
         str | None,
@@ -388,20 +391,22 @@ async def list_my_orders(
     `confirm_by` is when an unconfirmed Marché order cancels itself; `receipt_number` is set once
     the store issued the receipt.
 
-    The groups (`tab`): `to_do` is what waits for you, `done` is closed orders and delivered ones
-    with nothing left to answer, `on_the_way` is the rest. `q` finds a product, a store's name or
-    an order number."""
+    The groups (`tab`): `to_do` is what waits for you, `waiting` what waits for the store (to
+    confirm or to prepare: not shipped yet), `on_the_way` the shipped ones, `done` is closed orders
+    and delivered ones with nothing left to answer. `q` finds a product, a store's name or an
+    order number."""
     return await buyer.items(await buyer.page(user, tab=tab, q=q, limit=limit, before=before))
 
 
 @router.get(
     "/me/orders/summary",
     response_model=MyOrdersSummaryOut,
-    summary="The four facts above my orders",
+    summary="The facts above my orders",
 )
 async def get_my_orders_summary(user: CurrentUser, buyer: Buyer) -> MyOrdersSummaryOut:
-    """Signed-in. The counts of the groups (`all`, `to_do`, `on_the_way`, `done`), the cash to
-    prepare for the delivery people (confirmed and shipped orders), and the nearest expected day."""
+    """Signed-in. The counts of the groups (`all`, `to_do`, `waiting`, `on_the_way`, `done`), the
+    cash to prepare for the delivery people (confirmed and shipped orders), and the nearest
+    expected day."""
     return await buyer.summary(user)
 
 

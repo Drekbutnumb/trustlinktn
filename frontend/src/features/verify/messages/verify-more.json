@@ -91,7 +91,7 @@
           "reviewed": "{n, plural, =0 {aucun signalement examiné} one {# signalement examiné} other {# signalements examinés}}",
           "answers": "{answered}/{n} réponses de la boutique",
           "photos": "{n, plural, one {# photo vue ailleurs} other {# photos vues ailleurs}}",
-          "orders": "{n, plural, one {# commande confirmée} other {# commandes confirmées}}"
+          "orders": "{n, plural, one {# commande reçue} other {# commandes reçues}}"
         },
         "countsAria": "Signalements par type, par état et par issue",
         "countLine": "{n} × {label}",
@@ -307,7 +307,7 @@
           "reviewed": "{n, plural, =0 {لا بلاغ مفحوص} one {بلاغ مفحوص واحد} two {بلاغان مفحوصان} few {# بلاغات مفحوصة} many {# بلاغًا مفحوصًا} other {# بلاغ مفحوص}}",
           "answers": "{answered}/{n} ردود من المتجر",
           "photos": "{n, plural, one {صورة واحدة ظهرت في مكان آخر} two {صورتان ظهرتا في مكان آخر} few {# صور ظهرت في مكان آخر} many {# صورة ظهرت في مكان آخر} other {# صورة ظهرت في مكان آخر}}",
-          "orders": "{n, plural, one {طلبية واحدة مؤكدة} two {طلبيتان مؤكدتان} few {# طلبيات مؤكدة} many {# طلبية مؤكدة} other {# طلبية مؤكدة}}"
+          "orders": "{n, plural, one {طلبية واحدة مُستلَمة} two {طلبيتان مُستلَمتان} few {# طلبيات مُستلَمة} many {# طلبية مُستلَمة} other {# طلبية مُستلَمة}}"
         },
         "countsAria": "البلاغات حسب النوع والحالة والنتيجة",
         "countLine": "{n} × {label}",
@@ -523,7 +523,7 @@
           "reviewed": "{n, plural, =0 {no reviewed report} one {# reviewed report} other {# reviewed reports}}",
           "answers": "{answered}/{n} answers from the store",
           "photos": "{n, plural, one {# photo seen elsewhere} other {# photos seen elsewhere}}",
-          "orders": "{n, plural, one {# confirmed order} other {# confirmed orders}}"
+          "orders": "{n, plural, one {# order received} other {# orders received}}"
         },
         "countsAria": "Reports by type, state and outcome",
         "countLine": "{n} × {label}",

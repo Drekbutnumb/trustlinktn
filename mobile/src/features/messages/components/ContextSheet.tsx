@@ -12,12 +12,12 @@ import { PriceTag } from "@/components/brand";
 import { Button, Icon, Label, Sheet, Text } from "@/components/ui";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
-import { orderHref, storeHref } from "@/lib/routes";
+import { storeHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
 import { showContact, type ConversationStream } from "../api";
 import { STEP_STATUS } from "../data";
-import { disputeFrom, partySeed, productLinks } from "../logic";
+import { contactPhone, disputeFrom, orderLinkOf, partySeed, productLinks } from "../logic";
 import { RAIL, RULES } from "../web/data";
 import { initials, otherName, railOf, stepState } from "../web/rules";
 import { Kv, Node, Perf, TintTile, Thumb, VerifiedTag } from "./parts";
@@ -159,10 +159,13 @@ function OrderSlip({ conv, go }: { conv: Conv; go: (href: string) => void }) {
           <Perf inset={16} notch="paper" />
           <Label tone="faint">{t("ctx.contactK")}</Label>
           <View style={{ height: 6 }} />
+          {/* "+216 23 510 102", grouped like the order page's, left to right in Arabic too */}
           <Kv
             k={t("ctx.phone")}
-            v={contact?.phone || "+216 •• ••• •••"}
+            v={contactPhone(contact?.phone)}
             mono
+            ltr
+            testID="conversation-phone"
             hint={contact?.phone ? tApp("call") : undefined}
             onPress={
               contact?.phone
@@ -222,7 +225,7 @@ function OrderSlip({ conv, go }: { conv: Conv; go: (href: string) => void }) {
           label={t(
             store && o.status === "pending_confirmation" ? "ctx.confirmOrder" : "ctx.seeOrder",
           )}
-          onPress={() => go(store ? `${orderHref(o.id)}?as=store` : orderHref(o.id))}
+          onPress={() => go(orderLinkOf(conv.side, o.id))}
         />
         <Button
           block

@@ -41,12 +41,14 @@ from app.core.errors import NotFoundError, ValidationFailedError
 from app.core.rate_limit import hit
 from app.models.commerce import Order, OrderContactView, OrderEvent
 from app.models.community import Media
+from app.models.identity import Profile
 from app.models.images import Notification
 from app.models.messaging import Conversation, ConversationMessage
 from app.models.users import User
 from app.services.auth import ForbiddenError
 from app.services.catalogue.visibility import get_public_product, owns_store
 from app.services.claims import ConflictError
+from app.services.commerce_facts import finished_orders
 from app.services.conversations import queries
 from app.services.conversations.common import (
     BUYER,
@@ -70,6 +72,7 @@ from app.services.market_orders.store_rules import data_open
 from app.services.my_store import StoreNotVerifiedError
 from app.services.paging import decode_cursor, encode_cursor
 from app.services.settings import get_setting
+from app.services.store_page.common import profile_ids_of
 
 PAGE = 20
 STREAM_PAGE = 30
@@ -449,22 +452,15 @@ class ConversationService:
         self, conv: Conversation, stores: dict[uuid.UUID, Any]
     ) -> ConversationStoreFactsOut:
         """What the buyer sees of the store: how it is verified, how fast it answers, how many
-        orders were finished. Facts, never a mark."""
+        orders were finished (the facts record's count: `commerce_facts.finished_orders` over the
+        store's profiles). Facts, never a mark."""
         store = stores.get(conv.store_profile_id)
-        finished = await self.s.scalar(
-            select(func.count())
-            .select_from(Order)
-            .where(
-                Order.store_profile_id == conv.store_profile_id,
-                Order.status == "delivered",
-                Order.buyer_received_at.is_not(None),
-                Order.buyer_not_received_at.is_(None),
-            )
-        )
+        profile = await self.s.get_one(Profile, conv.store_profile_id)
+        finished, _ = await finished_orders(self.s, await profile_ids_of(self.s, profile))
         return ConversationStoreFactsOut(
             verification_kind=store.verification_kind if store else None,
             reply_hours=await reply_hours(self.s, conv.store_profile_id),
-            orders_finished=finished or 0,
+            orders_finished=finished,
         )
 
     async def _buyer_record(self, user: User, order: Order):

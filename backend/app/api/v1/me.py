@@ -143,12 +143,18 @@ class CountersOut(BaseModel):
     """The numbers of the app frame: the left menu's badges and the bell."""
 
     notifications_unread: int
-    # My disputes (reporter or reported party) where the next move is mine.
-    disputes_to_answer: int
+    disputes_to_answer: int = Field(
+        description="my disputes (reporter or reported party) where the next move is mine: the "
+        "same claims as `to_answer` of /me/claims/counts and the disputes of /me/todo (a late "
+        "first answer still possible included)"
+    )
     # As a buyer: orders to confirm, or to mark received / not received.
     orders_to_act: int
-    # Store accounts only (null otherwise): 1 while not verified, then confirmed orders to ship.
-    store_to_do: int | None
+    store_to_do: int | None = Field(
+        description="store accounts only (null otherwise): 1 while not verified, then the tasks "
+        "of its Aujourd'hui (GET /me/store/today, every group; the tasks put off until tomorrow "
+        "left out)"
+    )
     # Conversations with something unread for me, on either side (the other side's messages after
     # my last read).
     messages_unread: int | None

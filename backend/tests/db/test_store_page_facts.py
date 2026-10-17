@@ -14,6 +14,7 @@ from app.core.tz import TUNIS
 from app.models.credibility import TrustScore
 from app.models.identity import IdentifierLink
 from app.models.messaging import Conversation, ConversationMessage
+from app.models.system import Setting
 from app.services.store_page.facts import facts, month_keys, record_number
 from tests.db.catalogue_factory import make_product
 from tests.db.market_world import relax_limits
@@ -194,10 +195,12 @@ async def test_an_answer_is_public_only_once_both_sides_answered(api, session, s
     _, buyer_id = await buyer(session, signup)
     # The buyer said "yes" but the store has not answered: not shown, nowhere.
     await finished_order(session, chic, buyer_id, as_pictured=True, shown=False)
+    # `min_answers`: below it the pages show the two counts, never a score out of ten
+    none = {"yes": 0, "answered": 0, "min_answers": 5}
     f = await record(api)
-    assert f["as_pictured"] == {"yes": 0, "answered": 0}
+    assert f["as_pictured"] == none
     r = await api.get(f"{PAGE}/chic-store/reviews")
-    assert r.json()["summary"]["as_pictured"] == {"yes": 0, "answered": 0}
+    assert r.json()["summary"]["as_pictured"] == none
     # Both answered (or the timer counted): shown.
     await finished_order(
         session, chic, buyer_id, as_pictured=True, shown=True, store_went_well=True
@@ -208,7 +211,11 @@ async def test_an_answer_is_public_only_once_both_sides_answered(api, session, s
     await finished_order(
         session, chic, buyer_id, as_pictured=True, shown=True, store_went_well=True
     )
-    assert (await record(api))["as_pictured"] == {"yes": 2, "answered": 3}
+    assert (await record(api))["as_pictured"] == {"yes": 2, "answered": 3, "min_answers": 5}
+    # the threshold is a setting
+    session.add(Setting(key="store_facts_as_pictured_min_answers", value=2))
+    await session.commit()
+    assert (await record(api))["as_pictured"]["min_answers"] == 2
 
 
 # ---------- the reply time ----------

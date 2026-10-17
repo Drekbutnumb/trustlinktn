@@ -213,6 +213,35 @@ async def test_an_order_with_a_dispute_never_goes_automatic(session, w):
     assert task["deadline"] is None
 
 
+# ---------- the badge of "Ma boutique" ----------
+
+
+async def test_the_menu_badge_is_the_count_of_the_queue(api, session, w):
+    """`/me/counters` `store_to_do` counts the tasks of "Aujourd'hui" (every kind, not only the
+    parcels to ship), and a task put off until tomorrow leaves both."""
+    headers = w.shop.headers
+
+    async def both() -> tuple[int, int]:
+        badge = (await api.get(f"{API}/me/counters", headers=headers)).json()["store_to_do"]
+        today = (await api.get(f"{API}/me/store/today", headers=headers)).json()
+        return badge, sum(len(g["tasks"]) for g in today["groups"])
+
+    assert await both() == (0, 0)
+    question = ProductComment(
+        kind="question",
+        body="Elle taille normalement ?",
+        product_id=w.product.id,
+        author_user_id=w.buyer_id,
+    )
+    session.add(question)
+    await session.commit()
+    await order_at(session, w, steps=("confirmed",))
+    assert await both() == (2, 2)  # the question and the parcel to ship
+    r = await api.post(f"{API}/me/store/today/tasks/question:{question.id}/snooze", headers=headers)
+    assert r.status_code == 200, r.text
+    assert await both() == (1, 1)
+
+
 # ---------- questions and reviews ----------
 
 

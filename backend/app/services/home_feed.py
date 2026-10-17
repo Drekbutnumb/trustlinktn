@@ -33,10 +33,10 @@ from app.models.home import UserTour
 from app.models.identity import IdentifierLink, Profile
 from app.models.users import User
 from app.services.catalogue.visibility import public_clause
+from app.services.commerce_facts import finished_sql
 from app.services.home import StoreRef, store_refs
 from app.services.public_disputes import PublicDisputes, activity_sql, listed_sql, published_at
 from app.services.settings import get_setting
-from app.services.store_page.facts import finished_sql
 
 WEEK_DAYS = 7
 WEEK_CACHE_KEY = "home:week:v1:{day}"  # the version is in the key: change the shape, bump it

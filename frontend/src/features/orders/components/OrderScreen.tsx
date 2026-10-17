@@ -50,7 +50,6 @@ import {
   anotherDay,
   refusedAtDoor,
   storeCancel,
-  myReview,
   writeReview,
   orderThread,
   type ThreadItem,
@@ -178,8 +177,11 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
   };
   const sentence = sentenceOf(like);
   // An order the store typed in its order book names nobody to the store (the number it typed is
-  // not tied to an account here): "client · hors Marché", like the board, never a bare "@".
-  const buyerName = o.buyer?.nickname ? `@${o.buyer.nickname}` : t("one.bookBuyer");
+  // not tied to an account here): "client · …103", the last 3 digits of the number it typed, like
+  // the board, never a bare "@".
+  const buyerName = o.buyer?.nickname
+    ? `@${o.buyer.nickname}`
+    : t("one.bookBuyer", { tail: o.buyer_phone_tail ?? "•••" });
   const times: Record<string, string | null> = {};
   for (const s of o.steps ?? []) times[s.status] = s.at;
   if (o.buyer_answer === "received") times.received = o.last_event?.at ?? null;
@@ -779,7 +781,7 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
       return (
         <>
           <p className={TODO_TITLE}>{t(`todo.wait.${sentence}`)}</p>
-          <ReviewBox orderId={o.id} />
+          <ReviewBox orderId={o.id} reviewed={!!o.rated} />
         </>
       );
     return <p className={TODO_TITLE}>{t(`todo.wait.${sentence}`)}</p>;
@@ -1240,26 +1242,18 @@ function AnotherDay({ orderId, onSent }: { orderId: string; onSent: () => void }
 }
 
 /** "Noter la boutique" (drawings orders-desktop and store-desktop): stars, "comme annoncé", a few
- * words, up to 3 photos (shown only once a moderator checked them). One review per order. */
-function ReviewBox({ orderId }: { orderId: string }) {
+ * words, up to 3 photos (shown only once a moderator checked them). One review per order. The order
+ * says whether it has one (`rated`), so nothing is asked of the server to know it. */
+function ReviewBox({ orderId, reviewed }: { orderId: string; reviewed: boolean }) {
   const t = useTranslations("orders.review");
-  const [state, setState] = useState<"loading" | "none" | "done" | "open">("loading");
+  const [state, setState] = useState<"none" | "done" | "open">("none");
   const [stars, setStars] = useState(0);
   const [described, setDescribed] = useState<boolean | null>(null);
   const [text, setText] = useState("");
   const [photos, setPhotos] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    const c = new AbortController();
-    myReview(orderId, c.signal).then(
-      () => setState("done"),
-      () => setState("none"),
-    );
-    return () => c.abort();
-  }, [orderId]);
-  if (state === "loading") return null;
-  if (state === "done")
+  if (reviewed || state === "done")
     return (
       <p className="m-0 mt-2 text-[13px] text-green" data-testid="review-done">
         {t("done")}

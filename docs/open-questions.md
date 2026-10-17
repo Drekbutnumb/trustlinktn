@@ -296,3 +296,9 @@ The phone app needs one package each for: expo-notifications; expo-document-pick
    ("Trust card", "بطاقة الثقة") everywhere, public pages included. It is the product's name for the facts card,
    never a label: the label tests (website `e2e/fixtures.ts`, app `e2e-web/helpers.ts`) allow "carte(s) de
    confiance" only and still refuse any other "… de confiance" ("boutique de confiance").
+
+## Known flaky tests (to look at when there is time)
+- `backend/tests/db/test_store_today_glance.py::test_orders_today_against_yesterday_and_the_week` fails between
+  00:00 and 01:00 Tunis time: an order of its world is made one hour back and lands on yesterday.
+- Website e2e `setup.spec.ts` "a store born here" (a tile clicked while the form re-renders) and `communities.spec.ts`
+  "the reader's menu" (phone) pass on retry.

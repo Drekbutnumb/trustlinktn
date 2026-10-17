@@ -199,3 +199,21 @@ test("a verified store checks a buyer: reviewed rows, watermarked", async ({ pag
   await expect(page.getByRole("link", { name: "Signaler cet acheteur" })).toBeVisible();
   expect(page.url()).not.toContain(demo.numbers.buyerWithRefusalsDigits);
 });
+
+test("a reader who follows the store sees 'Suivie' from the start, in Arabic the brief's Derja too", async ({
+  page,
+  request,
+}) => {
+  await requireDevTools(request);
+  // Amira follows Chic Store in the seed: the report says so before she clicks anything
+  await signInAs(page, demo.personas.buyer);
+  await page.goto(`/check?q=${encodeURIComponent(demo.stores.resolved)}`);
+  const report = page.getByTestId("store-report");
+  const follow = report.getByRole("button", { name: "Suivie" });
+  await expect(follow).toHaveAttribute("aria-pressed", "true");
+  // the finished orders: received by the buyers, the same count as the store page's
+  await expect(report).toContainText("commandes reçues par des acheteurs");
+  await page.goto(`/ar/check?q=${encodeURIComponent(demo.stores.resolved)}`);
+  await expect(page.getByTestId("store-report")).toContainText("بالمختصر");
+  await expect(page.getByTestId("store-report")).not.toContainText("Bel mokhtasar");
+});

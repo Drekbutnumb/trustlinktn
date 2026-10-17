@@ -80,8 +80,19 @@ test("a buyer: a store's tier, then a number's private report", async ({ page, r
     await page.goto("/check");
     await expect(page.getByTestId("verify-screen")).toBeVisible();
     if (i === 0) {
+      const answer = page.waitForResponse(
+        (r) => r.url().includes("/api/v1/lookup/store") && r.request().method() === "POST",
+      );
       const tier = await expectStoreReport(page, request, demo.stores.resolved);
       expect(tier).toBe("resolved");
+      // "+ Suivre" starts from the report's own state for a signed-in reader (`viewer.following`)
+      const viewer = ((await (await answer).json()) as { viewer?: { following: boolean } | null })
+        .viewer;
+      expect(viewer, "a signed-in reader gets her own follow state").toBeTruthy();
+      await expect(page.getByTestId("report-follow")).toContainText(
+        viewer!.following ? fr.verify.report.followed : fr.verify.report.follow,
+      );
+      await expect(page.getByTestId("report-brief")).toContainText(fr.verify.report.briefSub);
     }
     await check(page, "22 123 456");
     const report = page.getByTestId("phone-report");

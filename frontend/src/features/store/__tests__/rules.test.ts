@@ -11,6 +11,7 @@ import {
   moveBlock,
   offersNumberOnClick,
   outOfTen,
+  rawCounts,
   replyBars,
   replyFill,
   replySpeed,
@@ -39,6 +40,12 @@ describe("the store page", () => {
   it("reads the facts' small instruments", () => {
     expect(outOfTen(87, 96)).toBe(9);
     expect(outOfTen(0, 0)).toBeNull();
+    // below the setting's minimum of answers: the two counts, never "5 sur 10" made of 2 answers
+    expect(outOfTen(1, 2, 5)).toBeNull();
+    expect(rawCounts(1, 2, 5)).toEqual({ yes: 1, answered: 2 });
+    expect(outOfTen(4, 5, 5)).toBe(8);
+    expect(rawCounts(4, 5, 5)).toBeNull();
+    expect(rawCounts(0, 0, 5)).toBeNull();
     expect(
       monthBars([
         { month: "2026-08", n: 2 },

@@ -80,6 +80,7 @@ async def test_demo_world_matches_the_script(api, signup, session, redis, test_b
     await _reviews_as_drawn(api, staff, seeder)
     await _drawn_gaps(api, signup, session, seeder)
     await _proof_locker(api, signup)
+    await _finished_orders_agree(api, signup, session)
 
 
 async def _store(api, url: str) -> dict:
@@ -112,9 +113,11 @@ async def _store_lookups(api):
     chic = await _store(api, CHIC)
     assert chic["claims_by_buyers"]["tier"] == "resolved"
     assert chic["photos"]["originals_registered"] == 6
-    # the four of step 8, Salma's Marché order waiting for the store's "how it went" (step 32),
-    # and the two finished orders with an answer of the category bench (step 36)
-    assert chic["commerce"]["orders_delivered_confirmed"] == 7
+    # finished orders (received by the buyer): the two of step 8 the buyers said they received,
+    # Salma's Marché order waiting for the store's "how it went" (step 32), and the two finished
+    # orders with an answer of the category bench (step 36); every screen reads the same number
+    # (`_finished_orders_agree`)
+    assert chic["commerce"]["orders_delivered_confirmed"] == 5
     # the four older ratings of step 8 and the two reviews as drawn of step 37
     assert chic["commerce"]["ratings"]["count"] == 6
 
@@ -1696,3 +1699,86 @@ async def _proof_locker(api, signup):
     ]
     picker = (await api.get("/api/v1/me/proofs/files", headers=amira)).json()
     assert {f["evidence"]["id"] for f in kept["files"]} <= {f["evidence"]["id"] for f in picker}
+    await _packing_video(api, signup)
+
+
+async def _packing_video(api, signup):
+    """Chic Store's "Mes envois" holds the packing of Amira's bag, recorded through the real
+    recorder: filmed here (the server's start and end around the clip's 4 s, its sha256), level
+    2, kept on the store's side of the order, a playable MP4."""
+    from app.demo.proofs import PACKING_ORDER, PACKING_SECONDS
+
+    chic, _ = await signup("98 100 200")
+    page = (await api.get("/api/v1/me/proofs", params={"side": "store"}, headers=chic)).json()
+    filmed = [
+        (p, f)
+        for p in page["items"]
+        for f in p["files"]
+        if f["recording"] and f["recording"]["purpose"] == "packing"
+    ]
+    assert len(filmed) == 1, page
+    purchase, file = filmed[0]
+    assert purchase["side"] == "store" and purchase["order"]["id"]
+    assert file["captured_in_app"] is True and file["evidence"]["kind"] == "packing_video"
+    assert file["evidence"]["mime"] == "video/mp4" and file["evidence"]["strength_level"] == 2
+    rec = file["recording"]
+    assert PACKING_SECONDS <= rec["seconds"] < PACKING_SECONDS + 5, rec
+    assert len(rec["sha256"]) == 64 and rec["fits"] is not False, rec
+    assert file["view_url"]
+    video = file["evidence"]["video"]  # the worker's step, run by the seed: the clip's own length
+    assert video and round(video["duration_seconds"]) == PACKING_SECONDS, video
+    assert rec["fits"] is True, rec
+    # the order filmed is Amira's bag at Chic Store, still to ship
+    assert purchase["order"]["status"] == "confirmed" and purchase["order"]["source"] == "market"
+    assert PACKING_ORDER == "demo-amira_confirmed"
+
+
+async def _finished_orders_agree(api, signup, session):
+    """Chic Store's finished orders read the same number on every screen that shows them (one
+    definition, `commerce_facts.finished_sql`: delivered and received by the buyer, one count
+    `finished_orders` over the store's profiles): the store page's facts record (and the order
+    page's "La boutique", which reads it), Réputation, Vérifier, the Marché's product window, the
+    directory, the trust card and Messages."""
+    from app.models.catalogue import Product
+    from app.models.identity import Profile
+    from app.services.commerce_facts import finished_orders
+    from app.services.store_page.common import profile_ids_of
+
+    chic_profile = await session.scalar(
+        select(Profile).where(Profile.current_handle == "chic.store.demo")
+    )
+    expected, _ = await finished_orders(session, await profile_ids_of(session, chic_profile))
+    # step 8's two book orders the buyers said they received, Salma's Marché order (step 32) and
+    # the category bench's two finished orders (step 36); the two step-8 orders delivered without
+    # the buyer's "reçu" are not finished
+    assert expected == 5
+
+    seen: dict[str, int] = {}
+    page = (await api.get("/api/v1/public/stores/chic-store")).json()
+    seen["store page"] = page["facts"]["orders"]["finished_total"]
+    chic, _ = await signup("98 100 200")
+    reputation = (await api.get("/api/v1/me/store/reputation", headers=chic)).json()
+    seen["Réputation"] = reputation["public"]["facts"]["orders"]["finished_total"]
+    seen["Vérifier"] = (await _store(api, CHIC))["commerce"]["orders_delivered_confirmed"]
+    product_id = await session.scalar(
+        select(Product.id)
+        .where(Product.profile_id == chic_profile.id, Product.status == "published")
+        .limit(1)
+    )
+    product = (await api.get(f"/api/v1/market/products/{product_id}")).json()
+    seen["Marché"] = product["store"]["numbers"]["orders_confirmed"]
+    listed = (await api.get("/api/v1/directory/stores?limit=50&platform=instagram")).json()
+    [card] = [s for s in listed["items"] if s["page_name"] == "Chic Store"]
+    seen["directory"] = card["facts"]["orders_delivered_confirmed"]
+    slug = await session.scalar(
+        select(TrustCard.slug).where(TrustCard.profile_id == chic_profile.id)
+    )
+    seen["trust card"] = (await api.get(f"/api/v1/public/cards/{slug}")).json()["commerce"][
+        "orders_delivered_confirmed"
+    ]
+    amira, _ = await signup("22 510 101")
+    rows = (await api.get("/api/v1/me/conversations", headers=amira)).json()["items"]
+    talk = next(r for r in rows if r["other"]["name"] == "Chic Store")
+    stream = (await api.get(f"/api/v1/me/conversations/{talk['id']}", headers=amira)).json()
+    seen["Messages"] = stream["conversation"]["store_facts"]["orders_finished"]
+    assert seen == dict.fromkeys(seen, expected), seen

@@ -2,6 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 
 import type { Basket, BasketGroup } from "../checkout/api";
 import {
+  ADDRESS_MIN,
   defaultMode,
   hoursGroups,
   missingOf,
@@ -172,7 +173,11 @@ describe("the basket and the steps", () => {
       commitment: true,
     };
     expect(missingOf("delivery", { ...ready, mode: null, delivered: false })).toBe("mode");
-    expect(missingOf("delivery", { ...ready, address: "rue" })).toBe("address");
+    // empty: "write it"; begun but under the server's minimum (5): "too short"
+    expect(missingOf("delivery", { ...ready, address: "" })).toBe("address");
+    expect(missingOf("delivery", { ...ready, address: "rue" })).toBe("addressShort");
+    expect(missingOf("delivery", { ...ready, address: "1 rue" })).toBeNull();
+    expect(ADDRESS_MIN).toBe(5);
     expect(missingOf("delivery", { ...ready, delivered: false })).toBe("notDelivered");
     expect(missingOf("data", { ...ready, consent: false })).toBe("consent");
     const gaps: Partial<CheckoutState>[] = [
@@ -231,9 +236,21 @@ describe("the orders", () => {
   it("groups 'Toutes' and puts an order a store typed for her in 'À vous'", () => {
     expect(sectionsOf(rows, "all").map((s) => [s.key, s.data.map((o) => o.id)])).toEqual([
       ["toYou", ["1", "3"]],
-      ["onTheWay", ["2", "5"]], // cancelling is possible, never owed
+      ["waiting", ["5"]], // not shipped yet: the store's move (cancelling is possible, never owed)
+      ["onTheWay", ["2"]], // shipped only
       ["done", ["4"]],
     ]);
+  });
+
+  it("never counts an order the store has not shipped as 'En route' (the API's groups)", () => {
+    const group = (status: string, next: string | null = null, answer: string | null = null) =>
+      sectionsOf([{ id: "x", status, buyer_answer: answer, next_action: next }], "all")[0]?.key;
+    expect(group("pending_confirmation", "cancel_possible")).toBe("waiting");
+    expect(group("confirmed")).toBe("waiting");
+    expect(group("shipped")).toBe("onTheWay");
+    // delivered with nothing left to answer: finished, never still on the way
+    expect(group("delivered")).toBe("done");
+    expect(group("delivered", "answer_received")).toBe("toYou");
   });
 
   it("shows a group tab's rows in one section, as the server gave them", () => {
@@ -245,8 +262,14 @@ describe("the orders", () => {
   });
 
   it("asks the API for each tab's group", () => {
-    expect(ORDER_TABS).toEqual(["all", "toYou", "onTheWay", "done"]);
-    expect(ORDER_TABS.map((k) => LIST_TABS[k])).toEqual(["all", "to_do", "on_the_way", "done"]);
+    expect(ORDER_TABS).toEqual(["all", "toYou", "waiting", "onTheWay", "done"]);
+    expect(ORDER_TABS.map((k) => LIST_TABS[k])).toEqual([
+      "all",
+      "to_do",
+      "waiting",
+      "on_the_way",
+      "done",
+    ]);
   });
 
   it("adds an older page without an order twice", () => {
@@ -375,14 +398,23 @@ describe("small helpers", () => {
 });
 
 describe("Mes commandes' head", () => {
-  it("reads the facts as three chips, a zero as nothing to do", () => {
-    const chips = factChips({ to_do: 0, on_the_way: 4, to_pay_on_delivery: "432.000" });
-    expect(chips.map((c) => c.key)).toEqual(["toYou", "onTheWay", "cash"]);
+  it("reads the facts as four chips, a zero as nothing to do", () => {
+    const chips = factChips({
+      to_do: 0,
+      waiting: 3,
+      on_the_way: 4,
+      to_pay_on_delivery: "432.000",
+    });
+    expect(chips.map((c) => c.key)).toEqual(["toYou", "waiting", "onTheWay", "cash"]);
     expect(chips[0]).toEqual({ key: "toYou", value: 0, zero: true, hot: false });
-    expect(chips[1]).toEqual({ key: "onTheWay", value: 4, zero: false, hot: false });
-    expect(chips[2]).toEqual({ key: "cash", value: 432, zero: false, hot: false });
-    expect(factChips({ to_do: 2, on_the_way: 0, to_pay_on_delivery: 0 })[0].hot).toBe(true);
-    expect(factChips({ to_do: 2, on_the_way: 0, to_pay_on_delivery: 0 })[2].zero).toBe(true);
+    // what waits for the store is never red: nothing to do on her side
+    expect(chips[1]).toEqual({ key: "waiting", value: 3, zero: false, hot: false });
+    expect(chips[2]).toEqual({ key: "onTheWay", value: 4, zero: false, hot: false });
+    expect(chips[3]).toEqual({ key: "cash", value: 432, zero: false, hot: false });
+    const quiet = { to_do: 2, waiting: 0, on_the_way: 0, to_pay_on_delivery: 0 };
+    expect(factChips(quiet)[0].hot).toBe(true);
+    expect(factChips(quiet)[1].zero).toBe(true);
+    expect(factChips(quiet)[3].zero).toBe(true);
     // not known yet: no zero words, no red
     expect(factChips(null).every((c) => c.value === null && !c.zero && !c.hot)).toBe(true);
   });

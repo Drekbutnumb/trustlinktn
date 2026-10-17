@@ -31,7 +31,7 @@ from app.services.my_store import require_my_verified_store
 from app.services.store_board.common import cash_waiting_sql
 from app.services.store_page.facts import facts
 from app.services.store_settings.view import StoreSettingsService
-from app.services.store_today.today import TodayService
+from app.services.store_today.today import TodayService, task_total
 
 WEEK_DAYS = 7
 NOT_SALES = ("cancelled", "declined")  # an order that never was one
@@ -120,7 +120,7 @@ class GlanceService:
             store=StoreHeaderOut(
                 name=settings.name, slug=settings.slug, tier=record.evidence_state
             ),
-            today=sum(len(g.tasks) for g in today.groups),
+            today=task_total(today),
             orders=today.tiles.to_confirm + today.tiles.to_ship,
             messages=await messages_unread(self.s, user.id),
             reputation=today.tiles.to_answer,

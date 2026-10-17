@@ -159,7 +159,14 @@ async def test_buyer_orders_to_confirm_then_to_mark_received(api, signup, verifi
     assert (await counters(api, buyer))["orders_to_act"] == 0
 
 
-async def test_store_to_do_verification_first_then_orders_to_ship(
+async def today_tasks(api, headers) -> int:
+    """The tasks "Aujourd'hui" lists (every group)."""
+    r = await api.get("/api/v1/me/store/today", headers=headers)
+    assert r.status_code == 200, r.text
+    return sum(len(g["tasks"]) for g in r.json()["groups"])
+
+
+async def test_store_to_do_verification_first_then_the_tasks_of_today(
     api, signup, verified_stores, session
 ):
     owner, owner_id = await signup(OWNER)
@@ -170,15 +177,16 @@ async def test_store_to_do_verification_first_then_orders_to_ship(
     assert (await counters(api, owner))["store_to_do"] == 1  # verify the store
 
     await verified_stores.add(owner_id)
-    assert (await counters(api, owner))["store_to_do"] == 0
+    assert (await counters(api, owner))["store_to_do"] == 0 == await today_tasks(api, owner)
 
     created = await new_order(api, owner)
     token = created["whatsapp_message"].rsplit("/o/", 1)[1].split()[0]
     await buyer_confirms(api, signup, token)
-    assert (await counters(api, owner))["store_to_do"] == 1  # confirmed, to ship
+    # confirmed, to ship: the badge of "Ma boutique" is the count of its "Aujourd'hui"
+    assert (await counters(api, owner))["store_to_do"] == 1 == await today_tasks(api, owner)
 
     await move(api, owner, created["order"]["id"], "shipped")
-    assert (await counters(api, owner))["store_to_do"] == 0
+    assert (await counters(api, owner))["store_to_do"] == 0 == await today_tasks(api, owner)
 
 
 async def test_counters_are_only_mine(api, signup, session):

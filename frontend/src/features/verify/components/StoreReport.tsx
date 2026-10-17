@@ -49,9 +49,13 @@ export function StoreReport({
   const [why, setWhy] = useState(false);
   const [receipt, setReceipt] = useState<"auto" | "open" | "closed">("auto");
   const extra = result;
-  const [followed, setFollowed] = useState(false);
+  // The reader's own state comes with the report (signed in): "Suivi" when she already follows the
+  // store; what she changed here wins for this store until the next report.
+  const [picked, setPicked] = useState<{ id: string; on: boolean } | null>(null);
   const side = result.claims_by_buyers;
   const store = result.store;
+  const followed =
+    picked && picked.id === store?.profile_id ? picked.on : (result.viewer?.following ?? false);
   const tier = side.tier as Tier;
   const look = TIER_LOOK[tier];
   const reviewed = side.reviewed_total;
@@ -150,13 +154,14 @@ export function StoreReport({
             className={styles.ghost}
             onClick={async () => {
               const next = !followed;
-              setFollowed(next);
-              const params = { path: { profile_id: store.profile_id! } };
+              const id = store.profile_id!;
+              setPicked({ id, on: next });
+              const params = { path: { profile_id: id } };
               await unwrap(
                 next
                   ? api.PUT("/api/v1/stores/{profile_id}/follow", { params })
                   : api.DELETE("/api/v1/stores/{profile_id}/follow", { params }),
-              ).catch(() => setFollowed(!next));
+              ).catch(() => setPicked({ id, on: !next }));
             }}
           >
             <Icon name={followed ? "check" : "plus"} size={14} strokeWidth={2.4} />
@@ -184,7 +189,7 @@ export function StoreReport({
       </header>
 
       {/* a · the state of the evidence, and why */}
-      <Block id="rp-niveau" k={t("briefK")} sub="Bel mokhtasar">
+      <Block id="rp-niveau" k={t("briefK")} sub={t("briefSub")}>
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
           {brief.map((line) => (
             <li key={line} className="flex gap-2 text-[14.5px] leading-[1.5]">

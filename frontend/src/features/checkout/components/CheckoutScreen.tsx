@@ -35,6 +35,7 @@ import {
 } from "../api";
 import { NOTE_CHOICES, NEXT_STEPS, SEES, NEVER_SEES, RULES } from "../data";
 import {
+  ADDRESS_MIN,
   confirmedAtOnce,
   defaultMode,
   hoursGroups,
@@ -557,7 +558,7 @@ function Checkout() {
                 className="max-w-[200px] text-[12px] leading-snug text-muted max-[640px]:hidden"
                 data-testid="checkout-missing"
               >
-                {t(`missing.${missing}`)}
+                {t(`missing.${missing}`, { min: ADDRESS_MIN })}
               </span>
             ) : null}
             {step === "confirm" ? (

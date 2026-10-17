@@ -6418,9 +6418,10 @@ export interface paths {
          *     `confirm_by` is when an unconfirmed Marché order cancels itself; `receipt_number` is set once
          *     the store issued the receipt.
          *
-         *     The groups (`tab`): `to_do` is what waits for you, `done` is closed orders and delivered ones
-         *     with nothing left to answer, `on_the_way` is the rest. `q` finds a product, a store's name or
-         *     an order number.
+         *     The groups (`tab`): `to_do` is what waits for you, `waiting` what waits for the store (to
+         *     confirm or to prepare: not shipped yet), `on_the_way` the shipped ones, `done` is closed orders
+         *     and delivered ones with nothing left to answer. `q` finds a product, a store's name or an
+         *     order number.
          */
         get: operations["listMyOrders"];
         put?: never;
@@ -6439,9 +6440,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The four facts above my orders
-         * @description Signed-in. The counts of the groups (`all`, `to_do`, `on_the_way`, `done`), the cash to
-         *     prepare for the delivery people (confirmed and shipped orders), and the nearest expected day.
+         * The facts above my orders
+         * @description Signed-in. The counts of the groups (`all`, `to_do`, `waiting`, `on_the_way`, `done`), the
+         *     cash to prepare for the delivery people (confirmed and shipped orders), and the nearest
+         *     expected day.
          */
         get: operations["getMyOrdersSummary"];
         put?: never;
@@ -15234,7 +15236,7 @@ export interface components {
         ClaimCountsOut: {
             /**
              * To Answer
-             * @description À vous: it is your move (the menu badge counts the same)
+             * @description À vous: it is your move, a late first answer still possible included (the menu badge and the disputes of /me/todo count the same claims)
              */
             to_answer: number;
             /**
@@ -15244,7 +15246,7 @@ export interface components {
             open: number;
             /**
              * Finished
-             * @description Terminés: closed, whatever the outcome
+             * @description Terminés: closed, whatever the outcome (a late answer still possible is in to_answer)
              */
             finished: number;
             /**
@@ -16137,7 +16139,10 @@ export interface components {
         };
         /** CommerceOut */
         CommerceOut: {
-            /** Orders Delivered Confirmed */
+            /**
+             * Orders Delivered Confirmed
+             * @description finished orders: delivered and received by the buyer (the facts record's count, commerce_facts.finished_sql)
+             */
             orders_delivered_confirmed: number;
             /** Distinct Buyers */
             distinct_buyers: number;
@@ -16629,7 +16634,7 @@ export interface components {
             reply_hours: number | null;
             /**
              * Orders Finished
-             * @description orders delivered and confirmed by the buyer
+             * @description finished orders: delivered and received by the buyer (the facts record's count, commerce_facts.finished_sql)
              */
             orders_finished: number;
         };
@@ -16661,11 +16666,17 @@ export interface components {
         CountersOut: {
             /** Notifications Unread */
             notifications_unread: number;
-            /** Disputes To Answer */
+            /**
+             * Disputes To Answer
+             * @description my disputes (reporter or reported party) where the next move is mine: the same claims as `to_answer` of /me/claims/counts and the disputes of /me/todo (a late first answer still possible included)
+             */
             disputes_to_answer: number;
             /** Orders To Act */
             orders_to_act: number;
-            /** Store To Do */
+            /**
+             * Store To Do
+             * @description store accounts only (null otherwise): 1 while not verified, then the tasks of its Aujourd'hui (GET /me/store/today, every group; the tasks put off until tomorrow left out)
+             */
             store_to_do: number | null;
             /** Messages Unread */
             messages_unread: number | null;
@@ -19393,6 +19404,8 @@ export interface components {
              */
             timeline: components["schemas"]["LookupTimelineEventOut"][];
             since_last_check?: components["schemas"]["SinceLastCheckOut"] | null;
+            /** @description store lookups, signed in, of a store TrustLinkTN names (`store.profile_id`): the reader's own state (the follow button starts from it); null otherwise */
+            viewer?: components["schemas"]["LookupViewerOut"] | null;
         };
         /**
          * LookupTimelineEventOut
@@ -19415,6 +19428,14 @@ export interface components {
             values: {
                 [key: string]: string;
             };
+        };
+        /** LookupViewerOut */
+        LookupViewerOut: {
+            /**
+             * Following
+             * @description you follow this store (PUT / DELETE /stores/{id}/follow)
+             */
+            following: boolean;
         };
         /**
          * LookupWords
@@ -20191,7 +20212,10 @@ export interface components {
             buyer_answer: string | null;
             /** Delivered */
             delivered: boolean;
-            /** Rated */
+            /**
+             * Rated
+             * @description a review of this order exists (written by you, of either shape): GET /me/orders/{id}/review answers it; false: that route answers 404, offer "Noter la boutique" instead (once the order is received)
+             */
             rated: boolean;
             /** Items */
             items: components["schemas"]["OrderItemOut"][];
@@ -20682,10 +20706,13 @@ export interface components {
         };
         /**
          * MarketStoreNumbersOut
-         * @description The store's public numbers, from orders buyers confirmed and ratings (never who).
+         * @description The store's public numbers, from the orders buyers received and ratings (never who).
          */
         MarketStoreNumbersOut: {
-            /** Orders Confirmed */
+            /**
+             * Orders Confirmed
+             * @description finished orders: delivered and received by the buyer (the facts record's count, commerce_facts.finished_sql)
+             */
             orders_confirmed: number;
             /** Buyers */
             buyers: number;
@@ -21839,7 +21866,10 @@ export interface components {
             buyer_answer: string | null;
             /** Delivered */
             delivered: boolean;
-            /** Rated */
+            /**
+             * Rated
+             * @description a review of this order exists (written by you, of either shape): GET /me/orders/{id}/review answers it; false: that route answers 404, offer "Noter la boutique" instead (once the order is received)
+             */
             rated: boolean;
             /** Items */
             items: components["schemas"]["OrderItemOut"][];
@@ -21943,7 +21973,10 @@ export interface components {
             buyer_answer: string | null;
             /** Delivered */
             delivered: boolean;
-            /** Rated */
+            /**
+             * Rated
+             * @description a review of this order exists (written by you, of either shape): GET /me/orders/{id}/review answers it; false: that route answers 404, offer "Noter la boutique" instead (once the order is received)
+             */
             rated: boolean;
             /** Items */
             items: components["schemas"]["OrderItemOut"][];
@@ -22024,7 +22057,15 @@ export interface components {
             all: number;
             /** To Do */
             to_do: number;
-            /** On The Way */
+            /**
+             * Waiting
+             * @description the store's move: to confirm the order, or to prepare it (not shipped yet)
+             */
+            waiting: number;
+            /**
+             * On The Way
+             * @description shipped: the parcel is with the delivery company
+             */
             on_the_way: number;
             /** Done */
             done: number;
@@ -23310,6 +23351,11 @@ export interface components {
             yes: number;
             /** Answered */
             answered: number;
+            /**
+             * Min Answers
+             * @description setting store_facts_as_pictured_min_answers: with fewer `answered`, show the two counts ('1 sur 2'), never a score out of ten
+             */
+            min_answers: number;
         };
         /** PageCountsOut */
         PageCountsOut: {
@@ -29523,6 +29569,11 @@ export interface components {
              */
             created_at: string;
             buyer: components["schemas"]["StoreOrderBuyerOut"] | null;
+            /**
+             * Buyer Phone Tail
+             * @description order book only: the last 3 digits of the number the store itself typed ('client · …103'); never on a Marché order (its buyer is `buyer`)
+             */
+            buyer_phone_tail: string | null;
             lines_summary: components["schemas"]["StoreOrderLinesSummaryOut"];
             /**
              * Total
@@ -29567,11 +29618,6 @@ export interface components {
             has_note: boolean;
             /** @description a Marché order the buyer received: the two answers; null otherwise */
             went_well: components["schemas"]["StoreBoardWentWellOut"] | null;
-            /**
-             * Buyer Phone Tail
-             * @description order book only: the last 3 digits of the number the store itself typed; never on a Marché order
-             */
-            buyer_phone_tail: string | null;
         };
         /** StoreBoardSourcesOut */
         StoreBoardSourcesOut: {
@@ -29631,7 +29677,10 @@ export interface components {
             claims_under_review: number;
             /** Claims Reviewed */
             claims_reviewed: number;
-            /** Orders Delivered Confirmed */
+            /**
+             * Orders Delivered Confirmed
+             * @description finished orders: delivered and received by the buyer (the facts record's count, commerce_facts.finished_sql)
+             */
             orders_delivered_confirmed: number;
             ratings: components["schemas"]["RatingsOut"];
         };
@@ -30166,6 +30215,11 @@ export interface components {
              */
             created_at: string;
             buyer: components["schemas"]["StoreOrderBuyerOut"] | null;
+            /**
+             * Buyer Phone Tail
+             * @description order book only: the last 3 digits of the number the store itself typed ('client · …103'); never on a Marché order (its buyer is `buyer`)
+             */
+            buyer_phone_tail: string | null;
             lines_summary: components["schemas"]["StoreOrderLinesSummaryOut"];
             /**
              * Total
@@ -30270,6 +30324,11 @@ export interface components {
              */
             created_at: string;
             buyer: components["schemas"]["StoreOrderBuyerOut"] | null;
+            /**
+             * Buyer Phone Tail
+             * @description order book only: the last 3 digits of the number the store itself typed ('client · …103'); never on a Marché order (its buyer is `buyer`)
+             */
+            buyer_phone_tail: string | null;
             lines_summary: components["schemas"]["StoreOrderLinesSummaryOut"];
             /**
              * Total
@@ -44271,8 +44330,8 @@ export interface operations {
     listMyOrders: {
         parameters: {
             query?: {
-                /** @description all, or one group: to_do (waits for you), on_the_way, done */
-                tab?: "all" | "to_do" | "on_the_way" | "done";
+                /** @description all, or one group: to_do (waits for you), waiting (the store confirms or prepares it), on_the_way (shipped), done */
+                tab?: "all" | "to_do" | "waiting" | "on_the_way" | "done";
                 /** @description a product, a store or an order number */
                 q?: string | null;
                 /** @description page: the created_at of the last order you have */

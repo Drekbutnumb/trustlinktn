@@ -74,7 +74,9 @@ async def test_a_typed_order_waits_for_its_buyer_then_leaves_a_vous(api, session
     assert out["status"] == "confirmed" and out["buyer_confirmed"] is True
     assert out["next_action"] is None
     assert await mine(api, w, tab="to_do") == []
-    assert [c["id"] for c in await mine(api, w, tab="on_the_way")] == [str(order.id)]
+    # confirmed, not shipped yet: the store prepares it ("En attente"), not "En route"
+    assert [c["id"] for c in await mine(api, w, tab="waiting")] == [str(order.id)]
+    assert await mine(api, w, tab="on_the_way") == []
     assert (await summary(api, w))["to_do"] == 0
     # confirming twice changes nothing
     again = await api.post(f"{API}/me/orders/{order.id}/confirm", headers=w.buyer_headers)

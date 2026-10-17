@@ -90,7 +90,7 @@ describe("ConsoleReport: a claim settled by agreement (chic.store.demo)", () => 
 
     // Share text: the four tiles in order, the settlement after the replies.
     expect(shareText()).toContain(
-      "Résolu à l'amiable · 0/1 réponses · 1 réglé à l'amiable · 4 commandes confirmées · " +
+      "Résolu à l'amiable · 0/1 réponses · 1 réglé à l'amiable · 4 commandes reçues · " +
         "0 changement de nom · 0/6 photos vues sur d'autres boutiques",
     );
 
@@ -122,7 +122,7 @@ describe("ConsoleReport: nothing reviewed yet (montres.sousse.demo)", () => {
 
     // Share text: no replies fact, no photos fact (nothing reviewed, nothing indexed).
     const text = shareText();
-    expect(text).toContain("En examen final · 0 commande confirmée · 0 changement de nom · ");
+    expect(text).toContain("En examen final · 0 commande reçue · 0 changement de nom · ");
     expect(text).not.toContain("0/0");
     expect(text).not.toMatch(/réponses|photos/);
 

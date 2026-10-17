@@ -18,6 +18,7 @@
       "cash": "À préparer",
       "zero": {
         "toYou": "Rien à répondre",
+        "waiting": "Rien en attente",
         "onTheWay": "Rien en route",
         "cash": "Rien à préparer"
       }

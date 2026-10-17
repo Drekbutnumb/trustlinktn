@@ -58,7 +58,9 @@ import { SearchPanel } from "./SearchPanel";
 import { OrderBox, StoreTodoBox } from "./SideBoxes";
 import { initialsOf } from "./StoreLine";
 
-const SAMPLES = ["robe lin moins de 100 taille M", "sabbat 42", "sac en paille", "kattan blanc"];
+// The examples under the search, in the reader's language (`market.samples.*`): searches the
+// Marché reads (a price, a size, a colour, Derja) and that find something in the demo.
+const SAMPLES = ["dress", "jacket", "linen", "perfume"] as const;
 const BUY_FACTS = ["cod", "trace", "level"] as const;
 const VIEWS = ["disputes", "communities", "market"] as const;
 const GOV_KEY = "tl_market_gov";
@@ -467,7 +469,7 @@ export function MarketScreen() {
                 e.preventDefault();
                 void findByPhoto(file);
               }}
-              placeholder={SAMPLES[0]}
+              placeholder={t(`samples.${SAMPLES[0]}`)}
               aria-label={t("searchAria")}
               role="combobox"
               aria-expanded={focused}
@@ -604,19 +606,22 @@ export function MarketScreen() {
           ) : (
             <>
               <span>{t("try")}</span>
-              {SAMPLES.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  className="rounded-xs border border-line bg-panel px-2 py-0.5 font-mono text-[12px] text-text"
-                  onClick={() => {
-                    setQ(s);
-                    setAsked(s);
-                  }}
-                >
-                  {s}
-                </button>
-              ))}
+              {SAMPLES.map((k) => {
+                const s = t(`samples.${k}`);
+                return (
+                  <button
+                    key={k}
+                    type="button"
+                    className="rounded-xs border border-line bg-panel px-2 py-0.5 font-mono text-[12px] text-text"
+                    onClick={() => {
+                      setQ(s);
+                      setAsked(s);
+                    }}
+                  >
+                    <bdi>{s}</bdi>
+                  </button>
+                );
+              })}
             </>
           )}
           <span className="flex-1" />

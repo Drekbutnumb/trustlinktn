@@ -106,6 +106,12 @@ def group_of(deadline: datetime | None, now: datetime) -> str:
     return "anytime"
 
 
+def task_total(today: TodayOut) -> int:
+    """How many tasks the queue of the day lists, every group (the ones put off until tomorrow
+    left out): the one count of the left menu's badge, the tab's number and its hero line."""
+    return sum(len(g.tasks) for g in today.groups)
+
+
 def order_key(task: TodayTaskOut):
     return (
         task.deadline is None,
@@ -180,6 +186,11 @@ class TodayService:
             snoozed=len(put_off),
             snoozed_until=min((live[t.key] for t in put_off), default=None),
         )
+
+    async def task_count(self, user: User, now: datetime | None = None) -> int:
+        """`task_total` of the queue of the day: the badge of "Ma boutique" in the left menu
+        (`/me/counters` `store_to_do`)."""
+        return task_total(await self.get(user, now))
 
     # ---------- orders ----------
 

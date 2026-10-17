@@ -214,7 +214,11 @@ class MyOrderOut(BaseModel):
     buyer_confirmed: bool
     buyer_answer: str | None  # received | not_received | null
     delivered: bool  # delivered, or you said received: you can rate the store
-    rated: bool
+    rated: bool = Field(
+        description="a review of this order exists (written by you, of either shape): GET "
+        '/me/orders/{id}/review answers it; false: that route answers 404, offer "Noter la '
+        'boutique" instead (once the order is received)'
+    )
     items: list[OrderItemOut]
     lines_summary: OrderLinesSummaryOut
     total: Decimal
@@ -372,7 +376,10 @@ class MyOrdersSummaryOut(BaseModel):
 
     all: int
     to_do: int  # waits for the buyer
-    on_the_way: int
+    waiting: int = Field(
+        description="the store's move: to confirm the order, or to prepare it (not shipped yet)"
+    )
+    on_the_way: int = Field(description="shipped: the parcel is with the delivery company")
     done: int
     to_pay_on_delivery: Decimal = Field(
         description="the cash to prepare for the delivery people (confirmed and shipped orders)"

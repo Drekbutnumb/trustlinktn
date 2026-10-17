@@ -9,11 +9,10 @@ import { useTranslations } from "@/lib/i18n";
 import { profileHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
-import { absUrl, list, num, obj, str, type Any } from "../../logic";
+import { absUrl, list, num, obj, picturedShown, str, type Any } from "../../logic";
 import { markUseful, storeReviews, type ReviewFilter, type ReviewSort } from "../../store/api";
 import { REVIEW_FILTERS, REVIEW_SORTS } from "../../store/data";
 import { usePages, type ListPage } from "../../store/hooks";
-import { outOfTen } from "../../store/rules";
 import { EmptyLine, ReviewStars } from "../bits";
 import { More } from "./parts";
 
@@ -44,7 +43,8 @@ export function BuyersTab({ slug, refreshKey }: { slug: string; refreshKey: numb
   const counts = obj(summary.counts);
   const pictured = obj(summary.as_pictured);
   const went = obj(summary.how_it_went);
-  const ten = outOfTen(num(pictured.yes), num(pictured.answered));
+  // fewer answers than the setting (`min_answers`): the two counts ("1 sur 2"), never a score
+  const { ten, raw } = picturedShown(pictured);
   const items = pages.items;
   const tile = {
     flex: 1,
@@ -63,7 +63,7 @@ export function BuyersTab({ slug, refreshKey }: { slug: string; refreshKey: numb
             {t("asPictured")}
           </Text>
           <Text face="display" weight={700} size={24} lineHeight={30}>
-            {ten == null ? "—" : t("outOf10", { n: ten })}
+            {raw ? t("rawOf", raw) : ten == null ? "—" : t("outOf10", { n: ten })}
           </Text>
           <Text size={12} tone="muted">
             {t("answered", { n: num(pictured.answered) })}

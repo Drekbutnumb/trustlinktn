@@ -15,7 +15,8 @@ is new to you (moved); one you filed started at its filing, so only what came af
 here reads texts or evidence: only who did what, and when.
 
 The numbers (my claims = filed by me + about me, the same list as "Mes litiges"): to_answer (it is
-my move: the same rule as the menu badge), open (still open, not to_answer), finished, drafts.
+my move: `dispute_moves`, the rule of the menu badge and of /me/todo), open (still open, not
+to_answer), finished (not to_answer), drafts.
 A public dispute I follow moved when its public activity (an entry of either side, an outcome) is
 newer than my last look at it, or than the day I followed it when I never looked.
 moved_since_visit counts my claims and the disputes I follow ("tout marquer comme vu" clears both).
@@ -42,8 +43,7 @@ from app.models.claims import (
 )
 from app.models.users import User
 from app.services.claim_drafts import count_live_drafts
-from app.services.counters import _my_claims as my_claims
-from app.services.counters import disputes_to_answer
+from app.services.dispute_moves import dispute_moves, my_claims
 from app.services.parties import party_role
 from app.services.public_disputes import activity_sql
 
@@ -215,14 +215,18 @@ async def _upsert(
 
 async def counts(session: AsyncSession, user: User) -> ClaimCounts:
     mine = await my_claims(session, user)
-    active = sum(1 for c, _ in mine if c.status in ACTIVE_CLAIM_STATUSES)
-    to_answer = await disputes_to_answer(session, user)
+    # À vous: the moves of `dispute_moves` (a late answer on a closed claim included), so the
+    # tile, the menu badge and "À vous" on the home count the same claims; each claim is in one
+    # tile only.
+    due = {m.claim.id for m in await dispute_moves(session, user, mine)}
+    rest = [c for c, _ in mine if c.id not in due]
+    active = sum(1 for c in rest if c.status in ACTIVE_CLAIM_STATUSES)
     moved = sum(1 for s in (await seen_states(session, user, mine)).values() if s.moved)
     followed = await followed_states(session, user)
     return ClaimCounts(
-        to_answer=to_answer,
-        open=max(active - to_answer, 0),
-        finished=len(mine) - active,
+        to_answer=len(due),
+        open=active,
+        finished=len(rest) - active,
         drafts=await count_live_drafts(session, user.id),
         moved_since_visit=moved + sum(1 for s in followed.values() if s.moved),
         followed=len(followed),

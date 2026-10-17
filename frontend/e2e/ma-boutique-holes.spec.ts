@@ -145,3 +145,34 @@ test("Livraison exports the cash list; Marché › Veille can look for a store t
   await page.goto("/dashboard/market?sub=watch");
   await expect(page.getByTestId("watch-follow")).toContainText("Suivre une boutique");
 });
+
+test("Réglages › La boutique: the returns are the set-up's editor, its rule shown, its words saved", async ({
+  page,
+  request,
+}) => {
+  await requireDevTools(request);
+  await signInAs(page, demo.personas.verifiedStoreOwner);
+  await page.goto("/dashboard/settings");
+  const editor = page.getByTestId("returns-editor");
+  const text = editor.getByRole("textbox", { name: "Votre politique de retour" });
+  const saved = () =>
+    page.waitForResponse(
+      (r) => r.url().includes("/api/v1/me/store/details") && r.request().method() === "PATCH",
+    );
+  // the ready rule the store picked in its set-up shows picked (the old box was empty)
+  const picked = editor.locator('input[type="radio"]:checked');
+  await expect(picked).toHaveCount(1);
+  const rule = (await picked.getAttribute("value"))!;
+  // its own words while a rule is picked: the rule is let go, saved without a conflict
+  let answer = saved();
+  await text.fill("Échange sous 5 jours, l'article non porté, dans son emballage.");
+  expect((await answer).status()).toBe(200);
+  await expect(editor.getByRole("status")).toHaveText("Enregistré");
+  await expect(editor.locator('input[type="radio"]:checked')).toHaveCount(0);
+  // back as it was: the rule again (its words go)
+  answer = saved();
+  await editor.locator(`label[data-rule="${rule}"]`).click();
+  expect((await answer).status()).toBe(200);
+  await expect(editor.locator('input[type="radio"]:checked')).toHaveAttribute("value", rule);
+  await expect(text).toHaveValue("");
+});

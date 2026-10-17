@@ -127,6 +127,10 @@ class PageAsPicturedOut(BaseModel):
 
     yes: int
     answered: int
+    min_answers: int = Field(
+        description="setting store_facts_as_pictured_min_answers: with fewer `answered`, show the "
+        "two counts ('1 sur 2'), never a score out of ten",
+    )
 
 
 class AsDescribedOut(BaseModel):

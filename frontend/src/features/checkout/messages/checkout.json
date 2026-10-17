@@ -214,6 +214,7 @@
         "notDelivered": "La boutique ne livre pas ce gouvernorat.",
         "city": "Écrivez votre ville.",
         "address": "Écrivez votre adresse.",
+        "addressShort": "Adresse trop courte : {min} caractères au moins.",
         "recipient": "Écrivez le nom sur le colis.",
         "consent": "Cochez : vous donnez votre numéro et votre adresse pour cette commande.",
         "commitment": "Cochez : vous serez joignable le jour de la livraison."
@@ -435,6 +436,7 @@
         "notDelivered": "المتجر لا يوصّل إلى هذه الولاية.",
         "city": "اكتب مدينتك.",
         "address": "اكتب عنوانك.",
+        "addressShort": "العنوان قصير جدًا: {min} أحرف على الأقل.",
         "recipient": "اكتب الاسم على الطرد.",
         "consent": "ضع علامة: تعطي رقمك وعنوانك لهذا الطلب.",
         "commitment": "ضع علامة: ستكون متاحًا يوم التوصيل."
@@ -656,6 +658,7 @@
         "notDelivered": "The store does not deliver to this governorate.",
         "city": "Write your city.",
         "address": "Write your address.",
+        "addressShort": "The address is too short: {min} characters at least.",
         "recipient": "Write the name on the parcel.",
         "consent": "Tick: you give your number and address for this order.",
         "commitment": "Tick: you will be reachable on delivery day."

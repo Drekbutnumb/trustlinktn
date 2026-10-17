@@ -38,7 +38,7 @@ from app.models.stores import StoreDetails
 from app.models.users import User
 from app.services import turns
 from app.services.claims import ClaimsService, content_hidden_for
-from app.services.counters import _my_claims as my_claims  # the menu badge's own list
+from app.services.dispute_moves import dispute_moves, my_claims
 from app.services.outcomes import OPEN_STATUSES
 from app.services.parties import owned_profile_identifiers
 from app.services.public_disputes import auto_published, public_state, published_at
@@ -239,56 +239,34 @@ class HomeService:
         return TodoList(items, await self.info(user), counts)
 
     async def _dispute_items(self, user: User) -> list[Todo]:
-        live = [
-            (c, role)
-            for c, role in await my_claims(self.s, user)
-            if c.status in OPEN_STATUSES
-            or (c.status == "submitted" and c.more_evidence_requested_at is not None)
-            or (c.status == "unanswered" and role == "respondent")
-        ]
-        if not live:
+        """One item per move of `dispute_moves` (the rule the menu badge and Mes litiges count)."""
+        moves = await dispute_moves(self.s, user)
+        if not moves:
             return []
-        ids = [c.id for c, _ in live]
-        entries = await turns.entries_of(self.s, ids)
-        proposals = {
-            row.claim_id: row
-            for row in await self.s.execute(
-                select(
-                    ClaimResolution.claim_id,
-                    ClaimResolution.proposed_role,
-                    ClaimResolution.created_at,
-                ).where(
-                    ClaimResolution.claim_id.in_(ids),
-                    ClaimResolution.accepted_at.is_(None),
-                    ClaimResolution.cancelled_at.is_(None),
-                )
-            )
-        }
+        ids = [m.claim.id for m in moves]
         quotes = await self._last_entries(ids)
-        stores = await self._stores_of([c for c, _ in live])
+        stores = await self._stores_of([m.claim for m in moves])
         quote_chars = int(await get_setting(self.s, "home_quote_chars"))
         out: list[Todo] = []
-        for claim, role in live:
-            thread, turn = await self.claims.turns_for(claim, role, entries.get(claim.id, []))
-            proposal = proposals.get(claim.id)
+        for move in moves:
+            claim, role, kind, thread, turn = (
+                move.claim,
+                move.role,
+                move.kind,
+                move.thread,
+                move.turn,
+            )
             at = deadline = started = None
-            if (
-                claim.status in OPEN_STATUSES
-                and proposal is not None
-                and proposal.proposed_role != role
-            ):
-                kind, at = "dispute_proposal", proposal.created_at
+            if kind == "dispute_proposal":
+                at = move.proposal_at
                 if turn.can_write and turn.state == "open":
                     deadline = turn.deadline  # the turn I hold runs while I decide
-            elif turn.can_write and turn.late_reply:
-                kind = "dispute_late"
+            elif kind == "dispute_late":
                 at = claim.outcome_set_at or claim.resolved_at or claim.updated_at
-            elif turn.can_write and turn.state == "in_review":
-                kind, at = "dispute_evidence", claim.more_evidence_requested_at
-            elif turn.can_write and turn.state == "open":
-                kind, deadline = "dispute_turn", turn.deadline
-            else:
-                continue
+            elif kind == "dispute_evidence":
+                at = claim.more_evidence_requested_at
+            else:  # dispute_turn
+                deadline = turn.deadline
             if deadline is not None:
                 first = thread.holder == "respondent" and not thread.answered
                 started = opened_at(claim) if first else thread.started_at

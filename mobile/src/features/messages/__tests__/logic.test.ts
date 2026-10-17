@@ -3,13 +3,16 @@ import {
   boxLines,
   canSendDraft,
   composerHeight,
+  contactPhone,
   disputeFrom,
   GUARD_TONE,
   isLabelRefusal,
   linesOf,
   kindTone,
   mergeStream,
+  orderLinkOf,
   partySeed,
+  PHONE_MASKED,
   productLinks,
   streamRows,
   tintOf,
@@ -219,5 +222,22 @@ describe("the list's older pages and a dispute from a conversation", () => {
       "/disputes/new?order=o1&about=buyer",
     );
     expect(disputeFrom({ side: "buyer", order: null })).toBe("/disputes/new?about=store");
+  });
+
+  it("opens the order on the store's side through the one route helper", () => {
+    expect(orderLinkOf("store", "order-1")).toBe("/orders/order-1?as=store");
+    expect(orderLinkOf("buyer", "order-1")).toBe("/orders/order-1");
+  });
+});
+
+describe("the buyer's phone on the store's slip", () => {
+  it("is grouped like the order page's once shown, never the raw E.164", () => {
+    expect(contactPhone("+21623510102")).toBe("+216 23 510 102");
+    expect(contactPhone("23510102")).toBe("+216 23 510 102");
+    // masked until "Afficher"
+    expect(contactPhone(undefined)).toBe(PHONE_MASKED);
+    expect(contactPhone("")).toBe(PHONE_MASKED);
+    // anything else is shown as the server gave it
+    expect(contactPhone("+33612345678")).toBe("+33612345678");
   });
 });

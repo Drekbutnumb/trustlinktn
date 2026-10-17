@@ -36,11 +36,11 @@ from app.models.catalogue import Product
 from app.models.commerce import Order
 from app.models.ownership import OwnershipPeriod
 from app.models.stores import Category, StoreDetails
+from app.services.commerce_facts import finished_sql
 from app.services.conversations.reply_time import reply_hours_many
 from app.services.my_store import MyStoreRef
 from app.services.settings import get_setting
 from app.services.store_page.common import code_name, live_period
-from app.services.store_page.facts import finished_sql
 
 # key, unit, decimals shown, lower is better
 ROWS = (

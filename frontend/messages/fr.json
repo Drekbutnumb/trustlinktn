@@ -298,7 +298,7 @@
       "tiles": {
         "replies": "réponses de la boutique",
         "noReviewed": "signalement examiné",
-        "orders": "commandes confirmées par des acheteurs",
+        "orders": "commandes reçues par des acheteurs",
         "nameChanges": "{count, plural, one {changement de nom} other {changements de nom}}",
         "photos": "photos vues sur d'autres boutiques"
       },
@@ -337,7 +337,7 @@
         "replies": "{answered}/{total} réponses",
         "nameChanges": "{count, plural, one {# changement de nom} other {# changements de nom}}",
         "photos": "{also}/{indexed} photos vues sur d'autres boutiques",
-        "orders": "{count, plural, one {# commande confirmée} other {# commandes confirmées}}"
+        "orders": "{count, plural, one {# commande reçue} other {# commandes reçues}}"
       },
       "factsOnly": "faits seulement"
     },
@@ -3767,7 +3767,7 @@
         "product_new": "{n, plural, one {nouveau produit} other {# nouveaux produits}} : {name}",
         "product_price": "{name} : {old} → {new}",
         "product_back": "{name} : de nouveau en stock",
-        "order_milestone": "{n, selectordinal, one {#re} other {#e}} commande confirmée par un acheteur"
+        "order_milestone": "{n, selectordinal, one {#re} other {#e}} commande reçue par un acheteur"
       }
     },
     "why": {
@@ -3812,7 +3812,7 @@
       "reports": "Signalements examinés",
       "answers": "Réponses de la boutique",
       "photos": "Photos vues ailleurs",
-      "orders": "Commandes confirmées",
+      "orders": "Commandes reçues par les acheteurs",
       "private": "Rapport privé"
     },
     "idle": {
@@ -3825,7 +3825,7 @@
         "gather": {
           "k": "RASSEMBLER",
           "title": "Les faits, pas une note",
-          "text": "Signalements examinés, réponses, anciens noms, photos vues ailleurs, commandes confirmées. L'IA lit, un modérateur décide."
+          "text": "Signalements examinés, réponses, anciens noms, photos vues ailleurs, commandes reçues par les acheteurs. L'IA lit, un modérateur décide."
         },
         "decide": {
           "k": "DÉCIDER",
@@ -3848,7 +3848,7 @@
         "notOwner": "Propriétaire non vérifié",
         "answers": "A répondu à {answered} sur {n} · {settled, plural, =0 {aucun réglé à l'amiable} one {# réglé à l'amiable} other {# réglés à l'amiable}}",
         "photos": "{n, plural, one {# photo vue} other {# photos vues}} sur d'autres boutiques",
-        "orders": "{n, plural, one {# commande confirmée} other {# commandes confirmées}} par des acheteurs",
+        "orders": "{n, plural, one {# commande reçue} other {# commandes reçues}} par des acheteurs",
         "pending": "Pas encore de signalement examiné : {under, plural, one {# signalement attend} other {# signalements attendent}} un modérateur{final, plural, =0 {} one { (# publié, en revue finale)} other { (# publiés, en revue finale)}}."
       },
       "youDecide": "Vous décidez.",
@@ -3881,7 +3881,7 @@
         "new_under_review": "{n, plural, one {+# signalement sous examen} other {+# signalements sous examen}}",
         "answered": "{n, plural, one {+# réponse de la boutique} other {+# réponses de la boutique}}",
         "settled": "{n, plural, one {+# réglé à l'amiable} other {+# réglés à l'amiable}}",
-        "new_orders": "{n, plural, one {+# commande confirmée} other {+# commandes confirmées}}",
+        "new_orders": "{n, plural, one {+# commande reçue} other {+# commandes reçues}}",
         "tier_changed": "le niveau a changé"
       },
       "timelineK": "CHRONOLOGIE",
@@ -3958,7 +3958,7 @@
       },
       "ordersK": "COMMANDES ET NOTES",
       "orders": {
-        "confirmed": "commandes confirmées",
+        "confirmed": "commandes reçues par les acheteurs",
         "buyers": "acheteurs différents",
         "ratings": "avis"
       },
@@ -3973,7 +3973,7 @@
         "reviewed": "{n, plural, =0 {aucun signalement examiné} one {# signalement examiné} other {# signalements examinés}}",
         "answers": "{answered}/{n} réponses de la boutique",
         "photos": "{n, plural, one {# photo vue ailleurs} other {# photos vues ailleurs}}",
-        "orders": "{n, plural, one {# commande confirmée} other {# commandes confirmées}}"
+        "orders": "{n, plural, one {# commande reçue} other {# commandes reçues}}"
       },
       "countsAria": "Signalements par type, par état et par issue",
       "countLine": "{n} × {label}",
@@ -3982,7 +3982,8 @@
       "seeReviews": "Voir les avis",
       "addReceipt": "Ajouter une preuve d'achat",
       "linkedPage": "Cette page fait partie de la boutique <b>{name}</b> sur TrustLinkTN.",
-      "seeStore": "Voir sa boutique"
+      "seeStore": "Voir sa boutique",
+      "briefSub": "Bel mokhtasar"
     },
     "phone": {
       "gateTitle": "Un numéro se vérifie avec un compte",
@@ -4052,7 +4053,7 @@
       "followedTag": "Suivie",
       "again": "Revoir",
       "forget": "Oublier",
-      "never": "pas encore vérifiée",
+      "never": "pas encore consultée",
       "nothingNew": "rien de nouveau",
       "summary": {
         "reviewed_claims": "{n, plural, one {# examiné} other {# examinés}}",
@@ -4060,7 +4061,7 @@
         "public_disputes": "{n, plural, one {# litige public} other {# litiges publics}}",
         "answered": "{n, plural, one {# réponse} other {# réponses}}",
         "settled": "{n, plural, one {# réglé} other {# réglés}}",
-        "confirmed_orders": "{n, plural, one {# commande confirmée} other {# commandes confirmées}}",
+        "confirmed_orders": "{n, plural, one {# commande reçue} other {# commandes reçues}}",
         "photos_elsewhere": "{n, plural, one {# photo vue ailleurs} other {# photos vues ailleurs}}"
       }
     },
@@ -5585,7 +5586,7 @@
       "nextPhoto": "Photo suivante",
       "follow": "Suivre",
       "followed": "Suivie",
-      "storeNumbers": "{orders, plural, =0 {aucune commande confirmée} one {# commande confirmée} other {# commandes confirmées}} · {buyers, plural, =0 {aucun acheteur} one {# acheteur} other {# acheteurs}} · {ratings, plural, =0 {aucun avis} one {# avis} other {# avis}}",
+      "storeNumbers": "{orders, plural, =0 {aucune commande reçue} one {# commande reçue} other {# commandes reçues}} · {buyers, plural, =0 {aucun acheteur} one {# acheteur} other {# acheteurs}} · {ratings, plural, =0 {aucun avis} one {# avis} other {# avis}}",
       "storeReport": "Son rapport complet",
       "storePage": "Voir la page de la boutique",
       "storeDisputes": "Ses litiges publics",
@@ -5852,7 +5853,13 @@
         "photo_elsewhere": "Une de vos photos vue ailleurs"
       }
     },
-    "countMore": "plus de {n} produits"
+    "countMore": "plus de {n} produits",
+    "samples": {
+      "dress": "robe lin moins de 100 taille M",
+      "jacket": "veste en jean",
+      "linen": "kattan blanc",
+      "perfume": "parfum"
+    }
   },
   "checkout": {
     "title": "Votre commande",
@@ -6082,7 +6089,8 @@
       "address": "Écrivez votre adresse.",
       "recipient": "Écrivez le nom sur le colis.",
       "consent": "Cochez : vous donnez votre numéro et votre adresse pour cette commande.",
-      "commitment": "Cochez : vous serez joignable le jour de la livraison."
+      "commitment": "Cochez : vous serez joignable le jour de la livraison.",
+      "addressShort": "Adresse trop courte : {min} caractères au moins."
     }
   },
   "orders": {
@@ -6104,6 +6112,10 @@
       "done": {
         "k": "Terminées",
         "text": "reçues ou fermées"
+      },
+      "waiting": {
+        "k": "En attente",
+        "text": "la boutique confirme ou prépare"
       }
     },
     "tabsAria": "Filtrer les commandes",
@@ -6111,7 +6123,8 @@
       "all": "Toutes",
       "toYou": "À vous",
       "onTheWay": "En route",
-      "done": "Terminées"
+      "done": "Terminées",
+      "waiting": "En attente"
     },
     "searchPh": "Produit, boutique ou n° de commande",
     "empty": {
@@ -6121,7 +6134,8 @@
     "groups": {
       "toYou": "À vous · {n}",
       "onTheWay": "En route · {n}",
-      "done": "Terminées · {n}"
+      "done": "Terminées · {n}",
+      "waiting": "En attente · {n}"
     },
     "sentence": {
       "placed": "Passée. À la boutique de confirmer.",
@@ -6232,7 +6246,7 @@
       "prepareK": "Préparez",
       "prepareTitle": "{total} DT pour le livreur, {when}.",
       "prepareText": "Le livreur appelle avant de passer. Ouvrez le colis devant lui si vous le pouvez : c'est la preuve la plus simple.",
-      "bookBuyer": "client · hors Marché"
+      "bookBuyer": "client · …{tail}"
     },
     "record": {
       "received": "Commandes reçues",
@@ -6379,7 +6393,8 @@
     "hint": {
       "toYou": "une réponse de votre part",
       "onTheWay": "rien à faire, on vous prévient à chaque étape",
-      "done": "reçues ou fermées"
+      "done": "reçues ou fermées",
+      "waiting": "la boutique confirme ou prépare, rien à faire de votre côté"
     },
     "talk": {
       "title": "Messages avec {name}",
@@ -7093,7 +7108,8 @@
         "day": "dans la journée",
         "slow": "lent"
       },
-      "replyValue": "~{h} h"
+      "replyValue": "~{h} h",
+      "outOfN": "sur {n}"
     },
     "showcase": {
       "pinned": "À la une",
@@ -7152,7 +7168,8 @@
         "newest": "Les plus récents",
         "useful": "Les plus utiles"
       },
-      "sortAria": "Trier les avis"
+      "sortAria": "Trier les avis",
+      "rawOf": "{yes} sur {answered}"
     },
     "disputes": {
       "none": "Aucun litige public sur cette boutique.",
@@ -8396,7 +8413,7 @@
       "see": "Voir",
       "groupWhen": {
         "tonight": "aujourd'hui",
-        "anytime": "sans heure limite"
+        "anytime": "plus tard, ou sans heure limite"
       },
       "later": {
         "results": {
@@ -11673,7 +11690,7 @@
       "priceAria": "{price} dinars",
       "soldOut": "Épuisé",
       "warranty": "garantie {n} mois",
-      "ordersConfirmed": "{n, plural, =0 {aucune commande confirmée} one {# commande confirmée} other {# commandes confirmées}}",
+      "ordersConfirmed": "{n, plural, =0 {aucune commande reçue} one {# commande reçue} other {# commandes reçues}}",
       "buyers": "{n, plural, =0 {aucun acheteur} one {# acheteur} other {# acheteurs}}",
       "ratings": "{n, plural, =0 {aucun avis} one {# avis} other {# avis}}",
       "published": "En ligne depuis le",
@@ -14419,7 +14436,7 @@
         "public_disputes": "Litiges publics",
         "resolved": "Réglés par les deux côtés",
         "unanswered": "Sans réponse de la boutique",
-        "confirmed_orders": "Commandes livrées confirmées"
+        "confirmed_orders": "Commandes reçues par les acheteurs"
       },
       "asOf": "Chiffres lus le {date}",
       "note": "Le rapport complet montre chaque fait avec sa date. TrustLinkTN décrit l'état des preuves ; il ne juge personne.",
@@ -14452,7 +14469,7 @@
       "photosElsewhere": "Déjà enregistrées par une autre boutique",
       "photosOriginals": "Originaux enregistrés",
       "ordersK": "Commandes et avis",
-      "ordersConfirmed": "Commandes livrées confirmées",
+      "ordersConfirmed": "Commandes reçues par les acheteurs",
       "buyers": "Acheteurs différents",
       "ratings": "Avis",
       "average": "{avg} sur 5",
@@ -14695,7 +14712,7 @@
       "claims": "{reviewed, plural, =0 {aucun litige examiné} one {# litige examiné} other {# litiges examinés}}",
       "underReview": "{n} en examen",
       "ordersK": "Commandes confirmées",
-      "orders": "{n, plural, =0 {aucune pour l'instant} one {# reçue et confirmée} other {# reçues et confirmées}}",
+      "orders": "{n, plural, =0 {aucune pour l'instant} one {# reçue par l'acheteur} other {# reçues par les acheteurs}}",
       "ratingsK": "Avis avec preuve d'achat",
       "ratings": "{average} / 5 · {n, plural, one {# avis} other {# avis}}",
       "noRatings": "aucun pour l'instant",

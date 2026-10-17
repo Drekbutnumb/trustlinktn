@@ -20,7 +20,7 @@ import {
   type ProductView,
   type Tab,
 } from "./store/data";
-import { blockOrder } from "./store/rules";
+import { blockOrder, outOfTen, rawCounts } from "./store/rules";
 
 /* ---------------------------------------------------------------- reading the API's shapes */
 
@@ -164,6 +164,29 @@ export const isMonth = (month: string): boolean => /^\d{4}-\d{2}$/.test(month);
 /** The rating's fill, 0..100, for the stars drawn over grey ones. */
 export const starsFill = (avg: number): number =>
   Math.max(0, Math.min(100, Math.round((avg / 5) * 100)));
+
+/**
+ * "Comme sur la photo" as the record shows it (`as_pictured`: yes, answered, `min_answers`, a
+ * setting): a score out of ten once enough buyers answered ("9 sur 10"), the two counts below that
+ * ("1 sur 2", never "5 sur 10" made of two answers), "—" with no answer. `boxes` / `filled`: the
+ * row of little boxes (ten for a score, one per answer below the minimum, at most ten).
+ */
+export function picturedShown(pictured: Any): {
+  ten: number | null;
+  raw: { yes: number; answered: number } | null;
+  boxes: number;
+  filled: number;
+} {
+  const min = num(pictured.min_answers) || 1;
+  const ten = outOfTen(num(pictured.yes), num(pictured.answered), min);
+  const raw = rawCounts(num(pictured.yes), num(pictured.answered), min);
+  return {
+    ten,
+    raw,
+    boxes: raw ? Math.min(raw.answered, 10) : 10,
+    filled: raw ? Math.min(raw.yes, 10) : (ten ?? 0),
+  };
+}
 
 /** The product ids a products answer shows (flat list or month groups), for the audience count. */
 export function productIds(d: unknown): string[] {

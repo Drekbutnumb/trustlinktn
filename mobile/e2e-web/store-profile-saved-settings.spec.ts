@@ -4,13 +4,14 @@
  * shows her own record to her and only the public strip to anyone else; Enregistrés lists her saved
  * things by kind; every Paramètres section opens. Read-only.
  */
-import { demo, expectNoLabels, requireDevTools, signInAs } from "./helpers";
+import { API, demo, expectNoLabels, requireDevTools, signInAs } from "./helpers";
 import { expect, test } from "./pw";
 
 const CHIC = "chic-store";
 
 test("a store page is public: the facts kept by TrustLinkTN, the products, no score", async ({
   page,
+  request,
 }) => {
   await page.goto(`/stores/${CHIC}`);
   const store = page.getByTestId("store-page");
@@ -21,6 +22,21 @@ test("a store page is public: the facts kept by TrustLinkTN, the products, no sc
   await expect(facts).toContainText(/fiche de faits/i);
   await expect(facts).toContainText("La boutique ne peut ni modifier ni cacher cette fiche.");
   await expect(page.getByTestId("store-evidence-state")).toBeVisible();
+  // "Comme sur la photo": a score out of ten only from the setting's minimum of answers, the two
+  // counts below it ("1 sur 2", never "5 sur 10" made of two answers)
+  const res = await request.get(`${API}/api/v1/public/stores/${CHIC}`);
+  expect(res.ok()).toBe(true);
+  const pictured = ((await res.json()) as {
+    facts: { as_pictured: { yes: number; answered: number; min_answers: number } };
+  }).facts.as_pictured;
+  const shown = page.getByTestId("store-as-pictured");
+  if (!pictured.answered) await expect(shown).toHaveText("—");
+  else if (pictured.answered < Math.max(1, pictured.min_answers))
+    await expect(shown).toHaveText(`${pictured.yes} sur ${pictured.answered}`);
+  else
+    await expect(shown).toHaveText(
+      `${Math.round((pictured.yes / pictured.answered) * 10)} sur 10`,
+    );
   // the evidence state is a tier's words, never a number out of something
   const text = (await store.innerText()).toLowerCase();
   expect(text).not.toMatch(/score|confiance|\/\s*100\b/);

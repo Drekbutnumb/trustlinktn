@@ -6,13 +6,9 @@
 import type { IconName } from "@/components/ui";
 import type { dashboardHref } from "@/lib/routes";
 
-/** "Essayer :" (the search box's examples, as on the website). */
-export const SAMPLES = [
-  "robe lin moins de 100 taille M",
-  "sabbat 42",
-  "sac en paille",
-  "kattan blanc",
-] as const;
+/** "Essayer :" (the search box's examples, as on the website): keys of `market.samples.*`, so each
+ * language has its own (a price, a size, a colour, Derja) that finds something in the demo. */
+export const SAMPLES = ["dress", "jacket", "linen", "perfume"] as const;
 
 /** "Acheter ici, c'est": the three facts (`market.buy.<k>`). */
 export const BUY_FACTS = ["cod", "trace", "level"] as const;

@@ -221,6 +221,26 @@ async def test_the_board_holds_no_buyer_record_and_no_marche_phone(api, session,
     assert market_rows[0]["buyer"]["nickname"]
 
 
+async def test_the_tail_of_a_book_number_shows_on_the_order_and_the_list_too(api, session, world):
+    """The order page and the list name an order-book buyer like the board ("client · …111"):
+    the last 3 digits of the number the store typed; a Marché order never has them."""
+    w = world
+    market = await place(session, w, steps=("confirmed",))
+    book = await book_order(api, w)
+    one = await api.get(f"{STORE}/{book['order']['id']}", headers=w.shop.headers)
+    assert one.status_code == 200, one.text
+    assert one.json()["buyer_phone_tail"] == "111" and one.json()["buyer"] is None
+    other = (await api.get(f"{STORE}/{market.id}", headers=w.shop.headers)).json()
+    assert other["buyer_phone_tail"] is None and other["buyer"]["nickname"]
+    rows = (await api.get(STORE, headers=w.shop.headers)).json()["items"]
+    tails = {r["source"]: r["buyer_phone_tail"] for r in rows}
+    assert tails == {"book": "111", "market": None}
+    # the tail is the number the store typed: the buyer's phone was never displayed (only the
+    # record of the Marché order's buyer was read, logged, when its page opened)
+    views = (await session.scalars(select(OrderContactView))).all()
+    assert [v.field for v in views] == ["record"]
+
+
 async def test_the_parcel_photo_shows_as_a_flag_on_the_card(api, session, world):
     w = world
     order = await place(session, w, steps=("confirmed",))

@@ -82,7 +82,7 @@
           "public_disputes": "Litiges publics",
           "resolved": "Réglés par les deux côtés",
           "unanswered": "Sans réponse de la boutique",
-          "confirmed_orders": "Commandes livrées confirmées"
+          "confirmed_orders": "Commandes reçues par les acheteurs"
         },
         "asOf": "Chiffres lus le {date}",
         "note": "Le rapport complet montre chaque fait avec sa date. TrustLinkTN décrit l'état des preuves ; il ne juge personne.",
@@ -119,7 +119,7 @@
         "photosElsewhere": "Déjà enregistrées par une autre boutique",
         "photosOriginals": "Originaux enregistrés",
         "ordersK": "Commandes et avis",
-        "ordersConfirmed": "Commandes livrées confirmées",
+        "ordersConfirmed": "Commandes reçues par les acheteurs",
         "buyers": "Acheteurs différents",
         "ratings": "Avis",
         "average": "{avg} sur 5",
@@ -308,7 +308,7 @@
           "public_disputes": "نزاعات عامة",
           "resolved": "سوّاها الطرفان",
           "unanswered": "دون ردّ من المتجر",
-          "confirmed_orders": "طلبيات مُسلَّمة ومؤكَّدة"
+          "confirmed_orders": "طلبيات استلمها المشترون"
         },
         "asOf": "أعداد مقروءة في {date}",
         "note": "يعرض التقرير الكامل كل واقعة بتاريخها. يصف TrustLinkTN حالة الأدلة، ولا يحكم على أحد.",
@@ -345,7 +345,7 @@
         "photosElsewhere": "سجّلها متجر آخر من قبل",
         "photosOriginals": "أصلية مسجّلة",
         "ordersK": "الطلبيات والتقييمات",
-        "ordersConfirmed": "طلبيات مُسلَّمة ومؤكَّدة",
+        "ordersConfirmed": "طلبيات استلمها المشترون",
         "buyers": "مشترون مختلفون",
         "ratings": "تقييمات",
         "average": "{avg} من 5",
@@ -534,7 +534,7 @@
           "public_disputes": "Public disputes",
           "resolved": "Settled by both sides",
           "unanswered": "Not answered by the store",
-          "confirmed_orders": "Confirmed delivered orders"
+          "confirmed_orders": "Orders received by buyers"
         },
         "asOf": "Counts read on {date}",
         "note": "The full report shows every fact with its date. TrustLinkTN describes the state of the evidence; it judges no one.",
@@ -571,7 +571,7 @@
         "photosElsewhere": "Registered earlier by another store",
         "photosOriginals": "Originals registered",
         "ordersK": "Orders and reviews",
-        "ordersConfirmed": "Confirmed delivered orders",
+        "ordersConfirmed": "Orders received by buyers",
         "buyers": "Different buyers",
         "ratings": "Reviews",
         "average": "{avg} out of 5",

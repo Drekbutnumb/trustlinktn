@@ -28,12 +28,13 @@ import { useNoScreenCapture } from "@/lib/no-capture";
 import { formatDinars } from "@/lib/money";
 import {
   dashboardHref,
-  orderHref,
   productHref,
   profileHref,
   ROUTES,
   storeHref,
+  storeOrderHref,
 } from "@/lib/routes";
+import { parseTunisianPhone } from "@/lib/scan";
 import { tierLook } from "@/lib/tiers";
 import { useTheme, type ThemeColors } from "@/theme";
 
@@ -62,7 +63,6 @@ import {
   getMine,
   getStore,
   getStoreFacts,
-  myReview,
   notReceived,
   openOrderConversation,
   received,
@@ -170,7 +170,8 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
   const [busy, setBusy] = useState(false);
   const [sheet, setSheet] = useState<SheetId>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [reviewed, setReviewed] = useState<boolean | null>(null);
+  // "Noter la boutique" sent from this screen (the order's own `rated` says it on the next read)
+  const [reviewed, setReviewed] = useState(false);
   const [today] = useState(() => new Date());
   // the time left before an unconfirmed order cancels itself (`confirm_by`), live
   const now = useNow();
@@ -189,7 +190,7 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
         (e: unknown) => {
           if (signal?.aborted) return;
           if (!store && isStore && e instanceof ApiError && e.code === ApiErrorCode.notFound)
-            router.replace(`${orderHref(id)}?as=store` as Href);
+            router.replace(storeOrderHref(id) as Href);
           else setFailed(e instanceof ApiError ? e.code : "error");
         },
       ),
@@ -200,18 +201,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
     void load(c.signal);
     return () => c.abort();
   }, [load]);
-
-  // "Noter la boutique": one review per order, asked once the buyer said "reçu".
-  const receivedByBuyer = !store && (order as MyOrder | null)?.buyer_answer === "received";
-  useEffect(() => {
-    if (!receivedByBuyer) return;
-    const c = new AbortController();
-    myReview(id, c.signal).then(
-      () => setReviewed(true),
-      () => setReviewed(false),
-    );
-    return () => c.abort();
-  }, [id, receivedByBuyer]);
 
   const act = async (run: () => Promise<unknown>, after?: () => void) => {
     setBusy(true);
@@ -300,7 +289,14 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
     ? ["pending_confirmation", "confirmed", "shipped"].includes(o.status) || !!o.next_action
     : prepare || !!o.next_action || !!o.can_cancel;
   const tierLabel = facts ? tiers(`${facts.evidence_state as Tier}.label`) : null;
-  const them = store ? `@${o.buyer?.nickname ?? "—"}` : (o.store?.name ?? "");
+  // An order the store typed in its order book names nobody to the store (the number it typed is
+  // not tied to an account here): "client · …103", the last 3 digits of that number, like the
+  // board, never a bare "@".
+  const buyerName = o.buyer?.nickname
+    ? `@${o.buyer.nickname}`
+    : t("one.bookBuyer", { tail: o.buyer_phone_tail ?? "•••" });
+  // the messages' other side: an order-book buyer has no name here ("L'autre partie")
+  const them = store ? (o.buyer?.nickname ? `@${o.buyer.nickname}` : "") : (o.store?.name ?? "");
   const oneProduct = lines.length === 1 && lines[0].quantity === 1;
   const proposal =
     (o as { another_day?: { day: string; note: string | null } | null }).another_day ?? null;
@@ -434,7 +430,7 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
                 </Text>
               ) : (
                 <Text size={13} weight={700}>
-                  {store ? "@" : o.store?.name}
+                  {store ? buyerName : o.store?.name}
                 </Text>
               )}
               {!store && tierLabel ? ` · ${tierLabel}` : ""}
@@ -584,7 +580,7 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
           }}
         >
           <Text face="display" weight={700} size={18}>
-            {t("talk.title", { name: them })}
+            {t("talk.title", { name: store ? them || t("talk.bookName") : them })}
           </Text>
           <Text size={12} tone="faint">
             {t("talk.kept")}
@@ -910,11 +906,13 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
         body: (
           <>
             <TodoTitle>{t(`todo.wait.${sentence}`)}</TodoTitle>
-            {reviewed === true ? (
+            {/* one review per order: the order says whether it has one (`rated`), so nothing is
+                asked of the server to know it (no GET …/review and its 404 on every order) */}
+            {reviewed || o.rated ? (
               <Text size={13} tone="green" testID="review-done">
                 {t("review.done")}
               </Text>
-            ) : reviewed === false ? (
+            ) : (
               <Button
                 testID="review-open"
                 variant="secondary"
@@ -923,7 +921,7 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
                 onPress={() => setSheet("review")}
                 style={{ marginTop: 4 }}
               />
-            ) : null}
+            )}
           </>
         ),
       };
@@ -1263,8 +1261,13 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
           })}
         >
           <Avatar name={o.buyer?.nickname ?? "?"} size={34} />
-          <Text weight={700} size={14} style={{ flex: 1 }}>
-            @{o.buyer?.nickname ?? "—"}
+          <Text
+            weight={700}
+            size={14}
+            style={{ flex: 1 }}
+            testID={o.buyer?.nickname ? undefined : "buyer-book"}
+          >
+            {buyerName}
           </Text>
           {buyerProfile ? <Icon name="chevronRight" size={16} tone="faint" /> : null}
         </Pressable>
@@ -1293,7 +1296,10 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
             {shown[f] ? (
               <>
                 <Text face="mono" size={13} style={{ flex: 1 }} testID={`contact-${f}`} selectable>
-                  {shown[f]}
+                  {/* the phone grouped ("+216 23 510 102"), left to right in Arabic too */}
+                  {f === "phone"
+                    ? `⁦${parseTunisianPhone(shown[f]!)?.display ?? shown[f]}⁩`
+                    : shown[f]}
                 </Text>
                 {f === "phone" ? (
                   <IconButton

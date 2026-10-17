@@ -18,6 +18,7 @@
       "cash": "To prepare",
       "zero": {
         "toYou": "Nothing to answer",
+        "waiting": "Nothing waiting",
         "onTheWay": "Nothing on the way",
         "cash": "Nothing to prepare"
       }

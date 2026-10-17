@@ -234,9 +234,12 @@ class MarketBuyerPhotoOut(BaseModel):
 
 
 class MarketStoreNumbersOut(BaseModel):
-    """The store's public numbers, from orders buyers confirmed and ratings (never who)."""
+    """The store's public numbers, from the orders buyers received and ratings (never who)."""
 
-    orders_confirmed: int
+    orders_confirmed: int = Field(
+        description="finished orders: delivered and received by the buyer (the facts "
+        "record's count, commerce_facts.finished_sql)"
+    )
     buyers: int
     ratings_count: int
 

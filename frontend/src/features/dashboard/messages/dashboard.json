@@ -106,7 +106,7 @@
         "see": "Voir",
         "groupWhen": {
           "tonight": "aujourd'hui",
-          "anytime": "sans heure limite"
+          "anytime": "plus tard, ou sans heure limite"
         }
       },
       "delivery": {
@@ -661,7 +661,7 @@
         "see": "عرض",
         "groupWhen": {
           "tonight": "اليوم",
-          "anytime": "دون موعد"
+          "anytime": "لاحقًا أو دون موعد"
         }
       },
       "delivery": {
@@ -1216,7 +1216,7 @@
         "see": "See",
         "groupWhen": {
           "tonight": "today",
-          "anytime": "no time limit"
+          "anytime": "later, or no time limit"
         }
       },
       "delivery": {

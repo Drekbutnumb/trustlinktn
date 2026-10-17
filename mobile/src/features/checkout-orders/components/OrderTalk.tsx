@@ -44,6 +44,7 @@ export function OrderTalk({
   inputRef?: Ref<TextInput>;
 }) {
   const t = useTranslations("orders.talk");
+  const errors = useTranslations("errors.codes");
   const format = useFormatter();
   const locale = useLocale();
   const theme = useTheme();
@@ -187,7 +188,7 @@ export function OrderTalk({
       ) : null}
       {!canTalk ? (
         <Text size={13} tone="muted" style={{ marginTop: 12 }} testID="order-no-conversation">
-          {t("noAccount")}
+          {errors("buyer_without_account")}
         </Text>
       ) : thread ? (
         <OrderMessageBox

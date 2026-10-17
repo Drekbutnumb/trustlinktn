@@ -298,7 +298,7 @@
       "tiles": {
         "replies": "replies from the store",
         "noReviewed": "reviewed reports",
-        "orders": "orders confirmed by buyers",
+        "orders": "orders received by buyers",
         "nameChanges": "{count, plural, one {name change} other {name changes}}",
         "photos": "photos seen on other stores"
       },
@@ -337,7 +337,7 @@
         "replies": "{answered}/{total} replies",
         "nameChanges": "{count, plural, one {# name change} other {# name changes}}",
         "photos": "{also}/{indexed} photos seen on other stores",
-        "orders": "{count, plural, one {# confirmed order} other {# confirmed orders}}"
+        "orders": "{count, plural, one {# order received} other {# orders received}}"
       },
       "factsOnly": "facts only"
     },
@@ -3767,7 +3767,7 @@
         "product_new": "{n, plural, one {new product} other {# new products}}: {name}",
         "product_price": "{name}: {old} → {new}",
         "product_back": "{name}: back in stock",
-        "order_milestone": "{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} order confirmed by a buyer"
+        "order_milestone": "{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} order received by a buyer"
       }
     },
     "why": {
@@ -3812,7 +3812,7 @@
       "reports": "Reviewed reports",
       "answers": "The store's answers",
       "photos": "Photos seen elsewhere",
-      "orders": "Confirmed orders",
+      "orders": "Orders received by buyers",
       "private": "Private report"
     },
     "idle": {
@@ -3825,7 +3825,7 @@
         "gather": {
           "k": "GATHER",
           "title": "Facts, not a score",
-          "text": "Reviewed reports, answers, former names, photos seen elsewhere, confirmed orders. The AI reads, a moderator decides."
+          "text": "Reviewed reports, answers, former names, photos seen elsewhere, orders received by buyers. The AI reads, a moderator decides."
         },
         "decide": {
           "k": "DECIDE",
@@ -3848,7 +3848,7 @@
         "notOwner": "Owner not verified",
         "answers": "Answered {answered} of {n} · {settled, plural, =0 {none settled} one {# settled amicably} other {# settled amicably}}",
         "photos": "{n, plural, one {# photo seen} other {# photos seen}} on other stores",
-        "orders": "{n, plural, one {# order confirmed} other {# orders confirmed}} by buyers",
+        "orders": "{n, plural, one {# order received} other {# orders received}} by buyers",
         "pending": "No reviewed report yet: {under, plural, one {# report is} other {# reports are}} waiting for a moderator{final, plural, =0 {} one { (# published, in final review)} other { (# published, in final review)}}."
       },
       "youDecide": "You decide.",
@@ -3881,7 +3881,7 @@
         "new_under_review": "{n, plural, one {+# report under review} other {+# reports under review}}",
         "answered": "{n, plural, one {+# answer from the store} other {+# answers from the store}}",
         "settled": "{n, plural, one {+# settled amicably} other {+# settled amicably}}",
-        "new_orders": "{n, plural, one {+# confirmed order} other {+# confirmed orders}}",
+        "new_orders": "{n, plural, one {+# order received} other {+# orders received}}",
         "tier_changed": "the level changed"
       },
       "timelineK": "TIMELINE",
@@ -3958,7 +3958,7 @@
       },
       "ordersK": "ORDERS AND RATINGS",
       "orders": {
-        "confirmed": "confirmed orders",
+        "confirmed": "orders received by buyers",
         "buyers": "different buyers",
         "ratings": "reviews"
       },
@@ -3973,7 +3973,7 @@
         "reviewed": "{n, plural, =0 {no reviewed report} one {# reviewed report} other {# reviewed reports}}",
         "answers": "{answered}/{n} answers from the store",
         "photos": "{n, plural, one {# photo seen elsewhere} other {# photos seen elsewhere}}",
-        "orders": "{n, plural, one {# confirmed order} other {# confirmed orders}}"
+        "orders": "{n, plural, one {# order received} other {# orders received}}"
       },
       "countsAria": "Reports by type, state and outcome",
       "countLine": "{n} × {label}",
@@ -3982,7 +3982,8 @@
       "seeReviews": "See the reviews",
       "addReceipt": "Add a proof of purchase",
       "linkedPage": "This page belongs to the store <b>{name}</b> on TrustLinkTN.",
-      "seeStore": "See its store"
+      "seeStore": "See its store",
+      "briefSub": "Bel mokhtasar"
     },
     "phone": {
       "gateTitle": "A number is checked with an account",
@@ -4052,7 +4053,7 @@
       "followedTag": "Following",
       "again": "See again",
       "forget": "Forget",
-      "never": "not checked yet",
+      "never": "not looked up yet",
       "nothingNew": "nothing new",
       "summary": {
         "reviewed_claims": "{n} reviewed",
@@ -4060,7 +4061,7 @@
         "public_disputes": "{n, plural, one {# public dispute} other {# public disputes}}",
         "answered": "{n, plural, one {# answer} other {# answers}}",
         "settled": "{n} settled",
-        "confirmed_orders": "{n, plural, one {# confirmed order} other {# confirmed orders}}",
+        "confirmed_orders": "{n, plural, one {# order received} other {# orders received}}",
         "photos_elsewhere": "{n, plural, one {# photo seen elsewhere} other {# photos seen elsewhere}}"
       }
     },
@@ -5585,7 +5586,7 @@
       "nextPhoto": "Next photo",
       "follow": "Follow",
       "followed": "Following",
-      "storeNumbers": "{orders, plural, =0 {no confirmed order} one {# confirmed order} other {# confirmed orders}} · {buyers, plural, =0 {no buyer} one {# buyer} other {# buyers}} · {ratings, plural, =0 {no review} one {# review} other {# reviews}}",
+      "storeNumbers": "{orders, plural, =0 {no order received} one {# order received} other {# orders received}} · {buyers, plural, =0 {no buyer} one {# buyer} other {# buyers}} · {ratings, plural, =0 {no review} one {# review} other {# reviews}}",
       "storeReport": "Its full report",
       "storePage": "See the store's page",
       "storeDisputes": "Its public disputes",
@@ -5852,7 +5853,13 @@
         "photo_elsewhere": "One of your photos seen elsewhere"
       }
     },
-    "countMore": "more than {n} products"
+    "countMore": "more than {n} products",
+    "samples": {
+      "dress": "linen dress under 100 size M",
+      "jacket": "jacket",
+      "linen": "white linen",
+      "perfume": "perfume"
+    }
   },
   "checkout": {
     "title": "Your order",
@@ -6082,7 +6089,8 @@
       "address": "Write your address.",
       "recipient": "Write the name on the parcel.",
       "consent": "Tick: you give your number and address for this order.",
-      "commitment": "Tick: you will be reachable on delivery day."
+      "commitment": "Tick: you will be reachable on delivery day.",
+      "addressShort": "The address is too short: {min} characters at least."
     }
   },
   "orders": {
@@ -6104,6 +6112,10 @@
       "done": {
         "k": "Finished",
         "text": "received or closed"
+      },
+      "waiting": {
+        "k": "Waiting",
+        "text": "the store confirms or packs"
       }
     },
     "tabsAria": "Filter the orders",
@@ -6111,7 +6123,8 @@
       "all": "All",
       "toYou": "Your turn",
       "onTheWay": "On the way",
-      "done": "Finished"
+      "done": "Finished",
+      "waiting": "Waiting"
     },
     "searchPh": "Product, store or order number",
     "empty": {
@@ -6121,7 +6134,8 @@
     "groups": {
       "toYou": "Your turn · {n}",
       "onTheWay": "On the way · {n}",
-      "done": "Finished · {n}"
+      "done": "Finished · {n}",
+      "waiting": "Waiting · {n}"
     },
     "sentence": {
       "placed": "Placed. Over to the store to confirm.",
@@ -6232,7 +6246,7 @@
       "prepareK": "Get ready",
       "prepareTitle": "{total} DT for the courier, {when}.",
       "prepareText": "The courier calls before coming. Open the parcel in front of them if you can: it is the simplest proof.",
-      "bookBuyer": "customer · off-Marché"
+      "bookBuyer": "customer · …{tail}"
     },
     "record": {
       "received": "Orders received",
@@ -6379,7 +6393,8 @@
     "hint": {
       "toYou": "your answer is needed",
       "onTheWay": "nothing to do, we tell you at each step",
-      "done": "received or closed"
+      "done": "received or closed",
+      "waiting": "the store confirms or packs, nothing to do on your side"
     },
     "talk": {
       "title": "Messages with {name}",
@@ -7093,7 +7108,8 @@
         "day": "within the day",
         "slow": "slow"
       },
-      "replyValue": "~{h} h"
+      "replyValue": "~{h} h",
+      "outOfN": "out of {n}"
     },
     "showcase": {
       "pinned": "Featured",
@@ -7152,7 +7168,8 @@
         "newest": "Newest",
         "useful": "Most useful"
       },
-      "sortAria": "Sort the reviews"
+      "sortAria": "Sort the reviews",
+      "rawOf": "{yes} out of {answered}"
     },
     "disputes": {
       "none": "No public dispute about this store.",
@@ -8396,7 +8413,7 @@
       "see": "See",
       "groupWhen": {
         "tonight": "today",
-        "anytime": "no time limit"
+        "anytime": "later, or no time limit"
       },
       "later": {
         "results": {
@@ -11673,7 +11690,7 @@
       "priceAria": "{price} dinars",
       "soldOut": "Sold out",
       "warranty": "{n, plural, one {# month warranty} other {# months warranty}}",
-      "ordersConfirmed": "{n, plural, =0 {no confirmed order} one {# confirmed order} other {# confirmed orders}}",
+      "ordersConfirmed": "{n, plural, =0 {no order received} one {# order received} other {# orders received}}",
       "buyers": "{n, plural, =0 {no buyer} one {# buyer} other {# buyers}}",
       "ratings": "{n, plural, =0 {no rating} one {# rating} other {# ratings}}",
       "published": "Online since",
@@ -14419,7 +14436,7 @@
         "public_disputes": "Public disputes",
         "resolved": "Settled by both sides",
         "unanswered": "Not answered by the store",
-        "confirmed_orders": "Confirmed delivered orders"
+        "confirmed_orders": "Orders received by buyers"
       },
       "asOf": "Counts read on {date}",
       "note": "The full report shows every fact with its date. TrustLinkTN describes the state of the evidence; it judges no one.",
@@ -14452,7 +14469,7 @@
       "photosElsewhere": "Registered earlier by another store",
       "photosOriginals": "Originals registered",
       "ordersK": "Orders and reviews",
-      "ordersConfirmed": "Confirmed delivered orders",
+      "ordersConfirmed": "Orders received by buyers",
       "buyers": "Different buyers",
       "ratings": "Reviews",
       "average": "{avg} out of 5",
@@ -14695,7 +14712,7 @@
       "claims": "{reviewed, plural, =0 {no reviewed dispute} one {# reviewed dispute} other {# reviewed disputes}}",
       "underReview": "{n} under review",
       "ordersK": "Confirmed orders",
-      "orders": "{n, plural, =0 {none yet} one {# received and confirmed} other {# received and confirmed}}",
+      "orders": "{n, plural, =0 {none yet} one {# received by the buyer} other {# received by buyers}}",
       "ratingsK": "Reviews with proof of purchase",
       "ratings": "{average} / 5 · {n, plural, one {# review} other {# reviews}}",
       "noRatings": "none yet",

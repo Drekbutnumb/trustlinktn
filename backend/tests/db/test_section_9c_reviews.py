@@ -102,6 +102,11 @@ async def decide(api, mod, rating_id, media_id, decision="show", reason=None):
 
 
 async def test_a_buyer_reviews_a_finished_order_and_reads_it_back(api, session, w):
+    # the order page asks for the review only when the order says it has one (`rated`)
+    detail = (await api.get(f"{API}/me/orders/{w.order.id}", headers=w.headers)).json()
+    assert detail["rated"] is False
+    none = await api.get(f"{API}/me/orders/{w.order.id}/review", headers=w.headers)
+    assert none.status_code == 404
     pic = await photo(session, w.user_id)
     r = await write(api, w.headers, w.order, photo_media_ids=[str(pic.id)])
     assert r.status_code == 201, r.text
@@ -123,6 +128,8 @@ async def test_a_buyer_reviews_a_finished_order_and_reads_it_back(api, session, 
     assert again.status_code == 200 and again.json()["id"] == out["id"]
     listed = (await api.get(f"{API}/me/orders", headers=w.headers)).json()
     assert [o["rated"] for o in listed if o["id"] == str(w.order.id)] == [True]
+    detail = (await api.get(f"{API}/me/orders/{w.order.id}", headers=w.headers)).json()
+    assert detail["rated"] is True
 
 
 async def test_one_review_per_order_and_never_a_second_shape(api, session, signup, w):

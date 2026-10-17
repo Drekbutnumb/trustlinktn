@@ -30,7 +30,7 @@ from redis.asyncio import Redis
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.crypto import IdentifierCrypto
+from app.core.crypto import IdentifierCrypto, get_crypto
 from app.core.errors import AppError, NotFoundError, ValidationFailedError
 from app.core.rate_limit import hit, used
 from app.core.tz import tunis_today
@@ -143,6 +143,50 @@ def is_late_reply(claim: Claim, role: str, counts: dict[str, int]) -> bool:
 
 
 # The thread rules (turns, the ajout, deadlines) live in services/turns.py.
+
+
+async def newer_active_claim(session: AsyncSession, claim: Claim) -> bool:
+    """One active claim per reporter and target (same rule as filing): reopening a closed claim
+    must not collide with a claim filed after it was closed."""
+    if claim.carrier_code and claim.direction == "to_delivery":
+        return False  # company reports: several may be open at once
+    identity = IdentityService(session, get_crypto())
+    cluster_id = await identity.cluster_id_of(claim.target_identifier_id)
+    same_target = or_(
+        Claim.target_identifier_id == claim.target_identifier_id,
+        Claim.target_identifier_id.in_(
+            select(IdentifierLink.identifier_id).where(
+                IdentifierLink.cluster_id == cluster_id, IdentifierLink.removed_at.is_(None)
+            )
+        ),
+    )
+    return bool(
+        await session.scalar(
+            select(Claim.id)
+            .where(
+                Claim.claimant_user_id == claim.claimant_user_id,
+                Claim.id != claim.id,
+                Claim.status.in_(ACTIVE_CLAIM_STATUSES),
+                same_target,
+            )
+            .limit(1)
+        )
+    )
+
+
+async def claim_turns(
+    session: AsyncSession, claim: Claim, role: str, entries: list
+) -> tuple[ThreadTurns, TurnInfo]:
+    """The thread's turns and what `role` may do now (rules: services/turns.py), a late answer
+    included. entries: every entry of the claim (hidden ones and staff notes included)."""
+    thread = compute_turns(
+        claim, entries, int(await get_setting(session, "thread_max_rounds_per_side"))
+    )
+    late_ok = is_late_reply(claim, role, thread.entry_counts) and not (
+        await newer_active_claim(session, claim)
+    )
+    days = int(await get_setting(session, "thread_turn_window_days"))
+    return thread, turn_info(claim, role, thread, turn_days=days, late_reply_ok=late_ok)
 
 
 class ClaimsService:
@@ -415,31 +459,8 @@ class ClaimsService:
         return usable
 
     async def newer_active_claim(self, claim: Claim) -> bool:
-        """One active claim per reporter and target (same rule as filing): reopening a
-        closed claim must not collide with a claim filed after it was closed."""
-        if claim.carrier_code and claim.direction == "to_delivery":
-            return False  # company reports: several may be open at once
-        cluster_id = await self.identity.cluster_id_of(claim.target_identifier_id)
-        same_target = or_(
-            Claim.target_identifier_id == claim.target_identifier_id,
-            Claim.target_identifier_id.in_(
-                select(IdentifierLink.identifier_id).where(
-                    IdentifierLink.cluster_id == cluster_id, IdentifierLink.removed_at.is_(None)
-                )
-            ),
-        )
-        return bool(
-            await self.s.scalar(
-                select(Claim.id)
-                .where(
-                    Claim.claimant_user_id == claim.claimant_user_id,
-                    Claim.id != claim.id,
-                    Claim.status.in_(ACTIVE_CLAIM_STATUSES),
-                    same_target,
-                )
-                .limit(1)
-            )
-        )
+        """See the module's `newer_active_claim`."""
+        return await newer_active_claim(self.s, claim)
 
     async def late_reply_blocked(self, claim: Claim, role: str, counts: dict[str, int]) -> bool:
         """A late reply would reopen this claim, but the claimant has a newer open claim
@@ -587,16 +608,8 @@ class ClaimsService:
     async def turns_for(
         self, claim: Claim, role: str, entries: list
     ) -> tuple[ThreadTurns, TurnInfo]:
-        """The thread's turns and what `role` may do now (rules: services/turns.py).
-        entries: every entry of the claim (hidden ones and staff notes included)."""
-        thread = compute_turns(
-            claim, entries, int(await get_setting(self.s, "thread_max_rounds_per_side"))
-        )
-        late_ok = is_late_reply(claim, role, thread.entry_counts) and not (
-            await self.newer_active_claim(claim)
-        )
-        days = int(await get_setting(self.s, "thread_turn_window_days"))
-        return thread, turn_info(claim, role, thread, turn_days=days, late_reply_ok=late_ok)
+        """See the module's `claim_turns`."""
+        return await claim_turns(self.s, claim, role, entries)
 
     async def filed_by(self, user: User) -> list[Claim]:
         return list(

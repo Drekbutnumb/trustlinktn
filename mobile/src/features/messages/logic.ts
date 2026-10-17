@@ -5,7 +5,8 @@
  * side's tint, the hints' colours and when "Envoyer" works, the stream as list rows, the report's
  * rules.
  */
-import { dashboardHref, productHref, ROUTES } from "@/lib/routes";
+import { dashboardHref, orderHref, productHref, ROUTES, storeOrderHref } from "@/lib/routes";
+import { parseTunisianPhone } from "@/lib/scan";
 import type { ThemeColors } from "@/theme";
 
 import type { StreamItem } from "./web/api";
@@ -129,6 +130,20 @@ export function mergeStream(older: StreamItem[], latest: StreamItem[]): StreamIt
 export function disputeFrom(conv: { side: string; order?: { id: string } | null }): string {
   const order = conv.order ? `order=${encodeURIComponent(conv.order.id)}&` : "";
   return `${ROUTES.newClaim}?${order}about=${conv.side === "store" ? "buyer" : "store"}`;
+}
+
+/** "Voir la commande" from the slip: the store's view of the order for the store (the one route
+ * helper, `storeOrderHref`), the buyer's own page for the buyer. */
+export function orderLinkOf(side: string, orderId: string): string {
+  return side === "store" ? storeOrderHref(orderId) : orderHref(orderId);
+}
+
+/** The buyer's phone on the store's slip once shown: "+216 23 510 102", grouped like the order page's
+ * (never the raw E.164); masked until "Afficher". */
+export const PHONE_MASKED = "+216 •• ••• •••";
+export function contactPhone(raw: string | null | undefined): string {
+  if (!raw) return PHONE_MASKED;
+  return parseTunisianPhone(raw)?.display ?? raw;
 }
 
 /** The text box grows with its words, between one line and six (website: 44 to 132 px). */

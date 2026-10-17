@@ -227,7 +227,11 @@ function StoreOrders() {
                 <Link href={storeOrderHref(o.id)} className="min-w-0 flex-1 text-text no-underline">
                   <span className="block font-mono text-[11px] text-muted">
                     {o.reference} · {o.source === "market" ? t("sourceMarket") : t("sourceBook")}
-                    {o.buyer?.nickname ? ` · @${o.buyer.nickname}` : ""}
+                    {o.buyer?.nickname
+                      ? ` · @${o.buyer.nickname}`
+                      : o.buyer_phone_tail
+                        ? ` · …${o.buyer_phone_tail}`
+                        : ""}
                   </span>
                   <strong className="block truncate text-[14px]">
                     {o.lines_summary?.first_name ?? o.reference}

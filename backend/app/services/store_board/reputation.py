@@ -35,6 +35,7 @@ from app.core.tz import TUNIS
 from app.models.claims import Claim
 from app.models.commerce import Order, StoreRating, TrustCard
 from app.models.users import User
+from app.services.commerce_facts import finished_sql
 from app.services.my_store import require_my_verified_store
 from app.services.public_disputes import (
     PublicDisputes,
@@ -48,7 +49,7 @@ from app.services.reviews.present import shape_extras
 from app.services.reviews.shape import criteria_of, stars_of
 from app.services.settings import get_setting
 from app.services.store_page.common import profile_ids_of, tunis_month
-from app.services.store_page.facts import facts, finished_sql, month_keys, store_keys
+from app.services.store_page.facts import facts, month_keys, store_keys
 from app.services.turns import compute_turns, entries_of, turn_info
 
 

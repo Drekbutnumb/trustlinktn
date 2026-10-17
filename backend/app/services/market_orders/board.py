@@ -39,7 +39,6 @@ from app.core.errors import ValidationFailedError
 from app.core.tz import TUNIS
 from app.models.claims import Claim
 from app.models.commerce import Order, OrderChannel
-from app.models.identity import Identifier
 from app.models.stores import Governorate
 from app.models.users import User
 from app.services.market_orders.store import StoreOrderService
@@ -69,12 +68,6 @@ PREDICATES: dict[str, ColumnElement[bool]] = {
 # When a finished order finished: it ended without the parcel (`closed_at`), or it was received.
 FINISHED_AT = func.coalesce(Order.closed_at, Order.buyer_received_at)
 OPEN_NOW = or_(TO_CONFIRM, TO_PREPARE, WITH_CARRIER, AWAITING_BUYER)
-
-
-def phone_tail(e164: str) -> str:
-    """The last 3 digits of a number."""
-    digits = "".join(c for c in e164 if c.isdigit())
-    return digits[-3:]
 
 
 class StoreBoardService:
@@ -202,7 +195,6 @@ class StoreBoardService:
                 )
             )
         }
-        tails = await self._tails([o for o in orders if o.source == "book"])
         days = timedelta(days=int(await get_setting(self.s, "order_outcome_days")))
         disputed = set(
             await self.s.scalars(
@@ -221,7 +213,6 @@ class StoreBoardService:
                 parcel_photo=o.parcel_photo_evidence_id is not None,
                 has_note=bool(o.note),
                 went_well=self._went_well(o, days, o.id in disputed),
-                buyer_phone_tail=tails.get(o.id),
             )
         return out
 
@@ -240,27 +231,3 @@ class StoreBoardService:
             store=order.store_went_well,
             auto_on=auto_on,
         )
-
-    async def _tails(self, book_orders: list[Order]) -> dict[uuid.UUID, str]:
-        """The last 3 digits of the number the store typed, for its order-book orders only."""
-        if not book_orders:
-            return {}
-        idents = {
-            i.id: i
-            for i in await self.s.scalars(
-                select(Identifier).where(
-                    Identifier.id.in_({o.buyer_identifier_id for o in book_orders})
-                )
-            )
-        }
-        crypto = self.orders.crypto
-        return {
-            o.id: phone_tail(
-                crypto.decrypt(
-                    idents[o.buyer_identifier_id].value_encrypted,
-                    aad=idents[o.buyer_identifier_id].type_code,
-                )
-            )
-            for o in book_orders
-            if o.buyer_identifier_id in idents
-        }

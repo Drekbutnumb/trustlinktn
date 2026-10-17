@@ -7,12 +7,14 @@ import { prefillOf } from "../prefill";
 import type { SetupCardProps } from "../types";
 import { DeliveryStep } from "./steps/DeliveryStep";
 import { IdentityStep } from "./steps/IdentityStep";
+import { ReturnsStep } from "./steps/ReturnsStep";
 
 /**
  * The set-up's editors once the store is open (open questions 55 and 65): "L'enseigne et le
  * magasin" (type, categories, hashtags, the shop, its hours and Maps link) for Paramètres ›
- * Boutique, and the delivery (zones, fees, delays) for Ma boutique › Livraison. The same fields as
- * in /setup, saved the same way (a quiet save after each change).
+ * Boutique, the delivery (zones, fees, delays) for Ma boutique › Livraison, and the returns (a
+ * ready rule or the store's own words, never both) for Ma boutique › Réglages › La boutique. The
+ * same fields as in /setup, saved the same way (a quiet save after each change).
  */
 export function StoreIdentityEditor() {
   const props = useEditorProps();
@@ -29,6 +31,16 @@ export function StoreDeliveryEditor() {
   return props ? (
     <div data-testid="delivery-editor">
       <DeliveryStep {...props} />
+      <SaveState saving={props.saving} />
+    </div>
+  ) : null;
+}
+
+export function StoreReturnsEditor() {
+  const props = useEditorProps();
+  return props ? (
+    <div data-testid="returns-editor">
+      <ReturnsStep {...props} />
       <SaveState saving={props.saving} />
     </div>
   ) : null;

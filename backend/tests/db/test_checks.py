@@ -124,7 +124,8 @@ async def set_setting(session, key, value):
 
 
 async def confirmed_order(session, store, owner_id, buyer_phone, reference):
-    """A delivered order the buyer confirmed (what the order book records)."""
+    """A finished order: delivered, and the buyer said she received it (the one rule of the
+    finished orders every screen counts, `commerce_facts.finished_sql`)."""
     ident, _ = await IdentityService(session, get_crypto()).add("phone", buyer_phone)
     now = datetime.now(UTC)
     session.add(
@@ -139,6 +140,7 @@ async def confirmed_order(session, store, owner_id, buyer_phone, reference):
             status="delivered",
             buyer_confirmed_at=now,
             delivered_at=now,
+            buyer_received_at=now,
         )
     )
     await session.commit()
@@ -533,6 +535,25 @@ async def test_a_store_with_nothing_public_is_never_recorded(api, signup, sessio
 
 
 # ---------- VER-3: my checks ----------
+
+
+async def test_the_store_report_says_whether_the_reader_follows_it(
+    api, signup, session, verified_stores
+):
+    """Vérifier's "+ Suivre" starts from the reader's own state: `viewer.following` on a signed-in
+    store check; signed out, or a store with nothing to follow, there is no `viewer`."""
+    _, owner_id = await signup(OWNER)
+    store = await verified_stores.add(uuid.UUID(owner_id))
+    await list_store(session, store, owner_id)
+    reader, _ = await signup(READER)
+    assert (await check(api, store.url))["viewer"] is None  # signed out
+    assert (await check(api, store.url, reader))["viewer"] == {"following": False}
+    assert (await api.put(f"{API}/stores/{store.id}/follow", headers=reader)).status_code == 200
+    assert (await check(api, store.url, reader))["viewer"] == {"following": True}
+    assert (await api.delete(f"{API}/stores/{store.id}/follow", headers=reader)).status_code == 200
+    assert (await check(api, store.url, reader))["viewer"] == {"following": False}
+    unknown = await check(api, "https://www.instagram.com/nobody.here.demo/", reader)
+    assert unknown["store"]["profile_id"] is None and unknown["viewer"] is None
 
 
 async def test_my_checks_followed_and_recent(api, signup, session, verified_stores):

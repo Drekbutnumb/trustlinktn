@@ -124,6 +124,12 @@ def _escape_like(text: str) -> str:
     return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
+def phone_tail(e164: str) -> str:
+    """The last 3 digits of a number."""
+    digits = "".join(c for c in e164 if c.isdigit())
+    return digits[-3:]
+
+
 def _money(value: Any) -> Decimal:
     return Decimal(str(value)).quantize(THREE)
 
@@ -322,6 +328,7 @@ class StoreOrderService:
         confirm_hours = await self._int("order_confirm_hours")
         hold_days = await self._int("pickup_hold_days")
         talk = await order_message_facts(self.s, ids, STORE)  # last message and unread, per order
+        tails = await self._tails([o for o in orders if o.source == "book"])
         now = datetime.now(UTC)
         out = []
         for o in orders:
@@ -342,6 +349,7 @@ class StoreOrderService:
                     else None,
                     created_at=o.created_at,
                     buyer=StoreOrderBuyerOut(nickname=nick) if nick else None,
+                    buyer_phone_tail=tails.get(o.id),
                     lines_summary=StoreOrderLinesSummaryOut(
                         first_name=order_lines[0].name if order_lines else None,
                         count=len(order_lines),
@@ -362,6 +370,31 @@ class StoreOrderService:
                 )
             )
         return out
+
+    async def _tails(self, book_orders: list[Order]) -> dict[uuid.UUID, str]:
+        """The last 3 digits of the number the store typed, for its order-book orders only (a
+        Marché order names its buyer by her nickname; her phone opens only inside the order,
+        logged)."""
+        if not book_orders:
+            return {}
+        idents = {
+            i.id: i
+            for i in await self.s.scalars(
+                select(Identifier).where(
+                    Identifier.id.in_({o.buyer_identifier_id for o in book_orders})
+                )
+            )
+        }
+        return {
+            o.id: phone_tail(
+                self.crypto.decrypt(
+                    idents[o.buyer_identifier_id].value_encrypted,
+                    aad=idents[o.buyer_identifier_id].type_code,
+                )
+            )
+            for o in book_orders
+            if o.buyer_identifier_id in idents
+        }
 
     async def _one(self, order: Order) -> StoreOrderItemOut:
         await self.s.flush()

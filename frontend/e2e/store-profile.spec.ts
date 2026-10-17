@@ -31,6 +31,10 @@ test("a store's page is public: facts kept by TrustLinkTN, showcase, products, n
   const facts = page.getByTestId("store-facts");
   await expect(facts).toContainText("Fiche de faits");
   await expect(facts).toContainText("La boutique ne peut ni modifier ni cacher cette fiche.");
+  // two buyers answered "comme sur la photo": the two counts, never a score out of ten
+  await expect(facts).toContainText("sur 2");
+  await expect(facts).toContainText("2 acheteurs ont répondu");
+  await expect(facts).not.toContainText("sur 10");
   await expect(page.getByTestId("showcase")).toBeVisible();
   await page.getByTestId("store-tab-products").click();
   await expect(page.getByTestId("store-product").first()).toBeVisible();
@@ -233,9 +237,13 @@ test("her own profile: her posts and comments with their status, the nickname, t
   await signInAs(page, demo.personas.buyer);
   await page.goto("/profile/amira");
   await page.getByTestId("profile-tab-myPosts").click();
-  await expect(page.getByTestId("profile-tabs")).toContainText("Cette liste n'est visible que par vous");
+  await expect(page.getByTestId("profile-tabs")).toContainText(
+    "Cette liste n'est visible que par vous",
+  );
   await page.getByTestId("profile-tab-myComments").click();
-  await expect(page.getByTestId("profile-tabs")).toContainText("Cette liste n'est visible que par vous");
+  await expect(page.getByTestId("profile-tabs")).toContainText(
+    "Cette liste n'est visible que par vous",
+  );
   // the public's eyes do not see her own lists
   await page.getByTestId("eye-public").click();
   await expect(page.getByTestId("profile-tab-myPosts")).toHaveCount(0);

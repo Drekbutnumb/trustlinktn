@@ -26,7 +26,7 @@ import { useAuth } from "@/lib/auth";
 import { webOrigin } from "@/lib/config";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { useNoScreenCapture } from "@/lib/no-capture";
-import { orderHref, ROUTES, settingsHref, storeHref } from "@/lib/routes";
+import { ROUTES, settingsHref, storeHref, storeOrderHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
 import {
@@ -350,7 +350,7 @@ function Profile({
         label={tSide("seeOrder")}
         size="lg"
         style={{ flex: 1 }}
-        onPress={() => router.push(`${orderHref(storeOrder.id)}?as=store` as Href)}
+        onPress={() => router.push(storeOrderHref(storeOrder.id) as Href)}
       />
       <Button
         testID="report-buyer"

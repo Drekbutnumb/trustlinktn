@@ -70,6 +70,7 @@ export const ANOTHER_DAY_MAX = 7;
 export const LIST_TABS = {
   all: "all",
   toYou: "to_do",
+  waiting: "waiting",
   onTheWay: "on_the_way",
   done: "done",
 } as const;

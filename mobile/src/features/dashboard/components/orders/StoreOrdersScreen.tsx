@@ -16,6 +16,7 @@ import { useErrorText, useIsStore, useLoad } from "../../hooks";
 import {
   activeFilters,
   bulkOf,
+  buyerTag,
   columnTone,
   doneState,
   labelText,
@@ -664,7 +665,7 @@ function BookList() {
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text face="mono" size={11} tone="muted" numberOfLines={1}>
                     {o.reference} · {o.source === "market" ? t("sourceMarket") : t("sourceBook")}
-                    {o.buyer?.nickname ? ` · @${o.buyer.nickname}` : ""}
+                    {buyerTag(o)}
                   </Text>
                   <Text weight={700} size={14} numberOfLines={1}>
                     {o.lines_summary?.first_name ?? o.reference}

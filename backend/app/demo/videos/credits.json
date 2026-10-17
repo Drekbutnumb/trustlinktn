@@ -1,0 +1,11 @@
+{
+ "emballage": {
+  "file": "emballage.mp4",
+  "made_from": "../photos/colis.jpg",
+  "how": "ffmpeg: 4 s, 720x480, 25 fps, a slow zoom (zoompan) on the photo, H.264 baseline, no sound",
+  "title": "File:Sticking a label onto a parcel for shipping.jpg",
+  "creator": "Meanwell Packaging",
+  "license": "CC BY 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Sticking_a_label_onto_a_parcel_for_shipping.jpg"
+ }
+}

@@ -28,7 +28,7 @@
         "reports": "Signalements examinés",
         "answers": "Réponses de la boutique",
         "photos": "Photos vues ailleurs",
-        "orders": "Commandes confirmées",
+        "orders": "Commandes reçues par les acheteurs",
         "private": "Rapport privé"
       },
       "idle": {
@@ -41,7 +41,7 @@
           "gather": {
             "k": "RASSEMBLER",
             "title": "Les faits, pas une note",
-            "text": "Signalements examinés, réponses, anciens noms, photos vues ailleurs, commandes confirmées. L'IA lit, un modérateur décide."
+            "text": "Signalements examinés, réponses, anciens noms, photos vues ailleurs, commandes reçues par les acheteurs. L'IA lit, un modérateur décide."
           },
           "decide": {
             "k": "DÉCIDER",
@@ -57,6 +57,7 @@
         "share": "Partager",
         "copied": "Lien copié",
         "briefK": "EN BREF",
+        "briefSub": "Bel mokhtasar",
         "brief": {
           "reports": "{n, plural, one {# signalement examiné} other {# signalements examinés}}{under, plural, =0 {} other {, # sous examen}}",
           "none": "Aucun signalement enregistré, ce qui ne veut pas dire sans risque.",
@@ -64,7 +65,7 @@
           "notOwner": "Propriétaire non vérifié",
           "answers": "A répondu à {answered} sur {n} · {settled, plural, =0 {aucun réglé à l'amiable} one {# réglé à l'amiable} other {# réglés à l'amiable}}",
           "photos": "{n, plural, one {# photo vue} other {# photos vues}} sur d'autres boutiques",
-          "orders": "{n, plural, one {# commande confirmée} other {# commandes confirmées}} par des acheteurs",
+          "orders": "{n, plural, one {# commande reçue} other {# commandes reçues}} par des acheteurs",
           "pending": "Pas encore de signalement examiné : {under, plural, one {# signalement attend} other {# signalements attendent}} un modérateur{final, plural, =0 {} one { (# publié, en revue finale)} other { (# publiés, en revue finale)}}."
         },
         "youDecide": "Vous décidez.",
@@ -97,7 +98,7 @@
           "new_under_review": "{n, plural, one {+# signalement sous examen} other {+# signalements sous examen}}",
           "answered": "{n, plural, one {+# réponse de la boutique} other {+# réponses de la boutique}}",
           "settled": "{n, plural, one {+# réglé à l'amiable} other {+# réglés à l'amiable}}",
-          "new_orders": "{n, plural, one {+# commande confirmée} other {+# commandes confirmées}}",
+          "new_orders": "{n, plural, one {+# commande reçue} other {+# commandes reçues}}",
           "tier_changed": "le niveau a changé"
         },
         "timelineK": "CHRONOLOGIE",
@@ -158,7 +159,7 @@
         },
         "ordersK": "COMMANDES ET NOTES",
         "orders": {
-          "confirmed": "commandes confirmées",
+          "confirmed": "commandes reçues par les acheteurs",
           "buyers": "acheteurs différents",
           "ratings": "avis"
         },
@@ -193,7 +194,7 @@
         "followedTag": "Suivie",
         "again": "Revoir",
         "forget": "Oublier",
-        "never": "pas encore vérifiée",
+        "never": "pas encore consultée",
         "nothingNew": "rien de nouveau",
         "summary": {
           "reviewed_claims": "{n, plural, one {# examiné} other {# examinés}}",
@@ -201,7 +202,7 @@
           "public_disputes": "{n, plural, one {# litige public} other {# litiges publics}}",
           "answered": "{n, plural, one {# réponse} other {# réponses}}",
           "settled": "{n, plural, one {# réglé} other {# réglés}}",
-          "confirmed_orders": "{n, plural, one {# commande confirmée} other {# commandes confirmées}}",
+          "confirmed_orders": "{n, plural, one {# commande reçue} other {# commandes reçues}}",
           "photos_elsewhere": "{n, plural, one {# photo vue ailleurs} other {# photos vues ailleurs}}"
         }
       }
@@ -236,7 +237,7 @@
         "reports": "البلاغات المفحوصة",
         "answers": "ردود المتجر",
         "photos": "صور ظهرت في مكان آخر",
-        "orders": "طلبيات مؤكدة",
+        "orders": "طلبيات استلمها المشترون",
         "private": "تقرير خاص"
       },
       "idle": {
@@ -249,7 +250,7 @@
           "gather": {
             "k": "اجمع",
             "title": "الوقائع، لا علامة",
-            "text": "بلاغات مفحوصة، ردود، أسماء سابقة، صور ظهرت في مكان آخر، طلبيات مؤكدة. الذكاء الاصطناعي يقرأ، والمشرف يقرر."
+            "text": "بلاغات مفحوصة، ردود، أسماء سابقة، صور ظهرت في مكان آخر، طلبيات استلمها المشترون. الذكاء الاصطناعي يقرأ، والمشرف يقرر."
           },
           "decide": {
             "k": "قرّر",
@@ -265,6 +266,7 @@
         "share": "مشاركة",
         "copied": "نُسخ الرابط",
         "briefK": "باختصار",
+        "briefSub": "بالمختصر",
         "brief": {
           "reports": "{n, plural, one {بلاغ مفحوص واحد} two {بلاغان مفحوصان} few {# بلاغات مفحوصة} many {# بلاغًا مفحوصًا} other {# بلاغ مفحوص}}{under, plural, =0 {} other {، # قيد الفحص}}",
           "none": "لا بلاغ مسجّل، وهذا لا يعني أنه بلا خطر.",
@@ -272,7 +274,7 @@
           "notOwner": "مالك غير متحقَّق منه",
           "answers": "ردّ على {answered} من {n} · {settled, plural, =0 {لا تسوية ودية} one {تسوية ودية واحدة} two {تسويتان وديتان} few {# تسويات ودية} many {# تسوية ودية} other {# تسوية ودية}}",
           "photos": "{n, plural, one {صورة واحدة ظهرت} two {صورتان ظهرتا} few {# صور ظهرت} many {# صورة ظهرت} other {# صورة ظهرت}} في متاجر أخرى",
-          "orders": "{n, plural, one {طلبية واحدة مؤكدة} two {طلبيتان مؤكدتان} few {# طلبيات مؤكدة} many {# طلبية مؤكدة} other {# طلبية مؤكدة}} من مشترين",
+          "orders": "{n, plural, one {طلبية واحدة} two {طلبيتان} few {# طلبيات} many {# طلبية} other {# طلبية}} استلمها مشترون",
           "pending": "لا بلاغ مفحوص بعد: {under, plural, one {بلاغ واحد ينتظر} other {# بلاغات تنتظر}} مشرفًا{final, plural, =0 {} one { (واحد منشور، في المراجعة النهائية)} other { (# منشورة، في المراجعة النهائية)}}."
         },
         "youDecide": "أنت تقرر.",
@@ -305,7 +307,7 @@
           "new_under_review": "{n, plural, one {+بلاغ واحد قيد الفحص} other {+# بلاغ قيد الفحص}}",
           "answered": "{n, plural, one {+رد واحد من المتجر} other {+# رد من المتجر}}",
           "settled": "{n, plural, one {+تسوية ودية واحدة} other {+# تسوية ودية}}",
-          "new_orders": "{n, plural, one {+طلبية مؤكدة واحدة} other {+# طلبية مؤكدة}}",
+          "new_orders": "{n, plural, one {+طلبية مُستلَمة واحدة} other {+# طلبية مُستلَمة}}",
           "tier_changed": "تغيّر المستوى"
         },
         "timelineK": "التسلسل الزمني",
@@ -366,7 +368,7 @@
         },
         "ordersK": "الطلبيات والتقييمات",
         "orders": {
-          "confirmed": "طلبيات مؤكدة",
+          "confirmed": "طلبيات استلمها المشترون",
           "buyers": "مشترون مختلفون",
           "ratings": "تقييمات"
         },
@@ -401,7 +403,7 @@
         "followedTag": "متابَع",
         "again": "إعادة الفتح",
         "forget": "نسيان",
-        "never": "لم يُتحقّق منه بعد",
+        "never": "لم تطّلع عليه بعد",
         "nothingNew": "لا جديد",
         "summary": {
           "reviewed_claims": "{n} مفحوصة",
@@ -409,7 +411,7 @@
           "public_disputes": "{n, plural, one {نزاع عام واحد} other {# نزاع عام}}",
           "answered": "{n, plural, one {ردّ واحد} other {# ردود}}",
           "settled": "{n} سُوّيت",
-          "confirmed_orders": "{n, plural, one {طلبية مؤكدة واحدة} other {# طلبية مؤكدة}}",
+          "confirmed_orders": "{n, plural, one {طلبية مُستلَمة واحدة} other {# طلبية مُستلَمة}}",
           "photos_elsewhere": "{n, plural, one {صورة ظهرت في مكان آخر} other {# صور ظهرت في مكان آخر}}"
         }
       }
@@ -444,7 +446,7 @@
         "reports": "Reviewed reports",
         "answers": "The store's answers",
         "photos": "Photos seen elsewhere",
-        "orders": "Confirmed orders",
+        "orders": "Orders received by buyers",
         "private": "Private report"
       },
       "idle": {
@@ -457,7 +459,7 @@
           "gather": {
             "k": "GATHER",
             "title": "Facts, not a score",
-            "text": "Reviewed reports, answers, former names, photos seen elsewhere, confirmed orders. The AI reads, a moderator decides."
+            "text": "Reviewed reports, answers, former names, photos seen elsewhere, orders received by buyers. The AI reads, a moderator decides."
           },
           "decide": {
             "k": "DECIDE",
@@ -473,6 +475,7 @@
         "share": "Share",
         "copied": "Link copied",
         "briefK": "IN SHORT",
+        "briefSub": "Bel mokhtasar",
         "brief": {
           "reports": "{n, plural, one {# reviewed report} other {# reviewed reports}}{under, plural, =0 {} other {, # under review}}",
           "none": "No report on file, which doesn't mean risk-free.",
@@ -480,7 +483,7 @@
           "notOwner": "Owner not verified",
           "answers": "Answered {answered} of {n} · {settled, plural, =0 {none settled} one {# settled amicably} other {# settled amicably}}",
           "photos": "{n, plural, one {# photo seen} other {# photos seen}} on other stores",
-          "orders": "{n, plural, one {# order confirmed} other {# orders confirmed}} by buyers",
+          "orders": "{n, plural, one {# order received} other {# orders received}} by buyers",
           "pending": "No reviewed report yet: {under, plural, one {# report is} other {# reports are}} waiting for a moderator{final, plural, =0 {} one { (# published, in final review)} other { (# published, in final review)}}."
         },
         "youDecide": "You decide.",
@@ -513,7 +516,7 @@
           "new_under_review": "{n, plural, one {+# report under review} other {+# reports under review}}",
           "answered": "{n, plural, one {+# answer from the store} other {+# answers from the store}}",
           "settled": "{n, plural, one {+# settled amicably} other {+# settled amicably}}",
-          "new_orders": "{n, plural, one {+# confirmed order} other {+# confirmed orders}}",
+          "new_orders": "{n, plural, one {+# order received} other {+# orders received}}",
           "tier_changed": "the level changed"
         },
         "timelineK": "TIMELINE",
@@ -574,7 +577,7 @@
         },
         "ordersK": "ORDERS AND RATINGS",
         "orders": {
-          "confirmed": "confirmed orders",
+          "confirmed": "orders received by buyers",
           "buyers": "different buyers",
           "ratings": "reviews"
         },
@@ -609,7 +612,7 @@
         "followedTag": "Following",
         "again": "See again",
         "forget": "Forget",
-        "never": "not checked yet",
+        "never": "not looked up yet",
         "nothingNew": "nothing new",
         "summary": {
           "reviewed_claims": "{n} reviewed",
@@ -617,7 +620,7 @@
           "public_disputes": "{n, plural, one {# public dispute} other {# public disputes}}",
           "answered": "{n, plural, one {# answer} other {# answers}}",
           "settled": "{n} settled",
-          "confirmed_orders": "{n, plural, one {# confirmed order} other {# confirmed orders}}",
+          "confirmed_orders": "{n, plural, one {# order received} other {# orders received}}",
           "photos_elsewhere": "{n, plural, one {# photo seen elsewhere} other {# photos seen elsewhere}}"
         }
       }

@@ -5,7 +5,7 @@
  * card's links lead, when a purchase can be filmed, which words an error gets, the video's type,
  * the list kept up to date, and what a claim takes from a purchase.
  */
-import { orderHref, ROUTES } from "@/lib/routes";
+import { orderHref, ROUTES, storeOrderHref } from "@/lib/routes";
 
 import { FIRST_KINDS, KEEP_ERRORS, PICK_MAX, RECORDER_ERRORS } from "./web/data";
 import { baseMime, hasRoom, packingAllowed } from "./web/rules";
@@ -38,7 +38,7 @@ export function sourceOf(p: { order: { source: string } | null }): PurchaseSourc
 /** "Voir la commande": the order, in the store's view for "Mes envois" (website `?as=store`). */
 export function orderLinkOf(p: Pick<PurchaseShape, "side" | "order">): string | null {
   if (!p.order) return null;
-  return `${orderHref(p.order.id)}${p.side === "store" ? "?as=store" : ""}`;
+  return p.side === "store" ? storeOrderHref(p.order.id) : orderHref(p.order.id);
 }
 
 /**

@@ -2,8 +2,10 @@
 order as the buyer sees it, and the moves only the buyer makes.
 
 - The list: every order of the account (placed on the Marché or typed in a store's order book), in
-  three groups: `to_do` (something waits for the buyer: say whether it arrived, say whether it is as
-  pictured), `done` (closed, or delivered with nothing left to answer) and `on_the_way` (the rest).
+  four groups: `to_do` (something waits for the buyer: say whether it arrived, say whether it is as
+  pictured, confirm an order a store typed), `waiting` (the store's move: to confirm it, or to
+  prepare it), `on_the_way` (shipped: the parcel is with the delivery company) and `done` (closed,
+  or delivered with nothing left to answer).
 - One order: its lines as they were when ordered, what the buyer gave (read in clear: it is their
   own data), the fee and the total, its steps, each time the store displayed the phone, the address
   or the buyer's record, and how it went (both answers show together, never one before the other).
@@ -118,8 +120,12 @@ def waits_for_buyer(order: Order) -> bool:
     return next_action(order) in ("answer_received", "answer_as_pictured", "confirm")
 
 
+# Not shipped yet: the store's move (confirm, or prepare and hand over).
+STORE_MOVE = ("pending_confirmation", "confirmed")
+
+
 def _clauses():
-    """SQL conditions of the groups: (to_do, done); on_the_way is the rest."""
+    """SQL conditions of the groups: (to_do, waiting, done); on_the_way is the rest (shipped)."""
     answered = or_(Order.buyer_received_at.is_not(None), Order.buyer_not_received_at.is_not(None))
     asked = and_(
         Order.source == "market",
@@ -135,7 +141,8 @@ def _clauses():
     to_do = or_(and_(Order.status == "delivered", ~answered), asked, to_confirm)
     closed = select(OrderStatus.code).where(OrderStatus.open.is_(False))
     done = or_(Order.status.in_(closed), and_(Order.status == "delivered", ~to_do))
-    return to_do, done
+    waiting = and_(Order.status.in_(STORE_MOVE), ~to_do)
+    return to_do, waiting, done
 
 
 def _like(text: str) -> str:
@@ -170,13 +177,15 @@ class BuyerOrders:
         """My orders, newest first: all, or one group; `q` finds a product, a store (its name) or an
         order reference."""
         stmt = select(Order).where(mine(user)).order_by(Order.created_at.desc(), Order.id.desc())
-        to_do, done = _clauses()
+        to_do, waiting, done = _clauses()
         if tab == "to_do":
             stmt = stmt.where(to_do)
+        elif tab == "waiting":
+            stmt = stmt.where(waiting)
         elif tab == "done":
             stmt = stmt.where(done)
         elif tab == "on_the_way":
-            stmt = stmt.where(~to_do, ~done)
+            stmt = stmt.where(~to_do, ~waiting, ~done)
         if q and q.strip():
             like = _like(q.strip())
             stmt = stmt.where(
@@ -203,12 +212,13 @@ class BuyerOrders:
     async def summary(self, user: User) -> MyOrdersSummaryOut:
         """The four facts above the list: the groups' counts, the cash to prepare for the delivery
         people (confirmed and shipped orders), the nearest expected day."""
-        to_do, done = _clauses()
+        to_do, waiting, done = _clauses()
         row = (
             await self.s.execute(
                 select(
                     func.count(),
                     func.count().filter(to_do),
+                    func.count().filter(waiting),
                     func.count().filter(done),
                     func.coalesce(
                         func.sum(Order.total).filter(Order.status.in_(("confirmed", "shipped"))), 0
@@ -217,11 +227,12 @@ class BuyerOrders:
                 ).where(mine(user))
             )
         ).one()
-        total, n_to_do, n_done, cash, expected = row
+        total, n_to_do, n_waiting, n_done, cash, expected = row
         return MyOrdersSummaryOut(
             all=total,
             to_do=n_to_do,
-            on_the_way=total - n_to_do - n_done,
+            waiting=n_waiting,
+            on_the_way=total - n_to_do - n_waiting - n_done,
             done=n_done,
             to_pay_on_delivery=Decimal(cash).quantize(CENT),
             next_expected_on=expected,

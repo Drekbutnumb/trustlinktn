@@ -28,6 +28,12 @@
       },
       "clear": "Effacer",
       "try": "Essayer :",
+      "samples": {
+        "dress": "robe lin moins de 100 taille M",
+        "jacket": "veste en jean",
+        "linen": "kattan blanc",
+        "perfume": "parfum"
+      },
       "filters": "Filtres",
       "condition": "État",
       "priceMax": "Prix max",
@@ -246,6 +252,12 @@
       },
       "clear": "مسح",
       "try": "جرّب:",
+      "samples": {
+        "dress": "فستان كتان أقل من 100 مقاس M",
+        "jacket": "جاكيت جينز",
+        "linen": "كتان أبيض",
+        "perfume": "عطر"
+      },
       "filters": "تصفية",
       "condition": "الحالة",
       "priceMax": "أقصى سعر",
@@ -464,6 +476,12 @@
       },
       "clear": "Clear",
       "try": "Try:",
+      "samples": {
+        "dress": "linen dress under 100 size M",
+        "jacket": "jacket",
+        "linen": "white linen",
+        "perfume": "perfume"
+      },
       "filters": "Filters",
       "condition": "Condition",
       "priceMax": "Max price",

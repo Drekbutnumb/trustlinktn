@@ -112,7 +112,10 @@ class StoreCardFactsOut(BaseModel):
     claims_tier: str
     claims_under_review: int
     claims_reviewed: int
-    orders_delivered_confirmed: int  # delivered and confirmed by the buyer
+    orders_delivered_confirmed: int = Field(
+        description="finished orders: delivered and received by the buyer (the facts "
+        "record's count, commerce_facts.finished_sql)"
+    )
     ratings: RatingsOut  # ratings with proof of purchase
 
 

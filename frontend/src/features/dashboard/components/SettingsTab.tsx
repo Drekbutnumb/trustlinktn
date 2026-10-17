@@ -4,6 +4,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui";
+import { StoreReturnsEditor } from "@/features/setup";
 import { DashboardFrame } from "@/features/shell";
 import { Link } from "@/i18n";
 import { ApiError } from "@/lib/api";
@@ -83,7 +84,9 @@ function SettingsTab() {
   );
 }
 
-const SHOP_FIELDS = ["description", "return_policy_text"] as const;
+// The returns are the set-up's own editor (a ready rule or the store's words, saved by itself): a
+// plain box here showed nothing for a ready rule and its words collided with it.
+const SHOP_FIELDS = ["description"] as const;
 
 /** "La boutique" (left card) and "Vos pages et votre numéro" (right card), as drawn. */
 function Shop() {
@@ -156,6 +159,12 @@ function Shop() {
             />
           </label>
         ))}
+        <div className="flex flex-col gap-1" data-testid="settings-returns">
+          <p className="m-0 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+            {t("fields.return_policy_text")}
+          </p>
+          <StoreReturnsEditor />
+        </div>
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" size="sm" data-testid="settings-shop-save">
             {t("save")}

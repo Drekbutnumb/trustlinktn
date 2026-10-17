@@ -5,7 +5,7 @@
  * screens stay thin.
  */
 import { addDays, localDateTime } from "@/components/ui/calendar";
-import { dashboardHref, disputeHref, orderHref, ROUTES } from "@/lib/routes";
+import { dashboardHref, disputeHref, orderHref, ROUTES, storeOrderHref } from "@/lib/routes";
 import { formatDinars } from "@/lib/money";
 import type { ThemeColors } from "@/theme";
 
@@ -84,9 +84,20 @@ export function shareInCommunityHref(productId: string): string {
   return `${ROUTES.communities}?share=${encodeURIComponent(productId)}`;
 }
 
-/** One order as its store sees it (the order page with `?as=store`). */
-export function storeOrderHref(id: string): string {
-  return `${orderHref(id)}?as=store`;
+/** One order as its store sees it (the order page with `?as=store`): the one route helper. */
+export { storeOrderHref };
+
+/**
+ * Who an order is from, after its reference on the store's list ("ORD-… · Marché · @amira"): the
+ * buyer's nickname, or for an order typed in the order book (no account named here) the last 3
+ * digits of the number typed (" · …103", `buyer_phone_tail`, as on the board); nothing when neither.
+ */
+export function buyerTag(o: {
+  buyer?: { nickname?: string | null } | null;
+  buyer_phone_tail?: string | null;
+}): string {
+  if (o.buyer?.nickname) return ` · @${o.buyer.nickname}`;
+  return o.buyer_phone_tail ? ` · …${o.buyer_phone_tail}` : "";
 }
 
 /** "CS" for "Chic Store" (the store chip's round badge). */

@@ -46,7 +46,8 @@ import { DayStub, RouteDots, SignedIn } from "./parts";
 /**
  * "Mes commandes" (docs/design/orders-desktop.dc.html, view list; build map ORD-7), on the phone: the
  * facts as one row of chips (zero-aware: "Rien à répondre", never "0 · une réponse de votre part"),
- * the tabs, a search, the orders grouped (à vous, en route, terminées) as parcel labels in one
+ * the tabs, a search, the orders grouped (à vous, en attente: the store confirms or packs, en route:
+ * shipped, terminées) as parcel labels in one
  * column. Each label is one tap target that opens its order (a chevron says so): one plain sentence,
  * the route as five dots with where it stands, the day, the amount for the delivery person; the
  * first one leads the list bigger (the next parcel: its store, its day, its amount). A "reçu" answer
@@ -241,7 +242,13 @@ function Orders() {
               paddingBottom: 8,
             }}
           >
-            <Kicker header tone={section.key === "toYou" ? "redText" : "muted"}>
+            {/* the group's name stays on one line; its hint gives way (cut at its end) */}
+            <Kicker
+              header
+              numberOfLines={1}
+              tone={section.key === "toYou" ? "redText" : "muted"}
+              style={{ flexShrink: 0 }}
+            >
               {t(`groups.${section.key}`, { n: section.data.length })}
             </Kicker>
             <View style={{ flex: 1, height: 1, backgroundColor: theme.colors.line }} />

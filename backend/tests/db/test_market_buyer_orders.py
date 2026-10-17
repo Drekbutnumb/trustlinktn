@@ -122,8 +122,12 @@ async def test_the_list_has_the_cards_and_the_groups(api, session, signup, chic,
     assert {i["reference"] for i in await listing(api, headers, tab="to_do")} == {
         arrived["reference"]
     }
+    # not shipped yet: the store's move ("En attente"), never "En route"
+    assert {i["reference"] for i in await listing(api, headers, tab="waiting")} == {
+        waiting["reference"]
+    }
     on_the_way = {i["reference"] for i in await listing(api, headers, tab="on_the_way")}
-    assert on_the_way == {waiting["reference"], "ORD-BOOK01"}
+    assert on_the_way == {"ORD-BOOK01"}  # shipped
     assert {i["reference"] for i in await listing(api, headers, tab="done")} == {finished.reference}
     # search: a product, a store, a reference; nothing else
     assert len(await listing(api, headers, q="robe lin")) == 2
@@ -154,7 +158,8 @@ async def test_the_four_facts_above_the_list(api, session, signup, chic, robe):
     summary = r.json()
     # the unlock order (a received book order) is "done" too
     assert summary["all"] == 5 and summary["to_do"] == 1
-    assert summary["on_the_way"] == 2 and summary["done"] == 2
+    # placed, not confirmed yet: "En attente"; shipped: "En route"
+    assert summary["waiting"] == 1 and summary["on_the_way"] == 1 and summary["done"] == 2
     # the cash to prepare: the confirmed and shipped orders only (178 + 7 = 185)
     assert summary["to_pay_on_delivery"] == "185.000"
     # the nearest day of an order still open

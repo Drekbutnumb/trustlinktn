@@ -118,7 +118,8 @@ export function likeOf(o: OrderFacts): OrderLike {
   };
 }
 
-/** "Mes commandes" as sections: on "Toutes" the orders grouped (à vous, en route, terminées); a
+/** "Mes commandes" as sections: on "Toutes" the orders grouped (à vous, en attente, en route,
+ * terminées: the API's own groups, `groupOf`); a
  * group's tab shows the server's rows for that tab in one section, so a row never lands in another
  * group's section (website choice). Empty sections are left out. */
 export function sectionsOf<T extends OrderFacts>(
@@ -138,15 +139,21 @@ export function sectionsOf<T extends OrderFacts>(
  * `value` is null while the summary is not known yet; `hot` = something waits for the reader.
  */
 export function factChips(
-  summary: { to_do: number; on_the_way: number; to_pay_on_delivery: string | number } | null,
+  summary: {
+    to_do: number;
+    waiting: number;
+    on_the_way: number;
+    to_pay_on_delivery: string | number;
+  } | null,
 ): { key: OrderChip; value: number | null; zero: boolean; hot: boolean }[] {
   const values: Record<OrderChip, number | null> = summary
     ? {
         toYou: summary.to_do,
+        waiting: summary.waiting,
         onTheWay: summary.on_the_way,
         cash: dinars(summary.to_pay_on_delivery) ?? 0,
       }
-    : { toYou: null, onTheWay: null, cash: null };
+    : { toYou: null, waiting: null, onTheWay: null, cash: null };
   return ORDER_CHIPS.map((key) => {
     const value = values[key];
     return { key, value, zero: value === 0, hot: key === "toYou" && (value ?? 0) > 0 };

@@ -296,6 +296,13 @@ async def test_a_moderators_request_for_evidence(api, world, session):
     assert (await todo(api, world.owner))["items"] == []  # the store hears nothing yet
 
 
+async def badge_and_tiles(api, headers) -> tuple[int, tuple[int, int, int]]:
+    """The menu badge (`disputes_to_answer`) and the tiles À vous / En cours / Terminés."""
+    badge = (await api.get(f"{API}/me/counters", headers=headers)).json()["disputes_to_answer"]
+    c = (await api.get(f"{API}/me/claims/counts", headers=headers)).json()
+    return badge, (c["to_answer"], c["open"], c["finished"])
+
+
 async def test_a_store_can_still_answer_a_claim_closed_as_not_answered(api, world, session):
     claim_id = await opened_claim(api, world)
     await set_claim(session, claim_id, response_deadline=datetime.now(UTC) - timedelta(hours=1))
@@ -307,9 +314,12 @@ async def test_a_store_can_still_answer_a_claim_closed_as_not_answered(api, worl
     assert item["kind"] == "dispute_late" and at(item["at"]) == claim.outcome_set_at
     assert item["deadline"] is None and item["quote"]["side"] == "claimant"
     assert (await todo(api, world.buyer))["items"] == []
+    # one rule: the menu badge and the tile "À vous" of Mes litiges count the late answer too
+    assert await badge_and_tiles(api, world.owner) == (1, (1, 0, 0))
 
     await write(api, world.owner, claim_id, "response", "Je l'apprends maintenant, voici la photo.")
     assert (await todo(api, world.owner))["items"] == []
+    assert await badge_and_tiles(api, world.owner) == (0, (0, 1, 0))  # open again, the buyer's turn
     assert kinds(await todo(api, world.buyer)) == ["dispute_turn"]  # reopened: the buyer's turn
 
 

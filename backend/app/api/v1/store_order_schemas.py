@@ -53,6 +53,10 @@ class StoreOrderItemOut(BaseModel):
     status_name: StoreOrderStatusNameOut | None
     created_at: datetime
     buyer: StoreOrderBuyerOut | None  # Marché orders only
+    buyer_phone_tail: str | None = Field(
+        description="order book only: the last 3 digits of the number the store itself typed "
+        "('client · …103'); never on a Marché order (its buyer is `buyer`)",
+    )
     lines_summary: StoreOrderLinesSummaryOut
     total: Decimal = Field(description="lines + delivery fee: what the courier collects (TND)")
     fee: Decimal | None
@@ -307,10 +311,6 @@ class StoreBoardRowOut(StoreOrderItemOut):
     )
     went_well: StoreBoardWentWellOut | None = Field(
         description="a Marché order the buyer received: the two answers; null otherwise"
-    )
-    buyer_phone_tail: str | None = Field(
-        description="order book only: the last 3 digits of the number the store itself typed; "
-        "never on a Marché order"
     )
 
 

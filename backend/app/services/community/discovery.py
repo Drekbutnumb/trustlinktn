@@ -31,7 +31,7 @@ from app.models.ownership import OwnershipPeriod
 from app.models.stores import StoreDetails
 from app.models.users import User
 from app.services.account_data.hides import not_hidden
-from app.services.commerce_facts import StoreCommerce
+from app.services.commerce_facts import StoreCommerce, finished_sql
 from app.services.community.feed import (
     Reason,
     SortKey,
@@ -350,7 +350,7 @@ class DiscoveryService:
 
     async def _commerce(self, cluster_ids: set[uuid.UUID]) -> dict[uuid.UUID, StoreCommerce]:
         """Positive history per cluster, same rules as commerce_facts.store_commerce
-        (buyer-confirmed delivered orders; published ratings), two queries in all."""
+        (finished orders, `commerce_facts.finished_sql`; published ratings), two queries in all."""
         if not cluster_ids:
             return {}
         member = (
@@ -367,7 +367,7 @@ class DiscoveryService:
                 func.count(func.distinct(Order.buyer_identifier_id)),
             )
             .join(Order, Order.store_profile_id == member.c.profile_id)
-            .where(Order.status == "delivered", Order.buyer_confirmed_at.is_not(None))
+            .where(finished_sql())
             .group_by(member.c.cluster_id)
         ):
             out[cluster_id].orders_delivered_confirmed = orders

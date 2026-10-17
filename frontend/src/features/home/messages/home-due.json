@@ -99,7 +99,7 @@
           "product_new": "{n, plural, one {nouveau produit} other {# nouveaux produits}} : {name}",
           "product_price": "{name} : {old} → {new}",
           "product_back": "{name} : de nouveau en stock",
-          "order_milestone": "{n, selectordinal, one {#re} other {#e}} commande confirmée par un acheteur"
+          "order_milestone": "{n, selectordinal, one {#re} other {#e}} commande reçue par un acheteur"
         }
       }
     }
@@ -204,7 +204,7 @@
           "product_new": "{n, plural, zero {منتجات جديدة} one {منتج جديد} two {منتجان جديدان} few {# منتجات جديدة} many {# منتجًا جديدًا} other {# منتج جديد}}: {name}",
           "product_price": "{name}: {old} ← {new}",
           "product_back": "{name}: متوفّر من جديد",
-          "order_milestone": "الطلب رقم {n, selectordinal, other {#}} المؤكَّد من مشترٍ"
+          "order_milestone": "الطلب رقم {n, selectordinal, other {#}} الذي استلمه مشترٍ"
         }
       }
     }
@@ -309,7 +309,7 @@
           "product_new": "{n, plural, one {new product} other {# new products}}: {name}",
           "product_price": "{name}: {old} → {new}",
           "product_back": "{name}: back in stock",
-          "order_milestone": "{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} order confirmed by a buyer"
+          "order_milestone": "{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} order received by a buyer"
         }
       }
     }

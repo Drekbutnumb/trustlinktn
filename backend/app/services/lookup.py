@@ -44,6 +44,7 @@ from app.core.errors import AppError, NotFoundError
 from app.core.rate_limit import hit
 from app.models.claims import Claim, ClaimOutcome
 from app.models.commerce import Carrier
+from app.models.community import StoreFollow
 from app.models.credibility import TrustScore
 from app.models.identity import (
     Identifier,
@@ -266,6 +267,9 @@ class LookupResult:
     timeline: list[TimelineEvent] = field(default_factory=list)
     # A signed-in store check: what changed since this reader's last check (VER-3).
     since_last_check: "SinceLastCheck | None" = None
+    # A signed-in store check of a store TrustLinkTN names (`store.profile_id`): the reader follows
+    # it ("+ Suivre" starts from it). None = signed out, or nothing to follow.
+    viewer_following: bool | None = None
 
 
 @dataclass
@@ -416,7 +420,7 @@ class LookupService:
         store = await self._store_facts(ident_id, cluster_id, facts, photos, commerce)
         reports, timeline = await self._reports(cluster_id, "buyer_to_seller", store=store)
         await self._log(user, "store", value_hmac, cluster_id, "seller_check", ip)
-        since = None
+        since = following = None
         if user is not None and store.profile_id is not None:
             # Signed in: this check becomes "your last check" of the store (a store with nothing
             # public yet is not kept: a lookup never records an unknown store).
@@ -425,6 +429,7 @@ class LookupService:
             since = await ChecksService(self.s, self.redis, self.crypto).record(
                 user, store.profile_id, facts, store, photos, commerce
             )
+            following = await self._follows(user, store.profile_id)
         return LookupResult(
             "store",
             target.parsed.display,
@@ -439,6 +444,18 @@ class LookupService:
             reports=reports,
             timeline=timeline,
             since_last_check=since,
+            viewer_following=following,
+        )
+
+    async def _follows(self, user: User, profile_id: uuid.UUID) -> bool:
+        """The reader follows this store (`PUT /stores/{profile_id}/follow`)."""
+        return (
+            await self.s.scalar(
+                select(StoreFollow.id).where(
+                    StoreFollow.user_id == user.id, StoreFollow.profile_id == profile_id
+                )
+            )
+            is not None
         )
 
     async def store_overview(self, profile: Profile) -> "StoreOverview":

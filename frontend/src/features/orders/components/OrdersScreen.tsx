@@ -27,11 +27,12 @@ import { groupOf, owes, sentenceOf, type Group } from "../rules";
 import { DayStub, RouteLine } from "./parts";
 
 const TABS = Object.keys(LIST_TABS) as ListTab[];
-const GROUPS: readonly Group[] = ["toYou", "onTheWay", "done"];
+const GROUPS: readonly Group[] = ["toYou", "waiting", "onTheWay", "done"];
 
 /**
- * "Mes commandes" (docs/design/orders-desktop.dc.html, view list; build map ORD-7): four facts, tabs,
- * the orders grouped (à vous, en route, terminées) as parcel labels: one plain sentence, the route
+ * "Mes commandes" (docs/design/orders-desktop.dc.html, view list; build map ORD-7): five facts, tabs,
+ * the orders grouped (à vous, en attente, en route, terminées) as parcel labels: one plain
+ * sentence, the route
  * line, the day, the amount for the delivery person; a red button only when something waits. The
  * facts and the counts are the API's (`/me/orders/summary`), the tab and the search are asked of
  * the API, "Voir plus" reads the older orders.
@@ -125,12 +126,13 @@ function Orders() {
     <AppPage title={t("title")} titleExtra={<ProofsLink />}>
       <div className="flex flex-col gap-4" data-testid="orders">
         <dl
-          className="m-0 grid grid-cols-4 overflow-hidden rounded-xl border border-line bg-panel max-[760px]:grid-cols-2"
+          className="m-0 grid grid-cols-5 overflow-hidden rounded-xl border border-line bg-panel max-[960px]:grid-cols-3 max-[560px]:grid-cols-2"
           data-testid="orders-facts"
         >
           {(
             [
               ["toYou", summary?.to_do ?? "—"],
+              ["waiting", summary?.waiting ?? "—"],
               ["onTheWay", summary?.on_the_way ?? "—"],
               [
                 "cash",

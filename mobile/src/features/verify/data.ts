@@ -246,6 +246,19 @@ export function followsStore(
 }
 
 /**
+ * "+ Suivre" or "Suivie" on the report: her own tap wins; else the report's own state
+ * (`viewer.following`, sent to a signed-in reader); else what her checks say (a report read before
+ * the session came back has no `viewer`); else not followed.
+ */
+export function followedOf(
+  tapped: boolean | null,
+  result: Pick<StoreLookup, "viewer">,
+  fromChecks: boolean | null,
+): boolean {
+  return tapped ?? result.viewer?.following ?? fromChecks ?? false;
+}
+
+/**
  * The link the report is about: a pasted listing whose public page names its seller
  * (`resolved_from`) is the seller's own page, which is what is shared, rated and reported; else
  * what was checked.

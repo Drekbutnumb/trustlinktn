@@ -277,7 +277,10 @@ class RatingsOut(BaseModel):
 
 
 class CommerceOut(BaseModel):
-    orders_delivered_confirmed: int  # delivered and confirmed by the buyer
+    orders_delivered_confirmed: int = Field(
+        description="finished orders: delivered and received by the buyer (the facts "
+        "record's count, commerce_facts.finished_sql)"
+    )
     distinct_buyers: int
     ratings: RatingsOut
 
@@ -337,6 +340,10 @@ class UnresolvedLinkOut(BaseModel):
     listing: bool = Field(description="a marketplace listing (false: a share / short link)")
 
 
+class LookupViewerOut(BaseModel):
+    following: bool = Field(description="you follow this store (PUT / DELETE /stores/{id}/follow)")
+
+
 class LookupOut(BaseModel):
     kind: str
     display: str
@@ -372,6 +379,11 @@ class LookupOut(BaseModel):
     # Store lookups, signed in: what is new since your last check of this store. null = signed
     # out, a first check, a store with nothing public yet, or not a store.
     since_last_check: SinceLastCheckOut | None = None
+    viewer: LookupViewerOut | None = Field(
+        default=None,
+        description="store lookups, signed in, of a store TrustLinkTN names (`store.profile_id`): "
+        "the reader's own state (the follow button starts from it); null otherwise",
+    )
 
     @classmethod
     def of(cls, r: LookupResult) -> "LookupOut":
@@ -399,6 +411,9 @@ class LookupOut(BaseModel):
             timeline=[LookupTimelineEventOut.of(e) for e in r.timeline],
             since_last_check=SinceLastCheckOut.of(r.since_last_check)
             if r.since_last_check
+            else None,
+            viewer=LookupViewerOut(following=r.viewer_following)
+            if r.viewer_following is not None
             else None,
             photos=PhotosOut.of(r.photos) if r.photos else None,
             commerce=CommerceOut(

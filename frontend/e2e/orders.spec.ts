@@ -196,6 +196,12 @@ test("Mes commandes: the facts come from every order, the search asks the server
 test("Mes commandes groups the orders and opens one", async ({ page, request }) => {
   await requireDevTools(request);
   await signInAs(page, demo.personas.buyer);
+  // the order page knows from the order whether it has a review: it never asks to find out
+  const reviewReads: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "GET" && /\/me\/orders\/[^/]+\/review$/.test(r.url()))
+      reviewReads.push(r.url());
+  });
   await page.goto("/orders");
   await expect(page.getByTestId("orders")).toBeVisible();
   const row = page.getByTestId("order-row").first();
@@ -204,4 +210,46 @@ test("Mes commandes groups the orders and opens one", async ({ page, request }) 
   await expect(page).toHaveURL(/\/orders\/[0-9a-f-]{36}/);
   await expect(page.getByTestId("route-line")).toBeVisible();
   await expect(page.locator('[data-testid="my-data"]:visible')).toBeVisible();
+  expect(reviewReads).toEqual([]);
+});
+
+test("Mes commandes: what waits for the store is 'En attente', 'En route' only what was shipped", async ({
+  page,
+  request,
+}) => {
+  await requireDevTools(request);
+  const token = await signInAs(page, demo.personas.buyer);
+  const headers = { Authorization: `Bearer ${token}` };
+  const tab = async (name: string) =>
+    (await (
+      await page.request.get(`/api/v1/me/orders?tab=${name}&limit=200`, { headers })
+    ).json()) as { status: string }[];
+  const waiting = await tab("waiting");
+  const onTheWay = await tab("on_the_way");
+  expect(waiting.length).toBeGreaterThan(0);
+  expect(waiting.every((o) => ["pending_confirmation", "confirmed"].includes(o.status))).toBe(true);
+  expect(onTheWay.every((o) => o.status === "shipped")).toBe(true);
+  await page.goto("/orders");
+  await expect(page.getByTestId("fact-waiting")).toHaveText(String(waiting.length));
+  await expect(page.getByTestId("fact-onTheWay")).toHaveText(String(onTheWay.length));
+  await page.getByRole("button", { name: /^En attente/ }).click();
+  await expect(page.getByTestId("order-row")).toHaveCount(waiting.length);
+});
+
+test("the store's page of an order-book order names its buyer by the number's last digits", async ({
+  page,
+  request,
+}) => {
+  await requireDevTools(request);
+  const token = await signInAs(page, demo.personas.verifiedStoreOwner);
+  const list = (await (
+    await page.request.get("/api/v1/me/store/orders?tab=all&limit=50", {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+  ).json()) as { items: { id: string; source: string; buyer_phone_tail: string | null }[] };
+  const book = list.items.find((o) => o.source === "book" && o.buyer_phone_tail)!;
+  await page.goto(`/orders/${book.id}?as=store`);
+  await expect(page.locator('[data-testid="buyer-book"]:visible')).toHaveText(
+    `client · …${book.buyer_phone_tail}`,
+  );
 });

@@ -3,7 +3,8 @@
 /**
  * The orders' rules (pure, tested in `__tests__/rules.test.ts`): the five steps of the route line
  * (drawing orders-desktop: Passée, Confirmée, Remise au livreur, En route, Chez vous), which group an
- * order belongs to in a list (à vous / en route / terminées), and the one plain sentence that says
+ * order belongs to in a list (à vous / en attente / en route / terminées), and the one plain sentence
+ * that says
  * where it is, for the buyer or for the store.
  */
 import { ROUTES } from "@/lib/routes";
@@ -11,7 +12,7 @@ import { ROUTES } from "@/lib/routes";
 export const STEPS = ["placed", "confirmed", "shipped", "on_the_way", "home"] as const;
 export type Step = (typeof STEPS)[number];
 export type Role = "buyer" | "store";
-export type Group = "toYou" | "onTheWay" | "done";
+export type Group = "toYou" | "waiting" | "onTheWay" | "done";
 
 /** States that end the order without the parcel staying with the buyer. */
 export const ENDED = ["cancelled", "declined", "refused", "returned", "not_picked_up"] as const;
@@ -47,10 +48,19 @@ export function owes(o: OrderLike): boolean {
   return !!o.nextAction && o.nextAction !== "cancel_possible";
 }
 
-/** The list's group: something waits for you; on its way; finished. */
+/** Not shipped yet: the store's move (to confirm it, or to prepare it). */
+export const STORE_MOVE = ["pending_confirmation", "confirmed"] as const;
+
+/**
+ * The list's group, the API's own (`GET /me/orders?tab=`): something waits for you; waiting for the
+ * store (to confirm or to prepare: not shipped yet); on its way (shipped); finished (ended, or
+ * delivered with nothing left to answer).
+ */
 export function groupOf(o: OrderLike): Group {
   if (owes(o)) return "toYou";
-  if ((ENDED as readonly string[]).includes(o.status) || o.received) return "done";
+  if ((ENDED as readonly string[]).includes(o.status) || o.received || o.status === "delivered")
+    return "done";
+  if ((STORE_MOVE as readonly string[]).includes(o.status)) return "waiting";
   return "onTheWay";
 }
 

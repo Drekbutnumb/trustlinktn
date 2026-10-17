@@ -48,6 +48,7 @@ import {
 } from "../checkout/api";
 import { NEVER_SEES, NEXT_STEPS, NOTE_CHOICES, RULES, SEES } from "../checkout/data";
 import {
+  ADDRESS_MIN,
   defaultMode,
   missingOf,
   slipFilled,
@@ -444,7 +445,7 @@ function Checkout({ storeId }: { storeId: string }) {
           accessibilityLiveRegion="polite"
           style={{ textAlign: "center" }}
         >
-          {t(`missing.${missing}`)}
+          {t(`missing.${missing}`, { min: ADDRESS_MIN })}
         </Text>
       ) : null}
     </View>

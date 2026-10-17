@@ -160,14 +160,20 @@ describe("the order's thread", () => {
       wrap(
         createElement(OrderTalk, {
           orderId: "o1",
-          them: "@—",
+          them: "",
           store: true,
           hasMessages: false,
           canTalk: false,
         }),
       ),
     );
+    // the website's own words (never a missing key on screen)
     expect(screen.getByTestId("order-no-conversation")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Cet acheteur n'a pas de compte sur TrustLinkTN : pas de conversation possible.",
+      ),
+    ).toBeTruthy();
     expect(screen.queryByTestId("order-composer")).toBeNull();
     expect(screen.queryByTestId("order-open-messages")).toBeNull();
     expect(thread).not.toHaveBeenCalled();

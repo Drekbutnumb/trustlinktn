@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from statistics import median
 
-from sqlalchemy import and_, func, select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.store_page_schemas import (
@@ -43,6 +43,7 @@ from app.models.commerce import Order, StoreRating
 from app.models.community import Post
 from app.models.identity import Profile
 from app.models.messaging import Conversation, ConversationMessage
+from app.services.commerce_facts import finished_sql
 from app.services.conversations.reply_time import reply_hours
 from app.services.image_match import photo_facts
 from app.services.lookup import LookupService
@@ -85,15 +86,6 @@ def record_number(profile_id: uuid.UUID) -> str:
     return "TL-" + "".join(_ALPHABET[b % len(_ALPHABET)] for b in digest[:6])
 
 
-def finished_sql():
-    """SQL condition: a finished order (delivered, the buyer said received, never "not received")"""
-    return and_(
-        Order.status == "delivered",
-        Order.buyer_received_at.is_not(None),
-        Order.buyer_not_received_at.is_(None),
-    )
-
-
 def month_keys(today: date, months: int) -> list[str]:
     """The last `months` months up to today's, oldest first, as "YYYY-MM"."""
     out = []
@@ -109,7 +101,8 @@ def month_keys(today: date, months: int) -> list[str]:
 async def orders_record(session: AsyncSession, profile_ids: list[uuid.UUID]) -> PageRecordOrdersOut:
     """The finished orders, in all and month by month (the month the buyer received the parcel,
     Tunis time): one read, counted by month, the total being the sum of every month (a finished
-    order always has its month)."""
+    order always has its month), so it is `commerce_facts.finished_orders` over the same profiles:
+    the one count every screen shows."""
     months = int(await get_setting(session, "store_facts_months"))
     keys = month_keys(datetime.now(TUNIS).date(), months)
     month = tunis_month(Order.buyer_received_at)
@@ -131,7 +124,9 @@ async def orders_record(session: AsyncSession, profile_ids: list[uuid.UUID]) -> 
 async def as_pictured_record(
     session: AsyncSession, profile_ids: list[uuid.UUID]
 ) -> PageAsPicturedOut:
-    """The shown answers to "comme sur la photo ?": both sides answered or the timer counted."""
+    """The shown answers to "comme sur la photo ?": both sides answered or the timer counted.
+    `min_answers` (setting `store_facts_as_pictured_min_answers`): below it, the pages show the
+    two counts ("1 sur 2"), never a score out of ten made of a handful of answers."""
     row = (
         await session.execute(
             select(
@@ -144,7 +139,11 @@ async def as_pictured_record(
             )
         )
     ).one()
-    return PageAsPicturedOut(yes=row[0], answered=row[1])
+    return PageAsPicturedOut(
+        yes=row[0],
+        answered=row[1],
+        min_answers=int(await get_setting(session, "store_facts_as_pictured_min_answers")),
+    )
 
 
 async def ratings_record(session: AsyncSession, profile_ids: list[uuid.UUID]) -> RecordRatingsOut:

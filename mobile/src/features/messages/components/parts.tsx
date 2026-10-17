@@ -298,24 +298,35 @@ export function MiniRail({ step }: { step: number }) {
 
 /* ---------------------------------------------------------------- rows, buttons */
 
-/** A key and its value on the slip (drawing `.ms-kv`). */
+/** A key and its value on the slip (drawing `.ms-kv`). `ltr`: a number read left to right in Arabic
+ * too (isolated, still at the end of the line; the website's `<bdi dir="ltr">`). */
 export function Kv({
   k,
   v,
   mono,
   onPress,
   hint,
+  ltr,
+  testID,
 }: {
   k: string;
   v: string;
   mono?: boolean;
   onPress?: () => void;
   hint?: string;
+  ltr?: boolean;
+  testID?: string;
 }) {
   const t = useTheme();
   const value = (
-    <Text face={mono ? "mono" : "sans"} weight={700} size={13} tone={onPress ? "redText" : "text"}>
-      {v}
+    <Text
+      face={mono ? "mono" : "sans"}
+      weight={700}
+      size={13}
+      tone={onPress ? "redText" : "text"}
+      testID={testID}
+    >
+      {ltr ? `⁦${v}⁩` : v}
     </Text>
   );
   return (

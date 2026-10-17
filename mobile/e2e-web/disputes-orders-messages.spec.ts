@@ -46,11 +46,20 @@ test("Mes litiges: the counts, a row unfolds in place, then opens its thread", a
 });
 
 test("Mes commandes: the groups, one order opens with its route line", async ({ page }) => {
+  // the order says whether it has a review (`rated`): its page never asks GET …/review
+  const reviewReads: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "GET" && /\/me\/orders\/[^/]+\/review/.test(r.url()))
+      reviewReads.push(r.url());
+  });
   await page.getByTestId("menu-orders").click();
   await expect(page).toHaveURL(/\/orders$/);
   await expect(page.getByTestId("orders")).toBeVisible();
   await expect(page.getByTestId("orders-facts")).toBeVisible();
+  // "En attente" (the store confirms or packs) apart from "En route" (shipped only)
+  await expect(page.getByTestId("fact-waiting")).toBeVisible();
   await expect(page.getByTestId("orders-tabs")).toBeVisible();
+  await expect(page.getByTestId("orders-tabs")).toContainText("En attente");
   const row = page.getByTestId("order-row").first();
   await expect(row).toBeVisible();
   await row.getByRole("button").first().click();
@@ -63,6 +72,7 @@ test("Mes commandes: the groups, one order opens with its route line", async ({ 
   // her own data, as the store sees it inside this order only
   await expect(order.getByTestId("my-data")).toBeVisible();
   await expectNoLabelsIn(order);
+  expect(reviewReads).toEqual([]);
 });
 
 test("Messages: the conversations around a product or an order; one opens", async ({ page }) => {

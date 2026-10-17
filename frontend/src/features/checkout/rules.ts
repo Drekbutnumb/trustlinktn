@@ -40,7 +40,7 @@ export function stepReady(step: Step, s: CheckoutState): boolean {
         !!s.governorate &&
         s.delivered &&
         s.city.trim().length > 1 &&
-        s.address.trim().length > 4 &&
+        s.address.trim().length >= ADDRESS_MIN &&
         s.recipient.trim().length > 1
       );
     case "data":
@@ -93,6 +93,9 @@ export function currentStep(s: CheckoutState): Step {
   return STEPS.find((x) => x !== "confirm" && !stepReady(x, s)) ?? "confirm";
 }
 
+/** The shortest address the server takes (`ADDRESS_MIN` of the checkout service: "12 rue X"). */
+export const ADDRESS_MIN = 5;
+
 /** What a step still waits for, said next to its disabled button (one thing: the first missing). */
 export type Missing =
   | "options"
@@ -102,6 +105,7 @@ export type Missing =
   | "notDelivered"
   | "city"
   | "address"
+  | "addressShort"
   | "recipient"
   | "consent"
   | "commitment";
@@ -118,7 +122,9 @@ export function missingOf(step: Step, s: CheckoutState): Missing | null {
         if (!s.governorate) return "governorate";
         if (!s.delivered) return "notDelivered";
         if (s.city.trim().length <= 1) return "city";
-        if (s.address.trim().length <= 4) return "address";
+        // empty: "write it"; begun but under the server's minimum: "too short, 5 at least"
+        if (!s.address.trim()) return "address";
+        if (s.address.trim().length < ADDRESS_MIN) return "addressShort";
       }
       return "recipient";
     case "data":

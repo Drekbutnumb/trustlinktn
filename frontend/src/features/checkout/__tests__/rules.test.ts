@@ -67,7 +67,10 @@ describe("what a step still waits for", () => {
     expect(missingOf("delivery", { ...full, governorate: null })).toBe("governorate");
     expect(missingOf("delivery", { ...full, delivered: false })).toBe("notDelivered");
     expect(missingOf("delivery", { ...full, city: "" })).toBe("city");
-    expect(missingOf("delivery", { ...full, address: "x" })).toBe("address");
+    expect(missingOf("delivery", { ...full, address: "  " })).toBe("address");
+    // begun but too short for the server: said as such, with the minimum
+    expect(missingOf("delivery", { ...full, address: "x" })).toBe("addressShort");
+    expect(missingOf("delivery", { ...full, address: "12 ru" })).toBeNull(); // 5: enough
     expect(missingOf("delivery", { ...full, recipient: "" })).toBe("recipient");
     expect(missingOf("data", { ...full, consent: false })).toBe("consent");
     expect(missingOf("confirm", { ...full, commitment: false })).toBe("commitment");

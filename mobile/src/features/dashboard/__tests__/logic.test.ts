@@ -4,6 +4,7 @@ import {
   activeFilters,
   barHeight,
   bulkOf,
+  buyerTag,
   cardLine,
   carrierTakes,
   cellLabel,
@@ -85,6 +86,13 @@ describe("colours and links", () => {
     expect(tabHref("reputation")).toBe("/dashboard/reputation");
     expect(productEditorHref("new")).toBe("/dashboard/products?product=new");
     expect(storeOrderHref("a b")).toBe("/orders/a%20b?as=store");
+  });
+
+  it("names an order's buyer on the store's list, an order-book one by the number's last digits", () => {
+    expect(buyerTag({ buyer: { nickname: "amira" }, buyer_phone_tail: null })).toBe(" · @amira");
+    // typed in the order book: no account named here, the last 3 digits of the number typed
+    expect(buyerTag({ buyer: null, buyer_phone_tail: "103" })).toBe(" · …103");
+    expect(buyerTag({ buyer: null, buyer_phone_tail: null })).toBe("");
   });
 
   it("writes a store's initials (two words at most, any space)", () => {

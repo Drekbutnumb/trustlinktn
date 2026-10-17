@@ -33,10 +33,10 @@ from app.models.commerce import Order, OrderLine, StoreRating
 from app.models.community import Media
 from app.models.users import User
 from app.services.account_data.hides import not_hidden
+from app.services.commerce_facts import finished_sql  # a finished order: the one rule
 from app.services.community.present import Presenter, member_name
 from app.services.reviews.shape import has_shown_photo_sql, photo_ids
 from app.services.settings import get_setting
-from app.services.store_page.facts import finished_sql  # a finished order: the facts record's rule
 
 
 def tunis_day(at: datetime | None) -> date | None:

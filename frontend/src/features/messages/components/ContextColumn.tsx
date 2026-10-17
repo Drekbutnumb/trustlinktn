@@ -7,7 +7,15 @@ import { PriceTag, ProductPhoto } from "@/components/brand";
 import { Icon } from "@/components/ui";
 import { Link } from "@/i18n";
 import { formatDinars } from "@/lib/money";
-import { dashboardHref, orderHref, productHref, ROUTES, storeHref } from "@/lib/routes";
+import {
+  dashboardHref,
+  orderHref,
+  productHref,
+  ROUTES,
+  storeHref,
+  storeOrderHref,
+} from "@/lib/routes";
+import { parseTunisianPhone } from "@/lib/scan";
 import { cn } from "@/lib/utils";
 
 import { showContact, type ConversationStream } from "../api";
@@ -81,11 +89,14 @@ export function ContextColumn({
   );
 }
 
-function Kv({ k, v, mono }: { k: string; v: string; mono?: boolean }) {
+/** A line of the slip. `ltr`: a number read left to right on /ar too (isolated, still at the end). */
+function Kv({ k, v, mono, ltr }: { k: string; v: string; mono?: boolean; ltr?: boolean }) {
   return (
     <div className="flex items-baseline gap-2.5 border-t border-line2 py-1.5 text-[13px]">
       <span className="shrink-0 text-muted">{k}</span>
-      <strong className={cn("min-w-0 flex-1 text-end font-bold", mono && "font-mono")}>{v}</strong>
+      <strong className={cn("min-w-0 flex-1 text-end font-bold", mono && "font-mono")}>
+        {ltr ? <bdi dir="ltr">{v}</bdi> : v}
+      </strong>
     </div>
   );
 }
@@ -156,7 +167,17 @@ function OrderSlip({ conv }: { conv: Conv }) {
         <>
           <div className={styles.perf} aria-hidden />
           <p className={LABEL}>{t("ctx.contactK")}</p>
-          <Kv k={t("ctx.phone")} v={contact?.phone || "+216 •• ••• •••"} mono />
+          {/* "+216 23 510 102", grouped like the order page's, left to right on /ar */}
+          <Kv
+            k={t("ctx.phone")}
+            v={
+              contact?.phone
+                ? (parseTunisianPhone(contact.phone)?.display ?? contact.phone)
+                : "+216 •• ••• •••"
+            }
+            mono
+            ltr
+          />
           <Kv k={t("ctx.address")} v={contact?.address || "••••••"} />
           <div className="mt-2 flex items-center gap-2">
             {contact ? null : (
@@ -198,7 +219,7 @@ function OrderSlip({ conv }: { conv: Conv }) {
       })}
       <div className="mt-3 grid gap-2">
         <Link
-          href={store ? `${orderHref(o.id)}?as=store` : orderHref(o.id)}
+          href={store ? storeOrderHref(o.id) : orderHref(o.id)}
           className="inline-flex h-9 items-center justify-center rounded-pill border border-line text-[12px] font-bold text-text no-underline hover:border-line-hi"
         >
           {t(store && o.status === "pending_confirmation" ? "ctx.confirmOrder" : "ctx.seeOrder")}
@@ -220,11 +241,7 @@ function ProductCard({ conv }: { conv: Conv }) {
   const p = conv.product!;
   const store = conv.side === "store";
   return (
-    <section
-      className={CARD}
-      style={kindColor(conv.kind)}
-      data-testid="conversation-product"
-    >
+    <section className={CARD} style={kindColor(conv.kind)} data-testid="conversation-product">
       <p className={LABEL}>{t("ctx.product")}</p>
       <div className="mt-2.5 grid grid-cols-[68px_minmax(0,1fr)] items-center gap-3">
         <span className="h-[68px] overflow-hidden rounded-strip">

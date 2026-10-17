@@ -196,3 +196,16 @@ test("a signed-in buyer asks a question under a product", async ({ page, request
   await thread.getByRole("button", { name: "Envoyer" }).click();
   await expect(thread.getByText(words)).toBeVisible();
 });
+
+test("the search examples are in the reader's language and find something", async ({ page }) => {
+  await page.goto("/ar/market");
+  const box = page.getByTestId("market-search");
+  await expect(box).toHaveAttribute("placeholder", "فستان كتان أقل من 100 مقاس M");
+  await page.getByRole("button", { name: "عطر" }).click();
+  await expect(page.getByTestId("market-card").first()).toBeVisible();
+  await page.goto("/en/market");
+  await expect(page.getByTestId("market-search")).toHaveAttribute(
+    "placeholder",
+    "linen dress under 100 size M",
+  );
+});

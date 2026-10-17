@@ -38,10 +38,24 @@ export function togglePin(pins: readonly string[], id: string): string[] {
   return [id, ...pins].slice(0, PINS_MAX);
 }
 
-/** "9 sur 10": how many buyers out of ten said "comme sur la photo". */
-export function outOfTen(yes: number, answered: number): number | null {
-  if (!answered) return null;
+/**
+ * "9 sur 10": how many buyers out of ten said "comme sur la photo". `null` while fewer than `min`
+ * answered (the record's `min_answers`, a setting): a score out of ten made of one or two answers
+ * says more than the facts, so the page shows the two counts instead ("1 sur 2", `rawCounts`).
+ */
+export function outOfTen(yes: number, answered: number, min = 1): number | null {
+  if (!answered || answered < Math.max(1, min)) return null;
   return Math.round((yes / answered) * 10);
+}
+
+/** The two counts shown below the minimum ("1 sur 2"); `null` with no answer at all. */
+export function rawCounts(
+  yes: number,
+  answered: number,
+  min = 1,
+): { yes: number; answered: number } | null {
+  if (!answered || outOfTen(yes, answered, min) !== null) return null;
+  return { yes, answered };
 }
 
 /** The 12 bars of finished orders per month, scaled to the busiest month (0..1). */

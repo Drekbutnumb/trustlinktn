@@ -157,7 +157,10 @@ class ConversationStoreFactsOut(BaseModel):
         description="median hours between a buyer's message and the store's next one, last 90 "
         "days; null under 3 samples"
     )
-    orders_finished: int = Field(description="orders delivered and confirmed by the buyer")
+    orders_finished: int = Field(
+        description="finished orders: delivered and received by the buyer (the facts "
+        "record's count, commerce_facts.finished_sql)"
+    )
 
 
 class ReadyReplyOut(BaseModel):

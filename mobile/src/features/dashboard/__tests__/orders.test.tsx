@@ -346,6 +346,23 @@ describe("Tout le carnet", () => {
     expect(await screen.findAllByTestId("store-order-row")).toHaveLength(1);
     expect(screen.queryByTestId("store-orders-more")).toBeNull();
   });
+
+  it("names an order-book buyer by the last digits of the number typed, a Marché one by nickname", async () => {
+    mockParams.current = { view: "list" };
+    api.listStore.mockResolvedValue({
+      items: [
+        { ...row("a"), source: "book", buyer: null, buyer_phone_tail: "103" },
+        { ...row("b"), buyer: { nickname: "amira" }, buyer_phone_tail: null },
+      ],
+      next_cursor: null,
+      counts,
+      to_collect: "80",
+    });
+    await render(app(createElement(StoreOrdersScreen)));
+    expect(await screen.findAllByTestId("store-order-row")).toHaveLength(2);
+    expect(screen.getByText(/TL-a · carnet · …103/)).toBeTruthy();
+    expect(screen.getByText(/TL-b · Marché · @amira/)).toBeTruthy();
+  });
 });
 
 describe("Commande hors Marché", () => {

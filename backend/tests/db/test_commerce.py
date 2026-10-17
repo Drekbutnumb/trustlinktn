@@ -219,6 +219,11 @@ async def test_rating_from_confirmed_order_and_public_facts(api, shop, signup, v
     r = await api.post(f"/api/v1/ratings/{rating_id}/reply", json={"text": "Encore"}, headers=owner)
     assert r.json()["error"]["code"] == "already_replied"
 
+    # the store's "delivered" alone is not a finished order: the buyer's "reçu" is
+    commerce = (await api.post("/api/v1/lookup/store", json={"url": store.url})).json()["commerce"]
+    assert commerce["orders_delivered_confirmed"] == 0
+    r = await api.post(f"/api/v1/me/orders/{oid}/received", headers=buyer)
+    assert r.status_code == 200, r.text
     commerce = (await api.post("/api/v1/lookup/store", json={"url": store.url})).json()["commerce"]
     assert commerce["orders_delivered_confirmed"] == 1 and commerce["distinct_buyers"] == 1
     assert commerce["ratings"] == {

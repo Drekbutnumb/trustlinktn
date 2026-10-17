@@ -8,6 +8,10 @@
           "k": "À vous",
           "text": "une réponse de votre part"
         },
+        "waiting": {
+          "k": "En attente",
+          "text": "la boutique confirme ou prépare"
+        },
         "onTheWay": {
           "k": "En route",
           "text": "le prochain colis arrive bientôt"
@@ -25,6 +29,7 @@
       "tabs": {
         "all": "Toutes",
         "toYou": "À vous",
+        "waiting": "En attente",
         "onTheWay": "En route",
         "done": "Terminées"
       },
@@ -35,6 +40,7 @@
       },
       "groups": {
         "toYou": "À vous · {n}",
+        "waiting": "En attente · {n}",
         "onTheWay": "En route · {n}",
         "done": "Terminées · {n}"
       },
@@ -260,6 +266,7 @@
       },
       "hint": {
         "toYou": "une réponse de votre part",
+        "waiting": "la boutique confirme ou prépare, rien à faire de votre côté",
         "onTheWay": "rien à faire, on vous prévient à chaque étape",
         "done": "reçues ou fermées"
       },
@@ -332,6 +339,10 @@
           "k": "دورك",
           "text": "ردّ منك"
         },
+        "waiting": {
+          "k": "قيد الانتظار",
+          "text": "المتجر يؤكّد أو يحضّر"
+        },
         "onTheWay": {
           "k": "في الطريق",
           "text": "الطرد القادم قريبًا"
@@ -349,6 +360,7 @@
       "tabs": {
         "all": "الكل",
         "toYou": "دورك",
+        "waiting": "قيد الانتظار",
         "onTheWay": "في الطريق",
         "done": "منتهية"
       },
@@ -359,6 +371,7 @@
       },
       "groups": {
         "toYou": "دورك · {n}",
+        "waiting": "قيد الانتظار · {n}",
         "onTheWay": "في الطريق · {n}",
         "done": "منتهية · {n}"
       },
@@ -584,6 +597,7 @@
       },
       "hint": {
         "toYou": "ننتظر ردّك",
+        "waiting": "المتجر يؤكّد أو يحضّر، لا شيء عليك",
         "onTheWay": "لا شيء عليك، نُعلمك في كل مرحلة",
         "done": "مستلمة أو مغلقة"
       },
@@ -656,6 +670,10 @@
           "k": "Your turn",
           "text": "an answer from you"
         },
+        "waiting": {
+          "k": "Waiting",
+          "text": "the store confirms or packs"
+        },
         "onTheWay": {
           "k": "On the way",
           "text": "the next parcel comes soon"
@@ -673,6 +691,7 @@
       "tabs": {
         "all": "All",
         "toYou": "Your turn",
+        "waiting": "Waiting",
         "onTheWay": "On the way",
         "done": "Finished"
       },
@@ -683,6 +702,7 @@
       },
       "groups": {
         "toYou": "Your turn · {n}",
+        "waiting": "Waiting · {n}",
         "onTheWay": "On the way · {n}",
         "done": "Finished · {n}"
       },
@@ -908,6 +928,7 @@
       },
       "hint": {
         "toYou": "your answer is needed",
+        "waiting": "the store confirms or packs, nothing to do on your side",
         "onTheWay": "nothing to do, we tell you at each step",
         "done": "received or closed"
       },

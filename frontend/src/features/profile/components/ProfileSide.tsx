@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Icon } from "@/components/ui";
 import { useGuide } from "@/features/guide";
 import { Link, useFormatter } from "@/i18n";
-import { orderHref, ROUTES, storeHref } from "@/lib/routes";
+import { ROUTES, storeHref, storeOrderHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import { saveProfile, type MyProfile, type RecordView } from "../api";
@@ -67,7 +67,7 @@ export function ProfileSide({
           </p>
           <strong className="mt-1.5 block font-mono text-[15px]">{storeOrder.reference}</strong>
           <Link
-            href={`${orderHref(storeOrder.id)}?as=store`}
+            href={storeOrderHref(storeOrder.id)}
             className="mt-3 inline-flex h-9 items-center rounded-sm border border-line px-3 text-[13px] font-bold text-text no-underline"
           >
             {t("seeOrder")}

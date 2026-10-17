@@ -62,6 +62,7 @@
         "byMonth": "terminées sur TrustLinkTN, mois par mois",
         "asPictured": "Comme sur la photo",
         "outOf10": "sur 10",
+        "outOfN": "sur {n}",
         "answered": "{n, plural, one {# acheteur a répondu} other {# acheteurs ont répondu}}",
         "reply": "Répond en",
         "replySub": "aux messages des acheteurs",
@@ -130,6 +131,7 @@
       "buyers": {
         "asPictured": "Reçu comme sur la photo",
         "outOf10": "{n} sur 10",
+        "rawOf": "{yes} sur {answered}",
         "answered": "{n, plural, one {# acheteur a répondu} other {# acheteurs ont répondu}}",
         "howItWent": "Comment ça s'est passé",
         "goodOf": "{good} sur {total}",
@@ -318,6 +320,7 @@
         "byMonth": "منتهية على TrustLinkTN، شهرًا بشهر",
         "asPictured": "مطابق للصورة",
         "outOf10": "من 10",
+        "outOfN": "من {n}",
         "answered": "{n, plural, one {# مشترٍ أجاب} other {# مشترين أجابوا}}",
         "reply": "يردّ خلال",
         "replySub": "على رسائل المشترين",
@@ -386,6 +389,7 @@
       "buyers": {
         "asPictured": "مستلم مطابق للصورة",
         "outOf10": "{n} من 10",
+        "rawOf": "{yes} من {answered}",
         "answered": "{n, plural, one {# مشترٍ أجاب} other {# مشترين أجابوا}}",
         "howItWent": "كيف جرى الأمر",
         "goodOf": "{good} من {total}",
@@ -574,6 +578,7 @@
         "byMonth": "finished on TrustLinkTN, month by month",
         "asPictured": "As pictured",
         "outOf10": "out of 10",
+        "outOfN": "out of {n}",
         "answered": "{n, plural, one {# buyer answered} other {# buyers answered}}",
         "reply": "Replies in",
         "replySub": "to buyers' messages",
@@ -642,6 +647,7 @@
       "buyers": {
         "asPictured": "Received as pictured",
         "outOf10": "{n} out of 10",
+        "rawOf": "{yes} out of {answered}",
         "answered": "{n, plural, one {# buyer answered} other {# buyers answered}}",
         "howItWent": "How it went",
         "goodOf": "{good} out of {total}",

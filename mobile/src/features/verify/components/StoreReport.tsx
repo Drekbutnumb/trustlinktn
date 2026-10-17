@@ -17,6 +17,7 @@ import {
   absoluteUrl,
   briefLines,
   countChips,
+  followedOf,
   humanize,
   initialsOf,
   isChangeKind,
@@ -64,7 +65,8 @@ export function StoreReport({
 }: {
   result: StoreLookup;
   input: string;
-  /** Whether the reader already follows it (`followsStore` of her checks); `null` = unknown. */
+  /** Whether her checks say she follows it (`followsStore`), when the report has no `viewer`
+   * (read before the session came back); `null` = unknown. */
   follows?: boolean | null;
 }) {
   const t = useTranslations("verify.report");
@@ -75,9 +77,10 @@ export function StoreReport({
   const theme = useTheme();
   const { isSignedIn } = useMe();
   const [why, setWhy] = useState(false);
-  // her own tap wins; until then what her checks say ("Suivie" when she already follows it)
+  // her own tap wins; until then the report's own state (`viewer.following`: "Suivie" when she
+  // already follows it), then what her checks say
   const [tapped, setTapped] = useState<boolean | null>(null);
-  const followed = tapped ?? follows ?? false;
+  const followed = followedOf(tapped, result, follows);
   const [sharing, setSharing] = useState(false);
   const [ticket, setTicket] = useState(false);
   const store = result.store;
@@ -186,7 +189,7 @@ export function StoreReport({
       </View>
 
       {/* a · the state of the evidence, and why */}
-      <Block k={t("briefK")} sub="Bel mokhtasar" testID="report-brief">
+      <Block k={t("briefK")} sub={t("briefSub")} testID="report-brief">
         <View style={{ gap: 6 }}>
           {briefLines(result).map((line) => (
             <Bullet key={line.key}>{brief(line)}</Bullet>

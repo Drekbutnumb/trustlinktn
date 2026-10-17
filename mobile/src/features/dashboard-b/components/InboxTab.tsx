@@ -8,7 +8,7 @@ import { ApiError } from "@/lib/api";
 import { apiOrigin } from "@/lib/config";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
-import { orderHref, productHref, ROUTES } from "@/lib/routes";
+import { productHref, ROUTES, storeOrderHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
 import {
@@ -388,7 +388,7 @@ function Thread({
                   hitSlop={8}
                   onPress={() => {
                     onLeave();
-                    go(`${orderHref(thread.order!.id)}?as=store`);
+                    go(storeOrderHref(thread.order!.id));
                   }}
                   style={{ minHeight: 32, justifyContent: "center", alignSelf: "flex-start" }}
                 >

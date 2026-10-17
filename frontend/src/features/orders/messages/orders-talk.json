@@ -6,7 +6,7 @@
         "bookName": "le client"
       },
       "one": {
-        "bookBuyer": "client · hors Marché"
+        "bookBuyer": "client · …{tail}"
       }
     }
   },
@@ -17,7 +17,7 @@
         "bookName": "الزبون"
       },
       "one": {
-        "bookBuyer": "زبون · خارج السوق"
+        "bookBuyer": "زبون · …{tail}"
       }
     }
   },
@@ -28,7 +28,7 @@
         "bookName": "the customer"
       },
       "one": {
-        "bookBuyer": "customer · off-Marché"
+        "bookBuyer": "customer · …{tail}"
       }
     }
   }

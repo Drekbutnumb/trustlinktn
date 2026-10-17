@@ -7,9 +7,9 @@ import { DashedLine, Icon, Text } from "@/components/ui";
 import { useAppLocale, useFormatter, useTranslations } from "@/lib/i18n";
 import { useTheme, type ThemeColors } from "@/theme";
 
-import { num, obj, starsFill, str, type Any } from "../logic";
+import { num, obj, picturedShown, starsFill, str, type Any } from "../logic";
 import { WHYS } from "../store/data";
-import { monthBars, outOfTen, replyFill, replySpeed } from "../store/rules";
+import { monthBars, replyFill, replySpeed } from "../store/rules";
 import { StarsFill } from "./bits";
 
 /** The strength of each line of the 5…1 spread. */
@@ -43,7 +43,8 @@ export function FactsRecord({
   const disputes = obj(facts.disputes);
   const state = str(facts.evidence_state);
   const bars = monthBars((orders.by_month as { month: string; n: number }[] | undefined) ?? []);
-  const ten = outOfTen(num(pictured.yes), num(pictured.answered));
+  // fewer answers than the setting (`min_answers`): the two counts ("1 sur 2"), never a score
+  const { ten, raw, boxes, filled } = picturedShown(pictured);
   const reply = facts.reply_hours == null ? null : Math.max(1, Math.round(num(facts.reply_hours)));
   const speed = replySpeed(facts.reply_hours as number | null | undefined);
   const avg = num(ratings.average);
@@ -186,12 +187,13 @@ export function FactsRecord({
         <DashedLine vertical weight={1} />
         <Cell k={t("asPictured")}>
           <Value
-            v={ten != null ? String(ten) : "—"}
-            small={ten != null ? t("outOf10") : undefined}
+            v={raw ? String(raw.yes) : ten != null ? String(ten) : "—"}
+            small={raw ? t("outOfN", { n: raw.answered }) : ten != null ? t("outOf10") : undefined}
+            testID="store-as-pictured"
           />
           <View style={[VIZ, { gap: 3 }]}>
-            {Array.from({ length: 10 }, (_, i) => {
-              const on = ten != null && i < ten;
+            {Array.from({ length: boxes }, (_, i) => {
+              const on = (ten != null || raw != null) && i < filled;
               return (
                 <View
                   key={i}
@@ -360,9 +362,10 @@ function Cell({ k, children }: { k: string; children: ReactNode }) {
   );
 }
 
-function Value({ v, small }: { v: string; small?: string }) {
+function Value({ v, small, testID }: { v: string; small?: string; testID?: string }) {
   return (
     <Text
+      testID={testID}
       face="display"
       weight={700}
       size={25}

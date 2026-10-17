@@ -239,7 +239,7 @@ describe("ScanConsole: scanning -> report", () => {
     );
     // The facts of the share text are the four tiles, in the tiles' order.
     expect(shareText).toContain(
-      "0/3 réponses · 0 commande confirmée · 1 changement de nom · 4/4 photos vues sur d'autres boutiques",
+      "0/3 réponses · 0 commande reçue · 1 changement de nom · 4/4 photos vues sur d'autres boutiques",
     );
     expect(shareText).toContain("?q=tiktok.com%2F%40bestdeals.tn.demo");
     // Permalink line: the URL (decoded, the only part that may be cut) then "· faits seulement".
@@ -718,7 +718,7 @@ describe("ScanConsole: phone layout (landing-mobile.dc.html)", () => {
     expect(shareText).toContain(
       "TrustLinkTN · tiktok: @bestdeals.tn.demo · Signalements corroborés",
     );
-    expect(shareText).toContain("0/3 réponses · 0 commande confirmée · 1 changement de nom");
+    expect(shareText).toContain("0/3 réponses · 0 commande reçue · 1 changement de nom");
     expect(within(aside).queryByRole("tablist")).not.toBeInTheDocument();
     expect(aside.querySelector("[data-tile]")).toBeNull();
     expect(aside.querySelector("[data-slot='identity-tree']")).toBeNull();
@@ -753,7 +753,7 @@ describe("ScanConsole: phone layout (landing-mobile.dc.html)", () => {
     ).toBeInTheDocument();
     const share = within(aside).getByRole("link", { name: "Partager sur WhatsApp" });
     expect(decodeURIComponent(share.getAttribute("href") ?? "")).toContain(
-      "Résolu à l'amiable · 0/1 réponses · 1 réglé à l'amiable · 4 commandes confirmées",
+      "Résolu à l'amiable · 0/1 réponses · 1 réglé à l'amiable · 4 commandes reçues",
     );
     expectNoLabels();
   });

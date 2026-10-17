@@ -43,7 +43,7 @@ describe("shareFacts", () => {
     ]);
     expect(shareFacts(t, mapLookup(CORROBORATED))).toEqual([
       "0/3 réponses",
-      "0 commande confirmée",
+      "0 commande reçue",
       "1 changement de nom",
       "4/4 photos vues sur d'autres boutiques",
     ]);
@@ -53,7 +53,7 @@ describe("shareFacts", () => {
     expect(shareFacts(t, mapLookup(RESOLVED))).toEqual([
       "0/1 réponses",
       "1 réglé à l'amiable",
-      "4 commandes confirmées",
+      "4 commandes reçues",
       "0 changement de nom",
       "0/6 photos vues sur d'autres boutiques",
     ]);
@@ -61,7 +61,7 @@ describe("shareFacts", () => {
 
   it("leaves out a fact with nothing to be measured against (montres.sousse.demo)", () => {
     const facts = shareFacts(t, mapLookup(UNDER_FINAL_REVIEW));
-    expect(facts).toEqual(["0 commande confirmée", "0 changement de nom"]);
+    expect(facts).toEqual(["0 commande reçue", "0 changement de nom"]);
     expect(facts.join(SEP)).not.toContain("0/0");
   });
 });
@@ -97,7 +97,7 @@ describe("tileLabel", () => {
 
   it("the other tiles keep their label", () => {
     const view = mapLookup(CORROBORATED);
-    expect(tileLabel(t, "orders", 0, view, SEP)).toBe("commandes confirmées par des acheteurs");
+    expect(tileLabel(t, "orders", 0, view, SEP)).toBe("commandes reçues par des acheteurs");
     expect(tileLabel(t, "nameChanges", 1, view, SEP)).toBe("changement de nom");
     expect(tileLabel(t, "nameChanges", 2, view, SEP)).toBe("changements de nom");
     expect(tileLabel(t, "photos", 4, view, SEP)).toBe("photos vues sur d'autres boutiques");

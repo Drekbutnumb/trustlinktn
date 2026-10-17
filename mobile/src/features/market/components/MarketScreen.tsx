@@ -418,7 +418,7 @@ export function MarketScreen() {
           }}
           onFocus={() => setFocused(true)}
           onBlur={() => setTimeout(() => setFocused(false), 150)}
-          placeholder={SAMPLES[0]}
+          placeholder={t(`samples.${SAMPLES[0]}`)}
           placeholderTextColor={theme.colors.faint}
           selectionColor={theme.colors.red}
           accessibilityLabel={t("searchAria")}
@@ -573,9 +573,11 @@ export function MarketScreen() {
               <Text size={12.5} tone="muted">
                 {t("try")}
               </Text>
-              {SAMPLES.map((s) => (
-                <Pill key={s} label={s} mono onPress={() => run(s)} />
-              ))}
+              {SAMPLES.map((k) => {
+                // the reader's own language's example ("فستان كتان…" on /ar)
+                const s = t(`samples.${k}`);
+                return <Pill key={k} label={s} mono onPress={() => run(s)} />;
+              })}
             </>
           )}
         </ScrollView>

@@ -12,7 +12,7 @@ import { chip, Empty, list, More, num, obj, str, type Any } from "./parts";
 import { markUseful, storeReviews, type ReviewFilter, type ReviewSort } from "../../api";
 import { REVIEW_FILTERS, REVIEW_SORTS } from "../../data";
 import { usePages, type ListPage } from "../../hooks";
-import { outOfTen } from "../../rules";
+import { outOfTen, rawCounts } from "../../rules";
 
 type ReviewsPage = ListPage<Any> & { summary?: Any };
 
@@ -39,7 +39,9 @@ export function BuyersTab({ slug }: { slug: string }) {
   const counts = obj(summary.counts);
   const pictured = obj(summary.as_pictured);
   const went = obj(summary.how_it_went);
-  const ten = outOfTen(num(pictured.yes), num(pictured.answered));
+  const minAnswers = num(pictured.min_answers) || 1;
+  const ten = outOfTen(num(pictured.yes), num(pictured.answered), minAnswers);
+  const raw = rawCounts(num(pictured.yes), num(pictured.answered), minAnswers);
   const items = pages.items;
   return (
     <div className="flex flex-col gap-4" data-testid="store-buyers">
@@ -49,7 +51,7 @@ export function BuyersTab({ slug }: { slug: string }) {
             {t("asPictured")}
           </p>
           <strong className="mt-1 block font-display text-[26px]">
-            {ten == null ? "—" : t("outOf10", { n: ten })}
+            {raw ? t("rawOf", raw) : ten == null ? "—" : t("outOf10", { n: ten })}
           </strong>
           <span className="text-[12px] text-muted">
             {t("answered", { n: num(pictured.answered) })}
