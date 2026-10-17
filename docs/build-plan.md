@@ -171,6 +171,12 @@ pages, the running heads, the tables). It has 5 chapters and six sprints, 34 UML
 (`uml/src/`), 86 references and screenshots of the real demo (`screens/c*.md`). It is built with Tectonic
 (`build.ps1`), and `tools/overleaf-zip.ps1` packs it for Overleaf. Red placeholders wait for the user: the company,
 the supervisors, the dates and the dedication names. Questions are in `docs/report/QUESTIONS.md`.
+- **The defence slides** are `docs/defence/index.html`: 22 slides that work offline, with a PDF copy made by
+  `export-pdf.mjs`.
+- **The backup demo film** is recorded by `frontend/scripts/demo-video/`: 16 scenes, 16:47, chapters in
+  `data/demo-video/chapters.txt`. Re-run it after the demo-day seed (README there).
+- **A bug the recording found, fixed:** a click on the claim window's drop zone pulled the window up by about 340 px.
+  Window frames now use `overflow: clip`, and a new e2e test covers it.
 
 **2026-10-16 night — rehearsal, the guide, motion (pushed 9bca032).** A rehearsal of the whole demo script by six
 helpers (Sonnet) in a real browser found 4 blockers, 34 visible and 66 small problems and 20 out-of-date script lines;
