@@ -188,8 +188,12 @@ describe("a step", () => {
     await waitFor(() =>
       expect(screen.getByTestId("guide-tour")).toHaveAttribute("data-phase", "shown"),
     );
-    fireEvent.keyDown(window, { key: "ArrowRight" });
+    fireEvent.keyDown(window, { key: "ArrowRight" }); // back in Arabic: the first step stays
     expect(guideStore.getSnapshot().view).toMatchObject({ step: "check" });
+    // keys wait while a step is still moving or looking for its part, as a person would
+    await waitFor(() =>
+      expect(screen.getByTestId("guide-tour")).toHaveAttribute("data-phase", "shown"),
+    );
     fireEvent.keyDown(window, { key: "ArrowLeft" });
     expect(guideStore.getSnapshot().view).toMatchObject({ step: "feed" });
   });

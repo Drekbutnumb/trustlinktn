@@ -146,7 +146,7 @@ export function AssistantPanel({
         data-slot="assistant-panel"
         onKeyDown={onKeyDown}
         className={cn(
-          "fixed z-[7] flex tl-popover tl-origin-bottom-end flex-col overflow-hidden border border-line bg-panel text-text shadow-lg tl-glass max-md:tl-sheet",
+          "fixed z-[7] flex tl-popover tl-origin-bottom-end flex-col overflow-clip border border-line bg-panel text-text shadow-lg tl-glass max-md:tl-sheet",
           "before:pointer-events-none before:absolute before:inset-x-[14px] before:top-0 before:h-px before:rounded-[1px] before:bg-[linear-gradient(90deg,transparent,var(--hi),transparent)]",
           // Above the round button, which itself moves up over the tab bar below `xl`.
           "md:end-7 md:bottom-[calc(90px+var(--assistant-offset,0px))] md:max-h-[min(640px,calc(100dvh-120px-var(--assistant-offset,0px)))] md:w-[360px] md:rounded-(--r-xl)",

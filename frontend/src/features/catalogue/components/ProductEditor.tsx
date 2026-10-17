@@ -382,7 +382,7 @@ export function ProductEditor({
         aria-label={t("aria")}
         data-testid="product-editor"
         onClick={(e) => e.stopPropagation()}
-        className="relative grid h-[min(860px,100%)] w-[min(1240px,100%)] grid-cols-[200px_minmax(0,1fr)_340px] overflow-hidden rounded-xl border border-line-hi bg-bg shadow-lg tl-win max-[1100px]:grid-cols-[180px_minmax(0,1fr)] max-[760px]:grid-cols-1 max-[760px]:grid-rows-[auto_minmax(0,1fr)] max-[760px]:tl-sheet"
+        className="relative grid h-[min(860px,100%)] w-[min(1240px,100%)] grid-cols-[200px_minmax(0,1fr)_340px] overflow-clip rounded-xl border border-line-hi bg-bg shadow-lg tl-win max-[1100px]:grid-cols-[180px_minmax(0,1fr)] max-[760px]:grid-cols-1 max-[760px]:grid-rows-[auto_minmax(0,1fr)] max-[760px]:tl-sheet"
       >
         {/* left: the steps and the completeness */}
         <nav

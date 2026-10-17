@@ -279,7 +279,7 @@ function TicketWindow({ preset, onClose }: { preset: TicketPreset; onClose: () =
         role="dialog"
         aria-modal="true"
         aria-label={t("kicker")}
-        className="relative grid h-[min(700px,100%)] w-[min(960px,100%)] grid-cols-[296px_minmax(0,1fr)] overflow-hidden rounded-xl border border-line-hi bg-bg shadow-lg tl-win outline-none max-[760px]:grid-cols-1"
+        className="relative grid h-[min(700px,100%)] w-[min(960px,100%)] grid-cols-[296px_minmax(0,1fr)] overflow-clip rounded-xl border border-line-hi bg-bg shadow-lg tl-win outline-none max-[760px]:grid-cols-1"
         style={{ "--sc": look.color } as CSSProperties}
         data-testid="ticket-window"
       >

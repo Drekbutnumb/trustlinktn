@@ -51,7 +51,7 @@ export const DialogClose = ModalClose;
 
 export const dialogVariants = cva(
   [
-    "flex max-h-[calc(100dvh-32px)] w-full flex-col overflow-hidden rounded-xl border border-line-hi bg-panel text-text",
+    "flex max-h-[calc(100dvh-32px)] w-full flex-col overflow-clip rounded-xl border border-line-hi bg-panel text-text",
     "shadow-lg backdrop-blur-[14px]",
     "before:pointer-events-none before:absolute before:inset-x-[14px] before:top-0 before:h-px before:rounded-[1px]",
     "before:bg-[linear-gradient(90deg,transparent,var(--hi),transparent)]",

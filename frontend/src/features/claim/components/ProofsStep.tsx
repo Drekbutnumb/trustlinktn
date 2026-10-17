@@ -188,7 +188,7 @@ export function ProofsStep(p: ProofsProps) {
           if (e.target !== input.current) pending.current = null;
         }}
         className={cn(
-          "mt-3 flex min-h-[60px] cursor-pointer flex-wrap items-center justify-center gap-2.5 rounded-xl border border-dashed px-3 text-[13.5px] font-bold text-muted hover:bg-panel2",
+          "relative mt-3 flex min-h-[60px] cursor-pointer flex-wrap items-center justify-center gap-2.5 rounded-xl border border-dashed px-3 text-[13.5px] font-bold text-muted hover:bg-panel2",
           over ? "border-text bg-panel2 text-text" : "border-line-hi",
         )}
         data-testid="claim-drop"

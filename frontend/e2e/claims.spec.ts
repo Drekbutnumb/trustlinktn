@@ -141,6 +141,31 @@ test("a refused file is named, a proof can be removed", async ({ page, request }
   await expect(win.getByTestId("claim-proof")).toHaveCount(0);
 });
 
+test("a click on the drop zone opens the file picker and the window stays in place", async ({
+  page,
+  request,
+}) => {
+  await requireDevTools(request);
+  await signInAs(page, demo.personas.buyer);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/disputes/new");
+  const win = page.getByTestId("claim-window");
+  await expect(win).toBeVisible();
+  const link = win.getByRole("textbox", { name: /Lien de la boutique/ });
+  await link.fill(`https://www.${demo.stores.resolved}/`);
+  await link.press("Enter");
+  await expect(page.getByTestId("claim-preview")).toContainText("Chic Store");
+
+  const chooser = page.waitForEvent("filechooser");
+  await win.getByTestId("claim-drop").click();
+  await (await chooser).setFiles({ name: "capture.png", mimeType: "image/png", buffer: PNG_1X1 });
+  await expect(win.getByTestId("claim-proof")).toHaveCount(1);
+  // The frame itself never scrolls: focusing the hidden file input once pulled the whole window up by
+  // ~340 px (its header cut off, a blank band under the footer) until it was closed.
+  expect(await win.evaluate((el) => el.scrollTop)).toBe(0);
+  await expect(win.getByRole("heading", { name: "Déposer une réclamation" })).toBeInViewport();
+});
+
 test("closing with something written asks first, and keeps the draft", async ({
   page,
   request,

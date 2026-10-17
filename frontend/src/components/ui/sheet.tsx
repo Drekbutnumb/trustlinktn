@@ -45,7 +45,7 @@ export type SheetSide = "start" | "end" | "bottom" | "auto";
 type ResolvedSide = Exclude<SheetSide, "auto">;
 
 const panelBase = [
-  "flex flex-col overflow-hidden border-line-hi bg-panel text-text",
+  "flex flex-col overflow-clip border-line-hi bg-panel text-text",
   "shadow-lg backdrop-blur-[14px]",
 ];
 

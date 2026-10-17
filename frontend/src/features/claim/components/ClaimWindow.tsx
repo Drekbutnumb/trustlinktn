@@ -638,7 +638,7 @@ function Window() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="claim-title"
-        className="relative flex max-h-[calc(100vh-48px)] w-[min(1080px,100%)] flex-col overflow-hidden rounded-xl border border-line-hi bg-paper shadow-lg tl-win max-[760px]:max-h-screen max-[760px]:rounded-none max-[760px]:tl-sheet"
+        className="relative flex max-h-[calc(100vh-48px)] w-[min(1080px,100%)] flex-col overflow-clip rounded-xl border border-line-hi bg-paper shadow-lg tl-win max-[760px]:max-h-screen max-[760px]:rounded-none max-[760px]:tl-sheet"
         data-testid="claim-window"
       >
         <header className="flex items-center gap-3 border-b border-line2 px-5 py-3.5">
