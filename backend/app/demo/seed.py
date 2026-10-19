@@ -33,6 +33,7 @@ from app.demo.proofs import build_proofs
 from app.demo.reviews import build_reviews
 from app.demo.saved import build_saved
 from app.demo.saved_alerts import build_saved_alerts
+from app.demo.score_identity import build_score_identity
 from app.demo.store_analysis import build_store_analysis
 from app.demo.store_board import build_store_board
 from app.demo.store_market import build_store_market
@@ -2992,6 +2993,7 @@ async def main(
             report = await seeder.run(admin_phones, moderator_phones)
             await session.execute(text("TRUNCATE outbox"))
             await build_moderation(seeder)
+            await build_score_identity(seeder)
             await seeder.live_claim_kit()
             guide_rows = await mark_guide_seen(session) if guide_seen else 0
             await session.commit()

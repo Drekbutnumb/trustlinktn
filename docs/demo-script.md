@@ -408,3 +408,34 @@ cheat sheet lists the ids under "Moderator scene M…". Invented stores and peop
 - Privacy: numbers stored as HMAC + encryption, lookups never list people, evidence seen only by the two parties and moderators.
 - AI helps, humans decide: the AI can publish a strong claim early as "under final review", but it never blocks, hides, judges or sets an outcome; a moderator makes the final decision.
 - Communities are talk, not a wall of shame: no phone numbers, no labels on people; votes and reports never change a store's tier, facts or ratings.
+
+## The score and the identity graph, explained
+Signed in as `moderator`. The ids are in the seed's cheat sheet ("Moderator scene M21"). The number stays
+internal: these panels are staff-only, no public or store page ever shows it.
+
+- **M21 Coordinated claims count as one** (`/moderation/claims/<M21 coordinated claim>`, part "Score"): Gold
+  Phones Ariana (invented store) has four reviewed claims "Payé par D17, téléphone jamais reçu". Rim K. and
+  Skander B. made their accounts 40 minutes apart on the same network; Aziz M. filed a re-cropped copy of Rim's
+  chat; Nadia R. is an older account with her own files. The panel shows each claim as five factor bars (type ×
+  evidence × credibility × outcome × age = weight; "compte" or already counted in its group) and the groups:
+  **A** = 3 reporters, reasons "Comptes créés ensemble" (0.7 h apart, 2 accounts on that network) and "Photo
+  presque identique" (0 of 64 bits apart, same words); **B** = Nadia alone. So **2 independent reporters, not
+  4**. The curve puts the sum of the groups on the saturation curve, with each group's gain and the thresholds.
+- **M21 The top tier held** (same panel, or `/moderation/stores?part=tiers`): the score passes the "Corroborés"
+  threshold, but the watcher's open "Comptes récents en série" alert (three accounts younger than 7 days within
+  48 h) holds the proposal: "Niveau le plus haut retenu". Nothing was hidden or unpublished; only the count and
+  the proposal changed. Close the alert in `/moderation/ai?part=watcher`, press "Recalculer": the proposal comes
+  back for a moderator to confirm.
+- **M22 What if** (same panel, "Et si… (rien n'est enregistré)"): tick Aziz's claim to leave it out, or set
+  "Comptes max. sur un réseau" to 0, then "Recalculer pour voir": the trial's score, tier and number of groups
+  next to the stored ones (3 groups without the network join); "Essai seulement : rien n'a changé".
+- **M23 The identity graph** (`/moderation/identity` › "Groupes", search `52 610 202` or `@bestdeals.tn.demo`):
+  scenario 2 in one picture: the TikTok page, the chat number and the parcel-label number as nodes (shape by
+  type), links coloured by reason, suggested links dashed. Click a node: its card (the number in full, the view
+  is logged); click a link: confirm, refuse or remove it with the usual written reason. "Liste" shows the same
+  group as before. M19's suggestions (`@bijoux.lina.demo`) appear as dashed links to another group.
+- **M23 The target's group in a claim**: any claim case, part "Cible": a small read-only graph of the target's
+  group, the target ringed in red, "Ouvrir le groupe".
+- On stage, two accounts made live on the same laptop that file against one store also count as one ("Comptes
+  créés ensemble"): the network join needs at most `score_ip_max_accounts` (5) accounts on that address, so a
+  café or a university network never joins strangers.

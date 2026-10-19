@@ -15518,6 +15518,31 @@
       "where": "Les suggestions viennent des photos publiées par deux pages et des numéros, @pages et liens lus dans les preuves des plaignants (jamais leur propre numéro).",
       "never": "Rien ne fusionne sans un modérateur. Chaque décision demande une raison écrite et reste dans l'historique du groupe et le journal.",
       "keys": "Suggestions"
+    },
+    "graph": {
+      "viewAria": "Affichage du groupe",
+      "view": {
+        "graph": "Graphe",
+        "list": "Liste"
+      },
+      "aria": "Graphe du groupe : {nodes} identifiants, {links} liens",
+      "nodeAria": "{type} {name}",
+      "nodeOutside": "{type} {name}, d'un autre groupe",
+      "edgeAria": "Lien {a} – {b} : {reason}, {status}",
+      "legendSuggested": "Pointillés : lien proposé, à confirmer",
+      "legendOutside": "Contour pointillé : identifiant d'un autre groupe",
+      "legendTarget": "Anneau rouge : la cible de la réclamation",
+      "capped": "{shown} identifiants dessinés sur {total} : la liste les montre tous.",
+      "pick": "Cliquez un identifiant pour voir sa fiche, un lien pour le confirmer, le refuser ou le retirer.",
+      "removedInList": "Les liens retirés restent dans la liste.",
+      "selection": "Sélection",
+      "clear": "Fermer la sélection",
+      "mini": {
+        "title": "Le groupe de la cible",
+        "meta": "{members, plural, one {# identifiant} other {# identifiants}} · {links, plural, one {# lien} other {# liens}} · {waiting} à confirmer",
+        "open": "Ouvrir le groupe",
+        "alone": "La cible est seule dans son groupe : aucun lien."
+      }
     }
   },
   "guide": {
@@ -15698,6 +15723,95 @@
         "title": "Aide et signalements",
         "text": "Un problème avec la plateforme ou une communauté : un ticket. Un problème avec une commande : un litige. Le guide se relance d'ici."
       }
+    }
+  },
+  "modScore": {
+    "heldTitle": "Niveau le plus haut retenu",
+    "heldText": "Une alerte de la veille est ouverte sur cette cible : « Corroborés » n'est pas proposé tant qu'elle reste ouverte. Le score et les publications ne changent pas.",
+    "holdKinds": {
+      "claim_spike": "Pic de réclamations",
+      "sybil_filing": "Comptes récents en série"
+    },
+    "factorsTitle": "Ce que pèse chaque réclamation",
+    "factorsHint": "Poids = type × preuve × crédibilité × issue × âge. Seule la plus lourde de chaque groupe compte.",
+    "factors": {
+      "type": "Type",
+      "evidence": "Preuve",
+      "credibility": "Crédibilité",
+      "outcome": "Issue",
+      "decay": "Âge"
+    },
+    "factorsShort": {
+      "type": "T",
+      "evidence": "P",
+      "credibility": "C",
+      "outcome": "I",
+      "decay": "Â"
+    },
+    "factorTitle": "{name} : ×{value}",
+    "noClaims": "Aucune réclamation revue ne pèse encore.",
+    "thisClaim": "cette réclamation",
+    "inGroup": "groupe {letter}",
+    "counted": "compte",
+    "notCounted": "déjà comptée dans son groupe",
+    "settled": "réglée",
+    "noFactors": "Détail non enregistré (ancien calcul) : recalculer.",
+    "groupsTitle": "Auteurs indépendants",
+    "groupsHint": "Des auteurs liés comptent comme un seul : seule la réclamation la plus lourde du groupe pèse. Cela baisse un compte, jamais une publication.",
+    "group": "Groupe {letter}",
+    "groupMeta": "{reporters, plural, one {# auteur} other {# auteurs}} · {claims, plural, one {# réclamation} other {# réclamations}} · pèse {weight}",
+    "notLive": "réglé : ne compte pas comme signalement",
+    "sameAccount": "Plusieurs réclamations du même compte.",
+    "alone": "Aucun autre auteur n'est lié à celui-ci.",
+    "reasons": {
+      "same_identity_group": "Même ensemble d'identifiants",
+      "same_device": "Même appareil",
+      "same_file": "Même fichier",
+      "similar_photo": "Photo presque identique",
+      "same_network": "Même réseau",
+      "created_together": "Comptes créés ensemble"
+    },
+    "linkDetail": {
+      "similar_photo": "écart {distance} sur 64, mêmes mots",
+      "same_network": "à {days} j d'écart, {accounts} comptes sur ce réseau",
+      "created_together": "à {hours} h d'écart, {accounts} comptes créés sur ce réseau"
+    },
+    "curveTitle": "Rendements décroissants",
+    "curveHint": "Score = 100 × (1 − e^(−somme ÷ saturation)). Chaque groupe ajoute moins que le précédent ; les traits pointillés sont les seuils du niveau « Corroborés ».",
+    "curveAria": "Courbe de saturation : somme des groupes {raw}, score {score}",
+    "enter": "entrée {value}",
+    "stay": "maintien {value}",
+    "sum": "Somme des groupes",
+    "now": "Score",
+    "paramSaturation": "Saturation",
+    "whatIf": {
+      "title": "Et si… (rien n'est enregistré)",
+      "hint": "Laisser des réclamations de côté ou essayer d'autres réglages recalcule le score sans rien enregistrer ni changer le niveau.",
+      "leaveOut": "Laisser de côté",
+      "noClaims": "Aucune réclamation revue.",
+      "settings": "Réglages à essayer",
+      "fields": {
+        "score_saturation": "Saturation",
+        "corroborated_score_enter": "Seuil d'entrée",
+        "corroboration_min_reporters": "Auteurs minimum",
+        "score_half_life_days": "Demi-vie (jours)",
+        "score_ip_max_accounts": "Comptes max. sur un réseau",
+        "score_created_together_hours": "Créés ensemble (heures)",
+        "image_phash_max_distance": "Écart photo max. (sur 64)"
+      },
+      "savedValue": "enregistré : {value}",
+      "savedSetting": "réglage enregistré",
+      "invalid": "Entre {min} et {max}",
+      "run": "Recalculer pour voir",
+      "reset": "Revenir",
+      "error": "L'essai n'a pas pu être calculé.",
+      "result": "Résultat de l'essai",
+      "score": "Score",
+      "tier": "Niveau",
+      "proposed": "proposé :",
+      "groups": "Groupes indépendants",
+      "notSaved": "Essai seulement : rien n'a changé.",
+      "details": "Voir le détail de l'essai"
     }
   }
 }

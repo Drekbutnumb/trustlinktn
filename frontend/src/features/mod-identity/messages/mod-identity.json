@@ -13,6 +13,31 @@
       }
     },
     "modIdentity": {
+      "graph": {
+        "viewAria": "Affichage du groupe",
+        "view": {
+          "graph": "Graphe",
+          "list": "Liste"
+        },
+        "aria": "Graphe du groupe : {nodes} identifiants, {links} liens",
+        "nodeAria": "{type} {name}",
+        "nodeOutside": "{type} {name}, d'un autre groupe",
+        "edgeAria": "Lien {a} – {b} : {reason}, {status}",
+        "legendSuggested": "Pointillés : lien proposé, à confirmer",
+        "legendOutside": "Contour pointillé : identifiant d'un autre groupe",
+        "legendTarget": "Anneau rouge : la cible de la réclamation",
+        "capped": "{shown} identifiants dessinés sur {total} : la liste les montre tous.",
+        "pick": "Cliquez un identifiant pour voir sa fiche, un lien pour le confirmer, le refuser ou le retirer.",
+        "removedInList": "Les liens retirés restent dans la liste.",
+        "selection": "Sélection",
+        "clear": "Fermer la sélection",
+        "mini": {
+          "title": "Le groupe de la cible",
+          "meta": "{members, plural, one {# identifiant} other {# identifiants}} · {links, plural, one {# lien} other {# liens}} · {waiting} à confirmer",
+          "open": "Ouvrir le groupe",
+          "alone": "La cible est seule dans son groupe : aucun lien."
+        }
+      },
       "denied": "Ces pages sont pour les modérateurs.",
       "back": "Retour à la liste",
       "cancel": "Annuler",
@@ -241,6 +266,31 @@
       }
     },
     "modIdentity": {
+      "graph": {
+        "viewAria": "طريقة عرض المجموعة",
+        "view": {
+          "graph": "رسم",
+          "list": "قائمة"
+        },
+        "aria": "رسم المجموعة: {nodes} معرّفات، {links} روابط",
+        "nodeAria": "{type} {name}",
+        "nodeOutside": "{type} {name}، من مجموعة أخرى",
+        "edgeAria": "رابط {a} – {b}: {reason}، {status}",
+        "legendSuggested": "خط متقطع: رابط مقترح ينتظر التأكيد",
+        "legendOutside": "إطار متقطع: معرّف من مجموعة أخرى",
+        "legendTarget": "حلقة حمراء: هدف الشكوى",
+        "capped": "رُسم {shown} من {total} معرّفًا: القائمة تعرضها كلها.",
+        "pick": "انقر على معرّف لترى بطاقته، أو على رابط لتأكيده أو رفضه أو إزالته.",
+        "removedInList": "الروابط المُزالة تبقى في القائمة.",
+        "selection": "التحديد",
+        "clear": "إغلاق التحديد",
+        "mini": {
+          "title": "مجموعة الهدف",
+          "meta": "{members, plural, one {معرّف واحد} two {معرّفان} few {# معرّفات} many {# معرّفًا} other {# معرّف}} · {links, plural, one {رابط واحد} two {رابطان} few {# روابط} many {# رابطًا} other {# رابط}} · {waiting} بانتظار التأكيد",
+          "open": "فتح المجموعة",
+          "alone": "الهدف وحده في مجموعته: لا يوجد أي رابط."
+        }
+      },
       "denied": "هذه الصفحات مخصّصة للمشرفين.",
       "back": "العودة إلى القائمة",
       "cancel": "إلغاء",
@@ -469,6 +519,31 @@
       }
     },
     "modIdentity": {
+      "graph": {
+        "viewAria": "Group view",
+        "view": {
+          "graph": "Graph",
+          "list": "List"
+        },
+        "aria": "Group graph: {nodes} identifiers, {links} links",
+        "nodeAria": "{type} {name}",
+        "nodeOutside": "{type} {name}, from another group",
+        "edgeAria": "Link {a} – {b}: {reason}, {status}",
+        "legendSuggested": "Dashed: suggested link, to confirm",
+        "legendOutside": "Dashed outline: identifier of another group",
+        "legendTarget": "Red ring: the claim's target",
+        "capped": "{shown} of {total} identifiers drawn: the list shows them all.",
+        "pick": "Click an identifier to see its card, a link to confirm, refuse or remove it.",
+        "removedInList": "Removed links stay in the list.",
+        "selection": "Selection",
+        "clear": "Close the selection",
+        "mini": {
+          "title": "The target's group",
+          "meta": "{members, plural, one {# identifier} other {# identifiers}} · {links, plural, one {# link} other {# links}} · {waiting} to confirm",
+          "open": "Open the group",
+          "alone": "The target is alone in its group: no link."
+        }
+      },
       "denied": "These pages are for moderators.",
       "back": "Back to the list",
       "cancel": "Cancel",

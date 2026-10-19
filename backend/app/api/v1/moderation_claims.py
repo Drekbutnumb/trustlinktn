@@ -182,6 +182,9 @@ class TargetOut(BaseModel):
     display: str
     cluster_size: int
     other_claims_by_status: dict[str, int]
+    cluster_id: uuid.UUID | None = Field(
+        default=None, description="its identity group (GET /moderation/identity/clusters/{id})"
+    )
 
 
 class BriefItemOut(BaseModel):

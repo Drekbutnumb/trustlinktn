@@ -930,6 +930,10 @@ UX: `store_currently_verified = true` -> approving is refused (moderator handles
 `GET /moderation/scores/pending` -> `[ScoreOut]` (targets that reached "corroborated");
 `POST /moderation/scores/{cluster_id}/{side: seller | buyer | delivery}/confirm`.
 Errors: `conflict_of_interest`, `nothing_to_confirm`.
+`POST /moderation/scores/{cluster_id}/{side}/what-if {without_claim_ids, settings}` -> `WhatIfOut`
+(the score, tier and breakdown as they would be; `saved: false`, nothing changes). The breakdown
+(score version v2) keeps per claim its five factors and `counted`, per group its `reasons` and
+`links`, the `raw` sum and `held_by` (open watcher alerts that hold the top tier): `src/features/mod-score`.
 
 ### 8.8 Users and sanctions — Built
 | Endpoint | Sends | Gets |

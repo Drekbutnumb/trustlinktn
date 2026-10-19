@@ -146,6 +146,7 @@ class ClaimsService:
     def __init__(self, session: AsyncSession, redis: Redis, crypto: IdentifierCrypto):
         self.s = session
         self.redis = redis
+        self.crypto = crypto
         self.identity = IdentityService(session, crypto)
 
     async def file_claim(
@@ -168,6 +169,7 @@ class ClaimsService:
         as_store: bool = False,
         timeline: list[dict] | None = None,
         related_claim_id: uuid.UUID | None = None,
+        ip: str | None = None,
     ) -> Claim:
         if "filing_suspended" in await active_kinds(self.s, user.id):
             raise ForbiddenError(
@@ -273,6 +275,7 @@ class ClaimsService:
             related_claim_id=related_claim_id,
             timeline=timeline,
             visibility="private",
+            filed_ip_hash=self.crypto.hmac("ip", ip) if ip else None,
         )
         self.s.add(claim)
         await self.s.flush()

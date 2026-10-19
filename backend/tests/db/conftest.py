@@ -131,6 +131,13 @@ async def session(engine):
         yield s
 
 
+@pytest.fixture(autouse=True)
+def one_test_address(monkeypatch):
+    from app.services.settings import DEFAULTS
+
+    monkeypatch.setitem(DEFAULTS, "score_ip_max_accounts", 0)
+
+
 @pytest.fixture
 async def redis():
     r = create_redis(db=TEST_REDIS_DB)

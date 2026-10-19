@@ -92,6 +92,7 @@ class TargetSummary:
     display: str
     cluster_size: int
     other_claims_by_status: dict[str, int]
+    cluster_id: uuid.UUID | None = None
 
 
 @dataclass
@@ -294,6 +295,7 @@ class ModerationService:
                 display=target.display_hint,
                 cluster_size=cluster_size or 1,
                 other_claims_by_status=await self._claims_on_cluster(target.id, exclude=claim.id),
+                cluster_id=cluster_id,
             ),
         )
 

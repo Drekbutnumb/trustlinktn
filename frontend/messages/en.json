@@ -15518,6 +15518,31 @@
       "where": "Suggestions come from photos posted by two pages and from the numbers, @pages and links read in claimants' evidence (never their own number).",
       "never": "Nothing merges without a moderator. Every decision needs a written reason and stays in the group's history and the log.",
       "keys": "Suggestions"
+    },
+    "graph": {
+      "viewAria": "Group view",
+      "view": {
+        "graph": "Graph",
+        "list": "List"
+      },
+      "aria": "Group graph: {nodes} identifiers, {links} links",
+      "nodeAria": "{type} {name}",
+      "nodeOutside": "{type} {name}, from another group",
+      "edgeAria": "Link {a} – {b}: {reason}, {status}",
+      "legendSuggested": "Dashed: suggested link, to confirm",
+      "legendOutside": "Dashed outline: identifier of another group",
+      "legendTarget": "Red ring: the claim's target",
+      "capped": "{shown} of {total} identifiers drawn: the list shows them all.",
+      "pick": "Click an identifier to see its card, a link to confirm, refuse or remove it.",
+      "removedInList": "Removed links stay in the list.",
+      "selection": "Selection",
+      "clear": "Close the selection",
+      "mini": {
+        "title": "The target's group",
+        "meta": "{members, plural, one {# identifier} other {# identifiers}} · {links, plural, one {# link} other {# links}} · {waiting} to confirm",
+        "open": "Open the group",
+        "alone": "The target is alone in its group: no link."
+      }
     }
   },
   "guide": {
@@ -15698,6 +15723,95 @@
         "title": "Help and reports",
         "text": "A problem with the platform or a community: a ticket. A problem with an order: a dispute. The guide restarts from here."
       }
+    }
+  },
+  "modScore": {
+    "heldTitle": "Top tier held back",
+    "heldText": "A watcher alert is open on this target: \"Corroborated\" is not proposed while it stays open. The score and publications do not change.",
+    "holdKinds": {
+      "claim_spike": "Claim spike",
+      "sybil_filing": "New accounts in a row"
+    },
+    "factorsTitle": "What each claim weighs",
+    "factorsHint": "Weight = type × evidence × credibility × outcome × age. Only the heaviest claim of each group counts.",
+    "factors": {
+      "type": "Type",
+      "evidence": "Evidence",
+      "credibility": "Credibility",
+      "outcome": "Outcome",
+      "decay": "Age"
+    },
+    "factorsShort": {
+      "type": "T",
+      "evidence": "E",
+      "credibility": "C",
+      "outcome": "O",
+      "decay": "A"
+    },
+    "factorTitle": "{name}: ×{value}",
+    "noClaims": "No reviewed claim weighs yet.",
+    "thisClaim": "this claim",
+    "inGroup": "group {letter}",
+    "counted": "counts",
+    "notCounted": "already counted in its group",
+    "settled": "settled",
+    "noFactors": "Detail not stored (older calculation): recompute.",
+    "groupsTitle": "Independent reporters",
+    "groupsHint": "Linked reporters count as one: only the heaviest claim of the group weighs. This lowers a count, never a publication.",
+    "group": "Group {letter}",
+    "groupMeta": "{reporters, plural, one {# reporter} other {# reporters}} · {claims, plural, one {# claim} other {# claims}} · weighs {weight}",
+    "notLive": "settled: not counted as a report",
+    "sameAccount": "Several claims from the same account.",
+    "alone": "No other reporter is linked to this one.",
+    "reasons": {
+      "same_identity_group": "Same identifier group",
+      "same_device": "Same device",
+      "same_file": "Same file",
+      "similar_photo": "Near-identical photo",
+      "same_network": "Same network",
+      "created_together": "Accounts created together"
+    },
+    "linkDetail": {
+      "similar_photo": "{distance} of 64 bits apart, same words",
+      "same_network": "{days} d apart, {accounts} accounts on this network",
+      "created_together": "{hours} h apart, {accounts} accounts created on this network"
+    },
+    "curveTitle": "Diminishing returns",
+    "curveHint": "Score = 100 × (1 − e^(−sum ÷ saturation)). Each group adds less than the one before; the dashed lines are the \"Corroborated\" thresholds.",
+    "curveAria": "Saturation curve: sum of groups {raw}, score {score}",
+    "enter": "enter {value}",
+    "stay": "stay {value}",
+    "sum": "Sum of groups",
+    "now": "Score",
+    "paramSaturation": "Saturation",
+    "whatIf": {
+      "title": "What if… (nothing is saved)",
+      "hint": "Leaving claims out or trying other settings recomputes the score without saving anything or changing the tier.",
+      "leaveOut": "Leave out",
+      "noClaims": "No reviewed claim.",
+      "settings": "Settings to try",
+      "fields": {
+        "score_saturation": "Saturation",
+        "corroborated_score_enter": "Enter threshold",
+        "corroboration_min_reporters": "Minimum reporters",
+        "score_half_life_days": "Half-life (days)",
+        "score_ip_max_accounts": "Max accounts on a network",
+        "score_created_together_hours": "Created together (hours)",
+        "image_phash_max_distance": "Max photo distance (of 64)"
+      },
+      "savedValue": "saved: {value}",
+      "savedSetting": "saved setting",
+      "invalid": "Between {min} and {max}",
+      "run": "Recompute to see",
+      "reset": "Reset",
+      "error": "The trial could not be computed.",
+      "result": "Trial result",
+      "score": "Score",
+      "tier": "Tier",
+      "proposed": "proposed:",
+      "groups": "Independent groups",
+      "notSaved": "Trial only: nothing changed.",
+      "details": "See the trial's detail"
     }
   }
 }

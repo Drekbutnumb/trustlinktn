@@ -278,7 +278,7 @@ The proposal requires a weighted, corroboration-based trust score and a tiered c
 - Computed per cluster (and per identifier period). **Never shown as a number** to the public or to the target. Moderators see it with a full breakdown.
 - Only **moderator-reviewed** claims count. Pending claims contribute 0 (they only drive the "under review" tier).
 - Each claim's weight = claim type weight × evidence strength level (1/2/3) × reporter credibility × independence × time decay.
-- **Independence:** reporters linked by device, IP, graph cluster or reused evidence (sha256/pHash) count as **one** reporter.
+- **Independence:** reporters linked by device, IP, graph cluster or reused evidence (sha256/pHash) count as **one** reporter. As built (score v2, 2026-10-19): the same identity group, the same device key, the same file (sha256), a near-identical photo in claims about the same target (pHash within `image_phash_max_distance` and the same words read on it, `score_photo_words_min_share`), the same network address within `score_ip_window_days` when at most `score_ip_max_accounts` accounts used it, or accounts created on one address within `score_created_together_hours` (same cap). The breakdown keeps each join's reason; an open `claim_spike` / `sybil_filing` watcher alert on the target holds the top-tier proposal (`score_hold_alert_kinds`). This lowers a count and a proposal, never a publication.
 - **One reporter counts once** per target, however many claims they file.
 - **Diminishing returns:** saturating function, so mass reports can't push it without limit.
 - **Replies matter:** a claim answered with strong contradicting evidence loses weight. "Resolved by agreement" is neutral.

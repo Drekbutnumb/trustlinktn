@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 
 import { Led } from "@/components/brand";
 import { Button, Chip, Icon, KeyValue, KeyValueList, Kbd, Mono, Skeleton } from "@/components/ui";
+import { explainOf, ScoreExplain, WhatIf } from "@/features/mod-score";
 import { Link } from "@/i18n";
 import { asTier, isTier } from "@/lib/api";
 import { disputeHref, moderationHref } from "@/lib/routes";
@@ -128,7 +129,15 @@ export function TierCase({
           ))}
         </dl>
       </section>
-      <Claims score={score} />
+      <ScoreExplain explained={explainOf(score.breakdown, score.score)} testId="tier-explain" />
+      {side ? (
+        <WhatIf
+          clusterId={score.cluster_id}
+          side={side}
+          explained={explainOf(score.breakdown, score.score)}
+          tier={score.tier}
+        />
+      ) : null}
       <section className="flex flex-col gap-2">
         <SectionHead>{t("tiers.case.params")}</SectionHead>
         <KeyValueList density="compact" layout="grid">
@@ -183,46 +192,6 @@ function Transition({ score }: { score: Score }) {
         </span>
       </div>
     </div>
-  );
-}
-
-function Claims({ score }: { score: Score }) {
-  const t = useTranslations("modStores");
-  const b = breakdownOf(score);
-  const max = Math.max(...b.claims.map((c) => c.weight), 0.0001);
-  return (
-    <section className="flex flex-col gap-2">
-      <SectionHead>{t("tiers.case.claims")}</SectionHead>
-      {b.claims.length === 0 ? (
-        <p className="m-0 text-[13px] text-muted">{t("tiers.case.claimsNone")}</p>
-      ) : (
-        <ul className="m-0 flex list-none flex-col gap-1 p-0" data-testid="tier-claims">
-          {b.claims.map((c) => (
-            <li key={c.claim_id}>
-              <Link
-                href={moderationHref("claims", c.claim_id)}
-                className="grid grid-cols-[96px_minmax(0,1fr)_auto] items-center gap-3 rounded-md border border-line bg-panel px-3 py-2 text-text no-underline hover:border-line-hi hover:bg-panel2"
-              >
-                <Mono className="text-[12px] font-bold">{shortId(c.claim_id)}</Mono>
-                <span className="relative h-1.5 overflow-clip rounded-full bg-line2" aria-hidden>
-                  <span
-                    className="absolute inset-y-0 start-0 rounded-full bg-(--tint)"
-                    style={{ width: `${Math.max(4, (c.weight / max) * 100)}%` }}
-                  />
-                </span>
-                <span className="flex items-center gap-2 text-[11.5px] text-muted">
-                  <Mono>{t("tiers.case.weight", { w: round(c.weight) })}</Mono>
-                  <span className="max-[640px]:hidden">
-                    {t("tiers.case.group", { g: shortId(c.group, 6) })}
-                  </span>
-                  <Icon name="chevronRight" size={13} className="rtl:-scale-x-100" />
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
   );
 }
 
