@@ -9526,10 +9526,6 @@
         "met": "atteint",
         "notMet": "pas atteint",
         "counts": "Le décompte",
-        "claims": "Les réclamations comptées",
-        "claimsNone": "Aucune réclamation revue dans ce calcul.",
-        "weight": "poids {w}",
-        "group": "groupe {g}",
         "params": "Réglages utilisés",
         "version": "Version du calcul",
         "computed": "Calculé",
@@ -12271,9 +12267,6 @@
         "under_review": "En examen",
         "under_final_review": "En revue finale"
       },
-      "weights": "Réclamations qui pèsent",
-      "thisClaim": "cette réclamation",
-      "otherClaim": "autre réclamation",
       "params": "Paramètres du calcul",
       "paramNames": {
         "enter": "Seuil d'entrée",

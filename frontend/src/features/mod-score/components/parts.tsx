@@ -1,3 +1,5 @@
+import { shortId } from "@/lib/ids";
+
 export function Head({ children, end }: { children: React.ReactNode; end?: React.ReactNode }) {
   return (
     <div className="flex items-center gap-2.5">
@@ -11,4 +13,4 @@ export function Head({ children, end }: { children: React.ReactNode; end?: React
   );
 }
 
-export const shortClaim = (id: string) => id.slice(0, 8);
+export const shortClaim = (id: string) => shortId(id);

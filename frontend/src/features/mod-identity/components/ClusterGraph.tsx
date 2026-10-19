@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 
 import { Icon } from "@/components/ui";
+import { shortId } from "@/lib/ids";
 import { cn } from "@/lib/utils";
 
 import type { Cluster, Edge, Member } from "../api";
@@ -61,7 +62,7 @@ export function ClusterGraph({
   const byId = new Map(data.nodes.map((n) => [n.member.id, n]));
   const name = (id: string) => {
     const m = byId.get(id)?.member;
-    return m ? memberTitle(m) : id.slice(0, 8);
+    return m ? memberTitle(m) : shortId(id);
   };
   const statusWord = (s: string) => {
     const k = known(EDGE_STATUSES, s);

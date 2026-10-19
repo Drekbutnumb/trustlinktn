@@ -338,9 +338,6 @@
           "under_review": "En examen",
           "under_final_review": "En revue finale"
         },
-        "weights": "Réclamations qui pèsent",
-        "thisClaim": "cette réclamation",
-        "otherClaim": "autre réclamation",
         "params": "Paramètres du calcul",
         "paramNames": {
           "enter": "Seuil d'entrée",
@@ -1245,9 +1242,6 @@
           "under_review": "Under review",
           "under_final_review": "In final review"
         },
-        "weights": "Claims that weigh in",
-        "thisClaim": "this claim",
-        "otherClaim": "another claim",
         "params": "Computation parameters",
         "paramNames": {
           "enter": "Entry threshold",
@@ -2152,9 +2146,6 @@
           "under_review": "قيد الفحص",
           "under_final_review": "في المراجعة النهائية"
         },
-        "weights": "الشكاوى المؤثرة",
-        "thisClaim": "هذه الشكوى",
-        "otherClaim": "شكوى أخرى",
         "params": "معايير الحساب",
         "paramNames": {
           "enter": "عتبة الدخول",

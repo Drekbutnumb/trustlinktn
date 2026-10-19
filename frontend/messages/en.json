@@ -9526,10 +9526,6 @@
         "met": "reached",
         "notMet": "not reached",
         "counts": "The count",
-        "claims": "The counted claims",
-        "claimsNone": "No reviewed claim in this computation.",
-        "weight": "weight {w}",
-        "group": "group {g}",
         "params": "Settings used",
         "version": "Computation version",
         "computed": "Computed",
@@ -12271,9 +12267,6 @@
         "under_review": "Under review",
         "under_final_review": "In final review"
       },
-      "weights": "Claims that weigh in",
-      "thisClaim": "this claim",
-      "otherClaim": "another claim",
       "params": "Computation parameters",
       "paramNames": {
         "enter": "Entry threshold",
