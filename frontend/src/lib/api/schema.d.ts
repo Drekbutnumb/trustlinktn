@@ -11893,6 +11893,11 @@ export interface components {
             detail_params?: {
                 [key: string]: unknown;
             };
+            /**
+             * Cited
+             * @description the OCR lines of each file where it found what it looked for (target, amount, dates); empty for a check run before the word ids or a file read only by the external AI: the file-level `evidence_ids` stay the cite
+             */
+            cited?: components["schemas"]["CheckCiteOut"][];
         };
         /**
          * AiChecksOut
@@ -13744,6 +13749,11 @@ export interface components {
             detail_params?: {
                 [key: string]: unknown;
             };
+            /**
+             * Cited
+             * @description as AiCheckOut.cited
+             */
+            cited?: components["schemas"]["CheckCiteOut"][];
         };
         /**
          * BriefEvidenceOut
@@ -13855,6 +13865,13 @@ export interface components {
              * @enum {string}
              */
             by: "rules" | "ai";
+            /**
+             * Words
+             * @description evidence id -> the OCR line ids this fact was read on (as `CheckCiteOut.words`); empty: the whole file is the cite
+             */
+            words?: {
+                [key: string]: string[];
+            };
         };
         /** BriefQuestionOut */
         BriefQuestionOut: {
@@ -13886,6 +13903,13 @@ export interface components {
              * @enum {string}
              */
             by: "rules" | "ai";
+            /**
+             * Words
+             * @description evidence id -> the OCR line ids this fact was read on (as `CheckCiteOut.words`); empty: the whole file is the cite
+             */
+            words?: {
+                [key: string]: string[];
+            };
             /**
              * To
              * @description who the question is for
@@ -14636,6 +14660,31 @@ export interface components {
              * @description how many are new (1 for tier_changed)
              */
             n: number;
+        };
+        /**
+         * CheckCiteOut
+         * @description Where a passed check found what it looked for in one file: the OCR lines it matched
+         *     (ids of the evidence review's `ocr_words`; a line, not a single word) and what it read
+         *     there. Staff only, drawn on the original file, never on a public copy.
+         */
+        CheckCiteOut: {
+            /** Evidence Id */
+            evidence_id: string;
+            /**
+             * Words
+             * @description OCR line ids, e.g. ["w12", "w13"]
+             */
+            words: string[];
+            /**
+             * Quote
+             * @description what was read on those lines (an amount as written, a date as ISO, a @handle); null for a phone number (never repeated here)
+             */
+            quote: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "phone" | "wallet" | "store" | "amount" | "date";
         };
         /** CheckIn */
         CheckIn: {
@@ -17197,6 +17246,30 @@ export interface components {
              * Format: date-time
              */
             at: string;
+        };
+        /**
+         * EvidenceCiteOut
+         * @description A passed check of the claim that found what it looked for on these OCR lines: draw a
+         *     box around them (a whole line, not only the word).
+         */
+        EvidenceCiteOut: {
+            /**
+             * Check
+             * @description target_in_evidence | amount_in_evidence | dates_consistent
+             */
+            check: string;
+            /** Words */
+            words: string[];
+            /**
+             * Quote
+             * @description what was read there; null for a phone number
+             */
+            quote: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "phone" | "wallet" | "store" | "amount" | "date";
         };
         /**
          * EvidenceKindDescriptionsIn
@@ -22323,6 +22396,33 @@ export interface components {
             groups: components["schemas"]["NotificationGroupOut"][];
             quiet_hours: components["schemas"]["QuietHoursOut"] | null;
         };
+        /**
+         * OcrWordOut
+         * @description One line the local OCR read on the original (staff only), in the image's pixels
+         *     (`width` x `height`; for a PDF, of its rendered `page`).
+         */
+        OcrWordOut: {
+            /**
+             * Id
+             * @description "w0", "w1"... the ids the checks cite
+             */
+            id: string;
+            /** Text */
+            text: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** W */
+            w: number;
+            /** H */
+            h: number;
+            /**
+             * Page
+             * @description a PDF's rendered page (0 = first); null for an image
+             */
+            page: number | null;
+        };
         /** OpenCheckIn */
         OpenCheckIn: {
             target: components["schemas"]["TargetIn"];
@@ -26956,6 +27056,16 @@ export interface components {
             preview_url: string;
             /** Published Url */
             published_url: string | null;
+            /**
+             * Ocr Words
+             * @description the lines the local OCR read, with their boxes
+             */
+            ocr_words?: components["schemas"]["OcrWordOut"][];
+            /**
+             * Cited
+             * @description the claim's passed checks that cite lines of this file (empty: none, or checked before the word ids)
+             */
+            cited?: components["schemas"]["EvidenceCiteOut"][];
         };
         /** ReviewPhotoDecidedOut */
         ReviewPhotoDecidedOut: {

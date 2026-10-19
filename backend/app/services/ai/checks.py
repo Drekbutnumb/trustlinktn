@@ -1,4 +1,5 @@
 import uuid
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -13,14 +14,17 @@ from app.models.commerce import Carrier
 from app.models.credibility import ReporterCredibility
 from app.models.identity import Identifier, Profile, ProfileHandleHistory
 from app.models.users import User
+from app.services.ai.cites import found_in_lines
 from app.services.claims import missing_groups
 from app.services.credibility import score_of as credibility_score
 from app.services.identity.service import IdentityService
 from app.services.imaging import hamming64
 from app.services.moderation import find_label_words
 from app.services.ocr import (
+    amounts_in_text,
     dates_in_text,
     fold,
+    handles_in_text,
     phones_in_text,
     reading_amounts,
     reading_text,
@@ -117,6 +121,16 @@ class _Material:
     entries: list[ClaimEntry]
     evidence: list[Evidence]
 
+    def cited(
+        self, ev_ids: list[uuid.UUID], find: Callable[[str], str | None], kind: str
+    ) -> dict[str, dict]:
+        files = {e.id: e for e in self.evidence}
+        out = {}
+        for ev_id in ev_ids:
+            if ev_id in files and (hit := found_in_lines(files[ev_id], find, kind)):
+                out[str(ev_id)] = hit
+        return out
+
     @property
     def images(self) -> list[Evidence]:
         return [e for e in self.evidence if e.mime.startswith("image/")]
@@ -195,21 +209,31 @@ async def _target_in_evidence(
     target = await session.get_one(Identifier, m.claim.target_identifier_id)
     about = {"target": target.type_code}
     hits: list[uuid.UUID] = []
+    kind = "store"
+
+    def has_phone(t: str) -> bool:
+        return any(crypto.hmac("phone", p) == target.value_hmac for p in phones_in_text(t))
+
+    def find(t: str) -> str | None:
+        return "" if has_phone(t) else None
+
     if target.type_code == "phone":
-        for ev_id, t in texts.items():
-            if any(crypto.hmac("phone", p) == target.value_hmac for p in phones_in_text(t)):
-                hits.append(ev_id)
-        what = "reported number"
+        hits = [ev_id for ev_id, t in texts.items() if has_phone(t)]
+        what, kind = "reported number", "phone"
     elif target.type_code == "payment_handle":
         value = IdentityService(session, crypto).reveal(target)
         _, _, handle = value.partition(":")
-        for ev_id, t in texts.items():
+
+        def has_handle(t: str) -> bool:
             if handle.startswith("+"):
-                if handle in phones_in_text(t):
-                    hits.append(ev_id)
-            elif len(fold(handle)) >= MIN_HANDLE and fold(handle) in fold(t):
-                hits.append(ev_id)
-        what = "reported wallet"
+                return handle in phones_in_text(t)
+            return len(fold(handle)) >= MIN_HANDLE and fold(handle) in fold(t)
+
+        def find(t: str) -> str | None:
+            return ("" if handle.startswith("+") else t) if has_handle(t) else None
+
+        hits = [ev_id for ev_id, t in texts.items() if has_handle(t)]
+        what, kind = "reported wallet", "phone" if handle.startswith("+") else "wallet"
     elif target.type_code in ("profile", "carrier"):
         tokens = await _target_tokens(session, m.claim, target)
         if not tokens:
@@ -225,6 +249,12 @@ async def _target_in_evidence(
             if any(tok in folded for tok in tokens):
                 hits.append(ev_id)
         what = "reported store" if target.type_code == "profile" else "delivery company"
+
+        def find(t: str) -> str | None:
+            if not any(tok in fold(t) for tok in tokens):
+                return None
+            named = [h for h in handles_in_text(t) if any(tok in fold(h) for tok in tokens)]
+            return named[0] if named else t
     else:
         return Check(
             code,
@@ -240,6 +270,7 @@ async def _target_in_evidence(
             True,
             f"the {what} appears in {n} evidence file{'s' if n > 1 else ''}",
             [str(h) for h in hits],
+            data={"cited": m.cited(hits, find, kind)},
             detail_code="target_found",
             detail_params={**about, "files": n},
         )
@@ -452,12 +483,18 @@ async def _dates_consistent(session: AsyncSession, m: _Material) -> Check:
     data = {"nearest_days": nearest, "window_days": window}
     params = {**data, "incident_date": incident.isoformat()}
     if near:
+
+        def find(t: str) -> str | None:
+            days = {d: abs((d - incident).days) for d in dates_in_text(t, incident.year)}
+            close = sorted((gap, d) for d, gap in days.items() if gap <= window)
+            return close[0][1].isoformat() if close else None
+
         return Check(
             code,
             True,
             f"a date in the evidence is {nearest} day(s) from the incident date",
             [str(i) for i in near],
-            data=data,
+            data={**data, "cited": m.cited(near, find, "date")},
             detail_code="date_near",
             detail_params={**params, "files": len(near)},
         )
@@ -496,12 +533,21 @@ async def _amount_in_evidence(session: AsyncSession, m: _Material) -> Check:
     params = {"amount": f"{claim.amount:f}", "currency": claim.currency}
     if hits:
         n = len(hits)
+
+        def find(t: str) -> str | None:
+            same = [
+                a
+                for a in amounts_in_text(t)
+                if a.currency in (None, claim.currency) and abs(a.value - claim.amount) <= tolerance
+            ]
+            return same[0].as_written if same else None
+
         return Check(
             code,
             True,
             f"the claim's amount ({claimed}) appears in {n} evidence file{'s' if n > 1 else ''}",
             [str(h) for h in hits],
-            data=data,
+            data={**data, "cited": m.cited(hits, find, "amount")},
             detail_code="amount_found",
             detail_params={**params, "files": n},
         )

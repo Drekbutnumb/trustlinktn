@@ -22,6 +22,7 @@ import {
   BOX_COLOR,
   BOX_KINDS,
   boxTag,
+  citeMarks,
   nextUndecided,
   sortBoxes,
   toPixels,
@@ -33,6 +34,7 @@ import {
 import { useErrorText, useKeys } from "../hooks";
 import { KeyHint } from "./bits";
 import { BoxList } from "./BoxList";
+import { CitedLines } from "./CitedLines";
 import { ReporterMasks } from "./ReporterMasks";
 import { Stage, StageBroken } from "./Stage";
 
@@ -41,11 +43,13 @@ export function MaskTool({
   update,
   onChanged,
   onReload,
+  linked = [],
 }: {
   review: Review;
   update: (change: (r: Review) => Review) => void;
   onChanged: () => void;
   onReload: () => void;
+  linked?: readonly string[];
 }) {
   const t = useTranslations("modEvidence");
   const errorText = useErrorText();
@@ -65,6 +69,20 @@ export function MaskTool({
   const [busy, setBusy] = useState<string | null>(null);
   const [ask, setAsk] = useState<MasksDecision | null>(null);
   const [broken, setBroken] = useState(false);
+  const [shown, setShown] = useState<ReadonlySet<string>>(() => new Set(linked));
+  const marks = useMemo(
+    () => (width && height ? citeMarks(review.ocr_words ?? [], shown, width, height) : []),
+    [review.ocr_words, shown, width, height],
+  );
+  const toggleWords = (ids: readonly string[], on: boolean) =>
+    setShown((prev) => {
+      const next = new Set(prev);
+      for (const id of ids) {
+        if (on) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
   const addRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (drawn) addRef.current?.focus();
@@ -243,6 +261,7 @@ export function MaskTool({
           busy={busy}
         />
       ) : null}
+      <CitedLines cited={review.cited ?? []} linked={linked} shown={shown} onToggle={toggleWords} />
       <ReporterMasks
         masks={review.reporter_masks}
         ask={ask}
@@ -336,6 +355,7 @@ export function MaskTool({
             setDrawn(true);
           }}
           onBroken={() => setBroken(true)}
+          marks={marks}
         />
       )}
       <p className="m-0 font-mono text-[10.5px] text-faint" dir="ltr">

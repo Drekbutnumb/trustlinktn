@@ -16,6 +16,7 @@ from app.models.claims import Claim, ClaimEntry, ClaimType, Evidence, EvidenceKi
 from app.models.commerce import Carrier
 from app.models.identity import Identifier
 from app.services.ai import prompts, router
+from app.services.ai.cites import cited_of
 from app.services.ai.helpers import detect_language, mask_phones, phone_spans, simple_reading
 from app.services.ai.internal import Prediction
 from app.services.ai.provider import log_prediction
@@ -79,6 +80,7 @@ class Item:
     code: str | None = None
     params: dict[str, Any] = field(default_factory=dict)
     by: str = "rules"
+    words: dict[str, list[str]] = field(default_factory=dict)
 
 
 @dataclass
@@ -128,6 +130,7 @@ class CheckLine:
     weight: float
     detail_code: str | None = None
     detail_params: dict[str, Any] = field(default_factory=dict)
+    cited: list[dict[str, Any]] = field(default_factory=list)
 
 
 TIMELINE_CODES = {
@@ -380,6 +383,13 @@ class _Context:
         c = self.checks.get(code) or {}
         return {str(i) for i in c.get("evidence_ids") or []}
 
+    def words_of(self, code: str, evidence_id: Any) -> dict[str, list[str]]:
+        c = self.checks.get(code) or {}
+        if c.get("passed") is not True:
+            return {}
+        hit = cited_of(c.get("data")).get(str(evidence_id))
+        return {str(evidence_id): hit["words"]} if hit else {}
+
     def quote(self, text: str | None, limit: int = _QUOTE) -> str:
         return _clip(_without_labels(mask_phones(text or "", "[phone]"), self.label_words), limit)
 
@@ -479,7 +489,15 @@ def _evidence_facts(ctx: _Context, ev: Evidence) -> EvidenceFacts:
     target_files = ctx.check_files("target_in_evidence")
     about = {"target": ctx.data.target_type}
     if ctx.passed("target_in_evidence") is not None and str(ev.id) in target_files:
-        shows.append(Item(f"The reported {ctx.what} appears in it", cite, "target_seen", about))
+        shows.append(
+            Item(
+                f"The reported {ctx.what} appears in it",
+                cite,
+                "target_seen",
+                about,
+                words=ctx.words_of("target_in_evidence", ev.id),
+            )
+        )
     elif status == "read" and ctx.passed("target_in_evidence") is not None:
         not_shown.append(
             Item(f"The reported {ctx.what} was not read in it", cite, "target_not_seen", about)
@@ -498,6 +516,7 @@ def _evidence_facts(ctx: _Context, ev: Evidence) -> EvidenceFacts:
                         cite,
                         "claim_amount_seen",
                         {"amount": claimed},
+                        words=ctx.words_of("amount_in_evidence", ev.id),
                     )
                 )
             else:
@@ -521,6 +540,7 @@ def _evidence_facts(ctx: _Context, ev: Evidence) -> EvidenceFacts:
                 cite,
                 "dates",
                 {"dates": shown, "nearest_days": gap},
+                words=ctx.words_of("dates_consistent", ev.id),
             )
         )
     elif status == "read" and ev.kind_code in ("chat_screenshot", "payment_receipt"):
@@ -770,6 +790,11 @@ def _checks(ctx: _Context) -> list[CheckLine]:
                 weight=float(c.get("weight") or 0.0),
                 detail_code=str(c["detail_code"]) if c.get("detail_code") else None,
                 detail_params=_safe_params(ctx, c.get("detail_params")),
+                cited=[
+                    {"evidence_id": ev_id, **hit}
+                    for ev_id, hit in cited_of(c.get("data")).items()
+                    if c.get("passed") is True
+                ],
             )
         )
     return out

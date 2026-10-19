@@ -42,6 +42,7 @@ export function CaseView({
   onBack,
   onChanged,
   onLeft,
+  linked = [],
 }: {
   review: Review | null;
   error: unknown;
@@ -58,6 +59,7 @@ export function CaseView({
   onBack: () => void;
   onChanged: () => void;
   onLeft: () => void;
+  linked?: readonly string[];
 }) {
   const t = useTranslations("modEvidence");
   const errorText = useErrorText();
@@ -150,7 +152,13 @@ export function CaseView({
       <div className="p-4" data-testid={`evidence-part-${part}`}>
         {part === "mask" ? (
           family === "image" ? (
-            <MaskTool review={review} update={update} onChanged={changed} onReload={reload} />
+            <MaskTool
+              review={review}
+              update={update}
+              onChanged={changed}
+              onReload={reload}
+              linked={linked}
+            />
           ) : family === "video" ? (
             <VideoReview review={review} update={update} onChanged={changed} />
           ) : (

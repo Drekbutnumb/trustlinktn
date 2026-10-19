@@ -11544,6 +11544,17 @@
       "not_found": "Introuvable : le fichier a peut-être déjà été traité.",
       "network_error": "Le serveur ne répond pas. Vérifiez qu'il tourne, puis réessayez.",
       "generic": "Ça n'a pas marché. Réessayez."
+    },
+    "cites": {
+      "legend": "Encadré : la ligne entière lue par l'OCR où une vérification a trouvé ce qu'elle cherchait (pas seulement le mot). Seulement sur l'original, jamais sur la copie publique.",
+      "phone": "le numéro",
+      "lines": "{n, plural, one {# ligne} other {# lignes}}",
+      "linked": "Lignes du lien",
+      "checks": {
+        "target_in_evidence": "Partie signalée",
+        "amount_in_evidence": "Montant",
+        "dates_consistent": "Date"
+      }
     }
   },
   "modMarket": {
@@ -12836,6 +12847,11 @@
         "unchecked": "pas contrôlé",
         "reply": "réponse"
       }
+    },
+    "cites": {
+      "phone": "le numéro",
+      "lines": "{n, plural, one {# ligne} other {# lignes}}",
+      "open": "{n} · {read} : ouvrir le fichier, les lignes lues encadrées"
     }
   },
   "modSystem": {

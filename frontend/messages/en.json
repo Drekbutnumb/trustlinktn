@@ -11544,6 +11544,17 @@
       "not_found": "Not found: the file may already have been handled.",
       "network_error": "The server does not answer. Check it is running, then try again.",
       "generic": "That did not work. Try again."
+    },
+    "cites": {
+      "legend": "Boxed: the whole line the OCR read where a check found what it looked for (not only the word). On the original only, never on the public copy.",
+      "phone": "the number",
+      "lines": "{n, plural, one {# line} other {# lines}}",
+      "linked": "Lines from the link",
+      "checks": {
+        "target_in_evidence": "Reported party",
+        "amount_in_evidence": "Amount",
+        "dates_consistent": "Date"
+      }
     }
   },
   "modMarket": {
@@ -12836,6 +12847,11 @@
         "unchecked": "not checked",
         "reply": "reply"
       }
+    },
+    "cites": {
+      "phone": "the number",
+      "lines": "{n, plural, one {# line} other {# lines}}",
+      "open": "{n} · {read}: open the file with the lines read boxed"
     }
   },
   "modSystem": {

@@ -12,6 +12,7 @@ import {
   checkDetailCode,
   checkValues,
   evidenceOrder,
+  foundByFile,
   isKnown,
   reasonValues,
   typeRouteKey,
@@ -352,6 +353,7 @@ function CheckRow({
               cites={check.evidence_ids.map((id) => ({ kind: "evidence" as const, id }))}
               files={files}
               entries={[]}
+              found={foundByFile(check.cited)}
             />
           </p>
         ) : null}

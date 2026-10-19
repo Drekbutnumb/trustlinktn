@@ -1,0 +1,29 @@
+{
+  "fr": {
+    "modClaims": {
+      "cites": {
+        "phone": "le numéro",
+        "lines": "{n, plural, one {# ligne} other {# lignes}}",
+        "open": "{n} · {read} : ouvrir le fichier, les lignes lues encadrées"
+      }
+    }
+  },
+  "ar": {
+    "modClaims": {
+      "cites": {
+        "phone": "الرقم",
+        "lines": "{n, plural, zero {لا أسطر} one {سطر واحد} two {سطران} few {# أسطر} many {# سطرًا} other {# سطر}}",
+        "open": "{n} · {read}: فتح الملف مع تأطير الأسطر المقروءة"
+      }
+    }
+  },
+  "en": {
+    "modClaims": {
+      "cites": {
+        "phone": "the number",
+        "lines": "{n, plural, one {# line} other {# lines}}",
+        "open": "{n} · {read}: open the file with the lines read boxed"
+      }
+    }
+  }
+}

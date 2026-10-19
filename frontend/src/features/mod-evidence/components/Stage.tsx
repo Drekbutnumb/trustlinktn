@@ -10,6 +10,7 @@ import type { Box, ReporterMask } from "../api";
 import {
   BOX_COLOR,
   boxTag,
+  CITE_COLOR,
   DRAFT_COLOR,
   MIN_BOX_PX,
   rectFromDrag,
@@ -43,6 +44,7 @@ export function Stage({
   onDraft,
   onDrawn,
   onBroken,
+  marks = [],
 }: {
   src: string;
   alt: string;
@@ -59,6 +61,7 @@ export function Stage({
   onDraft: (f: Frac | null) => void;
   onDrawn: (f: Frac) => void;
   onBroken: () => void;
+  marks?: { id: string; text: string; frac: Frac }[];
 }) {
   const t = useTranslations("modEvidence");
   const area = useRef<HTMLDivElement>(null);
@@ -156,6 +159,23 @@ export function Stage({
                   </span>
                 </span>
               ))
+          : null}
+        {view === "original"
+          ? marks.map((m) => (
+              <span
+                key={m.id}
+                title={m.text}
+                className="pointer-events-none absolute rounded-bar border-2 border-solid"
+                style={{
+                  ...place(m.frac),
+                  borderColor: CITE_COLOR,
+                  background: `color-mix(in srgb, ${CITE_COLOR} 10%, transparent)`,
+                  boxShadow: `0 0 0 1px var(--bg)`,
+                }}
+                data-testid="cite-box"
+                data-word={m.id}
+              />
+            ))
           : null}
         {draft ? (
           <span

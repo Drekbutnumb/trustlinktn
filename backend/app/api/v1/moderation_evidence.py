@@ -9,6 +9,7 @@ from app.api.v1.evidence import EvidenceOut
 from app.models.claims import Evidence, Redaction
 from app.models.users import User
 from app.services import video_evidence, video_review
+from app.services.ai.cites import word_boxes
 from app.services.ocr import reading_facts
 from app.services.ocr_masks import label_of
 from app.services.redaction import EvidenceViewer, RedactionService
@@ -189,6 +190,29 @@ class KeyframeOut(BaseModel):
     faces: list[KeyframeFaceOut]
 
 
+class OcrWordOut(BaseModel):
+    """One line the local OCR read on the original (staff only), in the image's pixels
+    (`width` x `height`; for a PDF, of its rendered `page`)."""
+
+    id: str = Field(description='"w0", "w1"... the ids the checks cite')
+    text: str
+    x: int
+    y: int
+    w: int
+    h: int
+    page: int | None = Field(description="a PDF's rendered page (0 = first); null for an image")
+
+
+class EvidenceCiteOut(BaseModel):
+    """A passed check of the claim that found what it looked for on these OCR lines: draw a
+    box around them (a whole line, not only the word)."""
+
+    check: str = Field(description="target_in_evidence | amount_in_evidence | dates_consistent")
+    words: list[str]
+    quote: str | None = Field(description="what was read there; null for a phone number")
+    kind: Literal["phone", "wallet", "store", "amount", "date"]
+
+
 class ReviewOut(BaseModel):
     evidence: EvidenceOut
     processing_status: str
@@ -212,6 +236,14 @@ class ReviewOut(BaseModel):
     entry_role: str | None
     preview_url: str
     published_url: str | None
+    ocr_words: list[OcrWordOut] = Field(
+        default_factory=list, description="the lines the local OCR read, with their boxes"
+    )
+    cited: list[EvidenceCiteOut] = Field(
+        default_factory=list,
+        description="the claim's passed checks that cite lines of this file (empty: none, or "
+        "checked before the word ids)",
+    )
 
 
 class ToReviewOut(BaseModel):
@@ -309,6 +341,8 @@ async def get_evidence_review(evidence_id: uuid.UUID, mod: Staff, svc: Service) 
         entry_role=r.entry_role,
         preview_url=preview,
         published_url=await svc.presign(ev.redacted_key) if ev.redacted_key else None,
+        ocr_words=[OcrWordOut(**w) for w in word_boxes(ev)],
+        cited=[EvidenceCiteOut(**c) for c in r.cited],
     )
 
 

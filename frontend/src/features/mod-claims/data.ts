@@ -867,6 +867,39 @@ export function reasonValues(
   return out;
 }
 
+export const CITE_KINDS = ["phone", "wallet", "store", "amount", "date"] as const;
+export type CiteKind = (typeof CITE_KINDS)[number];
+
+export interface FoundWords {
+  words: readonly string[];
+  quote?: string | null;
+  kind?: string | null;
+}
+
+export function foundByFile(
+  cited: readonly ({ evidence_id: string } & FoundWords)[] | undefined,
+): Record<string, FoundWords> {
+  return Object.fromEntries(
+    (cited ?? []).filter((c) => c.words.length).map((c) => [c.evidence_id, c]),
+  );
+}
+
+export function wordsByFile(words: Record<string, readonly string[]> | undefined) {
+  return Object.fromEntries(
+    Object.entries(words ?? {})
+      .filter(([, ids]) => ids.length)
+      .map(([id, ids]) => [id, { words: ids }]),
+  ) as Record<string, FoundWords>;
+}
+
+export function viewerQuery(found: FoundWords | undefined): string {
+  return found?.words.length ? `?words=${found.words.map(encodeURIComponent).join(",")}` : "";
+}
+
+export function citeKind(kind: string | null | undefined): CiteKind | null {
+  return (CITE_KINDS as readonly string[]).includes(kind ?? "") ? (kind as CiteKind) : null;
+}
+
 export function parseCite(cite: string): { kind: "entry" | "evidence"; id: string } | null {
   const at = cite.indexOf(":");
   const kind = cite.slice(0, at);

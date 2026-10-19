@@ -11,6 +11,7 @@ from app.models.claims import Claim, ClaimEntry, Evidence, Redaction
 from app.models.system import AuditLog
 from app.models.users import User
 from app.services import imaging, video_evidence
+from app.services.ai.cites import cites_for_evidence
 from app.services.auth import ForbiddenError
 from app.services.parties import party_role
 from app.services.permissions import is_staff
@@ -83,6 +84,7 @@ class EvidenceReview:
     claim_id: uuid.UUID | None = None
     entry_role: str | None = None
     reporter_masks: list[dict] = field(default_factory=list)
+    cited: list[dict] = field(default_factory=list)
 
 
 @dataclass
@@ -163,6 +165,7 @@ class RedactionService:
             claim.id if claim else None,
             entry.role if entry else None,
             list(ev.reporter_masks or []),
+            cites_for_evidence(claim.ai_checks if claim else None, ev.id),
         )
 
     async def to_review(self, moderator: User, limit: int = 50) -> list[ToReview]:

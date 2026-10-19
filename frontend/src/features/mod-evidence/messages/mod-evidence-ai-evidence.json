@@ -1,0 +1,47 @@
+{
+  "fr": {
+    "modEvidence": {
+      "cites": {
+        "legend": "Encadré : la ligne entière lue par l'OCR où une vérification a trouvé ce qu'elle cherchait (pas seulement le mot). Seulement sur l'original, jamais sur la copie publique.",
+        "phone": "le numéro",
+        "lines": "{n, plural, one {# ligne} other {# lignes}}",
+        "linked": "Lignes du lien",
+        "checks": {
+          "target_in_evidence": "Partie signalée",
+          "amount_in_evidence": "Montant",
+          "dates_consistent": "Date"
+        }
+      }
+    }
+  },
+  "ar": {
+    "modEvidence": {
+      "cites": {
+        "legend": "الإطار: السطر الكامل الذي قرأه التعرّف الضوئي حيث وجد أحد الفحوص ما يبحث عنه (وليس الكلمة وحدها). على الأصل فقط، وليس أبدًا على النسخة العامة.",
+        "phone": "الرقم",
+        "lines": "{n, plural, zero {لا أسطر} one {سطر واحد} two {سطران} few {# أسطر} many {# سطرًا} other {# سطر}}",
+        "linked": "أسطر الرابط",
+        "checks": {
+          "target_in_evidence": "الطرف المُبلَّغ عنه",
+          "amount_in_evidence": "المبلغ",
+          "dates_consistent": "التاريخ"
+        }
+      }
+    }
+  },
+  "en": {
+    "modEvidence": {
+      "cites": {
+        "legend": "Boxed: the whole line the OCR read where a check found what it looked for (not only the word). On the original only, never on the public copy.",
+        "phone": "the number",
+        "lines": "{n, plural, one {# line} other {# lines}}",
+        "linked": "Lines from the link",
+        "checks": {
+          "target_in_evidence": "Reported party",
+          "amount_in_evidence": "Amount",
+          "dates_consistent": "Date"
+        }
+      }
+    }
+  }
+}

@@ -36086,6 +36086,14 @@
       "type": "object",
       "title": "Detail Params",
       "description": "the values `detail` is built from (counts, days, amount + currency, type codes, evidence kind codes...)"
+     },
+     "cited": {
+      "items": {
+       "$ref": "#/components/schemas/CheckCiteOut"
+      },
+      "type": "array",
+      "title": "Cited",
+      "description": "the OCR lines of each file where it found what it looked for (target, amount, dates); empty for a check run before the word ids or a file read only by the external AI: the file-level `evidence_ids` stay the cite"
      }
     },
     "type": "object",
@@ -40719,6 +40727,14 @@
       "type": "object",
       "title": "Detail Params",
       "description": "as AiCheckOut.detail_params, without label words (`words` becomes `count`)"
+     },
+     "cited": {
+      "items": {
+       "$ref": "#/components/schemas/CheckCiteOut"
+      },
+      "type": "array",
+      "title": "Cited",
+      "description": "as AiCheckOut.cited"
      }
     },
     "type": "object",
@@ -40915,6 +40931,17 @@
       ],
       "title": "By",
       "description": "rules: computed from the checks and the text read; ai: written by the external AI and kept by the verification pass"
+     },
+     "words": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "type": "object",
+      "title": "Words",
+      "description": "evidence id -> the OCR line ids this fact was read on (as `CheckCiteOut.words`); empty: the whole file is the cite"
      }
     },
     "type": "object",
@@ -40968,6 +40995,17 @@
       ],
       "title": "By",
       "description": "rules: computed from the checks and the text read; ai: written by the external AI and kept by the verification pass"
+     },
+     "words": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "type": "object",
+      "title": "Words",
+      "description": "evidence id -> the OCR line ids this fact was read on (as `CheckCiteOut.words`); empty: the whole file is the cite"
      },
      "to": {
       "type": "string",
@@ -42874,6 +42912,54 @@
      "n"
     ],
     "title": "ChangeOut"
+   },
+   "CheckCiteOut": {
+    "properties": {
+     "evidence_id": {
+      "type": "string",
+      "title": "Evidence Id"
+     },
+     "words": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Words",
+      "description": "OCR line ids, e.g. [\"w12\", \"w13\"]"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote",
+      "description": "what was read on those lines (an amount as written, a date as ISO, a @handle); null for a phone number (never repeated here)"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "phone",
+       "wallet",
+       "store",
+       "amount",
+       "date"
+      ],
+      "title": "Kind"
+     }
+    },
+    "type": "object",
+    "required": [
+     "evidence_id",
+     "words",
+     "quote",
+     "kind"
+    ],
+    "title": "CheckCiteOut",
+    "description": "Where a passed check found what it looked for in one file: the OCR lines it matched\n(ids of the evidence review's `ocr_words`; a line, not a single word) and what it read\nthere. Staff only, drawn on the original file, never on a public copy."
    },
    "CheckIn": {
     "properties": {
@@ -49398,6 +49484,54 @@
      "at"
     ],
     "title": "EventOut"
+   },
+   "EvidenceCiteOut": {
+    "properties": {
+     "check": {
+      "type": "string",
+      "title": "Check",
+      "description": "target_in_evidence | amount_in_evidence | dates_consistent"
+     },
+     "words": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Words"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote",
+      "description": "what was read there; null for a phone number"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "phone",
+       "wallet",
+       "store",
+       "amount",
+       "date"
+      ],
+      "title": "Kind"
+     }
+    },
+    "type": "object",
+    "required": [
+     "check",
+     "words",
+     "quote",
+     "kind"
+    ],
+    "title": "EvidenceCiteOut",
+    "description": "A passed check of the claim that found what it looked for on these OCR lines: draw a\nbox around them (a whole line, not only the word)."
    },
    "EvidenceKindDescriptionsIn": {
     "properties": {
@@ -62219,6 +62353,59 @@
     ],
     "title": "NotificationSettingsOut"
    },
+   "OcrWordOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "description": "\"w0\", \"w1\"... the ids the checks cite"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "x": {
+      "type": "integer",
+      "title": "X"
+     },
+     "y": {
+      "type": "integer",
+      "title": "Y"
+     },
+     "w": {
+      "type": "integer",
+      "title": "W"
+     },
+     "h": {
+      "type": "integer",
+      "title": "H"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page",
+      "description": "a PDF's rendered page (0 = first); null for an image"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "text",
+     "x",
+     "y",
+     "w",
+     "h",
+     "page"
+    ],
+    "title": "OcrWordOut",
+    "description": "One line the local OCR read on the original (staff only), in the image's pixels\n(`width` x `height`; for a PDF, of its rendered `page`)."
+   },
    "OpenCheckIn": {
     "properties": {
      "target": {
@@ -74178,6 +74365,22 @@
        }
       ],
       "title": "Published Url"
+     },
+     "ocr_words": {
+      "items": {
+       "$ref": "#/components/schemas/OcrWordOut"
+      },
+      "type": "array",
+      "title": "Ocr Words",
+      "description": "the lines the local OCR read, with their boxes"
+     },
+     "cited": {
+      "items": {
+       "$ref": "#/components/schemas/EvidenceCiteOut"
+      },
+      "type": "array",
+      "title": "Cited",
+      "description": "the claim's passed checks that cite lines of this file (empty: none, or checked before the word ids)"
      }
     },
     "type": "object",
