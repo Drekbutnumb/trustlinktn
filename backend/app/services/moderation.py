@@ -19,7 +19,7 @@ from app.services.dispute_notices import notify_followers
 from app.services.identity.service import IdentityService
 from app.services.inbox import notify_user
 from app.services.outcomes import OPEN_STATUSES, notify_parties
-from app.services.parties import party_role, respondent_user_ids
+from app.services.parties import party_role, party_roles, respondent_user_ids
 from app.services.permissions import is_staff
 from app.services.public_disputes import auto_published, on_published
 from app.services.redaction import RedactionService
@@ -172,7 +172,9 @@ class ModerationService:
             ).order_by(Claim.created_at)
         if mine:
             stmt = stmt.where(Claim.assigned_to == mod.id)
-        claims = [c for c in await self.s.scalars(stmt) if not await party_role(self.s, mod, c)]
+        queued = list(await self.s.scalars(stmt))
+        roles = await party_roles(self.s, mod, queued)
+        claims = [c for c in queued if not roles[c.id]]
         words = list(await get_setting(self.s, "label_words"))
         texts: dict[uuid.UUID, list[str]] = {}
         if claims:

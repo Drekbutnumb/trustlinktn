@@ -10,7 +10,7 @@ from app.models.users import User
 from app.services import turns
 from app.services.claims import claim_turns
 from app.services.outcomes import OPEN_STATUSES
-from app.services.parties import candidate_target_ids, party_role
+from app.services.parties import candidate_target_ids, party_roles
 
 
 @dataclass(frozen=True)
@@ -26,8 +26,14 @@ class DisputeMove:
 async def my_claims(session: AsyncSession, user: User) -> list[tuple[Claim, str]]:
     filed = await session.scalars(select(Claim).where(Claim.claimant_user_id == user.id))
     mine: dict[uuid.UUID, tuple[Claim, str]] = {c.id: (c, "claimant") for c in filed}
-    for c in await session.scalars(select(Claim).where(candidate_target_ids(user))):
-        if c.id not in mine and await party_role(session, user, c) == "respondent":
+    candidates = [
+        c
+        for c in await session.scalars(select(Claim).where(candidate_target_ids(user)))
+        if c.id not in mine
+    ]
+    roles = await party_roles(session, user, candidates)
+    for c in candidates:
+        if roles[c.id] == "respondent":
             mine[c.id] = (c, "respondent")
     return list(mine.values())
 

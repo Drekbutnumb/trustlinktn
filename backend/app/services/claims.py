@@ -28,7 +28,7 @@ from app.services.auth import ForbiddenError
 from app.services.identity.service import IdentityService, resolve
 from app.services.my_store import NATIVE_PLATFORM
 from app.services.outcomes import OPEN_STATUSES
-from app.services.parties import candidate_target_ids, party_role
+from app.services.parties import candidate_target_ids, party_role, party_roles
 from app.services.permissions import can_report_buyers, has_verified_store, is_staff
 from app.services.public_disputes import withheld_parts
 from app.services.sanctions import active_kinds
@@ -547,7 +547,10 @@ class ClaimsService:
         )
 
     async def against(self, user: User) -> list[Claim]:
-        candidates = await self.s.scalars(
-            select(Claim).where(candidate_target_ids(user)).order_by(Claim.created_at.desc())
+        candidates = list(
+            await self.s.scalars(
+                select(Claim).where(candidate_target_ids(user)).order_by(Claim.created_at.desc())
+            )
         )
-        return [c for c in candidates if await party_role(self.s, user, c) == "respondent"]
+        roles = await party_roles(self.s, user, candidates)
+        return [c for c in candidates if roles[c.id] == "respondent"]

@@ -25,6 +25,11 @@ MAX_TERM_CHARS = 40
 MAX_QUERY_CHARS = 200
 _WORD = re.compile(r"\w+")
 _SIMPLE = literal_column("'simple'::regconfig")
+_SPACE = literal_column("' '")
+
+
+def post_words() -> ColumnElement:
+    return func.to_tsvector(_SIMPLE, Post.title.op("||")(_SPACE).op("||")(Post.body))
 
 
 def terms(q: str) -> list[str]:
@@ -147,7 +152,7 @@ class SearchService:
         limit: int,
         viewer: User | None = None,
     ) -> Section:
-        doc = func.to_tsvector(_SIMPLE, func.concat_ws(" ", Post.title, Post.body))
+        doc = post_words()
         title_hit = Post.title.ilike(like(q), escape="\\")
         body_hit = Post.body.ilike(like(q), escape="\\")
         matches: list[ColumnElement[bool]] = [title_hit, body_hit]

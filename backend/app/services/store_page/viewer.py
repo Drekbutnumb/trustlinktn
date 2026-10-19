@@ -31,10 +31,9 @@ def signed_out() -> PageViewerOut:
 
 async def my_orders(session: AsyncSession, user: User, store: PageStore, limit: int) -> MyOrdersOut:
     where = (Order.store_profile_id == store.id, mine(user))
-    count = await session.scalar(select(func.count()).select_from(Order).where(*where))
     rows = (
         await session.execute(
-            select(Order, OrderStatus)
+            select(Order, OrderStatus, func.count().over())
             .join(OrderStatus, OrderStatus.code == Order.status)
             .where(*where)
             .order_by(Order.created_at.desc(), Order.id.desc())
@@ -42,7 +41,7 @@ async def my_orders(session: AsyncSession, user: User, store: PageStore, limit: 
         )
     ).all()
     return MyOrdersOut(
-        count=count or 0,
+        count=rows[0][2] if rows else 0,
         items=[
             PageMyOrderOut(
                 id=o.id,
@@ -51,7 +50,7 @@ async def my_orders(session: AsyncSession, user: User, store: PageStore, limit: 
                 status_name=labels(s),
                 created_at=o.created_at,
             )
-            for o, s in rows
+            for o, s, _ in rows
         ],
     )
 
@@ -71,12 +70,16 @@ async def my_disputes(
         Claim.target_identifier_id.in_(identifiers),
         Claim.status != "removed_by_moderation",
     )
-    count = await session.scalar(select(func.count()).select_from(Claim).where(*where))
-    rows = await session.scalars(
-        select(Claim).where(*where).order_by(Claim.created_at.desc(), Claim.id.desc()).limit(limit)
-    )
+    rows = (
+        await session.execute(
+            select(Claim, func.count().over())
+            .where(*where)
+            .order_by(Claim.created_at.desc(), Claim.id.desc())
+            .limit(limit)
+        )
+    ).all()
     return MyDisputesOut(
-        count=count or 0,
+        count=rows[0][1] if rows else 0,
         items=[
             MyDisputeOut(
                 id=c.id,
@@ -85,7 +88,7 @@ async def my_disputes(
                 case_number=c.case_number if c.visibility == "public" else None,
                 created_at=c.created_at,
             )
-            for c in rows
+            for c, _ in rows
         ],
     )
 

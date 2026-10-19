@@ -160,6 +160,23 @@ class Post(UUIDPk, Timestamps, Base):
             "product_card IS NULL OR product_card IN ('big', 'mini')", name="product_card"
         ),
         Index("ix_posts_store", "store_profile_id", "created_at"),
+        Index(
+            "ix_posts_title_trgm",
+            "title",
+            postgresql_using="gin",
+            postgresql_ops={"title": "gin_trgm_ops"},
+        ),
+        Index(
+            "ix_posts_body_trgm",
+            "body",
+            postgresql_using="gin",
+            postgresql_ops={"body": "gin_trgm_ops"},
+        ),
+        Index(
+            "ix_posts_words",
+            text("to_tsvector('simple'::regconfig, (title::text || ' '::text) || body)"),
+            postgresql_using="gin",
+        ),
     )
 
     community_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("communities.id"))

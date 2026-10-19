@@ -115,6 +115,7 @@ class Claim(UUIDPk, Timestamps, Base):
         ),
         Index("ix_claims_target_identifier", "target_identifier_id"),
         Index("ix_claims_target_cluster", "target_cluster_id"),
+        Index("ix_claims_order_id", "order_id"),
         Index(
             "uq_claims_case_number",
             "case_number",
