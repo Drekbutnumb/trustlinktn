@@ -8,7 +8,7 @@ from app.api.deps import AppSettings, DbSession, require_role
 from app.api.v1.evidence import EvidenceOut
 from app.models.claims import Evidence, Redaction
 from app.models.users import User
-from app.services import forensics, video_evidence, video_review
+from app.services import forensics, pdf_pages, video_evidence, video_review
 from app.services.ai.cites import word_boxes
 from app.services.ocr import reading_facts
 from app.services.ocr_masks import label_of
@@ -247,6 +247,16 @@ class SignsOut(BaseModel):
     )
 
 
+class PdfPageOut(BaseModel):
+    """One page of a PDF rendered as a picture by the worker (staff and the parties read these;
+    the PDF file itself is opened only by staff, on purpose)."""
+
+    index: int = Field(description="0 = the first page")
+    width: int
+    height: int
+    url: str = Field(description="the PNG, a short-lived link")
+
+
 class ReviewOut(BaseModel):
     evidence: EvidenceOut
     processing_status: str
@@ -280,6 +290,11 @@ class ReviewOut(BaseModel):
     )
     signs: SignsOut | None = Field(
         default=None, description="signs inside the picture; null: not looked at (not an image)"
+    )
+    pdf_pages: list[PdfPageOut] = Field(
+        default_factory=list,
+        description="a PDF's rendered pages (empty for any other file, or while it is not "
+        "rendered); `preview_url` is then the first page, never the PDF file",
     )
 
 
@@ -371,10 +386,24 @@ async def get_evidence_review(evidence_id: uuid.UUID, mod: Staff, svc: Service) 
     boxes (suggested and decided), near-identical files elsewhere, and links to the
     original (access audited) and to the published copy. A video: `evidence.video` (duration,
     size) and `keyframes` (the still frames with their time and the faces suggested on them).
+    A PDF: `pdf_pages` (its rendered pages, read by the local OCR); the PDF file itself is
+    fetched only on purpose (`GET /evidence/{id}/view?variant=original`, audited).
     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`."""
     r = await svc.review(evidence_id, mod)
     ev = r.evidence
-    preview = await svc.view_url(mod, ev.id, "original")
+    pages = [
+        PdfPageOut(
+            index=p["index"],
+            width=p["width"],
+            height=p["height"],
+            url=await svc.view_url(mod, ev.id, "page", p["index"]),
+        )
+        for p in pdf_pages.rendered(ev)
+    ]
+    if pdf_pages.pages_only(ev):
+        preview = pages[0].url if pages else ""
+    else:
+        preview = await svc.view_url(mod, ev.id, "original")
     await svc.s.commit()
     return ReviewOut(
         evidence=EvidenceOut.of(ev, viewer=_staff_viewer(mod)),
@@ -395,6 +424,7 @@ async def get_evidence_review(evidence_id: uuid.UUID, mod: Staff, svc: Service) 
         ocr_words=[OcrWordOut(**w) for w in word_boxes(ev)],
         cited=[EvidenceCiteOut(**c) for c in r.cited],
         signs=await _signs(ev, svc),
+        pdf_pages=pages,
     )
 
 

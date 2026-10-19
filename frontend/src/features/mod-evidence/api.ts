@@ -107,6 +107,15 @@ export const webSearchImage = (imageId: string) =>
     }),
   );
 
+export const rawFileUrl = async (id: string) =>
+  (
+    await unwrap(
+      api.GET("/api/v1/evidence/{evidence_id}/view", {
+        params: { path: { evidence_id: id }, query: { variant: "original" } },
+      }),
+    )
+  ).url;
+
 export const reprocessEvidence = (id: string) =>
   unwrap(
     api.POST("/api/v1/admin/evidence/{evidence_id}/reprocess", {

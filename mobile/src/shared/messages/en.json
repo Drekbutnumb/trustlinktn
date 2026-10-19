@@ -2986,7 +2986,9 @@
       "unavailable": "Preview unavailable",
       "maskedBadge": "names and numbers masked",
       "by": "{side, select, buyer {buyer} other {store}} · {date}",
-      "openFile": "Open the file"
+      "openFile": "Open the file",
+      "page": "Page {n}",
+      "pdfPages": "A PDF is read here as pages rendered as pictures; only the team opens the file itself."
     },
     "next": {
       "filed": "A moderator is reviewing the claim. It stays private until then; the store only knows it exists.",
@@ -11182,7 +11184,8 @@
       "mask": "Masking",
       "reading": "Reading",
       "similar": "Similar images",
-      "file": "File"
+      "file": "File",
+      "signs": "Signs"
     },
     "actions": {
       "refresh": "Refresh"
@@ -11373,7 +11376,17 @@
     "document": {
       "note": "A document is published as it is: nothing in it is masked. Read it in full before publishing.",
       "frame": "The original document",
-      "open": "Open the original in a new tab"
+      "open": "Open the original in a new tab",
+      "pdfNote": "A PDF is read as pages: the server turned them into pictures, read by the local OCR. The parties only receive these pages, never the PDF file.",
+      "page": "Page {n} of {total}",
+      "pageAlt": "Page {n} of the PDF, rendered as a picture",
+      "more": "{n, plural, one {# more page was not rendered} other {# more pages were not rendered}} (page limit): open the file to read them.",
+      "rendering": "The PDF is still being rendered.",
+      "noPages": "This PDF could not be rendered as pages: open the file with care.",
+      "raw": "Open the PDF file",
+      "rawTitle": "Open the PDF file itself?",
+      "rawText": "A PDF can carry code, links that open on their own or hidden files. The pages above are a harmless copy of it. Your opening is written in the log.",
+      "rawConfirm": "Open anyway"
     },
     "reading": {
       "none": "Nothing was read in this file",
@@ -11544,6 +11557,51 @@
       "not_found": "Not found: the file may already have been handled.",
       "network_error": "The server does not answer. Check it is running, then try again.",
       "generic": "That did not work. Try again."
+    },
+    "cites": {
+      "legend": "Boxed: the whole line the OCR read where a check found what it looked for (not only the word). On the original only, never on the public copy.",
+      "phone": "the number",
+      "lines": "{n, plural, one {# line} other {# lines}}",
+      "linked": "Lines from the link",
+      "checks": {
+        "target_in_evidence": "Reported party",
+        "amount_in_evidence": "Amount",
+        "dates_consistent": "Date"
+      }
+    },
+    "signs": {
+      "none": "Not looked at",
+      "pending": "The image is still being processed.",
+      "noneText": "Only processed images are looked at (clock, compression, size).",
+      "rule": "Signs, never a proof: WhatsApp re-compresses pictures and people crop their screenshots. They only lower the fast-track confidence; you decide by looking at the file.",
+      "found": "Signs found",
+      "noSigns": "No sign found in this image.",
+      "layerAria": "What the image shows",
+      "layers": {
+        "lines": "Lines concerned",
+        "ela": "Error level (ELA)",
+        "plain": "Original"
+      },
+      "alt": "The original, with the lines concerned boxed",
+      "altEla": "The image's error level: the brighter, the more the area changes when the image is saved again",
+      "linesNote": "Boxed: the whole line the OCR read that the sign is about.",
+      "elaNote": "Error level: an area pasted afterwards often stands out brighter than the text around it. Edges and bright colours stand out too: compare with the original.",
+      "ratio": "Width/height ratio",
+      "quality": "JPEG quality of the test",
+      "codes": {
+        "clock_before_messages": {
+          "title": "The clock is before the messages",
+          "text": "The status-bar clock shows {clock}, but the latest message read says {latest}. A screenshot of yesterday's chat without the \"Yesterday\" separator can also give this."
+        },
+        "line_compressed_differently": {
+          "title": "A line compressed differently",
+          "text": "{lines, plural, one {# line of text changes} other {# lines of text change}} much more than the rest when the image is saved again (level {level} against {median} in the middle). An area pasted afterwards can give this."
+        },
+        "not_a_screen_ratio": {
+          "title": "Not a screen's size",
+          "text": "{width}×{height} (ratio {ratio}) matches no phone screen: a cropped or edited screenshot can give this."
+        }
+      }
     }
   },
   "modMarket": {
@@ -12118,7 +12176,9 @@
       "rejected": "rejected",
       "mask": "Mask",
       "original": "Original",
-      "originalTitle": "Opens the original in a new tab (the view is logged)"
+      "originalTitle": "Opens the original in a new tab (the view is logged)",
+      "pages": "{n, plural, =0 {Pages} one {# page} other {# pages}}",
+      "pagesTitle": "A PDF is read as rendered pages; the file itself opens from Evidence, with a warning"
     },
     "target": {
       "carrier": "Delivery company: {name}",
@@ -12217,6 +12277,15 @@
           "model_type_unfit": "The model reads {type} ({confidence, number, percent}), a type that does not fit this claim",
           "model_unsure": "The model is unsure: {type} ({confidence, number, percent})",
           "model_reads": "The model reads {type} ({confidence, number, percent})"
+        },
+        "screenshot_signs": {
+          "not_looked_at": "No picture looked at yet (clock, compression, size)",
+          "picture_signs": "{count, plural, one {# file has a sign inside the picture} other {# files have a sign inside the picture}} (clock before the messages: {clock_before_messages}; a line compressed differently: {line_compressed_differently}; not a screen size: {not_a_screen_ratio}). Signs, never a proof: they only lower the fast-track confidence.",
+          "no_picture_signs": "No signs inside the pictures (clock, compression, screen size)"
+        },
+        "no_instruction_text": {
+          "instruction_text": "Text written to steer an AI: {phrases} ({files, plural, =0 {in no file} one {in # file} other {in # files}}, {texts, plural, =0 {in no text} one {in # text} other {in # texts}}). The external AI was not asked and learns nothing from this claim; the rules and you decide.",
+          "no_instruction_text": "No text written to steer an AI in the claim or its files"
         }
       },
       "problems": {
@@ -12255,7 +12324,8 @@
         "local_not_trusted": "the internal model is not sure enough, the external AI answered.",
         "teacher_unavailable": "the external AI did not read this evidence (or does not answer): the checks decide, then your final review.",
         "high_risk": "high-risk task, the external AI answered.",
-        "no_answer": "no answer, the rules decide."
+        "no_answer": "no answer, the rules decide.",
+        "instruction_text": "a text written to steer an AI was found: the external AI was not asked"
       }
     },
     "score": {
@@ -12633,7 +12703,9 @@
         "dates_consistent": "Consistent dates",
         "amount_in_evidence": "Amount read in the evidence",
         "no_edit_signs": "No signs of editing",
-        "type_confident": "Type recognised by the model"
+        "type_confident": "Type recognised by the model",
+        "screenshot_signs": "No signs inside the picture",
+        "no_instruction_text": "No text written to steer an AI"
       },
       "ftDecisions": {
         "fast_tracked": "Published by the fast-track (Final review)",
@@ -12738,7 +12810,11 @@
         "edit_sign_editor": "Edit sign: the software “{software}” is named in the metadata (a sign, not a proof)",
         "edit_sign_versions": "Edit sign: two versions of the same picture among the files (a sign, not a proof)",
         "reused_file": "The same file is in another reporter's claim",
-        "reused_picture": "The same picture is in another reporter's claim"
+        "reused_picture": "The same picture is in another reporter's claim",
+        "picture_sign": "A sign was found inside the picture (a sign, not a proof)",
+        "picture_sign_clock": "Sign inside the picture: the status-bar clock ({clock}) is earlier than the latest message time read ({latest}) (a sign, not a proof)",
+        "picture_sign_ela": "Sign inside the picture: {lines, plural, one {# line of text compressed} other {# lines of text compressed}} differently from the rest (a sign, not a proof)",
+        "picture_sign_ratio": "Sign inside the picture: its size ({width}×{height}) is not a phone screen's (a sign, not a proof)"
       },
       "list": {
         "amount_differs": "The claim gives {amount}; the amounts read in the files are {read}",
@@ -12836,6 +12912,11 @@
         "unchecked": "not checked",
         "reply": "reply"
       }
+    },
+    "cites": {
+      "phone": "the number",
+      "lines": "{n, plural, one {# line} other {# lines}}",
+      "open": "{n} · {read}: open the file with the lines read boxed"
     }
   },
   "modSystem": {
@@ -13424,7 +13505,9 @@
         "dates_consistent": "Dates consistent",
         "amount_in_evidence": "Amount visible in the evidence",
         "no_edit_signs": "No sign of editing",
-        "type_confident": "Dispute type recognised"
+        "type_confident": "Dispute type recognised",
+        "screenshot_signs": "No signs inside the picture",
+        "no_instruction_text": "No text written to steer an AI"
       }
     },
     "models": {
@@ -13658,7 +13741,8 @@
         "assistant_helpful": "Assistant answers found helpful",
         "assistant_unhelpful": "Assistant answers found not helpful",
         "not_interested": "\"Not interested\" in the feed",
-        "not_interested_undo": "\"Not interested\" undone"
+        "not_interested_undo": "\"Not interested\" undone",
+        "instruction_text": "Texts written to steer an AI"
       },
       "fastTrack": {
         "title": "The AI fast track",
@@ -13679,6 +13763,21 @@
         "notTrained": "Not trained",
         "f1": "Macro-F1",
         "today": "{n} today"
+      },
+      "tripwire": {
+        "title": "Texts to steer the AI",
+        "rule": "A text giving orders to an AI (\"ignore the instructions\", JSON keys…) in a claim, its files, a post or a comment: it is a fact for the moderator, the external AI is not asked and keeps no training label from it.",
+        "total": "Since the start",
+        "week": "Last 7 days",
+        "where": "Last 30 days",
+        "none": "None",
+        "places": {
+          "claim": "Claims",
+          "entry": "Answers",
+          "evidence": "Files (read)",
+          "post": "Posts",
+          "comment": "Comments"
+        }
       }
     },
     "predictions": {

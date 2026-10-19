@@ -2300,3 +2300,23 @@ guide; demo accounts see it (a setting turns it off). Contract: `docs/contracts/
   "Guide de démarrage", Paramètres › Aide "Revoir le guide", Ma boutique's "Visite guidée".
 - **Demo:** the seed leaves the guide new for every persona (it opens on each first visit); `--guide-seen`
   closes it for all (the e2e copy uses it). The e2e `signInAs()` closes it too.
+
+## AI evidence: cited words, signs inside the picture, injection tripwire, PDF pages (2026-10-19)
+- **Cited words:** the target, amount and dates checks keep, per file, the OCR line ids they matched and what
+  they read (`data.cited`; a phone number is never repeated). The moderator's cite chip opens the evidence
+  viewer with those lines boxed; checks stored before keep the file-level cite. A box is a whole OCR line.
+- **Signs inside the picture** (`services/forensics.py`): status-bar clock earlier than the latest message time,
+  an OCR line whose error level stands out (JPEG re-saved at several qualities, luminance), a chat or call-log
+  screenshot whose size is no phone screen's. Signs, never verdicts: a separate check `screenshot_signs` that
+  is not required, does not lower a file's strength level and only lowers the fast-track confidence; staff only
+  (never on public disputes). Thresholds and lists are settings (`forensics_*`).
+- **Prompt-injection tripwire** (`services/ai/injection.py`, phrases in `data/injection_patterns.json`): a fact
+  `no_instruction_text` for the moderator (never a block); the external AI is not asked about that item (router
+  reason `instruction_text`, the rules decide); no silver training label from a poisoned text; a counter on the
+  AI dashboard.
+- **PDF evidence:** the worker renders the first pages (`pdf_render_max_pages` 5, `pdf_render_max_side` 1600 px)
+  with pypdfium2 and reads them with the local OCR, so the checks read PDF receipts and a pending PDF is waited
+  for like an image. Parties and staff read the rendered pages; the PDF file itself goes only to staff (behind
+  a warning, logged) and back to its uploader; the order records TrustLinkTN makes itself stay files. A claim
+  still needs a photo. Replaces "Video / PDF: manual
+  review for now" above for PDFs. Not yet: community reply files (PDF) are still served as files.

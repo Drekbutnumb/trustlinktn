@@ -28,6 +28,12 @@ async def test_the_ai_evidence_scenes_are_seeded(session, redis, test_bucket, tm
     assert checks["no_instruction_text"]["passed"] is False
     assert len(checks["no_instruction_text"]["evidence_ids"]) == 1
     assert poisoned.claim_type_code is None
+    with_pdf = await session.get(Claim, _scene(seeder, "Moderator scene E3"))
+    checks = {c["code"]: c for c in with_pdf.ai_checks["checks"]}
+    amount = checks["amount_in_evidence"]
+    assert amount["passed"] is True
+    cited = list(amount["data"]["cited"].values())
+    assert any(w.startswith("p0w") for c in cited for w in c["words"])
     assert sorted(f.name for f in tmp_path.glob("*.jpg")) == [
         "1-conversation-horloge.jpg",
         "2-recu-d17.jpg",

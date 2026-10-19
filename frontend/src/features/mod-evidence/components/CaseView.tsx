@@ -163,7 +163,7 @@ export function CaseView({
           ) : family === "video" ? (
             <VideoReview review={review} update={update} onChanged={changed} />
           ) : (
-            <DocumentView review={review} />
+            <DocumentView review={review} linked={linked} />
           )
         ) : part === "reading" ? (
           <ReadingPanel review={review} />

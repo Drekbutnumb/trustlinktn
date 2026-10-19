@@ -15,7 +15,7 @@ from app.core.tz import TUNIS
 from app.models.claims import Claim, ClaimEntry, ClaimType, Evidence, EvidenceKind
 from app.models.commerce import Carrier
 from app.models.identity import Identifier
-from app.services.ai import prompts, router
+from app.services.ai import injection, prompts, router
 from app.services.ai.cites import cited_of
 from app.services.ai.helpers import detect_language, mask_phones, phone_spans, simple_reading
 from app.services.ai.internal import Prediction
@@ -1743,6 +1743,13 @@ async def refresh(session: AsyncSession, claim: Claim) -> ReasoningBrief:
     tainted = any(
         isinstance(c, dict) and c.get("code") == "no_instruction_text" and c.get("passed") is False
         for c in stored_checks
+    ) or bool(
+        injection.scan_all(
+            [
+                *((str(e.id), e.text) for e in data.entries),
+                *((str(k), v) for k, v in ctx.texts.items()),
+            ]
+        )
     )
     routed = await router.run_task(
         session,

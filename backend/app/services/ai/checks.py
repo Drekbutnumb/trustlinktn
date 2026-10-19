@@ -33,6 +33,7 @@ from app.services.ocr import (
     reading_amounts,
     reading_text,
 )
+from app.services.pdf_pages import PDF_MIME
 from app.services.sanctions import active_kinds
 from app.services.settings import get_setting
 
@@ -179,7 +180,8 @@ async def load_material(session: AsyncSession, claim: Claim) -> _Material:
 
 
 def pending_images(material: _Material) -> int:
-    return sum(1 for e in material.images if e.processing_status == "pending")
+    readable = [e for e in material.evidence if e.mime.startswith("image/") or e.mime == PDF_MIME]
+    return sum(1 for e in readable if e.processing_status == "pending")
 
 
 async def run_checks(session: AsyncSession, claim: Claim, crypto: IdentifierCrypto) -> ChecksResult:

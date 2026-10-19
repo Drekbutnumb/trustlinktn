@@ -12,7 +12,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.models.claims import Evidence, Redaction
 from app.models.images import Image
-from app.services import embeddings, faces, forensics, imaging, ocr_masks, video_evidence
+from app.services import (
+    embeddings,
+    faces,
+    forensics,
+    imaging,
+    ocr_masks,
+    pdf_pages,
+    video_evidence,
+)
 from app.services.ai import prompts, provider
 from app.services.ocr import (
     READING_LISTS,
@@ -51,6 +59,9 @@ async def process_evidence(session: AsyncSession, s3, bucket: str, evidence_id: 
     video = None
     if ev.mime.startswith("video/"):
         video = await video_evidence.scan_evidence(session, s3, bucket, ev)
+    pdf = None
+    if pdf_pages.is_pdf(ev):
+        pdf = await _read_pdf(session, s3, bucket, ev)
 
     ev = await session.get(Evidence, evidence_id, with_for_update=True, populate_existing=True)
     if not _pending(ev):
@@ -60,8 +71,15 @@ async def process_evidence(session: AsyncSession, s3, bucket: str, evidence_id: 
         ev.processing_status = "skipped"
         if ev.mime.startswith("video/"):
             ev.processing_status = video_evidence.record(ev, video)
+        if pdf_pages.is_pdf(ev):
+            ev.processing_status = _record_pdf(ev, pdf)
         ev.processed_at = now
         await session.flush()
+        if ev.processing_status == "done":
+            from app.core.crypto import get_crypto
+            from app.services.identity.evidence_links import propose_for_evidence
+
+            await propose_for_evidence(session, get_crypto(), ev)
         return ev.processing_status
 
     try:
@@ -146,6 +164,56 @@ async def _read_text(session: AsyncSession, ev: Evidence, shown, reading: dict |
 
 def _put(s3, bucket: str, key: str, body: bytes, content_type: str) -> None:
     s3.put_object(Bucket=bucket, Key=key, Body=body, ContentType=content_type)
+
+
+def _read_pages(engine, rendered: pdf_pages.Rendered) -> list[dict]:
+    words: list[dict] = []
+    for page in rendered.pages:
+        for w in engine.read(page.image):
+            words.append(
+                {
+                    "id": f"p{page.index}{w.id}",
+                    "text": w.text,
+                    "box": [w.box.x, w.box.y, w.box.w, w.box.h],
+                    "confidence": w.box.confidence,
+                    "page": page.index,
+                }
+            )
+    return words
+
+
+async def _read_pdf(session: AsyncSession, s3, bucket: str, ev: Evidence) -> dict | None:
+    try:
+        max_pages = int(await get_setting(session, "pdf_render_max_pages"))
+        max_side = int(await get_setting(session, "pdf_render_max_side"))
+        data = await asyncio.to_thread(_download, s3, bucket, ev.storage_key)
+        result = await asyncio.to_thread(pdf_pages.render, data, max_pages, max_side)
+        for page in result.pages:
+            key = pdf_pages.page_key(ev.id, page.index)
+            await asyncio.to_thread(_put, s3, bucket, key, page.png, "image/png")
+        engine = get_ocr_engine()
+        try:
+            words = await asyncio.to_thread(_read_pages, engine, result)
+        except Exception:
+            logger.exception("OCR failed on the pages of PDF evidence %s", ev.id)
+            words = []
+        return {"facts": pdf_pages.facts(ev.id, result), "engine": engine.name, "words": words}
+    except Exception:
+        logger.exception("rendering PDF evidence %s failed", ev.id)
+        return None
+
+
+def _record_pdf(ev: Evidence, read: dict | None) -> str:
+    fields = {k: v for k, v in (ev.extracted_fields or {}).items() if k not in ("pdf", "ocr")}
+    if read is None:
+        fields["pdf"] = {"version": pdf_pages.PDF_VERSION, "unreadable": True}
+        ev.extracted_fields = fields
+        return "failed"
+    fields["pdf"] = read["facts"]
+    fields["ocr"] = {"engine": read["engine"], "words": read["words"]}
+    ev.extracted_fields = provider.strip_nul(fields)
+    ev.ocr_text = provider.strip_nul("\n".join(w["text"] for w in read["words"])) or None
+    return "done"
 
 
 async def _look_for_signs(session: AsyncSession, s3, bucket: str, ev: Evidence, shown) -> None:

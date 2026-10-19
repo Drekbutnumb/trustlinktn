@@ -1003,9 +1003,11 @@ export interface paths {
          *     short-lived link. Who: the uploader; the claim's other party once a moderator
          *     approved the claim (files of visible entries); staff (audited). Nobody else.
          *     No variant / `original`: the original file. `redacted`: the blurred copy, if a
-         *     moderator made one (optional).
-         *     Errors: `404 not_found` (unknown or not yours to see), `400 not_published` (no
-         *     blurred copy).
+         *     moderator made one (optional). `page`: one rendered page of a PDF (a PNG); a PDF file
+         *     itself goes only to staff and back to its uploader, everyone else reads its pages.
+         *     Errors: `404 not_found` (unknown or not yours to see, or no such page), `400
+         *     not_published` (no blurred copy), `403 pdf_pages_only` (a PDF: open its pages), `400
+         *     not_processed` (the PDF is not rendered yet), `422 not_a_pdf` (`page` on another file).
          */
         get: operations["viewEvidence"];
         put?: never;
@@ -1707,6 +1709,8 @@ export interface paths {
          *     boxes (suggested and decided), near-identical files elsewhere, and links to the
          *     original (access audited) and to the published copy. A video: `evidence.video` (duration,
          *     size) and `keyframes` (the still frames with their time and the faces suggested on them).
+         *     A PDF: `pdf_pages` (its rendered pages, read by the local OCR); the PDF file itself is
+         *     fetched only on purpose (`GET /evidence/{id}/view?variant=original`, audited).
          *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`.
          */
         get: operations["getEvidenceReview"];
@@ -17367,6 +17371,16 @@ export interface components {
             shared_with_other_party: boolean;
             /** @description a video's duration and size once the worker read it (null for any other file, or while it is processing) */
             video?: components["schemas"]["VideoOut"] | null;
+            /**
+             * Pages
+             * @description a PDF: how many of its pages were rendered as pictures (open them with `view?variant=page&page=N`, N from 0); null for any other file or while it is processing
+             */
+            pages?: number | null;
+            /**
+             * Pages Total
+             * @description a PDF: its number of pages (only the first ones are rendered)
+             */
+            pages_total?: number | null;
         };
         /**
          * EvidenceReadingOut
@@ -23364,6 +23378,27 @@ export interface components {
             label: string;
             name: components["schemas"]["LookupWords"];
         };
+        /**
+         * PdfPageOut
+         * @description One page of a PDF rendered as a picture by the worker (staff and the parties read these;
+         *     the PDF file itself is opened only by staff, on purpose).
+         */
+        PdfPageOut: {
+            /**
+             * Index
+             * @description 0 = the first page
+             */
+            index: number;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+            /**
+             * Url
+             * @description the PNG, a short-lived link
+             */
+            url: string;
+        };
         /** PersonaOut */
         PersonaOut: {
             /** Key */
@@ -27123,6 +27158,11 @@ export interface components {
             cited?: components["schemas"]["EvidenceCiteOut"][];
             /** @description signs inside the picture; null: not looked at (not an image) */
             signs?: components["schemas"]["SignsOut"] | null;
+            /**
+             * Pdf Pages
+             * @description a PDF's rendered pages (empty for any other file, or while it is not rendered); `preview_url` is then the first page, never the PDF file
+             */
+            pdf_pages?: components["schemas"]["PdfPageOut"][];
         };
         /** ReviewPhotoDecidedOut */
         ReviewPhotoDecidedOut: {
@@ -34384,7 +34424,9 @@ export interface operations {
     viewEvidence: {
         parameters: {
             query?: {
-                variant?: ("redacted" | "original") | null;
+                variant?: ("redacted" | "original" | "page") | null;
+                /** @description variant `page`: the PDF page, from 0 */
+                page?: number;
             };
             header?: never;
             path: {

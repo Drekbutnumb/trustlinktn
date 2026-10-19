@@ -268,3 +268,26 @@ export function nextPlan(view: ThreadView, asPublic: boolean): NextPlan {
     ? plan({ key: "waiting", text: "replyAwaited", until, cta: add })
     : plan({ key: "waiting", text: "answerAwaited", until, cta: add });
 }
+
+export const PDF_MIME = "application/pdf";
+
+export function pageKey(id: string, page: number): string {
+  return page ? `${id}#${page}` : id;
+}
+
+export function proofRequests(ev: {
+  id: string;
+  mime: string;
+  viewable: boolean;
+  pages?: number | null;
+}): { id: string; key: string; variant?: "redacted" | "page"; page?: number }[] {
+  if (ev.mime === PDF_MIME && ev.viewable && (ev.pages ?? 0) > 0) {
+    return Array.from({ length: ev.pages ?? 0 }, (_, page) => ({
+      id: ev.id,
+      key: pageKey(ev.id, page),
+      variant: "page" as const,
+      page,
+    }));
+  }
+  return [{ id: ev.id, key: ev.id, variant: ev.viewable ? undefined : "redacted" }];
+}

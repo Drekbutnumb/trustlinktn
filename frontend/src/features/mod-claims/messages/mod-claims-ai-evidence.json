@@ -35,6 +35,10 @@
           "picture_sign_ela": "Signe dans l'image : {lines, plural, one {# ligne de texte compressée} other {# lignes de texte compressées}} autrement que le reste (un signe, pas une preuve)",
           "picture_sign_ratio": "Signe dans l'image : sa taille ({width}×{height}) n'est pas celle d'un écran de téléphone (un signe, pas une preuve)"
         }
+      },
+      "evidence": {
+        "pages": "{n, plural, =0 {Pages} one {# page} other {# pages}}",
+        "pagesTitle": "Un PDF se lit en pages rendues ; le fichier lui-même s'ouvre depuis Preuves, avec un avertissement"
       }
     }
   },
@@ -74,6 +78,10 @@
           "picture_sign_ela": "علامة داخل الصورة: {lines, plural, zero {لا أسطر} one {سطر نصي واحد مضغوط} two {سطران نصيان مضغوطان} few {# أسطر نصية مضغوطة} many {# سطرًا نصيًا مضغوطًا} other {# سطر نصي مضغوط}} بشكل مختلف عن البقية (علامة، لا دليل)",
           "picture_sign_ratio": "علامة داخل الصورة: مقاسها ({width}×{height}) ليس مقاس شاشة هاتف (علامة، لا دليل)"
         }
+      },
+      "evidence": {
+        "pages": "{n, plural, zero {الصفحات} one {صفحة واحدة} two {صفحتان} few {# صفحات} many {# صفحة} other {# صفحة}}",
+        "pagesTitle": "يُقرأ ملف PDF صفحاتٍ محوّلة؛ أما الملف نفسه فيُفتح من الأدلة مع تحذير"
       }
     }
   },
@@ -113,6 +121,10 @@
           "picture_sign_ela": "Sign inside the picture: {lines, plural, one {# line of text compressed} other {# lines of text compressed}} differently from the rest (a sign, not a proof)",
           "picture_sign_ratio": "Sign inside the picture: its size ({width}×{height}) is not a phone screen's (a sign, not a proof)"
         }
+      },
+      "evidence": {
+        "pages": "{n, plural, =0 {Pages} one {# page} other {# pages}}",
+        "pagesTitle": "A PDF is read as rendered pages; the file itself opens from Evidence, with a warning"
       }
     }
   }

@@ -14,7 +14,7 @@ import {
   type PublicCard,
   type PublicThread,
 } from "./api";
-import { maskedCopyOpens } from "./rules";
+import { maskedCopyOpens, proofRequests } from "./rules";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -34,16 +34,14 @@ export type DisputeState =
 
 async function proofLinks(claim: ClaimDetail | null, signal: AbortSignal) {
   const wanted = (claim?.entries ?? []).flatMap((e) =>
-    e.evidence
-      .filter((ev) => ev.viewable || maskedCopyOpens(ev))
-      .map((ev) => ({ id: ev.id, variant: ev.viewable ? undefined : ("redacted" as const) })),
+    e.evidence.filter((ev) => ev.viewable || maskedCopyOpens(ev)).flatMap(proofRequests),
   );
   const links = await Promise.allSettled(
-    wanted.map(({ id, variant }) => getProofUrl(id, signal, variant)),
+    wanted.map(({ id, variant, page }) => getProofUrl(id, signal, variant, page)),
   );
   const out: Record<string, string> = {};
   links.forEach((r, i) => {
-    if (r.status === "fulfilled") out[wanted[i].id] = r.value;
+    if (r.status === "fulfilled") out[wanted[i].key] = r.value;
   });
   return out;
 }

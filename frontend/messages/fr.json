@@ -2986,7 +2986,9 @@
       "unavailable": "Aperçu indisponible",
       "maskedBadge": "noms et numéros masqués",
       "by": "{side, select, buyer {acheteur} other {boutique}} · {date}",
-      "openFile": "Ouvrir le fichier"
+      "openFile": "Ouvrir le fichier",
+      "page": "Page {n}",
+      "pdfPages": "Un PDF se lit ici en pages, rendues en images ; le fichier lui-même n'est ouvert que par l'équipe."
     },
     "next": {
       "filed": "Un modérateur examine la réclamation. Elle reste privée d'ici là ; la boutique sait seulement qu'elle existe.",
@@ -11374,7 +11376,17 @@
     "document": {
       "note": "Un document est publié tel quel : rien n'y est masqué. Lisez-le en entier avant de publier.",
       "frame": "Le document original",
-      "open": "Ouvrir l'original dans un nouvel onglet"
+      "open": "Ouvrir l'original dans un nouvel onglet",
+      "pdfNote": "Un PDF se lit en pages : le serveur en a fait des images, lues par l'OCR local. Les parties ne reçoivent que ces pages, jamais le fichier PDF.",
+      "page": "Page {n} sur {total}",
+      "pageAlt": "Page {n} du PDF, rendue en image",
+      "more": "{n, plural, one {# page de plus n'a pas été rendue} other {# pages de plus n'ont pas été rendues}} (limite de pages) : ouvrez le fichier pour les lire.",
+      "rendering": "Le PDF est encore en cours de rendu.",
+      "noPages": "Ce PDF n'a pas pu être rendu en pages : ouvrez le fichier avec prudence.",
+      "raw": "Ouvrir le fichier PDF",
+      "rawTitle": "Ouvrir le fichier PDF lui-même ?",
+      "rawText": "Un PDF peut contenir du code, des liens qui s'ouvrent seuls ou des fichiers cachés. Les pages ci-dessus en sont une copie sans danger. Votre ouverture est notée dans le journal.",
+      "rawConfirm": "Ouvrir quand même"
     },
     "reading": {
       "none": "Rien n'a été lu dans ce fichier",
@@ -12164,7 +12176,9 @@
       "rejected": "refusée",
       "mask": "Masquer",
       "original": "Original",
-      "originalTitle": "Ouvre l'original dans un nouvel onglet (consultation enregistrée)"
+      "originalTitle": "Ouvre l'original dans un nouvel onglet (consultation enregistrée)",
+      "pages": "{n, plural, =0 {Pages} one {# page} other {# pages}}",
+      "pagesTitle": "Un PDF se lit en pages rendues ; le fichier lui-même s'ouvre depuis Preuves, avec un avertissement"
     },
     "target": {
       "carrier": "Société de livraison : {name}",

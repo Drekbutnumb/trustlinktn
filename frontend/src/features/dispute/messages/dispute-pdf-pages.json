@@ -1,0 +1,26 @@
+{
+  "fr": {
+    "dispute": {
+      "viewer": {
+        "page": "Page {n}",
+        "pdfPages": "Un PDF se lit ici en pages, rendues en images ; le fichier lui-même n'est ouvert que par l'équipe."
+      }
+    }
+  },
+  "ar": {
+    "dispute": {
+      "viewer": {
+        "page": "الصفحة {n}",
+        "pdfPages": "يُقرأ ملف PDF هنا صفحاتٍ محوّلة إلى صور؛ أما الملف نفسه فلا يفتحه إلا الفريق."
+      }
+    }
+  },
+  "en": {
+    "dispute": {
+      "viewer": {
+        "page": "Page {n}",
+        "pdfPages": "A PDF is read here as pages rendered as pictures; only the team opens the file itself."
+      }
+    }
+  }
+}

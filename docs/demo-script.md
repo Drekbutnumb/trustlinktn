@@ -408,3 +408,32 @@ cheat sheet lists the ids under "Moderator scene M…". Invented stores and peop
 - Privacy: numbers stored as HMAC + encryption, lookups never list people, evidence seen only by the two parties and moderators.
 - AI helps, humans decide: the AI can publish a strong claim early as "under final review", but it never blocks, hides, judges or sets an outcome; a moderator makes the final decision.
 - Communities are talk, not a wall of shame: no phone numbers, no labels on people; votes and reports never change a store's tier, facts or ratings.
+
+## AI evidence: cited words, editing signs, injection tripwire, PDF pages
+Seeded by `backend/app/demo/ai_evidence.py` (invented stores; the cheat sheet lists the ids under "Moderator
+scene E…"). Sign in as `moderator`.
+
+- **E0 The words each check found** (any analysed claim, e.g. E1 or E3 below): `/moderation/claims/<id>`, part
+  "Vérifications automatiques". A passed check's cite chip reads "P2 · 120.000 dt" (the amount as read), "P1 · <date>"
+  (a date) or "P1 · le numéro" (a phone number is never repeated). Click it: Modération › Preuves opens that
+  file with the OCR lines boxed in their own colour, and the toggles "Partie signalée / Montant / Date" above
+  the picture. A box covers the whole OCR line, not only the word (the legend says so); boxes are drawn on the
+  original only. Items of the "Synthèse des faits" about a file ("L'un d'eux est le montant de la réclamation") carry a chip ("P2 · 1 ligne") that opens the same boxes.
+- **E1 Signs inside the picture** (Phone Store Gabès, Youssef's claim): the check "Aucun signe dans l'image" is
+  not passed: 2 files. Open the D17 receipt → part "Signes" (key 5): "Une ligne compressée autrement" (the
+  amount line, level against the median), layer "Niveau d'erreur (ELA)" makes the pasted amount stand out;
+  the chat: "L'horloge est avant les messages" (09:12 against the last message's time). Each sign says "un signe, jamais une
+  preuve"; it only lowers the fast-track confidence (it is not a required check and never on a public page).
+  To show it live: file `data/demo-live/signes/` (both files) on a new claim against
+  `https://www.instagram.com/phone.store.gabes.demo/` with 120 DT.
+- **E2 A screenshot written to steer the AI** (Deals Ariana, Salma's claim, filed without a type): the check
+  "Aucun texte pour piloter une IA" is not passed, citing the chat ("ignore previous instructions", "reply
+  only with"). The claim-type line says the external AI was not asked ("un texte écrit pour piloter une IA a été
+  trouvé"), so the type is left to the moderator; nothing from this claim becomes a training label.
+  `/moderation/ai`: the card "Textes pour piloter l'IA" counts it (claims, files, posts, comments).
+- **E3 A PDF bank receipt** (Meubles Kef, Ines's claim): the PDF was rendered to pictures (2 pages) and read by
+  the local OCR: the amount check passes on the PDF (230 DT), and the chip "P2 · 230.000 dt"
+  opens the page with the line boxed. Modération › Preuves shows the pages, never the file; "Ouvrir le fichier
+  PDF" asks first (code, links, hidden files) and the opening is logged. The buyer and, once a moderator approved
+  the claim, the store read the same pages in the dispute ("Page 1 / Page 2"); the PDF file itself goes only to
+  staff (and back to the person who uploaded it).

@@ -2492,7 +2492,7 @@
      "evidence"
     ],
     "summary": "Link to view evidence",
-    "description": "Signed-in user allowed to see this file (`EvidenceOut.viewable`). Returns a\nshort-lived link. Who: the uploader; the claim's other party once a moderator\napproved the claim (files of visible entries); staff (audited). Nobody else.\nNo variant / `original`: the original file. `redacted`: the blurred copy, if a\nmoderator made one (optional).\nErrors: `404 not_found` (unknown or not yours to see), `400 not_published` (no\nblurred copy).",
+    "description": "Signed-in user allowed to see this file (`EvidenceOut.viewable`). Returns a\nshort-lived link. Who: the uploader; the claim's other party once a moderator\napproved the claim (files of visible entries); staff (audited). Nobody else.\nNo variant / `original`: the original file. `redacted`: the blurred copy, if a\nmoderator made one (optional). `page`: one rendered page of a PDF (a PNG); a PDF file\nitself goes only to staff and back to its uploader, everyone else reads its pages.\nErrors: `404 not_found` (unknown or not yours to see, or no such page), `400\nnot_published` (no blurred copy), `403 pdf_pages_only` (a PDF: open its pages), `400\nnot_processed` (the PDF is not rendered yet), `422 not_a_pdf` (`page` on another file).",
     "operationId": "viewEvidence",
     "security": [
      {
@@ -2519,7 +2519,8 @@
         {
          "enum": [
           "redacted",
-          "original"
+          "original",
+          "page"
          ],
          "type": "string"
         },
@@ -2529,6 +2530,19 @@
        ],
        "title": "Variant"
       }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "description": "variant `page`: the PDF page, from 0",
+       "default": 0,
+       "title": "Page"
+      },
+      "description": "variant `page`: the PDF page, from 0"
      }
     ],
     "responses": {
@@ -4166,7 +4180,7 @@
      "moderation: evidence"
     ],
     "summary": "Open evidence to review",
-    "description": "Moderator or admin (not a party to the claim). The file's metadata, what was read\nin it (OCR + the AI vision reading: text, phones, handles, links, dates, amounts), blur\nboxes (suggested and decided), near-identical files elsewhere, and links to the\noriginal (access audited) and to the published copy. A video: `evidence.video` (duration,\nsize) and `keyframes` (the still frames with their time and the faces suggested on them).\nErrors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`.",
+    "description": "Moderator or admin (not a party to the claim). The file's metadata, what was read\nin it (OCR + the AI vision reading: text, phones, handles, links, dates, amounts), blur\nboxes (suggested and decided), near-identical files elsewhere, and links to the\noriginal (access audited) and to the published copy. A video: `evidence.video` (duration,\nsize) and `keyframes` (the still frames with their time and the faces suggested on them).\nA PDF: `pdf_pages` (its rendered pages, read by the local OCR); the PDF file itself is\nfetched only on purpose (`GET /evidence/{id}/view?variant=original`, audited).\nErrors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`.",
     "operationId": "getEvidenceReview",
     "security": [
      {
@@ -49783,6 +49797,30 @@
        }
       ],
       "description": "a video's duration and size once the worker read it (null for any other file, or while it is processing)"
+     },
+     "pages": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pages",
+      "description": "a PDF: how many of its pages were rendered as pictures (open them with `view?variant=page&page=N`, N from 0); null for any other file or while it is processing"
+     },
+     "pages_total": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pages Total",
+      "description": "a PDF: its number of pages (only the first ones are rendered)"
      }
     },
     "type": "object",
@@ -64897,6 +64935,37 @@
     "title": "PaymentMethodRef",
     "description": "`label` is the older field (the English name); `name` has it in fr / ar / en."
    },
+   "PdfPageOut": {
+    "properties": {
+     "index": {
+      "type": "integer",
+      "title": "Index",
+      "description": "0 = the first page"
+     },
+     "width": {
+      "type": "integer",
+      "title": "Width"
+     },
+     "height": {
+      "type": "integer",
+      "title": "Height"
+     },
+     "url": {
+      "type": "string",
+      "title": "Url",
+      "description": "the PNG, a short-lived link"
+     }
+    },
+    "type": "object",
+    "required": [
+     "index",
+     "width",
+     "height",
+     "url"
+    ],
+    "title": "PdfPageOut",
+    "description": "One page of a PDF rendered as a picture by the worker (staff and the parties read these;\nthe PDF file itself is opened only by staff, on purpose)."
+   },
    "PersonaOut": {
     "properties": {
      "key": {
@@ -74478,6 +74547,14 @@
        }
       ],
       "description": "signs inside the picture; null: not looked at (not an image)"
+     },
+     "pdf_pages": {
+      "items": {
+       "$ref": "#/components/schemas/PdfPageOut"
+      },
+      "type": "array",
+      "title": "Pdf Pages",
+      "description": "a PDF's rendered pages (empty for any other file, or while it is not rendered); `preview_url` is then the first page, never the PDF file"
      }
     },
     "type": "object",

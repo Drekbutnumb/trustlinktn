@@ -48,6 +48,18 @@
             "text": "{width}×{height} (rapport {ratio}) ne correspond à aucun écran de téléphone : une capture recadrée ou retouchée peut le donner."
           }
         }
+      },
+      "document": {
+        "pdfNote": "Un PDF se lit en pages : le serveur en a fait des images, lues par l'OCR local. Les parties ne reçoivent que ces pages, jamais le fichier PDF.",
+        "page": "Page {n} sur {total}",
+        "pageAlt": "Page {n} du PDF, rendue en image",
+        "more": "{n, plural, one {# page de plus n'a pas été rendue} other {# pages de plus n'ont pas été rendues}} (limite de pages) : ouvrez le fichier pour les lire.",
+        "rendering": "Le PDF est encore en cours de rendu.",
+        "noPages": "Ce PDF n'a pas pu être rendu en pages : ouvrez le fichier avec prudence.",
+        "raw": "Ouvrir le fichier PDF",
+        "rawTitle": "Ouvrir le fichier PDF lui-même ?",
+        "rawText": "Un PDF peut contenir du code, des liens qui s'ouvrent seuls ou des fichiers cachés. Les pages ci-dessus en sont une copie sans danger. Votre ouverture est notée dans le journal.",
+        "rawConfirm": "Ouvrir quand même"
       }
     }
   },
@@ -100,6 +112,18 @@
             "text": "{width}×{height} (النسبة {ratio}) لا يطابق أي شاشة هاتف: لقطة مقصوصة أو معدّلة قد تعطي ذلك."
           }
         }
+      },
+      "document": {
+        "pdfNote": "يُقرأ ملف PDF صفحاتٍ: حوّله الخادم إلى صور قرأها التعرّف الضوئي المحلي. لا يتلقى الطرفان إلا هذه الصفحات، وليس ملف PDF أبدًا.",
+        "page": "الصفحة {n} من {total}",
+        "pageAlt": "الصفحة {n} من ملف PDF، محوّلة إلى صورة",
+        "more": "{n, plural, zero {لم تبقَ صفحات} one {صفحة إضافية لم تُحوَّل} two {صفحتان إضافيتان لم تُحوَّلا} few {# صفحات إضافية لم تُحوَّل} many {# صفحة إضافية لم تُحوَّل} other {# صفحة إضافية لم تُحوَّل}} (حدّ الصفحات): افتح الملف لقراءتها.",
+        "rendering": "ما زال ملف PDF قيد التحويل.",
+        "noPages": "تعذّر تحويل ملف PDF هذا إلى صفحات: افتح الملف بحذر.",
+        "raw": "فتح ملف PDF",
+        "rawTitle": "فتح ملف PDF نفسه؟",
+        "rawText": "قد يحتوي ملف PDF على شيفرة أو روابط تُفتح وحدها أو ملفات مخفية. الصفحات أعلاه نسخة منه لا خطر فيها. يُسجَّل فتحك في السجل.",
+        "rawConfirm": "الفتح رغم ذلك"
       }
     }
   },
@@ -152,6 +176,18 @@
             "text": "{width}×{height} (ratio {ratio}) matches no phone screen: a cropped or edited screenshot can give this."
           }
         }
+      },
+      "document": {
+        "pdfNote": "A PDF is read as pages: the server turned them into pictures, read by the local OCR. The parties only receive these pages, never the PDF file.",
+        "page": "Page {n} of {total}",
+        "pageAlt": "Page {n} of the PDF, rendered as a picture",
+        "more": "{n, plural, one {# more page was not rendered} other {# more pages were not rendered}} (page limit): open the file to read them.",
+        "rendering": "The PDF is still being rendered.",
+        "noPages": "This PDF could not be rendered as pages: open the file with care.",
+        "raw": "Open the PDF file",
+        "rawTitle": "Open the PDF file itself?",
+        "rawText": "A PDF can carry code, links that open on their own or hidden files. The pages above are a harmless copy of it. Your opening is written in the log.",
+        "rawConfirm": "Open anyway"
       }
     }
   }

@@ -54,11 +54,13 @@ export async function getOtherDisputes(
 export async function getProofUrl(
   evidenceId: string,
   signal?: AbortSignal,
-  variant?: "redacted",
+  variant?: "redacted" | "page",
+  page?: number,
 ): Promise<string> {
+  const query = variant === "page" ? { variant, page: page ?? 0 } : variant ? { variant } : {};
   const out = await unwrap(
     api.GET("/api/v1/evidence/{evidence_id}/view", {
-      params: { path: { evidence_id: evidenceId }, query: variant ? { variant } : {} },
+      params: { path: { evidence_id: evidenceId }, query },
       signal,
     }),
   );

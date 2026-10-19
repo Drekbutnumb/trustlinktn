@@ -2986,7 +2986,9 @@
       "unavailable": "Preview unavailable",
       "maskedBadge": "names and numbers masked",
       "by": "{side, select, buyer {buyer} other {store}} · {date}",
-      "openFile": "Open the file"
+      "openFile": "Open the file",
+      "page": "Page {n}",
+      "pdfPages": "A PDF is read here as pages rendered as pictures; only the team opens the file itself."
     },
     "next": {
       "filed": "A moderator is reviewing the claim. It stays private until then; the store only knows it exists.",
@@ -11374,7 +11376,17 @@
     "document": {
       "note": "A document is published as it is: nothing in it is masked. Read it in full before publishing.",
       "frame": "The original document",
-      "open": "Open the original in a new tab"
+      "open": "Open the original in a new tab",
+      "pdfNote": "A PDF is read as pages: the server turned them into pictures, read by the local OCR. The parties only receive these pages, never the PDF file.",
+      "page": "Page {n} of {total}",
+      "pageAlt": "Page {n} of the PDF, rendered as a picture",
+      "more": "{n, plural, one {# more page was not rendered} other {# more pages were not rendered}} (page limit): open the file to read them.",
+      "rendering": "The PDF is still being rendered.",
+      "noPages": "This PDF could not be rendered as pages: open the file with care.",
+      "raw": "Open the PDF file",
+      "rawTitle": "Open the PDF file itself?",
+      "rawText": "A PDF can carry code, links that open on their own or hidden files. The pages above are a harmless copy of it. Your opening is written in the log.",
+      "rawConfirm": "Open anyway"
     },
     "reading": {
       "none": "Nothing was read in this file",
@@ -12164,7 +12176,9 @@
       "rejected": "rejected",
       "mask": "Mask",
       "original": "Original",
-      "originalTitle": "Opens the original in a new tab (the view is logged)"
+      "originalTitle": "Opens the original in a new tab (the view is logged)",
+      "pages": "{n, plural, =0 {Pages} one {# page} other {# pages}}",
+      "pagesTitle": "A PDF is read as rendered pages; the file itself opens from Evidence, with a warning"
     },
     "target": {
       "carrier": "Delivery company: {name}",
