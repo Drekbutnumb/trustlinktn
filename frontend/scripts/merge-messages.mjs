@@ -27,10 +27,38 @@ function merge(target, source) {
   }
 }
 
+const GLOBAL_ERROR_KEYS = [
+  "errors.generic.title",
+  "errors.generic.text",
+  "common.actions.retry",
+  "common.actions.backHome",
+];
+
+function pickKeys(messages, keys) {
+  const out = {};
+  for (const key of keys) {
+    const path = key.split(".");
+    let value = messages;
+    for (const part of path) value = value?.[part];
+    if (typeof value !== "string") throw new Error(`global-error words: ${key} is missing`);
+    let target = out;
+    for (const part of path.slice(0, -1)) target = target[part] ??= {};
+    target[path.at(-1)] = value;
+  }
+  return out;
+}
+
+const globalError = {};
 for (const locale of locales) {
   const path = join(root, "messages", `${locale}.json`);
   const messages = JSON.parse(readFileSync(path, "utf8"));
   for (const part of parts) if (part[locale]) merge(messages, part[locale]);
   writeFileSync(path, JSON.stringify(messages, null, 2) + "\n", "utf8");
+  globalError[locale] = pickKeys(messages, GLOBAL_ERROR_KEYS);
 }
+writeFileSync(
+  join(root, "messages", "global-error.json"),
+  JSON.stringify(globalError, null, 2) + "\n",
+  "utf8",
+);
 console.log(`merged ${parts.length} part files into ${locales.length} locales`);

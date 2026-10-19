@@ -14,7 +14,8 @@
     "test:watch": "vitest",
     "e2e": "playwright test",
     "visual-compare": "node scripts/visual-compare.mjs",
-    "check": "pnpm typecheck && pnpm lint && pnpm test"
+    "check": "pnpm typecheck && pnpm lint && pnpm test",
+    "budget": "node scripts/bundle-budget.mjs"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",

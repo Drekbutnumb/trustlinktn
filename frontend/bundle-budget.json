@@ -1,0 +1,12 @@
+{
+  "maxFirstLoadJsBytes": 1363148,
+  "maxPageHtmlBytes": 262144,
+  "htmlPages": [
+    "fr/checkout.html",
+    "ar/checkout.html",
+    "en/checkout.html",
+    "fr.html",
+    "ar.html",
+    "en.html"
+  ]
+}

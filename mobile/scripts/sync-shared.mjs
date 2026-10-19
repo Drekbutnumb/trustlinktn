@@ -94,9 +94,35 @@ for (const entry of FILES) {
   }
   outputs.set(to, header(file) + source);
 }
+const HOOK = /useTranslations\(\s*["'`]([A-Za-z0-9_]+)/g;
+const SKIP_DIRS = new Set(["node_modules", "__tests__", "shared"]);
+
+function appSources(dir, acc = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (!SKIP_DIRS.has(entry.name)) appSources(full, acc);
+    } else if (/\.(tsx?|m?js)$/.test(entry.name)) acc.push(full);
+  }
+  return acc;
+}
+
+function usedNamespaces() {
+  const texts = [
+    ...appSources(path.join(MOBILE, "src")).map((f) => fs.readFileSync(f, "utf8")),
+    ...outputs.values(),
+  ];
+  const used = new Set();
+  for (const text of texts) for (const m of text.matchAll(HOOK)) used.add(m[1]);
+  used.delete("app");
+  return used;
+}
+
+const used = usedNamespaces();
 for (const locale of LOCALES) {
-  const source = fs.readFileSync(path.join(WEB, "messages", `${locale}.json`), "utf8");
-  outputs.set(`src/shared/messages/${locale}.json`, source.replace(/\r\n/g, "\n"));
+  const all = JSON.parse(fs.readFileSync(path.join(WEB, "messages", `${locale}.json`), "utf8"));
+  const kept = Object.fromEntries(Object.entries(all).filter(([ns]) => used.has(ns)));
+  outputs.set(`src/shared/messages/${locale}.json`, JSON.stringify(kept, null, 2) + "\n");
 }
 outputs.set("src/shared/tokens.ts", tokensModule());
 

@@ -3,12 +3,6 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { IntlProvider, type AbstractIntlMessages } from "use-intl";
 
 import { getItem, KEYS, setItem } from "@/lib/storage";
-import appAr from "@/messages/ar.json";
-import appEn from "@/messages/en.json";
-import appFr from "@/messages/fr.json";
-import webAr from "@/shared/messages/ar.json";
-import webEn from "@/shared/messages/en.json";
-import webFr from "@/shared/messages/fr.json";
 
 export const LOCALES = ["fr", "ar", "en"] as const;
 export type Locale = (typeof LOCALES)[number];
@@ -17,19 +11,29 @@ export const TIME_ZONE = "Africa/Tunis";
 
 const isLocale = (v: unknown): v is Locale => LOCALES.includes(v as Locale);
 
-function messagesOf(
-  web: Record<string, unknown>,
-  app: Record<string, unknown>,
-): AbstractIntlMessages {
+type Catalog = Record<string, unknown>;
+
+const CATALOGS: Record<Locale, () => { web: Catalog; app: Catalog }> = {
+  fr: () => ({ web: require("@/shared/messages/fr.json"), app: require("@/messages/fr.json") }),
+  ar: () => ({ web: require("@/shared/messages/ar.json"), app: require("@/messages/ar.json") }),
+  en: () => ({ web: require("@/shared/messages/en.json"), app: require("@/messages/en.json") }),
+};
+
+const built = new Map<Locale, AbstractIntlMessages>();
+
+export function messagesFor(locale: Locale): AbstractIntlMessages {
+  const cached = built.get(locale);
+  if (cached) return cached;
+  const { web, app } = CATALOGS[locale]();
   const { _review: _ignored, ...rest } = web;
-  return { ...rest, app } as AbstractIntlMessages;
+  const messages = { ...rest, app } as AbstractIntlMessages;
+  built.set(locale, messages);
+  return messages;
 }
 
-const MESSAGES: Record<Locale, AbstractIntlMessages> = {
-  fr: messagesOf(webFr, appFr),
-  ar: messagesOf(webAr, appAr),
-  en: messagesOf(webEn, appEn),
-};
+export function builtLocales(): Locale[] {
+  return [...built.keys()];
+}
 
 function firstLocale(): Locale {
   const stored = getItem(KEYS.locale);
@@ -61,7 +65,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     <LocaleContext.Provider value={value}>
       <IntlProvider
         locale={locale}
-        messages={MESSAGES[locale]}
+        messages={messagesFor(locale)}
         timeZone={TIME_ZONE}
         onError={(error) => {
           if (__DEV__) console.warn(error.message);

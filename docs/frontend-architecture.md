@@ -73,7 +73,9 @@ frontend/
                             loading state puts its loading.tsx inside its own folder
         <route>/page.tsx    one folder per route, English names (sign-in, sign-up, delivery, c/[slug] ...)
       global-error.tsx      last-resort boundary when the root layout itself fails: rebuilds html/body, fonts,
-                            theme script and messages by itself (it renders outside every provider)
+                            theme script and messages by itself (it renders outside every provider): it
+                            imports only messages/global-error.json (its 4 words in fr, ar, en, written by
+                            scripts/merge-messages.mjs), never the full catalogs
     proxy.ts                next-intl routing (/ = fr, /ar, /en); skips /api, /health, /_next, files with an extension
     i18n/
       routing.ts            locales ["fr","ar","en"], defaultLocale fr, localePrefix "as-needed",
@@ -83,6 +85,11 @@ frontend/
       navigation.ts         Link, useRouter, usePathname, redirect, permanentRedirect, getPathname: the only ones
       LanguageSwitch.tsx    the FR · ع · EN pill (client)
       next-intl.d.ts        typed message keys and Locale (from messages/fr.json)
+      namespaces.ts         WORDS: the message namespaces each route file gives its client components
+                            (key = the file under src/app/[locale], "(app)/orders/page"); a page gets its
+                            own namespaces plus those of every layout above it (namespacesWithin)
+      words.tsx             <Words of="..."> (server): picks WORDS[of] from the catalog and hands them to
+                            MoreWords.tsx (client), which adds them to the words of the provider above
       index.ts              re-exports all of the above
     styles/
       tokens.css            every colour / radius / shadow / motion token: dark (default) and light
@@ -557,8 +564,8 @@ are not type-checked (JSON files, fonts, tests, a script): follow the list.
    to the three existing files. `messages/__tests__/keys.test.ts`: add the file to `catalogs` (and its
    `Locale` union) so the key-parity check covers it.
 3. `src/app/[locale]/layout.tsx`: the Open Graph locale in `OG_LOCALE` (`it: "it_IT"`).
-4. `src/app/global-error.tsx`: import the catalog and add it to `CATALOGS` (the last-resort boundary
-   bundles the JSON files itself because it renders outside every provider).
+4. `scripts/merge-messages.mjs`: add the locale to `locales` (it writes `messages/global-error.json`, the
+   four words of the last-resort boundary `src/app/global-error.tsx`, which renders outside every provider).
 5. A new script (Cyrillic, Hebrew...) needs a face in `src/styles/fonts.ts` (`next/font`, the right
    `subsets`) and a `[lang="it"]` or `[dir]` rule in `globals.css` that puts it first in the stacks.
    Its short label in the pill needs the face too: `src/i18n/LanguageSwitch.tsx` and the phone header
@@ -895,7 +902,13 @@ in `__tests__/`; compose it in a page. Run `pnpm check`.
    the title (the root template appends ` · TrustLinkTN`) and description. Put the strings under the
    page's namespace in the three JSON files.
 4. The page only composes: import `@/features/<name>` and shared components; no logic in the page.
-   Its `<main>` sits inside `<PageTransition>` from `@/components/motion` (section 6, "Page transitions").
+   Its `<main>` sits inside `<PageTransition>` from `@/components/motion` (section 6, "Page transitions"),
+   and that inside `<Words of="(app)/<route>/page">` from `@/i18n/words`: **one line in
+   `src/i18n/namespaces.ts`** names the namespaces its screen reads beyond the layouts' ones. The page
+   receives only those words (the catalogs are 0.6 to 0.8 MB each). `src/i18n/__tests__/namespaces.test.ts`
+   follows every import of every route file and fails with the exact line to add when a namespace is
+   missing (`node scripts/scan-namespaces.mjs` prints the whole table); `e2e/crawl-words.spec.ts` opens
+   every page in ar and en and fails on a missing word.
 5. **Route constant, then header active item:** add the path to `ROUTES` in `src/lib/routes.ts` (the
    only file that spells a path: every link, gate and guard reads it) and to `BUILT_ROUTES` just below
    it (the routes that have a page: `routes.test.ts` fails until it matches the page folders; the

@@ -11,7 +11,8 @@ api.ts, hooks) and its drawing (`docs/design/*.dc.html`) before building, and ke
 states, rules and wording. Moderator pages stay on the website.
 
 ## Shared with the website (never edited here)
-`pnpm sync` (scripts/sync-shared.mjs) copies from the website: the words (`src/shared/messages`),
+`pnpm sync` (scripts/sync-shared.mjs) copies from the website: the words (`src/shared/messages`: only
+the namespaces the app reads with `useTranslations("<ns>")`; reading a new one means running `pnpm sync` again),
 the design tokens (`src/shared/tokens.ts`), the icon table (`src/components/ui/icons.ts`) and the pure
 helpers to the same paths (`src/lib/api/{auth,errors,hooks,lookup,reference,resource,frame,uploads,dev}.ts`,
 `src/lib/auth/{session,store}.ts`, `src/lib/{ids,money,governorates,masked-text,routes,tiers}.ts`).

@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { PageTransition } from "@/components/motion";
 import { TicketsScreen } from "@/features/mod-tickets";
 import type { Locale } from "@/i18n/routing";
+import { Words } from "@/i18n/words";
 
 type PageProps = { params: Promise<{ locale: Locale }> };
 
@@ -18,10 +19,12 @@ export default async function Page({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
   return (
-    <PageTransition>
-      <Suspense>
-        <TicketsScreen />
-      </Suspense>
-    </PageTransition>
+    <Words of="(app)/moderation/tickets/page">
+      <PageTransition>
+        <Suspense>
+          <TicketsScreen />
+        </Suspense>
+      </PageTransition>
+    </Words>
   );
 }

@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PageTransition } from "@/components/motion";
 import { TrustCardScreen } from "@/features/public-links";
 import type { Locale } from "@/i18n/routing";
+import { Words } from "@/i18n/words";
 
 type PageProps = { params: Promise<{ locale: Locale; slug: string }> };
 
@@ -17,8 +18,10 @@ export default async function Page({ params }: PageProps) {
   const { locale, slug } = await params;
   setRequestLocale(locale);
   return (
-    <PageTransition>
-      <TrustCardScreen slug={decodeURIComponent(slug)} />
-    </PageTransition>
+    <Words of="(site)/c/[slug]/page">
+      <PageTransition>
+        <TrustCardScreen slug={decodeURIComponent(slug)} />
+      </PageTransition>
+    </Words>
   );
 }

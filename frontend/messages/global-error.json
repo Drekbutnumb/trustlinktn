@@ -1,0 +1,44 @@
+{
+  "fr": {
+    "errors": {
+      "generic": {
+        "title": "Une erreur est survenue",
+        "text": "Réessayez dans un instant."
+      }
+    },
+    "common": {
+      "actions": {
+        "retry": "Réessayer",
+        "backHome": "Retour à l'accueil"
+      }
+    }
+  },
+  "ar": {
+    "errors": {
+      "generic": {
+        "title": "حدث خطأ",
+        "text": "أعد المحاولة بعد لحظات."
+      }
+    },
+    "common": {
+      "actions": {
+        "retry": "إعادة المحاولة",
+        "backHome": "العودة إلى الصفحة الرئيسية"
+      }
+    }
+  },
+  "en": {
+    "errors": {
+      "generic": {
+        "title": "Something went wrong",
+        "text": "Try again in a moment."
+      }
+    },
+    "common": {
+      "actions": {
+        "retry": "Try again",
+        "backHome": "Back to home"
+      }
+    }
+  }
+}

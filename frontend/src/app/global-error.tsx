@@ -13,15 +13,10 @@ import { localeDir, routing, type Locale } from "@/i18n/routing";
 import { ROUTES } from "@/lib/routes";
 import { fontClassName } from "@/styles/fonts";
 
-import ar from "../../messages/ar.json";
-import en from "../../messages/en.json";
-import fr from "../../messages/fr.json";
-
-const CATALOGS: Record<Locale, Record<string, unknown>> = { fr, ar, en };
+import words from "../../messages/global-error.json";
 
 function messagesFor(locale: Locale): AbstractIntlMessages {
-  const { _review: _notes, ...messages } = CATALOGS[locale];
-  return messages as AbstractIntlMessages;
+  return words[locale] as AbstractIntlMessages;
 }
 
 function GlobalErrorScreen({ error, retry }: { error: Error; retry: () => void }) {
