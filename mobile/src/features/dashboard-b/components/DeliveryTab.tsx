@@ -100,7 +100,7 @@ function Carriers({ board }: { board: Board | null }) {
                   justifyContent: "center",
                 }}
               >
-                <Text face="display" weight={700} size={15} tone="avatarText">
+                <Text face="display" weight={700} size={15} tone="text">
                   {initials(c.name)}
                 </Text>
               </View>

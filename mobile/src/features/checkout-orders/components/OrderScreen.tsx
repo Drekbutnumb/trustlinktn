@@ -1384,7 +1384,7 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
                 justifyContent: "center",
               }}
             >
-              <Text face="display" weight={700} size={11.5} tone="avatarText">
+              <Text face="display" weight={700} size={11.5} tone="text">
                 {initials(o.store?.name ?? "")}
               </Text>
             </View>

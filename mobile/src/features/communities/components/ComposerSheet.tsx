@@ -992,7 +992,7 @@ function DisputePick({
             justifyContent: "center",
           }}
         >
-          <Text face="display" weight={700} size={9.5} tone="avatarText">
+          <Text face="display" weight={700} size={9.5} tone="text">
             {(choice?.name ?? "TL").slice(0, 2).toUpperCase()}
           </Text>
         </View>

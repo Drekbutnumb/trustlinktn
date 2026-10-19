@@ -182,7 +182,7 @@ export function OwnerSide({
                         backgroundColor: theme.colors.panel2,
                       }}
                     >
-                      <Text face="display" weight={700} size={11} tone="avatarText">
+                      <Text face="display" weight={700} size={11} tone="text">
                         {initials(store.name)}
                       </Text>
                     </View>

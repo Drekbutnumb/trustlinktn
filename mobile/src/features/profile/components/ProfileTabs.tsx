@@ -469,7 +469,7 @@ function ReviewRow({ r, tint }: { r: Row; tint: Tint }) {
             borderColor: theme.colors.lineHi,
           }}
         >
-          <Text face="display" weight={700} size={13} tone="avatarText">
+          <Text face="display" weight={700} size={13} tone="text">
             {initials(v.store)}
           </Text>
         </View>
