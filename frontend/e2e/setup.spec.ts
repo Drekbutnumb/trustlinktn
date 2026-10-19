@@ -1,4 +1,4 @@
-import type { APIRequestContext, Page } from "@playwright/test";
+import type { APIRequestContext, Locator, Page } from "@playwright/test";
 
 import {
   API_ORIGIN,
@@ -87,6 +87,13 @@ async function openStep(page: Page, title: string): Promise<void> {
   const header = page.getByRole("button", { name: new RegExp(`^${title}`) });
   if ((await header.getAttribute("aria-expanded")) !== "true") await header.click();
   await expect(header).toHaveAttribute("aria-expanded", "true");
+}
+
+async function tick(box: Locator): Promise<void> {
+  await expect(async () => {
+    if (!(await box.isChecked())) await box.evaluate((el: HTMLInputElement) => el.click());
+    await expect(box).toBeChecked({ timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
 }
 
 test.describe("new store /setup", () => {
@@ -195,6 +202,7 @@ test.describe("new store /setup", () => {
       item.channel === "email" && item.to === email
         ? item.text.match(/^(?!.*https?:\/\/).*?(\d{6})\s*$/m)?.[1]
         : undefined;
+    await fromInbox(request, codeOf, `the sign-up e-mail to ${email}`);
     const before = new Set((await inbox(request)).map(codeOf).filter(Boolean));
     await dialog.getByRole("button", { name: "Renvoyer le message" }).click();
     const code = await fromInbox(
@@ -221,18 +229,18 @@ test.describe("new store /setup", () => {
     await page
       .getByRole("textbox", { name: "Votre boutique en une phrase" })
       .fill("Des sacs en cuir cousus à la main, à Tunis.");
-    await page.getByRole("radio", { name: /Je fabrique/ }).check({ force: true });
-    await page.getByRole("checkbox", { name: "Fashion" }).check({ force: true });
+    await tick(page.getByRole("radio", { name: /Je fabrique/ }));
+    await tick(page.getByRole("checkbox", { name: "Fashion" }));
     await expect(open).toHaveText("Encore 3 étapes avant d'ouvrir", { timeout: 10_000 });
 
     await openStep(page, "La livraison");
-    await page.getByRole("radio", { name: "Tunis", exact: true }).check({ force: true });
-    await page.getByRole("checkbox", { name: /Un transporteur/ }).check({ force: true });
-    await page.getByRole("radio", { name: /DT partout/ }).check({ force: true });
+    await tick(page.getByRole("radio", { name: "Tunis", exact: true }));
+    await tick(page.getByRole("checkbox", { name: /Un transporteur/ }));
+    await tick(page.getByRole("radio", { name: /DT partout/ }));
     await expect(open).toHaveText("Encore 2 étapes avant d'ouvrir", { timeout: 10_000 });
 
     await openStep(page, "Les retours");
-    await page.getByRole("radio", { name: /Échange à 7 jours/ }).check({ force: true });
+    await tick(page.getByRole("radio", { name: /Échange à 7 jours/ }));
     await expect(open).toHaveText("Encore 1 étape avant d'ouvrir", { timeout: 10_000 });
 
     await openStep(page, "Un premier produit");

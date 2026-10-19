@@ -52,8 +52,12 @@ async def test_a_quiet_store(api, w):
 
 async def test_orders_today_against_yesterday_and_the_week(session, w):
     now = datetime.now(UTC)
-    await order_at(session, w)
-    await order_at(session, w, created=now - timedelta(days=1, minutes=5))
+    local = now.astimezone(TUNIS)
+    back = min(
+        timedelta(minutes=5), (local - local.replace(hour=0, minute=0, second=0, microsecond=0)) / 2
+    )
+    await order_at(session, w, created=now - back)
+    await order_at(session, w, created=now - timedelta(days=1) - back)
     await order_at(session, w, created=now - timedelta(days=10))
     user = await session.get_one(User, w.shop.user_id)
     g = await GlanceService(session).glance(user, now)

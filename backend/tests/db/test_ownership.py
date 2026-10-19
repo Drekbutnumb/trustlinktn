@@ -276,7 +276,9 @@ async def test_unused_codes_expire(api, signup, session):
     owner, _ = await signup(OWNER)
     challenge_id = (await start(api, owner)).json()["challenge"]["id"]
     await session.execute(
-        update(OwnershipChallenge).values(expires_at=OwnershipChallenge.created_at)
+        update(OwnershipChallenge).values(
+            expires_at=OwnershipChallenge.created_at - timedelta(minutes=1)
+        )
     )
     await session.commit()
     assert await maintenance.expire_ownership_challenges(session) == 1

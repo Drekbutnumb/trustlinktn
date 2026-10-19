@@ -297,8 +297,12 @@ The phone app needs one package each for: expo-notifications; expo-document-pick
    never a label: the label tests (website `e2e/fixtures.ts`, app `e2e-web/helpers.ts`) allow "carte(s) de
    confiance" only and still refuse any other "… de confiance" ("boutique de confiance").
 
-## Known flaky tests (to look at when there is time)
-- `backend/tests/db/test_store_today_glance.py::test_orders_today_against_yesterday_and_the_week` fails between
-  00:00 and 01:00 Tunis time: an order of its world is made one hour back and lands on yesterday.
-- Website e2e `setup.spec.ts` "a store born here" (a tile clicked while the form re-renders) and `communities.spec.ts`
-  "the reader's menu" (phone) pass on retry.
+## Known flaky tests
+All fixed on 2026-10-19:
+- `test_store_today_glance` (the hour after midnight): its two orders are now placed inside the right Tunis day.
+- `test_ownership::test_unused_codes_expire` (the database clock in WSL runs a little ahead of Windows): the code
+  expires a minute before it was created.
+- `setup.spec.ts` "a store born here": it waits for the sign-up e-mail before asking for a new code, and ticks the
+  hidden radios and checkboxes until they are checked.
+- `communities.spec.ts` "the reader's menu": it waits for the menu to finish closing before opening it again.
+- The assistant menu unit test and the guide's Arabic-arrow unit test wait for the page to settle.
