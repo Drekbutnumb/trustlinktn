@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 import { currentStep, edgeColor, STATES, STATUS_TONE, STEPS } from "../data";
 import styles from "../dispute.module.css";
-import { segmentsText, sideStats, type DeadlineLine } from "../rules";
+import { originalsWaitForReview, segmentsText, sideStats, type DeadlineLine } from "../rules";
 import type { ThreadView } from "../types";
 
 export interface BandProps {
@@ -96,9 +96,14 @@ export function Band(props: BandProps) {
     if (view.viewer === "guest") return t("band.note.guest");
     if (!party || hidden) return null;
     if (asPublic) return t("band.note.asPublic");
+    const waiting = originalsWaitForReview(view);
     if (view.viewer === "reporter")
-      return view.state === "private" ? t("band.note.reporterPrivate") : t("band.note.reporter");
-    return t("band.note.store");
+      return view.state === "private"
+        ? t("band.note.reporterPrivate")
+        : waiting
+          ? t("band.note.reporterWaiting")
+          : t("band.note.reporter");
+    return waiting ? t("band.note.storeWaiting") : t("band.note.store");
   })();
 
   return (

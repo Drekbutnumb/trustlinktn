@@ -152,13 +152,34 @@ async def test_automatic_check_results(api, signup, session):
     assert (ch.status, ch.method, ch.attempts) == ("verified", "bio_code", 3)
 
 
+async def test_code_only_in_the_page_body_waits_for_a_moderator(api, signup, session):
+    owner, _ = await signup(OWNER)
+    challenge_id = (await start(api, owner)).json()["challenge"]["id"]
+    svc = OwnershipService(session, get_crypto())
+    ch = await session.get(OwnershipChallenge, challenge_id)
+    comment = f"Commentaire d'un visiteur : {ch.code}"
+
+    await svc.record_check(ch, "blocked", None, comment)
+    assert (ch.status, ch.last_check_result) == ("pending", "blocked")
+    await svc.record_check(ch, "ok", "Vêtements femme | livraison partout", comment)
+    await session.commit()
+    assert (ch.status, ch.method, ch.last_check_result) == (
+        "pending_review",
+        "bio_code",
+        "code_in_page_body",
+    )
+    assert await svc.active_period(ch.profile_id) is None
+    mod = await make_staff(signup, session)
+    queue = (await api.get("/api/v1/moderation/ownership", headers=mod)).json()
+    assert [c["id"] for c in queue] == [challenge_id]
+
+
 async def test_owner_phone_linked_to_store(api, signup, session):
     owner, _ = await signup(OWNER)
     await verify_by_screenshot(api, signup, session, owner)
     buyer, _ = await signup(BUYER)
     r = await api.post("/api/v1/lookup/phone", json={"phone": OWNER}, headers=buyer)
     assert r.status_code == 200
-    # Same cluster now: a claim filed against the store shows up on the owner's number.
     ids = await evidence_ids(api, buyer, *DIFFERENT_PRODUCT)
     await api.post(
         "/api/v1/claims",
@@ -169,7 +190,9 @@ async def test_owner_phone_linked_to_store(api, signup, session):
     await session.commit()
     other, _ = await signup(OTHER)
     body = (await api.post("/api/v1/lookup/phone", json={"phone": OWNER}, headers=other)).json()
-    assert body["claims_by_buyers"]["under_review"] == 1
+    assert body["claims_by_buyers"]["under_review"] == 0
+    store = (await api.post("/api/v1/lookup/store", json={"url": STORE}, headers=other)).json()
+    assert store["claims_by_buyers"]["under_review"] == 1
 
 
 async def test_owner_answers_claims_against_the_store(api, signup, session):

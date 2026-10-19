@@ -58,6 +58,11 @@ CHECK_MESSAGES = {
         "We opened your page but didn't find the code. Check the bio is saved and public, "
         "then run the check again."
     ),
+    "code_in_page_body": (
+        "We found the code on your page, but not in your bio or description, where only you "
+        "can write. A moderator will check who published it; the answer comes in your "
+        "notifications."
+    ),
     "blocked": (
         "The platform didn't let our automatic check see your page. Upload a screenshot "
         "of your bio showing the code; a moderator will confirm it."

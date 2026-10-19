@@ -66,7 +66,9 @@
           "asPublic": "Vue publique : c'est exactement ce que voit une personne qui n'est pas partie au litige.",
           "reporterPrivate": "Vos originaux sont visibles par vous et les modérateurs. La boutique les verra une fois la réclamation examinée ; le public ne voit que la version masquée.",
           "reporter": "Vos originaux sont visibles par vous, la boutique et les modérateurs. Le public voit la version masquée.",
-          "store": "Vous voyez les originaux parce qu'un modérateur a approuvé la réclamation. Le public voit la version masquée."
+          "store": "Vous voyez les originaux parce qu'un modérateur a approuvé la réclamation. Le public voit la version masquée.",
+          "reporterWaiting": "Vos originaux sont visibles par vous et les modérateurs. La boutique les verra quand un modérateur aura validé la réclamation ; le public voit la version masquée.",
+          "storeWaiting": "Les originaux des preuves s'ouvrent quand un modérateur a validé la réclamation. D'ici là, seules leurs copies masquées s'ouvrent. Vous pouvez déjà répondre."
         }
       },
       "folded": {
@@ -175,7 +177,9 @@
           "asPublic": "العرض العام: هذا بالضبط ما يراه شخص ليس طرفًا في النزاع.",
           "reporterPrivate": "أصولك ظاهرة لك وللمشرفين. سيراها المتجر بعد فحص الشكوى؛ الجمهور لا يرى إلا النسخة المُخفاة.",
           "reporter": "أصولك ظاهرة لك وللمتجر وللمشرفين. الجمهور يرى النسخة المُخفاة.",
-          "store": "ترى الأصول لأن مشرفًا وافق على الشكوى. الجمهور يرى النسخة المُخفاة."
+          "store": "ترى الأصول لأن مشرفًا وافق على الشكوى. الجمهور يرى النسخة المُخفاة.",
+          "reporterWaiting": "أصولك ظاهرة لك وللمشرفين. سيراها المتجر عندما يوافق مشرف على الشكوى؛ الجمهور يرى النسخة المُخفاة.",
+          "storeWaiting": "تُفتح أصول الأدلة عندما يوافق مشرف على الشكوى. إلى ذلك الحين، لا تُفتح إلا نسخها المُخفاة. يمكنك الرد من الآن."
         }
       },
       "folded": {
@@ -284,7 +288,9 @@
           "asPublic": "Public view: this is exactly what someone who is not a party sees.",
           "reporterPrivate": "Your originals are visible to you and the moderators. The store will see them once the claim is reviewed; the public only sees the masked version.",
           "reporter": "Your originals are visible to you, the store and the moderators. The public sees the masked version.",
-          "store": "You see the originals because a moderator approved the claim. The public sees the masked version."
+          "store": "You see the originals because a moderator approved the claim. The public sees the masked version.",
+          "reporterWaiting": "Your originals are visible to you and the moderators. The store will see them once a moderator approves the claim; the public sees the masked version.",
+          "storeWaiting": "The original proofs open once a moderator approves the claim. Until then, only their masked copies open. You can already answer."
         }
       },
       "folded": {

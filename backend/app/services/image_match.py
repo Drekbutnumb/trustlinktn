@@ -227,10 +227,21 @@ async def photo_facts(
     photo first: crawl order isn't (reported stores get crawled first), so two
     unregistered stores sharing a photo count for neither (moderators still see the
     match). The victim of a copy is never flagged. Strong matches only."""
-    facts = PhotoFacts()
     if cluster_id is None:
-        return facts
-    own_profiles = set(await cluster_profile_ids(session, cluster_id))
+        return PhotoFacts()
+    return await profiles_photo_facts(
+        session,
+        await cluster_profile_ids(session, cluster_id),
+        s3_public=s3_public,
+        bucket=bucket,
+    )
+
+
+async def profiles_photo_facts(
+    session: AsyncSession, profile_ids: list[uuid.UUID], *, s3_public=None, bucket=None
+) -> PhotoFacts:
+    facts = PhotoFacts()
+    own_profiles = set(profile_ids)
     if not own_profiles:
         return facts
     photos = list(

@@ -59,6 +59,7 @@
           "mail": "Confirmez votre e-mail.",
           "done": "Votre boutique est vérifiée.",
           "review": "Un modérateur regarde votre capture d'écran.",
+          "reviewPage": "Un modérateur regarde votre page.",
           "taken": "Cette page est déjà vérifiée par quelqu'un d'autre.",
           "refused": "Un modérateur n'a pas accepté la capture.",
           "renew": "Le code a expiré.",
@@ -100,7 +101,7 @@
           },
           "post": {
             "title": "Dans une publication",
-            "text": "une publication publique, même courte."
+            "text": "une publication publique de la page : un modérateur la regarde, moins de 24 heures."
           },
           "description": {
             "title": "Dans la description",
@@ -179,10 +180,15 @@
         },
         "review": {
           "text": "Réponse en moins de 24 heures, dans vos notifications. En attendant, vous pouvez acheter comme un acheteur.",
+          "textPage": "Le code est sur votre page, mais pas dans la bio ni la description, où vous seul écrivez : un modérateur vérifie qui l'a publié. Réponse en moins de 24 heures, dans vos notifications. En attendant, vous pouvez acheter comme un acheteur.",
           "how": {
             "imported": {
               "k": "Capture importée",
               "v": "avec le code visible"
+            },
+            "found": {
+              "k": "Code lu sur la page",
+              "v": "hors de la bio et de la description"
             },
             "looks": {
               "k": "Un modérateur regarde",
@@ -329,6 +335,7 @@
           "mail": "أكّد بريدك الإلكتروني.",
           "done": "تم التحقق من متجرك.",
           "review": "مشرف يراجع لقطة الشاشة التي أرسلتها.",
+          "reviewPage": "مشرف يراجع صفحتك.",
           "taken": "هذه الصفحة تحقّق منها شخص آخر من قبل.",
           "refused": "لم يقبل المشرف لقطة الشاشة.",
           "renew": "انتهت صلاحية الرمز.",
@@ -370,7 +377,7 @@
           },
           "post": {
             "title": "في منشور",
-            "text": "منشور عام، ولو كان قصيرًا."
+            "text": "منشور عام للصفحة: يراجعه مشرف، في أقل من 24 ساعة."
           },
           "description": {
             "title": "في الوصف",
@@ -449,10 +456,15 @@
         },
         "review": {
           "text": "الرد في أقل من 24 ساعة، في إشعاراتك. في الأثناء، يمكنك الشراء مثل أي مشترٍ.",
+          "textPage": "الرمز موجود في صفحتك، لكن ليس في النبذة ولا في الوصف، حيث تكتب أنت وحدك: مشرف يتحقّق ممّن نشره. الرد في أقل من 24 ساعة، في إشعاراتك. في الأثناء، يمكنك الشراء مثل أي مشترٍ.",
           "how": {
             "imported": {
               "k": "تم استيراد اللقطة",
               "v": "والرمز ظاهر فيها"
+            },
+            "found": {
+              "k": "قُرئ الرمز في الصفحة",
+              "v": "خارج النبذة والوصف"
             },
             "looks": {
               "k": "مشرف يراجع",
@@ -599,6 +611,7 @@
           "mail": "Confirm your e-mail.",
           "done": "Your store is verified.",
           "review": "A moderator is looking at your screenshot.",
+          "reviewPage": "A moderator is looking at your page.",
           "taken": "This page is already verified by someone else.",
           "refused": "A moderator did not accept the screenshot.",
           "renew": "The code has expired.",
@@ -640,7 +653,7 @@
           },
           "post": {
             "title": "In a post",
-            "text": "a public post, even a short one."
+            "text": "a public post by the page: a moderator looks at it, less than 24 hours."
           },
           "description": {
             "title": "In the description",
@@ -719,10 +732,15 @@
         },
         "review": {
           "text": "Answer in less than 24 hours, in your notifications. Meanwhile, you can buy like any buyer.",
+          "textPage": "The code is on your page, but not in the bio or the description, where only you write: a moderator checks who posted it. Answer in less than 24 hours, in your notifications. Meanwhile, you can buy like any buyer.",
           "how": {
             "imported": {
               "k": "Screenshot imported",
               "v": "with the code visible"
+            },
+            "found": {
+              "k": "Code read on the page",
+              "v": "outside the bio and the description"
             },
             "looks": {
               "k": "A moderator looks",

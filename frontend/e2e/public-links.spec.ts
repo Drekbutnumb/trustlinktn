@@ -100,14 +100,16 @@ test("the trust card shows live facts and answers 'is it really them'", async ({
   await expect(page.locator("body")).not.toContainText(/certifi/i);
   await expectNoLabels(page);
 
-  // demo-script step 3: BestDeals' chat number is not Chic's; Chic's own number is.
   const input = page.getByTestId("card-check-input");
   await input.fill("50 610 201");
   await page.getByTestId("card-check-go").click();
   await expect(page.getByTestId("card-check-noMatch")).toBeVisible();
-  await input.fill("98 100 200");
+  await input.fill("98 100 300");
   await page.getByTestId("card-check-go").click();
   await expect(page.getByTestId("card-check-match")).toBeVisible();
+  await input.fill("98 100 200");
+  await page.getByTestId("card-check-go").click();
+  await expect(page.getByTestId("card-check-noMatch")).toBeVisible();
   // the number never travels in the URL
   expect(page.url()).not.toMatch(/98(?:%20|\+|\s)?100/);
 

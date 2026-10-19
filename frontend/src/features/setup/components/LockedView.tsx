@@ -5,7 +5,7 @@ import { Link } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 import type { StoreSetup } from "../api";
-import { CANS, heroStateOf, HOW, isTakenPage, LOCKS, MODERATOR_HREF } from "../data";
+import { CANS, heroStateOf, HOW, isPageReview, isTakenPage, LOCKS, MODERATOR_HREF } from "../data";
 import styles from "../setup.module.css";
 import { RefusalAppeal } from "./RefusalAppeal";
 import { ShopFront } from "./ShopFront";
@@ -32,12 +32,14 @@ export function LockedView({ store, name, onVerify }: LockedViewProps) {
   // a code that ran out is not shown: the window gives a new one
   const code = store.verification.state === "pending" ? store.verification.code : null;
 
-  const how = state === "locked" ? HOW[native ? "here" : "page"] : HOW[state];
+  const onPage = isPageReview(store.verification);
+  const how =
+    state === "locked" ? HOW[native ? "here" : "page"] : HOW[onPage ? "reviewPage" : state];
   const title =
     state === "locked"
       ? t(native ? "hero.locked.titleHere" : "hero.locked.titlePage", { name })
       : state === "review"
-        ? t("hero.review.title")
+        ? t(onPage ? "hero.review.titlePage" : "hero.review.title")
         : taken
           ? t("hero.refused.title")
           : t("hero.refused.titleModerator");
@@ -62,6 +64,8 @@ export function LockedView({ store, name, onVerify }: LockedViewProps) {
               <>
                 {t("hero.refused.reason", { reason })} {t("hero.refused.text")}
               </>
+            ) : onPage ? (
+              t("hero.review.textPage")
             ) : (
               t(`hero.${state}.text`)
             )}

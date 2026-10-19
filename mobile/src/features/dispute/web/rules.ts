@@ -151,6 +151,18 @@ export function flatProofs(
   return out;
 }
 
+export function maskedCopyOpens(ev: {
+  viewable: boolean;
+  shared_with_other_party: boolean;
+  mime: string;
+}): boolean {
+  return !ev.viewable && ev.shared_with_other_party && ev.mime.startsWith("image/");
+}
+
+export function originalsWaitForReview(view: Pick<ThreadView, "state">): boolean {
+  return view.state === "unverified" || view.state === "final_review";
+}
+
 /** Whole days between two ISO dates (at least 1: a dispute settled the same day took a day). */
 export function daysBetween(from: string, to: string): number {
   const ms = Date.parse(to) - Date.parse(from);

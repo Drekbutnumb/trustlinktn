@@ -41,6 +41,7 @@ from app.services.audit import audit
 from app.services.auth import ForbiddenError
 from app.services.claims import ClaimsService, ConflictError, missing_groups
 from app.services.permissions import has_verified_store, is_staff
+from app.services.redaction import EvidenceViewer
 from app.services.settings import get_setting
 
 logger = logging.getLogger(__name__)
@@ -823,8 +824,16 @@ async def draft_reply(
         + prompts.data_block(f"entry:{e.id}", mask_phones(e.text))
         for e in detail.entries
     )
+    viewer = EvidenceViewer.for_role(user.id, role, claim)
+    entry_status = {e.id: e.status for e in detail.entries}
     evidence = [
-        _evidence_line(ev, kinds, chars, f"attached to entry:{ev.entry_id}")
+        _evidence_line(
+            ev,
+            kinds,
+            chars,
+            f"attached to entry:{ev.entry_id}",
+            with_text=viewer.can_view(ev, entry_status.get(ev.entry_id)),
+        )
         for ev in thread_evidence
     ] + [_evidence_line(ev, kinds, chars, "a new file the user will attach") for ev in own]
     result = await prompts.ask(

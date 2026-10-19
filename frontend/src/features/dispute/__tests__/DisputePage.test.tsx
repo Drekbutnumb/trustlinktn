@@ -7,7 +7,7 @@ import ar from "../../../../messages/ar.json";
 import fr from "../../../../messages/fr.json";
 import { DisputePage, type DisputeActions, type DisputePageProps } from "../components/DisputePage";
 import type { ThreadView } from "../types";
-import { makeView } from "./fixtures";
+import { makeView, proof } from "./fixtures";
 
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/navigation")>();
@@ -125,6 +125,40 @@ describe("DisputePage", () => {
     renderPage(makeView({ viewer: "store", state: "private", status: "sent" }));
     expect(screen.getAllByText("Réclamation en cours d'examen").length).toBeGreaterThan(0);
     expect(screen.queryByText("Robe reçue dans une autre couleur", { selector: "h2" })).toBeNull();
+  });
+
+  it("tells the store its originals open once a moderator approved the claim", () => {
+    const waiting = makeView({ viewer: "store", state: "unverified" });
+    const blocks = waiting.blocks.map((b) =>
+      b.type === "entry"
+        ? {
+            ...b,
+            entry: {
+              ...b.entry,
+              proofs: [
+                proof(1, { src: "https://s3/redacted/1.jpg", masked: true, afterReview: true }),
+                proof(2, { afterReview: true }),
+              ],
+            },
+          }
+        : b,
+    );
+    renderPage({ ...waiting, blocks });
+    expect(screen.getByTestId("proofs-after-review")).toHaveTextContent(
+      "Les originaux s'ouvrent quand un modérateur a validé la réclamation.",
+    );
+    expect(screen.getByText(/seules leurs copies masquées s'ouvrent/)).toBeInTheDocument();
+    expect(screen.queryByText(/parce qu'un modérateur a approuvé/)).toBeNull();
+    fireEvent.click(screen.getAllByRole("button", { name: /Ouvrir la preuve P2/ })[0]);
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "Les originaux s'ouvrent quand un modérateur a validé la réclamation.",
+    );
+  });
+
+  it("says nothing about waiting once a moderator approved the claim", () => {
+    renderPage(makeView({ viewer: "store", state: "verified" }));
+    expect(screen.queryByTestId("proofs-after-review")).toBeNull();
+    expect(screen.getByText(/parce qu'un modérateur a approuvé/)).toBeInTheDocument();
   });
 
   it("opens a proof in the viewer", () => {

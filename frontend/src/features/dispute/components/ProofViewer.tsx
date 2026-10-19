@@ -207,7 +207,11 @@ function Pane({ item }: { item: ViewerProof }) {
         ) : (
           <span className="flex flex-col items-center gap-2 text-[13px] text-muted">
             <Icon name="eyeOff" size={28} strokeWidth={1.8} />
-            {proof.awaitingMask ? t("proofs.awaitingMask") : t("viewer.unavailable")}
+            {proof.awaitingMask
+              ? t("proofs.awaitingMask")
+              : proof.afterReview
+                ? t("proofs.afterReview")
+                : t("viewer.unavailable")}
           </span>
         )}
         <span className="absolute start-2.5 top-2.5 flex h-[22px] items-center rounded-xs bg-screen/75 px-2 font-mono text-[12px] font-semibold text-screen-text">
@@ -227,6 +231,9 @@ function Pane({ item }: { item: ViewerProof }) {
           date: format.dateTime(new Date(item.at), { day: "2-digit", month: "2-digit" }),
         })}
       </span>
+      {proof.afterReview && proof.src ? (
+        <span className="text-[12px] text-muted">{t("proofs.afterReview")}</span>
+      ) : null}
     </div>
   );
 }

@@ -295,8 +295,12 @@ function Pane({
         >
           <View style={{ alignItems: "center", gap: 8 }}>
             <Icon name="eyeOff" size={28} tone="muted" strokeWidth={1.8} />
-            <Text size={13} tone="muted">
-              {proof.awaitingMask ? t("proofs.awaitingMask") : t("viewer.unavailable")}
+            <Text size={13} tone="muted" align="center">
+              {proof.awaitingMask
+                ? t("proofs.awaitingMask")
+                : proof.afterReview
+                  ? t("proofs.afterReview")
+                  : t("viewer.unavailable")}
             </Text>
           </View>
           {badges}
@@ -312,6 +316,11 @@ function Pane({
           date: format.dateTime(new Date(item.at), { day: "2-digit", month: "2-digit" }),
         })}
       </Text>
+      {proof.afterReview && src ? (
+        <Text size={12} tone="muted">
+          {t("proofs.afterReview")}
+        </Text>
+      ) : null}
     </View>
   );
 }

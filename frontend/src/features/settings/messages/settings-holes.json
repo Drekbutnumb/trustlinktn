@@ -182,6 +182,7 @@
           "results": {
             "code_found": "Code trouvé : la page est vérifiée.",
             "code_not_found": "Page ouverte, mais le code n'y est pas. Vérifiez que la bio est enregistrée et publique, puis relancez.",
+            "code_in_page_body": "Le code est sur la page, mais pas dans la bio ni la description : un modérateur vérifie qui l'a publié. Réponse sous 24 heures.",
             "blocked": "La plateforme ne nous laisse pas voir la page. Importez une capture de la bio avec le code : un modérateur la regarde.",
             "not_found": "Cette page n'existe pas ou n'est pas publique. Vérifiez le lien.",
             "error": "La vérification n'a pas pu finir. Réessayez dans une minute.",
@@ -375,6 +376,7 @@
           "results": {
             "code_found": "وُجد الرمز: الصفحة موثَّقة.",
             "code_not_found": "فُتحت الصفحة لكن الرمز غير موجود. تأكّد أن السيرة محفوظة وعامة، ثم أعد التحقق.",
+            "code_in_page_body": "الرمز موجود في الصفحة، لكن ليس في النبذة ولا في الوصف: مشرف يتحقّق ممّن نشره. الرد خلال 24 ساعة.",
             "blocked": "المنصة لا تسمح لنا برؤية الصفحة. استورد لقطة للسيرة مع الرمز: يراجعها مشرف.",
             "not_found": "هذه الصفحة غير موجودة أو غير عامة. تحقّق من الرابط.",
             "error": "لم يكتمل التحقق. أعد المحاولة بعد دقيقة.",
@@ -568,6 +570,7 @@
           "results": {
             "code_found": "Code found: the page is verified.",
             "code_not_found": "The page opened, but the code is not there. Check the bio is saved and public, then run it again.",
+            "code_in_page_body": "The code is on the page, but not in the bio or the description: a moderator checks who posted it. Answer within 24 hours.",
             "blocked": "The platform does not let us see the page. Import a screenshot of the bio with the code: a moderator looks at it.",
             "not_found": "This page does not exist or is not public. Check the link.",
             "error": "The check could not finish. Try again in a minute.",

@@ -37,7 +37,9 @@
         "review": {
           "kicker": "ÉTAPE 1 SUR 3 · CHEZ UN MODÉRATEUR",
           "title": "Un modérateur regarde votre capture d'écran.",
+          "titlePage": "Un modérateur regarde votre page.",
           "text": "Réponse en moins de 24 heures, dans vos notifications. En attendant, vous pouvez acheter comme un acheteur.",
+          "textPage": "Le code est sur votre page, mais pas dans la bio ni la description, où vous seul écrivez : un modérateur vérifie qui l'a publié. Réponse en moins de 24 heures, dans vos notifications.",
           "alt": "Réessayer avec le code"
         },
         "refused": {
@@ -57,7 +59,7 @@
           },
           "publish": {
             "k": "Publiez-le sur votre page",
-            "v": "bio, publication ou description"
+            "v": "dans la bio ou la description"
           },
           "scan": {
             "k": "Le scanner le trouve",
@@ -78,6 +80,10 @@
           "imported": {
             "k": "Capture importée",
             "v": "avec le code visible"
+          },
+          "found": {
+            "k": "Code lu sur la page",
+            "v": "hors de la bio et de la description"
           },
           "looks": {
             "k": "Un modérateur regarde",
@@ -264,7 +270,9 @@
         "review": {
           "kicker": "المرحلة 1 من 3 · عند مشرف",
           "title": "مشرف يطّلع على لقطة الشاشة.",
+          "titlePage": "مشرف يراجع صفحتك.",
           "text": "الرد خلال أقل من 24 ساعة، في إشعاراتك. في الأثناء، يمكنك الشراء كأي مشترٍ.",
+          "textPage": "الرمز موجود في صفحتك، لكن ليس في النبذة ولا في الوصف، حيث تكتب أنت وحدك: مشرف يتحقّق ممّن نشره. الرد خلال أقل من 24 ساعة، في إشعاراتك.",
           "alt": "إعادة المحاولة بالرمز"
         },
         "refused": {
@@ -284,7 +292,7 @@
           },
           "publish": {
             "k": "انشره في صفحتك",
-            "v": "النبذة أو منشور أو الوصف"
+            "v": "في النبذة أو الوصف"
           },
           "scan": {
             "k": "الماسح يجده",
@@ -305,6 +313,10 @@
           "imported": {
             "k": "تم رفع اللقطة",
             "v": "والرمز ظاهر"
+          },
+          "found": {
+            "k": "قُرئ الرمز في الصفحة",
+            "v": "خارج النبذة والوصف"
           },
           "looks": {
             "k": "مشرف يطّلع عليها",
@@ -491,7 +503,9 @@
         "review": {
           "kicker": "STEP 1 OF 3 · WITH A MODERATOR",
           "title": "A moderator is looking at your screenshot.",
+          "titlePage": "A moderator is looking at your page.",
           "text": "An answer within 24 hours, in your notifications. Meanwhile, you can buy like any buyer.",
+          "textPage": "The code is on your page, but not in the bio or the description, where only you write: a moderator checks who posted it. An answer within 24 hours, in your notifications.",
           "alt": "Try again with the code"
         },
         "refused": {
@@ -511,7 +525,7 @@
           },
           "publish": {
             "k": "Post it on your page",
-            "v": "bio, a post or the description"
+            "v": "in the bio or the description"
           },
           "scan": {
             "k": "The scanner finds it",
@@ -532,6 +546,10 @@
           "imported": {
             "k": "Screenshot sent",
             "v": "with the code visible"
+          },
+          "found": {
+            "k": "Code read on the page",
+            "v": "outside the bio and the description"
           },
           "looks": {
             "k": "A moderator looks",

@@ -40,6 +40,15 @@ class _Pages(BaseHTTPRequestHandler):
                 <meta property="og:description" content="Bio: TL-7F3K9Q"></head>
                 <body><h1>Chic Store</h1><p>{BIO_TEXT}</p></body></html>""",
             )
+        elif self.path == "/wall":
+            self._send(
+                200,
+                f"""<html><head><title>Chic Store</title>
+                <meta property="og:description" content="Bio: livraison 58 wilayas"></head>
+                <body><h1>Chic Store</h1><p>{BIO_TEXT}</p>
+                <section><h2>Publications des visiteurs</h2>
+                <p>Visiteur : TL-7F3K9Q</p></section></body></html>""",
+            )
         elif self.path == "/private":
             self._send(302, "", {"Location": "/accounts/login/?next=/private"})
         elif self.path.startswith("/accounts/login/"):
@@ -61,9 +70,16 @@ def site():
 async def test_real_browser_reads_public_page(site):
     page = await fetch_page(f"{site}/store")
     assert page.result == "ok" and page.status == 200
-    assert "TL-7F3K9Q" in page.searchable_text
+    assert "TL-7F3K9Q" in page.owner_text
     assert page.screenshot and page.screenshot.startswith(b"\x89PNG")
     assert page.content_hash and len(page.content_hash) == 64
+
+
+async def test_real_browser_keeps_visitor_posts_out_of_the_owner_text(site):
+    page = await fetch_page(f"{site}/wall")
+    assert page.result == "ok"
+    assert "TL-7F3K9Q" not in page.owner_text
+    assert "TL-7F3K9Q" in page.text
 
 
 async def test_real_browser_detects_blocks(site):
@@ -75,16 +91,23 @@ async def test_real_browser_detects_blocks(site):
 # ---------- ownership check flow (fake fetcher, real DB + storage) ----------
 
 
-def fake_fetcher(result: str, text: str = "", final_url: str | None = None, profile=None):
+def fake_fetcher(
+    result: str,
+    text: str = "",
+    final_url: str | None = None,
+    profile=None,
+    body: str = BIO_TEXT,
+    title: str = "Chic Store",
+):
     async def _fetch(url: str) -> PageFetch:
         return PageFetch(
             result=result,
             url=url,
             final_url=final_url or url,
             status=200,
-            title="Chic Store",
+            title=title,
             description=text,
-            text=BIO_TEXT,
+            text=body,
             html=b"<html>snapshot</html>",
             screenshot=b"\x89PNG fake",
             profile=profile,
@@ -193,6 +216,66 @@ async def test_tiktok_bio_code_verifies(api, signup, session, checker_for):
     assert await checker_for(fetcher).run_check(challenge["id"]) == "verified"
 
 
+@pytest.mark.parametrize("where", ["bio", "description", "title"])
+async def test_code_where_only_the_owner_writes_verifies(where, api, signup, session, checker_for):
+    owner, challenge = await start_and_request(api, signup)
+    line = f"Chic Store | {challenge['code']}"
+    fetcher = fake_fetcher(
+        "ok",
+        line if where == "description" else "Vêtements femme",
+        title=line if where == "title" else "Chic Store",
+        profile={"internal_id": "7301", "handle": "chic.store.tn", "bio": line}
+        if where == "bio"
+        else None,
+    )
+    assert await checker_for(fetcher).run_check(challenge["id"]) == "verified"
+    await session.commit()
+    ch = await session.get(OwnershipChallenge, challenge["id"])
+    assert (ch.method, ch.last_check_result) == ("bio_code", "code_found")
+    assert len((await api.get("/api/v1/stores/mine", headers=owner)).json()) == 1
+
+
+async def test_code_only_in_a_visitor_post_goes_to_a_moderator(api, signup, session, checker_for):
+    from tests.db.test_ownership import make_staff
+
+    owner, challenge = await start_and_request(api, signup)
+    wall = f"{BIO_TEXT}\nPublications des visiteurs\nSalem : {challenge['code']}"
+    fetcher = fake_fetcher("ok", "Vêtements femme | livraison partout", body=wall)
+    assert await checker_for(fetcher).run_check(challenge["id"]) == "pending_review"
+    await session.commit()
+
+    ch = await session.get(OwnershipChallenge, challenge["id"])
+    assert (ch.status, ch.method, ch.last_check_result) == (
+        "pending_review",
+        "bio_code",
+        "code_in_page_body",
+    )
+    assert (await api.get("/api/v1/stores/mine", headers=owner)).json() == []
+    verified_jobs = select(func.count()).where(OutboxJob.job_type == "store.verified")
+    assert await session.scalar(verified_jobs) == 0
+
+    r = await api.get(f"/api/v1/stores/ownership/{challenge['id']}", headers=owner)
+    assert r.json()["status"] == "pending_review" and r.json()["last_check_message"]
+    r = await api.post(f"/api/v1/stores/ownership/{challenge['id']}/check", headers=owner)
+    assert r.json()["error"]["code"] == "challenge_closed"
+
+    mod = await make_staff(signup, session)
+    [item] = (await api.get("/api/v1/moderation/ownership", headers=mod)).json()
+    assert (item["id"], item["last_check_result"], item["evidence_id"]) == (
+        challenge["id"],
+        "code_in_page_body",
+        None,
+    )
+    assert item["snapshot_id"] == str(ch.snapshot_id)
+    r = await api.post(
+        f"/api/v1/moderation/ownership/{challenge['id']}/decision",
+        json={"decision": "reject", "reason": "Le code est dans un commentaire d'un visiteur"},
+        headers=mod,
+    )
+    assert r.json()["status"] == "rejected"
+    assert (await api.get("/api/v1/stores/mine", headers=owner)).json() == []
+
+
 async def test_store_bound_to_account_id_and_rename_detected(session, checker_for):
     from app.models.identity import ProfileHandleHistory
 
@@ -254,7 +337,7 @@ def test_real_browser_works_on_the_dev_server_loop(site):
     if sys.platform != "win32":
         pytest.skip("Windows event loop specific")
     page = asyncio.run(fetch_page(f"{site}/store"), loop_factory=asyncio.SelectorEventLoop)
-    assert page.result == "ok" and "TL-7F3K9Q" in page.searchable_text
+    assert page.result == "ok" and "TL-7F3K9Q" in page.owner_text
 
 
 async def test_unreachable_page_is_an_error_not_a_crash():

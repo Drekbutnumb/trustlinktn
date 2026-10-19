@@ -640,23 +640,26 @@ export function StatusScreen({
   view,
   reason,
   challengeId = null,
+  onPage = false,
 }: {
   view: StatusView;
   /** A moderator's reason (`refused_reason`). */
   reason?: string | null;
   /** The refused verification (`challenge_id`): "Faire appel" under the reason. */
   challengeId?: string | null;
+  onPage?: boolean;
 }) {
   const t = useTheme();
   const tr = useTranslations("setup.window");
   if (view === "review" || view === "taken") {
     const tone = view === "review" ? "stepBlue" : "warnText";
+    const pageReview = view === "review" && onPage;
     return (
       <View style={{ gap: 12 }} testID={`screen-${view}`}>
         <Text tone="muted" size={14.5} lineHeight={22}>
-          {tr(`${view}.text`)}
+          {pageReview ? tr("review.textPage") : tr(`${view}.text`)}
         </Text>
-        {STATUS_STEPS[view].map((step) => (
+        {STATUS_STEPS[pageReview ? "reviewPage" : view].map((step) => (
           <View
             key={step.id}
             style={{

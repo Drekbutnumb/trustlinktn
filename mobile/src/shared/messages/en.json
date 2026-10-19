@@ -2137,7 +2137,8 @@
         "taken": "This page is already verified by someone else.",
         "refused": "A moderator did not accept the screenshot.",
         "renew": "The code has expired.",
-        "start": "A code for your page."
+        "start": "A code for your page.",
+        "reviewPage": "A moderator is looking at your page."
       },
       "close": "Close",
       "closeHint": "Later (Esc)",
@@ -2175,7 +2176,7 @@
         },
         "post": {
           "title": "In a post",
-          "text": "a public post, even a short one."
+          "text": "a public post by the page: a moderator looks at it, less than 24 hours."
         },
         "description": {
           "title": "In the description",
@@ -2266,8 +2267,13 @@
           "answer": {
             "k": "The answer arrives",
             "v": "in your notifications"
+          },
+          "found": {
+            "k": "Code read on the page",
+            "v": "outside the bio and the description"
           }
-        }
+        },
+        "textPage": "The code is on your page, but not in the bio or the description, where only you write: a moderator checks who posted it. Answer in less than 24 hours, in your notifications. Meanwhile, you can buy like any buyer."
       },
       "taken": {
         "text": "If it really is your store (it changed hands, or someone took it), a moderator looks at it with you. Nothing is automatic in this case.",
@@ -2379,7 +2385,9 @@
         "kicker": "STEP 1 OF 3 · WITH A MODERATOR",
         "title": "A moderator is looking at your screenshot.",
         "text": "An answer within 24 hours, in your notifications. Meanwhile, you can buy like any buyer.",
-        "alt": "Try again with the code"
+        "alt": "Try again with the code",
+        "titlePage": "A moderator is looking at your page.",
+        "textPage": "The code is on your page, but not in the bio or the description, where only you write: a moderator checks who posted it. An answer within 24 hours, in your notifications."
       },
       "refused": {
         "kicker": "STEP 1 OF 3 · LET'S LOOK TOGETHER",
@@ -2398,7 +2406,7 @@
         },
         "publish": {
           "k": "Post it on your page",
-          "v": "bio, a post or the description"
+          "v": "in the bio or the description"
         },
         "scan": {
           "k": "The scanner finds it",
@@ -2439,6 +2447,10 @@
         "together": {
           "k": "They look with you",
           "v": "nothing is automatic here"
+        },
+        "found": {
+          "k": "Code read on the page",
+          "v": "outside the bio and the description"
         }
       }
     },
@@ -2654,7 +2666,9 @@
         "asPublic": "Public view: this is exactly what someone who is not a party sees.",
         "reporterPrivate": "Your originals are visible to you and the moderators. The store will see them once the claim is reviewed; the public only sees the masked version.",
         "reporter": "Your originals are visible to you, the store and the moderators. The public sees the masked version.",
-        "store": "You see the originals because a moderator approved the claim. The public sees the masked version."
+        "store": "You see the originals because a moderator approved the claim. The public sees the masked version.",
+        "reporterWaiting": "Your originals are visible to you and the moderators. The store will see them once a moderator approves the claim; the public sees the masked version.",
+        "storeWaiting": "The original proofs open once a moderator approves the claim. Until then, only their masked copies open. You can already answer."
       },
       "countdown": "{d} d {h} h",
       "community": "In a community",
@@ -2807,7 +2821,8 @@
         "document": "PDF document",
         "video": "Video",
         "image": "Image"
-      }
+      },
+      "afterReview": "The originals open once a moderator approves the claim."
     },
     "proposal": {
       "k": "SETTLEMENT PROPOSED · RESOLVED ONLY IF BOTH SIDES ACCEPT",
@@ -8187,7 +8202,8 @@
           "not_found": "This page does not exist or is not public. Check the link.",
           "error": "The check could not finish. Try again in a minute.",
           "other_account": "This link now opens another account. A moderator needs to look at this store.",
-          "store_already_verified": "This page is already verified by another account. Moderators handle changes of owner."
+          "store_already_verified": "This page is already verified by another account. Moderators handle changes of owner.",
+          "code_in_page_body": "The code is on the page, but not in the bio or the description: a moderator checks who posted it. Answer within 24 hours."
         }
       }
     }
@@ -9331,7 +9347,7 @@
     },
     "methods": {
       "screenshot": "Screenshot sent",
-      "bio_code": "Code in the bio (automatic)",
+      "bio_code": "Automatic page reading",
       "email": "Confirmed e-mail"
     },
     "checks": {
@@ -9341,7 +9357,8 @@
       "blocked": "Page blocked (sign-in asked)",
       "not_found": "Page not found",
       "error": "Error while opening the page",
-      "other_account": "The link leads to another account"
+      "other_account": "The link leads to another account",
+      "code_in_page_body": "Code in the page body, not in the bio"
     },
     "results": {
       "ok": "Page opened",
@@ -9439,7 +9456,8 @@
         "openNow": "Open the page now",
         "opening": "Opening the page… 10 to 30 seconds.",
         "ownedElsewhere": "Another account is the verified owner of this store: approving will be refused.",
-        "ownedByRequester": "The requester is already the verified owner of this store."
+        "ownedByRequester": "The requester is already the verified owner of this store.",
+        "pageBody": "The code is on the page, but not in the bio, the description or the name: it may come from a visitor's post or comment. Approve only if the page posted it itself."
       },
       "decisions": {
         "approve": "Approve",
@@ -9472,7 +9490,8 @@
         "codeMissing": "The code {code} does not appear on the screenshot: add it to the bio and send a new screenshot.",
         "otherPage": "The screenshot shows another page than @{handle}: send a screenshot of this page's bio.",
         "unreadable": "The screenshot is blurred or cut: the page name and the code must be readable.",
-        "codeNotOnPage": "The page @{handle} opened now does not show the code {code}: add it to the bio, then run the check again."
+        "codeNotOnPage": "The page @{handle} opened now does not show the code {code}: add it to the bio, then run the check again.",
+        "codeByVisitor": "The code {code} is in a visitor's post or comment, not in the bio of @{handle}: add it to the bio, then run the check again."
       }
     },
     "tiers": {

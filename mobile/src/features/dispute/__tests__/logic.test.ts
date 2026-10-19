@@ -224,8 +224,17 @@ describe("band words", () => {
     expect(bandNoteKey(view({ viewer: "public" }), false)).toBeNull();
     expect(bandNoteKey(view(), true)).toBe("asPublic");
     expect(bandNoteKey(view({ state: "private" }), false)).toBe("reporterPrivate");
-    expect(bandNoteKey(view({ viewer: "store" }), false)).toBe("store");
+    expect(bandNoteKey(view({ state: "verified" }), false)).toBe("reporter");
+    expect(bandNoteKey(view({ viewer: "store", state: "verified" }), false)).toBe("store");
     expect(bandNoteKey(view({ viewer: "store", state: "private" }), false)).toBeNull();
+  });
+  it("says the originals wait for a moderator after an automatic publication", () => {
+    expect(bandNoteKey(view(), false)).toBe("reporterWaiting");
+    expect(bandNoteKey(view({ viewer: "store" }), false)).toBe("storeWaiting");
+    expect(bandNoteKey(view({ viewer: "store", state: "final_review" }), false)).toBe(
+      "storeWaiting",
+    );
+    expect(bandNoteKey(view({ viewer: "store" }), true)).toBe("asPublic");
   });
   it("tags the view when there is no switch", () => {
     expect(viewTagKey(view({ viewer: "public" }))).toBe("public");

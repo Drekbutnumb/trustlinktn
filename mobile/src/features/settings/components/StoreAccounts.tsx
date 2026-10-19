@@ -504,7 +504,7 @@ function ProofStep({
         </View>
       ) : review ? (
         <Text size={14} tone="muted">
-          {t("review")}
+          {c.method === "bio_code" ? t("results.code_in_page_body") : t("review")}
         </Text>
       ) : (
         <View style={{ gap: 12 }} accessibilityLiveRegion="polite">

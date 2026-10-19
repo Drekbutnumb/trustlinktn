@@ -254,13 +254,32 @@ describe("before verification", () => {
   });
 
   it("tells a screenshot is with a moderator and offers the code again", async () => {
-    api.getMyStore.mockResolvedValue(store({ verification: verification({ state: "review" }) }));
+    api.getMyStore.mockResolvedValue(
+      store({ verification: verification({ state: "review", method: "screenshot" }) }),
+    );
     renderPage();
     expect(
       await screen.findByText("Un modérateur regarde votre capture d'écran."),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Réessayer avec le code" }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("tells a code read outside the bio is with a moderator, without a screenshot", async () => {
+    api.getMyStore.mockResolvedValue(
+      store({
+        verification: verification({
+          state: "review",
+          method: "bio_code",
+          last_check_result: "code_in_page_body",
+        }),
+      }),
+    );
+    renderPage();
+    const hero = await screen.findByTestId("setup-hero");
+    expect(within(hero).getByText("Un modérateur regarde votre page.")).toBeInTheDocument();
+    expect(within(hero).getByText("Code lu sur la page")).toBeInTheDocument();
+    expect(within(hero).queryByText(/capture/)).toBeNull();
   });
 
   it("says when the page is someone else's, and gives a moderator's reason as a quote", async () => {

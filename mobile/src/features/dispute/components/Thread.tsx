@@ -968,6 +968,17 @@ function ProofRail({
           );
         })}
       </ScrollView>
+      {proofs.some((proof) => proof.afterReview) ? (
+        <View
+          testID="proofs-after-review"
+          style={{ flexDirection: "row", alignItems: "center", gap: 6, marginHorizontal: 2 }}
+        >
+          <Icon name="padlock" size={12} tone="muted" strokeWidth={2.2} />
+          <Text size={11.5} tone="muted" style={{ flex: 1 }}>
+            {t("afterReview")}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }

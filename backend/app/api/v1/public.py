@@ -399,8 +399,8 @@ async def check_trust_card(
     slug: str, body: CheckIn, request: Request, session: DbSession, redis: RedisDep
 ) -> CheckOut:
     """Anyone, no sign-in. "Check it's really them": does this number or link belong to
-    the card's store (its links, its business number, numbers linked to it)? Match /
-    no match, never which number it is.
+    the card's store (its links, the other pages its owner verified, its business number;
+    never the owner's own number)? Match / no match, never which number it is.
 
     Errors: `404 not_found`, `429 rate_limited` (checks per hour and IP)."""
     ip = request.client.host if request.client else "unknown"

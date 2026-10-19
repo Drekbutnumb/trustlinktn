@@ -250,7 +250,15 @@ function Row({
         <span className="mt-1.5 flex flex-wrap gap-1">
           {ownedElsewhere ? <Chip variant="warn">{t("ownership.row.ownedElsewhere")}</Chip> : null}
           {check ? (
-            <Chip variant={check === "code_found" ? "green" : "neutral"}>
+            <Chip
+              variant={
+                check === "code_found"
+                  ? "green"
+                  : check === "code_in_page_body"
+                    ? "warn"
+                    : "neutral"
+              }
+            >
               {t(`checks.${check}`)}
             </Chip>
           ) : i.snapshot_id ? (

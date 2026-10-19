@@ -29,7 +29,7 @@ Access rules (project-context principle 7, 8b):
 import re
 import secrets
 import uuid
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
@@ -62,7 +62,7 @@ from app.services.business_phone import BusinessPhoneService
 from app.services.identity.normalize import mask_phone, normalize_phone
 from app.services.identity.profile_url import ParsedPhoneLink, ParsedProfile, parse_profile_url
 from app.services.identity.service import IdentityService
-from app.services.image_match import PhotoFacts, photo_facts
+from app.services.image_match import PhotoFacts, photo_facts, profiles_photo_facts
 from app.services.listing_seller.service import ListingSellerService, SellerFound
 from app.services.permissions import can_check_buyers, is_staff
 from app.services.public_disputes import (
@@ -76,6 +76,7 @@ from app.services.public_disputes import (
 )
 from app.services.sanctions import active_kinds
 from app.services.settings import get_setting
+from app.services.trust_score import SIDES, TrustScoreService
 
 if TYPE_CHECKING:
     from app.services.checks import SinceLastCheck
@@ -129,6 +130,70 @@ class SideFacts:
     by_outcome: dict[str, int] = field(default_factory=dict)
     # Public tier (describes the evidence, never the person). The score stays internal.
     tier: str = "no_reports"
+
+
+OWNER_LINKED = "owner_linked"
+_UNREVIEWED_TIERS = ("no_reports", "under_review", "under_final_review")
+
+
+def _fact_columns() -> tuple:
+    final_review = (Claim.fast_tracked_at.is_not(None) & Claim.reviewed_by.is_(None)).label(
+        "final_review"
+    )
+    unverified = (
+        Claim.unverified_published_at.is_not(None)
+        & Claim.fast_tracked_at.is_(None)
+        & Claim.reviewed_by.is_(None)
+    ).label("unverified")
+    return (
+        Claim.claim_type_code,
+        Claim.status,
+        Claim.visibility,
+        Claim.outcome_code,
+        final_review,
+        unverified,
+    )
+
+
+def _published(direction: str) -> tuple:
+    return (
+        Claim.direction == direction,
+        Claim.visibility.in_(("pending_public", "public")),
+        Claim.status != "removed_by_moderation",
+    )
+
+
+def _side_facts(rows: Iterable) -> SideFacts:
+    facts = SideFacts()
+    n: dict[str, Counter[str]] = {
+        k: Counter() for k in ("type", "status", "outcome", "pending", "final")
+    }
+    for type_code, status, visibility, outcome, in_final_review, new in rows:
+        if (visibility == "pending_public" and status == "submitted") or (
+            visibility == "public" and new
+        ):
+            facts.under_review += 1
+            n["pending"][type_code or "unclassified"] += 1
+        elif visibility == "public" and in_final_review:
+            facts.under_final_review += 1
+            n["final"][type_code or "unclassified"] += 1
+        elif visibility == "public":
+            facts.reviewed_total += 1
+            n["type"][type_code or "unclassified"] += 1
+            n["status"][status] += 1
+            if outcome:
+                n["outcome"][outcome] += 1
+    facts.by_type, facts.by_status = dict(n["type"]), dict(n["status"])
+    facts.by_outcome = dict(n["outcome"])
+    facts.under_review_by_type = dict(n["pending"])
+    facts.under_final_review_by_type = dict(n["final"])
+    return facts
+
+
+def _unreviewed_tier(facts: SideFacts) -> str:
+    if facts.under_final_review:
+        return "under_final_review"
+    return "under_review" if facts.under_review else "no_reports"
 
 
 @dataclass
@@ -592,20 +657,24 @@ class LookupService:
             limit = await get_setting(self.s, "phone_lookups_per_user_per_day")
             await hit(self.redis, f"lookup:phone:{user.id}", limit, 86_400)
 
-        cluster_id = await self._cluster_for(value_hmac, "phone")
-        seller_side = await self._facts(cluster_id, "buyer_to_seller")
+        ident_id = await self._identifier_id(value_hmac, "phone")
+        cluster_id = await self.identity.cluster_id_of(ident_id) if ident_id else None
+        part = await self._own_part(ident_id, cluster_id)
+        seller_side = await self._number_facts(cluster_id, part, "buyer_to_seller")
         buyer_side, buyer_report = None, None
         delivery_side, delivery_report = None, None
         watermark = None
         if is_self or is_staff(user):
-            buyer_side = await self._facts(cluster_id, "seller_to_buyer")
-            delivery_side = await self._facts(cluster_id, "to_delivery")
+            buyer_side = await self._number_facts(cluster_id, part, "seller_to_buyer")
+            delivery_side = await self._number_facts(cluster_id, part, "to_delivery")
         elif await can_check_buyers(self.s, user):
             # One code per lookup, on both private reports, logged below: a leaked
             # screenshot of either report traces back to this store.
             watermark = secrets.token_hex(4).upper()
-            buyer_report = await self._buyer_report(cluster_id, watermark)
-            delivery_report = await self._buyer_report(cluster_id, watermark, "to_delivery")
+            buyer_report = await self._buyer_report(cluster_id, watermark, part=part)
+            delivery_report = await self._buyer_report(
+                cluster_id, watermark, "to_delivery", part=part
+            )
 
         if is_self:
             purpose = "self_check"
@@ -614,6 +683,15 @@ class LookupService:
         else:
             purpose = "seller_check"
         await self._log(user, "phone", value_hmac, cluster_id, purpose, ip, watermark)
+        if part is None:
+            photos = await photo_facts(self.s, cluster_id)
+            commerce = await store_commerce(self.s, self.crypto, cluster_id)
+        else:
+            pages = list(
+                await self.s.scalars(select(Profile.id).where(Profile.identifier_id.in_(part)))
+            )
+            photos = await profiles_photo_facts(self.s, pages)
+            commerce = await profiles_commerce(self.s, self.crypto, pages)
         return LookupResult(
             "phone",
             mask_phone(phone),
@@ -621,8 +699,8 @@ class LookupService:
             buyer_side,
             is_self,
             buyer_report,
-            photos=await photo_facts(self.s, cluster_id),
-            commerce=await store_commerce(self.s, self.crypto, cluster_id),
+            photos=photos,
+            commerce=commerce,
             delivery_side=delivery_side,
             delivery_report=delivery_report,
         )
@@ -701,68 +779,86 @@ class LookupService:
         queries (store cards, directory, suggestions); exactly the rules of one lookup.
         A cluster without claims gets empty facts (tier no_reports)."""
         ids = list(dict.fromkeys(c for c in cluster_ids if c is not None))
-        out = {c: SideFacts() for c in ids}
         if not ids:
-            return out
-        final_review = (Claim.fast_tracked_at.is_not(None) & Claim.reviewed_by.is_(None)).label(
-            "final_review"
-        )
-        unverified = (
-            Claim.unverified_published_at.is_not(None)
-            & Claim.fast_tracked_at.is_(None)
-            & Claim.reviewed_by.is_(None)
-        ).label("unverified")
+            return {}
         rows = await self.s.execute(
-            select(
-                IdentifierLink.cluster_id,
-                Claim.claim_type_code,
-                Claim.status,
-                Claim.visibility,
-                Claim.outcome_code,
-                final_review,
-                unverified,
-            )
+            select(IdentifierLink.cluster_id, *_fact_columns())
             .join(
                 IdentifierLink,
                 (IdentifierLink.identifier_id == Claim.target_identifier_id)
                 & IdentifierLink.removed_at.is_(None),
             )
-            .where(
-                IdentifierLink.cluster_id.in_(ids),
-                Claim.direction == direction,
-                Claim.visibility.in_(("pending_public", "public")),
-                Claim.status != "removed_by_moderation",
-            )
+            .where(IdentifierLink.cluster_id.in_(ids), *_published(direction))
         )
-        counters: dict[uuid.UUID, dict[str, Counter[str]]] = {
-            c: {k: Counter() for k in ("type", "status", "outcome", "pending", "final")}
-            for c in ids
-        }
-        for cluster_id, type_code, status, visibility, outcome, in_final_review, new in rows:
-            facts, n = out[cluster_id], counters[cluster_id]
-            # "Non vérifié" counts as under review (weight 0), like the old pending rows.
-            if (visibility == "pending_public" and status == "submitted") or (
-                visibility == "public" and new
-            ):
-                facts.under_review += 1
-                n["pending"][type_code or "unclassified"] += 1
-            elif visibility == "public" and in_final_review:
-                facts.under_final_review += 1
-                n["final"][type_code or "unclassified"] += 1
-            elif visibility == "public":
-                facts.reviewed_total += 1
-                n["type"][type_code or "unclassified"] += 1
-                n["status"][status] += 1
-                if outcome:
-                    n["outcome"][outcome] += 1
-        for cluster_id, facts in out.items():
-            n = counters[cluster_id]
-            facts.by_type, facts.by_status = dict(n["type"]), dict(n["status"])
-            facts.by_outcome = dict(n["outcome"])
-            facts.under_review_by_type = dict(n["pending"])
-            facts.under_final_review_by_type = dict(n["final"])
+        grouped: dict[uuid.UUID, list] = {c: [] for c in ids}
+        for cluster_id, *row in rows:
+            grouped[cluster_id].append(row)
+        out = {c: _side_facts(grouped[c]) for c in ids}
         await self._tiers(out, direction)
         return out
+
+    async def _number_facts(
+        self, cluster_id: uuid.UUID | None, part: list[uuid.UUID] | None, direction: str
+    ) -> SideFacts:
+        if part is None:
+            return await self._facts(cluster_id, direction)
+        rows = await self.s.execute(
+            select(*_fact_columns()).where(
+                Claim.target_identifier_id.in_(part), *_published(direction)
+            )
+        )
+        facts = _side_facts(rows)
+        if not facts.reviewed_total:
+            facts.tier = _unreviewed_tier(facts)
+            return facts
+        tier = await TrustScoreService(self.s).tier_of(part, SIDES[direction])
+        facts.tier = tier if tier not in _UNREVIEWED_TIERS else "single_report"
+        return facts
+
+    async def _own_part(
+        self, ident_id: uuid.UUID | None, cluster_id: uuid.UUID | None
+    ) -> list[uuid.UUID] | None:
+        if ident_id is None or cluster_id is None:
+            return None
+        owner_edge = await self.s.scalar(
+            select(IdentifierEdge.id)
+            .where(
+                IdentifierEdge.reason_code == OWNER_LINKED,
+                IdentifierEdge.status == "active",
+                or_(
+                    IdentifierEdge.identifier_a_id == ident_id,
+                    IdentifierEdge.identifier_b_id == ident_id,
+                ),
+            )
+            .limit(1)
+        )
+        if owner_edge is None:
+            return None
+        members = set(
+            await self.s.scalars(
+                select(IdentifierLink.identifier_id).where(
+                    IdentifierLink.cluster_id == cluster_id, IdentifierLink.removed_at.is_(None)
+                )
+            )
+        )
+        edges = await self.s.execute(
+            select(IdentifierEdge.identifier_a_id, IdentifierEdge.identifier_b_id).where(
+                IdentifierEdge.status == "active",
+                IdentifierEdge.reason_code != OWNER_LINKED,
+                IdentifierEdge.identifier_a_id.in_(members),
+            )
+        )
+        near: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
+        for a, b in edges:
+            if b in members:
+                near[a].add(b)
+                near[b].add(a)
+        part, todo = {ident_id}, [ident_id]
+        while todo:
+            for other in near[todo.pop()] - part:
+                part.add(other)
+                todo.append(other)
+        return None if part >= members else sorted(part)
 
     async def _tiers(self, facts_by_cluster: dict[uuid.UUID, SideFacts], direction: str) -> None:
         # Without reviewed claims the tier follows the facts of this request, never a
@@ -772,10 +868,8 @@ class LookupService:
         for cluster_id, facts in facts_by_cluster.items():
             if facts.reviewed_total:
                 reviewed.append(cluster_id)
-            elif facts.under_final_review:
-                facts.tier = "under_final_review"
             else:
-                facts.tier = "under_review" if facts.under_review else "no_reports"
+                facts.tier = _unreviewed_tier(facts)
         if not reviewed:
             return
         side = {"buyer_to_seller": "seller", "seller_to_buyer": "buyer", "to_delivery": "delivery"}[
@@ -801,37 +895,40 @@ class LookupService:
         cluster_id: uuid.UUID | None,
         watermark: str,
         direction: str = "seller_to_buyer",
+        *,
+        part: list[uuid.UUID] | None = None,
     ) -> BuyerReport:
         """Private report for verified stores: about a buyer, or about a delivery agent
         (direction to_delivery). Reviewed claims only; never who reported."""
         if cluster_id is None:
             return BuyerReport(False, 0, 0, [], watermark)
         replied = answered_sql()  # a reply, or an outcome the buyer / agent proposed or accepted
-        rows = (
-            await self.s.execute(
-                select(
-                    Claim.incident_date,
-                    Claim.claim_type_code,
-                    Claim.status,
-                    Claim.outcome_code,
-                    Claim.claimant_user_id,
-                    replied,
-                )
-                .join(
-                    IdentifierLink,
-                    (IdentifierLink.identifier_id == Claim.target_identifier_id)
-                    & IdentifierLink.removed_at.is_(None),
-                )
-                .where(
-                    IdentifierLink.cluster_id == cluster_id,
-                    Claim.direction == direction,
-                    Claim.visibility == "public",
-                    Claim.status != "removed_by_moderation",
-                    moderator_reviewed(),
-                )
-                .order_by(Claim.incident_date.desc())
+        stmt = (
+            select(
+                Claim.incident_date,
+                Claim.claim_type_code,
+                Claim.status,
+                Claim.outcome_code,
+                Claim.claimant_user_id,
+                replied,
             )
-        ).all()
+            .where(
+                Claim.direction == direction,
+                Claim.visibility == "public",
+                Claim.status != "removed_by_moderation",
+                moderator_reviewed(),
+            )
+            .order_by(Claim.incident_date.desc())
+        )
+        if part is None:
+            stmt = stmt.join(
+                IdentifierLink,
+                (IdentifierLink.identifier_id == Claim.target_identifier_id)
+                & IdentifierLink.removed_at.is_(None),
+            ).where(IdentifierLink.cluster_id == cluster_id)
+        else:
+            stmt = stmt.where(Claim.target_identifier_id.in_(part))
+        rows = (await self.s.execute(stmt)).all()
         items = [
             BuyerReportItem(
                 month=incident.strftime("%Y-%m"),
@@ -845,10 +942,15 @@ class LookupService:
         reporters = {row[4] for row in rows}
         # Reviewed claims only: without any, the tier never says "under review"
         # (that would reveal a claim no moderator has seen yet).
-        tier = (await self._facts(cluster_id, direction)).tier if items else "no_reports"
-        positive = await buyer_commerce(
-            self.s, cluster_id if direction == "seller_to_buyer" else None
+        tier = (
+            (await self._number_facts(cluster_id, part, direction)).tier if items else "no_reports"
         )
+        if direction != "seller_to_buyer":
+            positive = BuyerCommerce()
+        elif part is None:
+            positive = await buyer_commerce(self.s, cluster_id)
+        else:
+            positive = await numbers_buyer_commerce(self.s, part)
         return BuyerReport(
             bool(items),
             len(items),
@@ -1072,7 +1174,10 @@ class LookupService:
 # After LookupService on purpose: commerce_facts imports modules that import lookup.
 from app.services.carrier_stats import CarrierStats, carrier_stats  # noqa: E402
 from app.services.commerce_facts import (  # noqa: E402
+    BuyerCommerce,
     StoreCommerce,
     buyer_commerce,
+    numbers_buyer_commerce,
+    profiles_commerce,
     store_commerce,
 )

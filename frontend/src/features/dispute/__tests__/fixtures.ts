@@ -9,6 +9,7 @@ export function proof(number: number, extra: Partial<Proof> = {}): Proof {
     awaitingMask: false,
     masked: false,
     file: "image",
+    afterReview: false,
     ...extra,
   };
 }

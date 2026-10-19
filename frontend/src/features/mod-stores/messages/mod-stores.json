@@ -40,12 +40,13 @@
       },
       "methods": {
         "screenshot": "Capture d'écran envoyée",
-        "bio_code": "Code dans la bio (automatique)",
+        "bio_code": "Lecture automatique de la page",
         "email": "E-mail confirmé"
       },
       "checks": {
         "code_found": "Code trouvé sur la page",
         "code_not_found": "Page ouverte, code absent",
+        "code_in_page_body": "Code dans le corps de la page, pas dans la bio",
         "store_already_verified": "Boutique déjà vérifiée par un autre compte",
         "blocked": "Page bloquée (connexion demandée)",
         "not_found": "Page introuvable",
@@ -148,7 +149,8 @@
           "openNow": "Ouvrir la page maintenant",
           "opening": "Ouverture de la page… 10 à 30 secondes.",
           "ownedElsewhere": "Un autre compte est le propriétaire vérifié de cette boutique : l'approbation sera refusée.",
-          "ownedByRequester": "Le demandeur est déjà le propriétaire vérifié de cette boutique."
+          "ownedByRequester": "Le demandeur est déjà le propriétaire vérifié de cette boutique.",
+          "pageBody": "Le code est sur la page, mais ni dans la bio, ni dans la description, ni dans le nom : il peut venir d'une publication ou d'un commentaire d'un visiteur. Approuvez seulement si la page l'a publié elle-même."
         },
         "decisions": {
           "approve": "Approuver",
@@ -181,7 +183,8 @@
           "codeMissing": "Le code {code} n'apparaît pas sur la capture : ajoutez-le dans la bio et envoyez une nouvelle capture.",
           "otherPage": "La capture montre une autre page que @{handle} : envoyez une capture de la bio de cette page.",
           "unreadable": "La capture est floue ou coupée : le nom de la page et le code doivent être lisibles.",
-          "codeNotOnPage": "La page @{handle} ouverte maintenant ne montre pas le code {code} : ajoutez-le dans la bio puis relancez la vérification."
+          "codeNotOnPage": "La page @{handle} ouverte maintenant ne montre pas le code {code} : ajoutez-le dans la bio puis relancez la vérification.",
+          "codeByVisitor": "Le code {code} est dans une publication ou un commentaire d'un visiteur, pas dans la bio de @{handle} : ajoutez-le dans la bio puis relancez la vérification."
         }
       },
       "tiers": {
@@ -355,12 +358,13 @@
       },
       "methods": {
         "screenshot": "لقطة شاشة مُرسلة",
-        "bio_code": "رمز في النبذة (آلي)",
+        "bio_code": "قراءة آلية للصفحة",
         "email": "بريد إلكتروني مؤكَّد"
       },
       "checks": {
         "code_found": "وُجد الرمز في الصفحة",
         "code_not_found": "فُتحت الصفحة، الرمز غير موجود",
+        "code_in_page_body": "الرمز في متن الصفحة، ليس في النبذة",
         "store_already_verified": "متجر متحقَّق منه من حساب آخر",
         "blocked": "صفحة محجوبة (تطلب تسجيل الدخول)",
         "not_found": "الصفحة غير موجودة",
@@ -463,7 +467,8 @@
           "openNow": "فتح الصفحة الآن",
           "opening": "جارٍ فتح الصفحة… من 10 إلى 30 ثانية.",
           "ownedElsewhere": "حساب آخر هو المالك المتحقَّق منه لهذا المتجر: سيُرفض القبول.",
-          "ownedByRequester": "صاحب الطلب هو أصلًا المالك المتحقَّق منه لهذا المتجر."
+          "ownedByRequester": "صاحب الطلب هو أصلًا المالك المتحقَّق منه لهذا المتجر.",
+          "pageBody": "الرمز موجود في الصفحة، لكن ليس في النبذة ولا في الوصف ولا في الاسم: قد يكون من منشور أو تعليق لزائر. لا تقبل إلا إذا نشرته الصفحة بنفسها."
         },
         "decisions": {
           "approve": "قبول",
@@ -496,7 +501,8 @@
           "codeMissing": "الرمز {code} لا يظهر على لقطة الشاشة: أضِفه إلى النبذة وأرسل لقطة جديدة.",
           "otherPage": "لقطة الشاشة تُظهر صفحة غير @{handle}: أرسل لقطة لنبذة هذه الصفحة.",
           "unreadable": "لقطة الشاشة غير واضحة أو مقطوعة: يجب أن يكون اسم الصفحة والرمز مقروءين.",
-          "codeNotOnPage": "صفحة @{handle} المفتوحة الآن لا تُظهر الرمز {code}: أضِفه إلى النبذة ثمّ أعد التحقّق."
+          "codeNotOnPage": "صفحة @{handle} المفتوحة الآن لا تُظهر الرمز {code}: أضِفه إلى النبذة ثمّ أعد التحقّق.",
+          "codeByVisitor": "الرمز {code} موجود في منشور أو تعليق لزائر، وليس في نبذة @{handle}: أضِفه إلى النبذة ثمّ أعد التحقّق."
         }
       },
       "tiers": {
@@ -670,12 +676,13 @@
       },
       "methods": {
         "screenshot": "Screenshot sent",
-        "bio_code": "Code in the bio (automatic)",
+        "bio_code": "Automatic page reading",
         "email": "Confirmed e-mail"
       },
       "checks": {
         "code_found": "Code found on the page",
         "code_not_found": "Page opened, no code",
+        "code_in_page_body": "Code in the page body, not in the bio",
         "store_already_verified": "Store already verified by another account",
         "blocked": "Page blocked (sign-in asked)",
         "not_found": "Page not found",
@@ -778,7 +785,8 @@
           "openNow": "Open the page now",
           "opening": "Opening the page… 10 to 30 seconds.",
           "ownedElsewhere": "Another account is the verified owner of this store: approving will be refused.",
-          "ownedByRequester": "The requester is already the verified owner of this store."
+          "ownedByRequester": "The requester is already the verified owner of this store.",
+          "pageBody": "The code is on the page, but not in the bio, the description or the name: it may come from a visitor's post or comment. Approve only if the page posted it itself."
         },
         "decisions": {
           "approve": "Approve",
@@ -811,7 +819,8 @@
           "codeMissing": "The code {code} does not appear on the screenshot: add it to the bio and send a new screenshot.",
           "otherPage": "The screenshot shows another page than @{handle}: send a screenshot of this page's bio.",
           "unreadable": "The screenshot is blurred or cut: the page name and the code must be readable.",
-          "codeNotOnPage": "The page @{handle} opened now does not show the code {code}: add it to the bio, then run the check again."
+          "codeNotOnPage": "The page @{handle} opened now does not show the code {code}: add it to the bio, then run the check again.",
+          "codeByVisitor": "The code {code} is in a visitor's post or comment, not in the bio of @{handle}: add it to the bio, then run the check again."
         }
       },
       "tiers": {

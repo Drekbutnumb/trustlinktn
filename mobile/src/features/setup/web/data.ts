@@ -42,6 +42,10 @@ export function heroStateOf(verification: StoreVerification): HeroState {
   return "locked";
 }
 
+export function isPageReview(verification: StoreVerification): boolean {
+  return verification.state === "review" && verification.method === "bio_code";
+}
+
 /** The header chip next to the store's name. */
 export type ChipState = "open" | "preparing" | "review" | "locked";
 
@@ -72,6 +76,7 @@ export type HowKey =
   | "type"
   | "badge"
   | "imported"
+  | "found"
   | "looks"
   | "answer"
   | "other"
@@ -79,7 +84,7 @@ export type HowKey =
   | "together";
 
 export const HOW: Record<
-  "page" | "here" | "review" | "refused",
+  "page" | "here" | "review" | "reviewPage" | "refused",
   readonly { key: HowKey; mark: string }[]
 > = {
   page: [
@@ -94,6 +99,11 @@ export const HOW: Record<
   ],
   review: [
     { key: "imported", mark: "✓" },
+    { key: "looks", mark: "2" },
+    { key: "answer", mark: "3" },
+  ],
+  reviewPage: [
+    { key: "found", mark: "✓" },
     { key: "looks", mark: "2" },
     { key: "answer", mark: "3" },
   ],

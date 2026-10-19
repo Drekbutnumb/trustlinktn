@@ -10,7 +10,7 @@ import type { ThemeColors } from "@/theme";
 
 import { LOOKUP_KEY, MIN_TEXT, PROOF_TYPES, STATUS_TOKEN, type LookupList } from "./data";
 import type { EntryType } from "./web/api";
-import type { NextPlan } from "./web/rules";
+import { originalsWaitForReview, type NextPlan } from "./web/rules";
 import type { Side, ThreadView, Turn, Viewer } from "./web/types";
 
 /** What the reader writes now (website `ComposerKind`). */
@@ -196,13 +196,23 @@ export function waitWords(
 export function bandNoteKey(
   view: Pick<ThreadView, "viewer" | "state">,
   asPublic: boolean,
-): "guest" | "asPublic" | "reporterPrivate" | "reporter" | "store" | null {
+):
+  | "guest"
+  | "asPublic"
+  | "reporterPrivate"
+  | "reporter"
+  | "reporterWaiting"
+  | "store"
+  | "storeWaiting"
+  | null {
   const hidden = view.state === "private" && view.viewer !== "reporter";
   if (view.viewer === "guest") return "guest";
   if (!partyOf(view.viewer) || hidden) return null;
   if (asPublic) return "asPublic";
-  if (view.viewer === "reporter") return view.state === "private" ? "reporterPrivate" : "reporter";
-  return "store";
+  const waiting = originalsWaitForReview(view);
+  if (view.viewer === "reporter")
+    return view.state === "private" ? "reporterPrivate" : waiting ? "reporterWaiting" : "reporter";
+  return waiting ? "storeWaiting" : "store";
 }
 
 /** The band's tag when there is no Originaux / Vue publique switch (`dispute.band.viewTag.*`). */

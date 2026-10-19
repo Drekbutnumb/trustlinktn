@@ -226,20 +226,29 @@ class OwnershipService:
     # ---------- automatic check result (browser automation, 8c) ----------
 
     async def record_check(
-        self, challenge: OwnershipChallenge, result: str, page_text: str | None
+        self,
+        challenge: OwnershipChallenge,
+        result: str,
+        owner_text: str | None,
+        body_text: str | None = None,
     ) -> OwnershipChallenge:
         """result: ok | blocked | not_found | error. Grants ownership if the code is there."""
         challenge.attempts += 1
         challenge.last_checked_at = datetime.now(UTC)
-        if result == "ok" and page_text is not None and code_in_text(challenge.code, page_text):
+        in_owner_text = owner_text is not None and code_in_text(challenge.code, owner_text)
+        in_body = body_text is not None and code_in_text(challenge.code, body_text)
+        if result == "ok" and (in_owner_text or in_body):
             challenge.method = "bio_code"
             if await self._other_owner_period(challenge):
                 # Someone verified this store meanwhile: a moderator handles disputes.
                 challenge.last_check_result = "store_already_verified"
                 challenge.status = "failed"
-            else:
+            elif in_owner_text:
                 challenge.last_check_result = "code_found"
                 await self._grant(challenge, decided_by=None)
+            else:
+                challenge.last_check_result = "code_in_page_body"
+                challenge.status = "pending_review"
         else:
             challenge.last_check_result = "code_not_found" if result == "ok" else result
             challenge.status = "pending"  # user can retry or fall back to a screenshot

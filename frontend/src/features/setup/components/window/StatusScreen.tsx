@@ -22,22 +22,29 @@ export interface StatusScreenProps {
   reason?: string | null;
   /** The refused verification (`challenge_id`): "Faire appel" under the reason. */
   challengeId?: string | null;
+  onPage?: boolean;
 }
 
-export function StatusScreen({ view, reason, challengeId = null }: StatusScreenProps) {
+export function StatusScreen({
+  view,
+  reason,
+  challengeId = null,
+  onPage = false,
+}: StatusScreenProps) {
   const t = useTranslations("setup.window");
 
   if (view === "review" || view === "taken") {
     const tone: CSSVarStyle = {
       "--tc": view === "review" ? "var(--step-blue)" : "var(--warn-text)",
     };
+    const pageReview = view === "review" && onPage;
     return (
-      <div data-screen={view} style={tone}>
+      <div data-screen={view} data-on-page={pageReview ? "" : undefined} style={tone}>
         <p className="m-0 max-w-[580px] text-[15px] leading-[1.6] text-muted">
-          {t(`${view}.text`)}
+          {pageReview ? t("review.textPage") : t(`${view}.text`)}
         </p>
         <ol className="m-0 mt-5 grid list-none grid-cols-3 gap-2.5 p-0 max-sm:grid-cols-1">
-          {STATUS_STEPS[view].map((step) => (
+          {STATUS_STEPS[pageReview ? "reviewPage" : view].map((step) => (
             <li
               key={step.id}
               className="flex flex-col gap-[3px] rounded-strip border border-line bg-input py-3 ps-3.5 pe-3"

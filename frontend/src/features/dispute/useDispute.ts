@@ -14,6 +14,7 @@ import {
   type PublicCard,
   type PublicThread,
 } from "./api";
+import { maskedCopyOpens } from "./rules";
 
 /** A claim's uuid (the parties' link) or a public case number (`TL-2026-0143`). */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -25,7 +26,7 @@ export interface DisputeData {
   pub: PublicThread | null;
   /** The same store's (or company's) other public disputes. */
   others: PublicCard[];
-  /** Evidence id → a short-lived link to the original. */
+  /** Evidence id → a short-lived link to the original, or to its masked copy. */
   proofUrls: Record<string, string>;
 }
 
@@ -37,13 +38,17 @@ export type DisputeState =
   | { status: "ready"; data: DisputeData };
 
 async function proofLinks(claim: ClaimDetail | null, signal: AbortSignal) {
-  const ids = (claim?.entries ?? []).flatMap((e) =>
-    e.evidence.filter((ev) => ev.viewable).map((ev) => ev.id),
+  const wanted = (claim?.entries ?? []).flatMap((e) =>
+    e.evidence
+      .filter((ev) => ev.viewable || maskedCopyOpens(ev))
+      .map((ev) => ({ id: ev.id, variant: ev.viewable ? undefined : ("redacted" as const) })),
   );
-  const links = await Promise.allSettled(ids.map((id) => getProofUrl(id, signal)));
+  const links = await Promise.allSettled(
+    wanted.map(({ id, variant }) => getProofUrl(id, signal, variant)),
+  );
   const out: Record<string, string> = {};
   links.forEach((r, i) => {
-    if (r.status === "fulfilled") out[ids[i]] = r.value;
+    if (r.status === "fulfilled") out[wanted[i].id] = r.value;
   });
   return out;
 }

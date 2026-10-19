@@ -63,10 +63,14 @@ export async function getOtherDisputes(
 }
 
 /** A short-lived link to a proof the reader may open (the original for a party). */
-export async function getProofUrl(evidenceId: string, signal?: AbortSignal): Promise<string> {
+export async function getProofUrl(
+  evidenceId: string,
+  signal?: AbortSignal,
+  variant?: "redacted",
+): Promise<string> {
   const out = await unwrap(
     api.GET("/api/v1/evidence/{evidence_id}/view", {
-      params: { path: { evidence_id: evidenceId } },
+      params: { path: { evidence_id: evidenceId }, query: variant ? { variant } : {} },
       signal,
     }),
   );

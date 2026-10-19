@@ -20730,7 +20730,7 @@
      "public pages"
     ],
     "summary": "Check it's really this store",
-    "description": "Anyone, no sign-in. \"Check it's really them\": does this number or link belong to\nthe card's store (its links, its business number, numbers linked to it)? Match /\nno match, never which number it is.\n\nErrors: `404 not_found`, `429 rate_limited` (checks per hour and IP).",
+    "description": "Anyone, no sign-in. \"Check it's really them\": does this number or link belong to\nthe card's store (its links, the other pages its owner verified, its business number;\nnever the owner's own number)? Match / no match, never which number it is.\n\nErrors: `404 not_found`, `429 rate_limited` (checks per hour and IP).",
     "operationId": "checkTrustCard",
     "parameters": [
      {

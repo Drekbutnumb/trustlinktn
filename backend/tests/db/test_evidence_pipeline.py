@@ -266,7 +266,11 @@ async def test_view_rules(api, processed, signup, session):
     seller, _ = await signup(SELLER)  # the respondent
     # Still in moderation: the other party doesn't see the claim, nor its evidence.
     assert (await api.get(url, headers=seller)).status_code == 404
-    await session.execute(update(Claim).values(status="awaiting_response", visibility="public"))
+    mod = await make_staff(signup, session)
+    mod_id = await session.scalar(select(User.id).where(User.role_code == "moderator"))
+    await session.execute(
+        update(Claim).values(status="awaiting_response", visibility="public", reviewed_by=mod_id)
+    )
     await session.commit()
     r = await api.get(url, headers=seller)  # approved: the reported side sees the original
     assert r.status_code == 200 and f"/evidence/{ev_id}" in r.json()["url"]
@@ -274,7 +278,6 @@ async def test_view_rules(api, processed, signup, session):
     r = await api.get(f"{url}?variant=redacted", headers=seller)
     assert r.json()["error"]["code"] == "not_published"  # blurring is optional
 
-    mod = await make_staff(signup, session)
     assert (
         await api.post(f"/api/v1/moderation/evidence/{ev_id}/publish", headers=mod)
     ).status_code == 200

@@ -4,6 +4,8 @@ import type { OwnershipItem, Score } from "../api";
 import {
   breakdownOf,
   canConfirm,
+  CHECK_RESULTS,
+  isPageBody,
   known,
   looksLikeLink,
   looksLikeUuid,
@@ -150,6 +152,15 @@ describe("the queue", () => {
     expect(SHORTCUTS.ownership.map((s) => s.id)).toEqual(["move", "open", "approve", "reject"]);
     expect(OWNERSHIP_REASONS.approve.length).toBeGreaterThan(0);
     expect(OWNERSHIP_REASONS.reject.length).toBeGreaterThan(0);
+  });
+
+  it("flags a code the automation read outside the bio, never a screenshot", () => {
+    const body = { method: "bio_code", last_check_result: "code_in_page_body" } as const;
+    expect(isPageBody(item({ ...body, evidence_id: null }))).toBe(true);
+    expect(isPageBody(item({ last_check_result: "code_in_page_body" }))).toBe(false);
+    expect(isPageBody(item({ method: "bio_code", last_check_result: "code_found" }))).toBe(false);
+    expect(known(CHECK_RESULTS, "code_in_page_body")).toBe("code_in_page_body");
+    expect(OWNERSHIP_REASONS.reject).toContain("codeByVisitor");
   });
 });
 

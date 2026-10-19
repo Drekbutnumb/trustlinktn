@@ -905,6 +905,15 @@ function ProofRail({ proofs, onOpen }: { proofs: Proof[]; onOpen: (proof: Proof)
           </button>
         ))}
       </div>
+      {proofs.some((proof) => proof.afterReview) ? (
+        <p
+          data-testid="proofs-after-review"
+          className="mx-0.5 mt-2 mb-0 flex items-center gap-1.5 text-[11.5px] text-muted"
+        >
+          <Icon name="padlock" size={12} strokeWidth={2.2} />
+          {t("afterReview")}
+        </p>
+      ) : null}
     </div>
   );
 }

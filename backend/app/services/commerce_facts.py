@@ -67,10 +67,15 @@ class BuyerCommerce:
 async def store_commerce(
     session: AsyncSession, crypto, cluster_id: uuid.UUID | None
 ) -> StoreCommerce:
-    facts = StoreCommerce()
     if cluster_id is None:
-        return facts
-    profiles = await cluster_profile_ids(session, cluster_id)
+        return StoreCommerce()
+    return await profiles_commerce(session, crypto, await cluster_profile_ids(session, cluster_id))
+
+
+async def profiles_commerce(
+    session: AsyncSession, crypto, profiles: list[uuid.UUID]
+) -> StoreCommerce:
+    facts = StoreCommerce()
     if not profiles:
         return facts
     facts.orders_delivered_confirmed, facts.distinct_buyers = await finished_orders(
@@ -92,12 +97,25 @@ async def buyer_commerce(session: AsyncSession, cluster_id: uuid.UUID | None) ->
                 (IdentifierLink.identifier_id == Order.buyer_identifier_id)
                 & IdentifierLink.removed_at.is_(None),
             )
-            .where(
-                IdentifierLink.cluster_id == cluster_id,
-                Order.status == "delivered",
-                Order.buyer_confirmed_at.is_not(None),
-            )
+            .where(IdentifierLink.cluster_id == cluster_id, *_confirmed_delivery())
         )
     ).one()
     facts.orders_delivered_confirmed, facts.stores = row[0], row[1]
     return facts
+
+
+async def numbers_buyer_commerce(
+    session: AsyncSession, identifier_ids: list[uuid.UUID]
+) -> BuyerCommerce:
+    row = (
+        await session.execute(
+            select(func.count(), func.count(func.distinct(Order.store_profile_id))).where(
+                Order.buyer_identifier_id.in_(identifier_ids), *_confirmed_delivery()
+            )
+        )
+    ).one()
+    return BuyerCommerce(orders_delivered_confirmed=row[0], stores=row[1])
+
+
+def _confirmed_delivery() -> tuple[ColumnElement[bool], ...]:
+    return Order.status == "delivered", Order.buyer_confirmed_at.is_not(None)

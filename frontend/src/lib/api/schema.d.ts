@@ -7332,8 +7332,8 @@ export interface paths {
         /**
          * Check it's really this store
          * @description Anyone, no sign-in. "Check it's really them": does this number or link belong to
-         *     the card's store (its links, its business number, numbers linked to it)? Match /
-         *     no match, never which number it is.
+         *     the card's store (its links, the other pages its owner verified, its business number;
+         *     never the owner's own number)? Match / no match, never which number it is.
          *
          *     Errors: `404 not_found`, `429 rate_limited` (checks per hour and IP).
          */

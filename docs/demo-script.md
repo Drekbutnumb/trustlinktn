@@ -89,7 +89,7 @@ seed, or `POST /api/v1/admin/users/{id}/role` as admin. A new story = one `scene
    - Same result with the old handle `@bestdeals.demo`: renaming doesn't erase history.
    - Compare `instagram.com/chic.store.demo`: tier **resolved** (refunded), 6 originals registered, 7 confirmed orders, ratings.
 2. **Identity graph**: signed in as a buyer, `POST /lookup/phone` with `52 610 202` (the number on the parcel label) → same corroborated history: the chat number, the parcel number and the TikTok store are one cluster.
-3. **"Check it's really them"**: Chic's trust card (cheat sheet "Step 3": web page `/c/<slug>`, API `GET /public/cards/<slug>`) → `POST /public/cards/<slug>/check` with `50 610 201` (BestDeals' chat number) → **no match**; with `98 100 200` → **match**. The QR (`/public/cards/<slug>/qr.png`) opens the card on a phone (needs `PUBLIC_BASE_URL` = LAN IP); `/public/cards/<slug>/story.png` is the same card as an Instagram story the store can post.
+3. **"Check it's really them"**: Chic's trust card (cheat sheet "Step 3": web page `/c/<slug>`, API `GET /public/cards/<slug>`) → `POST /public/cards/<slug>/check` with `50 610 201` (BestDeals' chat number) → **no match**; with `98 100 300` (Chic's business number) → **match**; with `98 100 200` (chic_owner's own sign-in number) → **no match**: the card confirms only what the store shows (its pages, its business number), never the owner's private number. The same private number looked up signed in (`POST /lookup/phone`) shows only its own facts, not the store's. The QR (`/public/cards/<slug>/qr.png`) opens the card on a phone (needs `PUBLIC_BASE_URL` = LAN IP); `/public/cards/<slug>/story.png` is the same card as an Instagram story the store can post.
 4. **Store checks a buyer before shipping**: as `chic_owner`, `POST /orders` for buyer `29 510 107` → the automatic buyer check shows **2 refused parcels from 2 different stores** (tier "multiple reports": each store has its own proof); the WhatsApp link opens the order message.
 5. **File a claim → moderation → WhatsApp**:
    - As a buyer, upload each evidence file: `POST /evidence/uploads` → PUT the file to the returned `upload_url` → `POST /evidence/{id}/complete` (the worker then processes it: face boxes, fingerprint).
@@ -104,7 +104,7 @@ seed, or `POST /api/v1/admin/users/{id}/role` as admin. A new story = one `scene
    - "Not answered" is not final: as `buyer_problem`, reply with evidence to a refused-parcel claim (cheat sheet "Step 11") → it reopens as **disputed** and the store is notified.
 8. **Order → receipt → review**: as `chic_owner`, the order-book order in transit to `buyer_salma` (cheat sheet "Step 8"): its page `/orders/<id>?as=store` → "Livré" → "Reçu PDF" (the receipt number; the public page `/r/<number>` shows it is authentic). As `buyer_salma`: Mes commandes › the order → "Oui, je l'ai reçu" → "Noter la boutique" (stars, "comme annoncé", a text: the same review as a Marché order) → as `chic_owner`, answer it once (Réputation). The API under it: `POST /orders/{id}/status`, `/receipt`, `POST /me/orders/{id}/review`. Public list with the store's replies: `GET /public/stores/ratings?url=instagram.com/chic.store.demo`. Already seeded: buyer_amira's order has a receipt, a rating and the store's reply.
 9. **Admin** (your number): `/admin/stats` dashboard, `/admin/settings` (change a threshold live, then `POST /admin/scores/recompute-all` so every store is re-scored now instead of at night), `/admin/audit` (every moderator action logged).
-10. **Store ownership**: as `moderator`, `GET /moderation/ownership` → `newshop_owner`'s screenshot shows the code in the bio → approve. Live with TikTok (if you have an account): `POST /stores/ownership` with your TikTok link, put the code in your bio, `POST .../check` → verified automatically by browser automation.
+10. **Store ownership**: as `moderator`, `GET /moderation/ownership` → `newshop_owner`'s screenshot shows the code in the bio → approve. Live with TikTok (if you have an account): `POST /stores/ownership` with your TikTok link, put the code in your bio, `POST .../check` → verified automatically by browser automation. Only the bio, the description and the page's name count automatically (only the owner writes there): a code found only elsewhere on the page, such as a visitor's post or comment, never verifies the store; the request goes to Modération › Boutiques with "Code dans le corps de la page, pas dans la bio", and the owner reads "Un modérateur regarde votre page."
 
 11. **Delivery problems** (the Tunisian pain point): `POST /lookup/carrier` `{"carrier": "colisexpress"}` → public reports (COD not paid back, one settled "cash paid back" by ColisExpress's representative) + stats from real orders (delivery rate, average days). Then, as `moderator`, `GET /moderation/claims/{id}` with the refused-parcel claim (cheat sheet "Step 11"): the **linked claim** shows the buyer reported the ColisExpress agent with call logs and a storyline. As a verified store, `POST /lookup/phone` with the agent `53 700 301` → private agent report; as a regular buyer → nothing (agents are never public).
 
@@ -153,9 +153,16 @@ seed, or `POST /api/v1/admin/users/{id}/role` as admin. A new story = one `scene
      written reason, the store's other disputes. Nothing names the buyer: "Acheteur".
    - Open the *Non vérifié* (Promo Nabeul) and *Revue finale* (Montres Sousse) cases: same page, other state
      badge; neither counts in the store's level yet.
+   - As `promo_owner`, open the *Non vérifié* Promo Nabeul case: the store can already answer, but the
+     buyer's proofs stay closed with "Les originaux s'ouvrent quand un modérateur a validé la réclamation."
+     (only a masked copy a moderator confirmed opens). After a moderator's final review ("confirm"), the
+     same page opens the originals. An automatic publication never shows the originals to the reported side.
    - As `mode_owner`, open the same Mode Sfax link: "Réclamations sur votre boutique" (a buyer reading a store's claim about her sees "Réclamations à votre sujet"), the originals,
      "Originaux / Vue publique", and "Faire appel" (7 days, once). As the reporter of an open dispute whose
      turn it is: the composer (proof required, "Aperçu public" before publishing, label words refused).
+     Write "Le livreur Mohamed Trabelsi a appelé M. Gharbi" in it: "Aperçu public" shows both names as
+     dark bars ("Le livreur ••• a appelé M. •••"), without any AI key (known first names, "Ben …", the
+     words after "M.", "Mme", "Si", "السيد"); the store's name stays readable.
 
 20. **The home** (web app `/home`):
    - Signed out: the public disputes grouped by day (spread over days and weeks, by their own dates), the three states, masked names and numbers, "Voir plus"

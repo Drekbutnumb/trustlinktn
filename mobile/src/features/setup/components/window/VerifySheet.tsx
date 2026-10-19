@@ -25,7 +25,7 @@ import { platformName, retryLeft } from "../../logic";
 import { CODE_LENGTH } from "../../web/components/window/data";
 import { useNow } from "../../web/components/window/useNow";
 import { currentStep, kindOf, stepCount, type WindowView } from "../../web/components/window/view";
-import { MODERATOR_HREF } from "../../web/data";
+import { isPageReview, MODERATOR_HREF } from "../../web/data";
 import type { VerificationWindowProps } from "../../web/types";
 import {
   CheckingScreen,
@@ -64,6 +64,7 @@ function VerifyContent({
   const { view } = flow;
   const verification = store.verification;
   const code = verification.code ?? flow.lastCode ?? "";
+  const onPage = isPageReview(verification);
 
   const platform = platformName(reference.data, store.profile?.platform, locale);
   const handle = store.profile?.handle ? `@${store.profile.handle}` : (store.profile?.url ?? "");
@@ -153,6 +154,7 @@ function VerifyContent({
           view={view as StatusView}
           reason={verification.refused_reason}
           challengeId={verification.state === "refused" ? verification.challenge_id : null}
+          onPage={onPage}
         />
       );
   }
@@ -168,7 +170,7 @@ function VerifyContent({
           accessibilityRole="header"
           accessibilityLiveRegion="polite"
         >
-          {tr(`titles.${view}`)}
+          {view === "review" && onPage ? tr("titles.reviewPage") : tr(`titles.${view}`)}
         </Text>
       </View>
       {body}

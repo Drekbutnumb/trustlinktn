@@ -341,7 +341,9 @@ function OwnershipFlow({
           {t("done")}
         </p>
       ) : review ? (
-        <p className="m-0 mt-2 text-[13px] text-muted">{t("review")}</p>
+        <p className="m-0 mt-2 text-[13px] text-muted">
+          {c.method === "bio_code" ? t("results.code_in_page_body") : t("review")}
+        </p>
       ) : (
         <>
           <p className="m-0 mt-1.5 text-[13px] leading-normal text-muted">{t("how")}</p>

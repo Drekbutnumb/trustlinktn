@@ -3,10 +3,11 @@
 Opt-in by the owner, but not curatable: claims, outcomes, tier, ratings, confirmed
 orders and photo facts come straight from the data. Live (generated on every view).
 "Check it's really them": a buyer types the number or link they're talking to and
-learns match / no match (the store's links, its business number, numbers linked to
-it), never which one. This counters scammers who send a real store's card while
-chatting from another number. The card shows the store's business number (published
-by the owner, SMS-confirmed) in full; the owner's own phone never appears.
+learns match / no match (the store's links, the other pages its owner verified, its
+business number; never the owner's own number), never which one. This counters
+scammers who send a real store's card while chatting from another number. The card
+shows the store's business number (published by the owner, SMS-confirmed) in full;
+the owner's own phone never appears.
 The card also exists as an Instagram-story image (1080x1920 PNG, QR to the live card) and as a
 square post image (1080x1080 PNG, the same facts and QR).
 """
@@ -18,14 +19,14 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 from PIL import Image, ImageDraw, ImageFont
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.crypto import IdentifierCrypto
 from app.core.errors import NotFoundError, ValidationFailedError
 from app.models.commerce import StoreRating, TrustCard
-from app.models.identity import Identifier, Profile, ProfileHandleHistory
+from app.models.identity import Identifier, IdentifierEdge, Profile, ProfileHandleHistory
 from app.models.ownership import OwnershipPeriod
 from app.models.users import User
 from app.services.auth import ForbiddenError
@@ -41,6 +42,7 @@ from app.services.ratings import RatingService
 from app.services.receipts import qr_png
 
 _SLUG = "abcdefghjkmnpqrstuvwxyz23456789"
+SAME_PAGE_REASONS = ("same_account", "link_resolved")
 
 
 @dataclass
@@ -178,7 +180,7 @@ class TrustCardService:
     async def check(self, slug: str, value: str) -> bool | None:
         """Is this number / link one of this store's? Never reveals which.
         None = not a number or link we can read (a typo must never read as "not them")."""
-        _, store, _ = await self._active(slug)
+        card, store, _ = await self._active(slug)
         try:
             type_code, key = _as_identifier(value)
         except (NormalizationError, ValueError):
@@ -191,12 +193,37 @@ class TrustCardService:
         )
         if ident is None:
             return False
-        business = await BusinessPhoneService(self.s, self.crypto).public_identifier([store.id])
-        if business is not None and business.id == ident.id:
-            return True
-        return await self.identity.cluster_id_of(ident.id) == await self.identity.cluster_id_of(
-            store.identifier_id
-        )
+        return ident.id in await self._shown(card, store)
+
+    async def _shown(self, card: TrustCard, store: Profile) -> set[uuid.UUID]:
+        owner = await self.s.get_one(User, card.owner_user_id)
+        pages = {store.id: store}
+        for view in await OwnershipService(self.s, self.crypto).my_stores(owner):
+            pages.setdefault(view.profile.id, view.profile)
+        shown = await self._same_pages({p.identifier_id for p in pages.values()})
+        phones = BusinessPhoneService(self.s, self.crypto)
+        for page_id in pages:
+            number = await phones.public_identifier([page_id])
+            if number is not None:
+                shown.add(number.id)
+        return shown
+
+    async def _same_pages(self, start: set[uuid.UUID]) -> set[uuid.UUID]:
+        seen, todo = set(start), set(start)
+        while todo:
+            rows = await self.s.execute(
+                select(IdentifierEdge.identifier_a_id, IdentifierEdge.identifier_b_id).where(
+                    IdentifierEdge.reason_code.in_(SAME_PAGE_REASONS),
+                    IdentifierEdge.status == "active",
+                    or_(
+                        IdentifierEdge.identifier_a_id.in_(todo),
+                        IdentifierEdge.identifier_b_id.in_(todo),
+                    ),
+                )
+            )
+            todo = {i for pair in rows for i in pair} - seen
+            seen |= todo
+        return seen
 
 
 def _as_identifier(value: str) -> tuple[str, str]:

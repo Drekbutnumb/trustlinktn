@@ -4,6 +4,7 @@ prompts, assistant, translation, claim helper, reply draft, caption, claim brief
 import json
 import re
 import string
+import uuid
 from datetime import UTC, datetime, timedelta
 
 import httpx
@@ -12,14 +13,16 @@ from pydantic import SecretStr
 from sqlalchemy import func, select, update
 
 from app.core.config import get_settings
+from app.core.crypto import get_crypto
 from app.core.tz import TUNIS
 from app.models.ai import AiCache, AiFeedback, AiPrediction, AssistantMessage
-from app.models.claims import Claim
+from app.models.claims import Claim, Evidence
 from app.models.system import AuditLog, Setting
 from app.models.users import User
 from app.services.ai import budget, prompts, provider
 from app.services.ai import internal as ai_internal
 from app.services.ai.assistant import day_words
+from app.services.moderation import ModerationService
 from tests.db.test_claims import DIFFERENT_PRODUCT, claim_body, evidence_ids, upload
 
 BUYER, SELLER, OTHER, MOD = "22111111", "98765432", "23456789", "22000002"
@@ -627,6 +630,47 @@ async def test_draft_reply(api, signup, session, providers):
     assert body["missing"] == ["tracking screenshot"]
     # The claimant's own chat text reached the model as data, never the phone number.
     assert "<<<DATA entry:" in providers.sent_text() and SELLER not in providers.sent_text()
+
+
+async def test_draft_reply_reads_the_reporters_files_only_once_a_moderator_approved(
+    api, signup, session, providers
+):
+    buyer, _ = await signup(BUYER)
+    claim_id, thread_ids = await file_claim(api, buyer)
+    seller, _ = await signup(SELLER)
+    mod, _ = await staff(signup, session)
+    read = "Livraison chez Amira Ben Salah, 12 rue des Oliviers"
+    await session.execute(update(Evidence).where(Evidence.id.in_(thread_ids)).values(ocr_text=read))
+    await session.commit()
+    claim = await ModerationService(session, get_crypto()).fast_track(
+        uuid.UUID(claim_id), 0.95, {"version": "checks@v1", "reasons": [], "checks": []}
+    )
+    assert claim is not None
+    await session.commit()
+    url = "/api/v1/ai/draft-reply"
+    providers.answers["gemini"] = {
+        "draft": "The parcel left on time [your explanation].",
+        "missing": [],
+    }
+
+    r = await api.post(url, json={"claim_id": claim_id}, headers=seller)
+    assert r.status_code == 200, r.text
+    assert "<<<DATA entry:" in providers.sent_text() and "Amira" not in providers.sent_text()
+
+    r = await api.post(url, json={"claim_id": claim_id}, headers=buyer)
+    assert r.status_code == 200, r.text
+    assert "Amira" in providers.sent_text()
+
+    providers.requests.clear()
+    r = await api.post(
+        f"/api/v1/moderation/claims/{claim_id}/final-review",
+        json={"decision": "confirm", "reason": "The number is in the chat."},
+        headers=mod,
+    )
+    assert r.status_code == 200, r.text
+    r = await api.post(url, json={"claim_id": claim_id}, headers=seller)
+    assert r.status_code == 200, r.text
+    assert "Amira" in providers.sent_text()
 
 
 # --------------------------------------------------------------------------- caption

@@ -150,6 +150,10 @@ def compute(claims: list[ClaimFacts], p: ScoreParams, previous_tier: str | None)
     return ScoreResult(score, tier, independent, len(pending), len(reviewed), details, len(final))
 
 
+def _below_top(result: ScoreResult) -> str:
+    return "multiple_reports" if result.independent_groups >= 2 else "single_report"
+
+
 def _is_live(c: ClaimFacts) -> bool:
     """Still a report: not settled by agreement, not dismissed."""
     return c.outcome_category not in ("resolved", "dismissed")
@@ -205,8 +209,56 @@ class TrustScoreService:
                 )
             )
         )
-        groups = await self._independence_groups({c.claimant_user_id for c in claims})
         now = datetime.now(UTC)
+        facts = await self._claim_facts(claims, now)
+        row = await self.s.get(TrustScore, (cluster.id, side), with_for_update=True)
+        confirmed = row.tier if row else None
+        result = compute(facts, await self._params(), confirmed)
+
+        tier, proposed = result.candidate_tier, None
+        if tier == TOP_TIER and confirmed != TOP_TIER:
+            # Highest tier needs a moderator: show the next one until confirmed.
+            proposed = TOP_TIER
+            tier = _below_top(result)
+        breakdown = {**asdict(result), "params": asdict(await self._params())}
+        if row is None:
+            row = TrustScore(cluster_id=cluster.id, side=side)
+            self.s.add(row)
+        row.score, row.tier, row.proposed_tier = result.score, tier, proposed
+        if tier != TOP_TIER:
+            row.tier_confirmed_by = None
+        row.score_version, row.breakdown, row.computed_at = SCORE_VERSION, breakdown, now
+        self.s.add(
+            TrustScoreHistory(
+                cluster_id=cluster.id,
+                side=side,
+                score=result.score,
+                tier=tier,
+                proposed_tier=proposed,
+                score_version=SCORE_VERSION,
+                breakdown=breakdown,
+            )
+        )
+        await self.s.flush()
+        return row
+
+    async def tier_of(self, identifier_ids: list[uuid.UUID], side: str) -> str:
+        direction = {v: k for k, v in SIDES.items()}[side]
+        claims = list(
+            await self.s.scalars(
+                select(Claim).where(
+                    Claim.target_identifier_id.in_(identifier_ids),
+                    Claim.direction == direction,
+                    Claim.status != "removed_by_moderation",
+                )
+            )
+        )
+        facts = await self._claim_facts(claims, datetime.now(UTC))
+        result = compute(facts, await self._params(), None)
+        return _below_top(result) if result.candidate_tier == TOP_TIER else result.candidate_tier
+
+    async def _claim_facts(self, claims: list[Claim], now: datetime) -> list[ClaimFacts]:
+        groups = await self._independence_groups({c.claimant_user_id for c in claims})
         facts = []
         for c in claims:
             outcome = await self._outcome(c)
@@ -229,36 +281,7 @@ class TrustScoreService:
                     and c.reviewed_by is None,
                 )
             )
-        row = await self.s.get(TrustScore, (cluster.id, side), with_for_update=True)
-        confirmed = row.tier if row else None
-        result = compute(facts, await self._params(), confirmed)
-
-        tier, proposed = result.candidate_tier, None
-        if tier == TOP_TIER and confirmed != TOP_TIER:
-            # Highest tier needs a moderator: show the next one until confirmed.
-            proposed = TOP_TIER
-            tier = "multiple_reports" if result.independent_groups >= 2 else "single_report"
-        breakdown = {**asdict(result), "params": asdict(await self._params())}
-        if row is None:
-            row = TrustScore(cluster_id=cluster.id, side=side)
-            self.s.add(row)
-        row.score, row.tier, row.proposed_tier = result.score, tier, proposed
-        if tier != TOP_TIER:
-            row.tier_confirmed_by = None
-        row.score_version, row.breakdown, row.computed_at = SCORE_VERSION, breakdown, now
-        self.s.add(
-            TrustScoreHistory(
-                cluster_id=cluster.id,
-                side=side,
-                score=result.score,
-                tier=tier,
-                proposed_tier=proposed,
-                score_version=SCORE_VERSION,
-                breakdown=breakdown,
-            )
-        )
-        await self.s.flush()
-        return row
+        return facts
 
     async def recompute_for_claim(self, claim_id: uuid.UUID) -> TrustScore | None:
         claim = await self.s.get(Claim, claim_id)

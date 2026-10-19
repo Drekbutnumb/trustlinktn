@@ -7,7 +7,9 @@ import {
   deliveryReportHref,
   factOf,
   flatProofs,
+  maskedCopyOpens,
   nextPlan,
+  originalsWaitForReview,
   segmentsText,
   sideOf,
   sideStats,
@@ -79,6 +81,23 @@ describe("sideStats, flatProofs, turnsOf", () => {
       [3, "seller"],
     ]);
     expect(turnsOf(view)).toBe(2);
+  });
+});
+
+describe("maskedCopyOpens, originalsWaitForReview", () => {
+  it("opens the confirmed masked copy of a picture only when the original stays closed", () => {
+    const ev = { viewable: false, shared_with_other_party: true, mime: "image/jpeg" };
+    expect(maskedCopyOpens(ev)).toBe(true);
+    expect(maskedCopyOpens({ ...ev, viewable: true })).toBe(false);
+    expect(maskedCopyOpens({ ...ev, shared_with_other_party: false })).toBe(false);
+    expect(maskedCopyOpens({ ...ev, mime: "application/pdf" })).toBe(false);
+  });
+
+  it("waits for a moderator while the dispute was only published by the automatic checks", () => {
+    expect(originalsWaitForReview({ state: "unverified" })).toBe(true);
+    expect(originalsWaitForReview({ state: "final_review" })).toBe(true);
+    expect(originalsWaitForReview({ state: "verified" })).toBe(false);
+    expect(originalsWaitForReview({ state: "private" })).toBe(false);
   });
 });
 

@@ -28,6 +28,11 @@ export const STATUS_STEPS = {
     { id: "looks", mark: "2" },
     { id: "answer", mark: "3" },
   ],
+  reviewPage: [
+    { id: "found", mark: "✓" },
+    { id: "looks", mark: "2" },
+    { id: "answer", mark: "3" },
+  ],
   taken: [
     { id: "other", mark: "1" },
     { id: "yours", mark: "2" },

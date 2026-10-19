@@ -2137,7 +2137,8 @@
         "taken": "Cette page est déjà vérifiée par quelqu'un d'autre.",
         "refused": "Un modérateur n'a pas accepté la capture.",
         "renew": "Le code a expiré.",
-        "start": "Un code pour votre page."
+        "start": "Un code pour votre page.",
+        "reviewPage": "Un modérateur regarde votre page."
       },
       "close": "Fermer",
       "closeHint": "Plus tard (Échap)",
@@ -2175,7 +2176,7 @@
         },
         "post": {
           "title": "Dans une publication",
-          "text": "une publication publique, même courte."
+          "text": "une publication publique de la page : un modérateur la regarde, moins de 24 heures."
         },
         "description": {
           "title": "Dans la description",
@@ -2266,8 +2267,13 @@
           "answer": {
             "k": "La réponse arrive",
             "v": "dans vos notifications"
+          },
+          "found": {
+            "k": "Code lu sur la page",
+            "v": "hors de la bio et de la description"
           }
-        }
+        },
+        "textPage": "Le code est sur votre page, mais pas dans la bio ni la description, où vous seul écrivez : un modérateur vérifie qui l'a publié. Réponse en moins de 24 heures, dans vos notifications. En attendant, vous pouvez acheter comme un acheteur."
       },
       "taken": {
         "text": "Si c'est bien votre boutique (elle a changé de main, ou quelqu'un l'a prise), un modérateur regarde avec vous. Rien n'est automatique dans ce cas.",
@@ -2379,7 +2385,9 @@
         "kicker": "ÉTAPE 1 SUR 3 · CHEZ UN MODÉRATEUR",
         "title": "Un modérateur regarde votre capture d'écran.",
         "text": "Réponse en moins de 24 heures, dans vos notifications. En attendant, vous pouvez acheter comme un acheteur.",
-        "alt": "Réessayer avec le code"
+        "alt": "Réessayer avec le code",
+        "titlePage": "Un modérateur regarde votre page.",
+        "textPage": "Le code est sur votre page, mais pas dans la bio ni la description, où vous seul écrivez : un modérateur vérifie qui l'a publié. Réponse en moins de 24 heures, dans vos notifications."
       },
       "refused": {
         "kicker": "ÉTAPE 1 SUR 3 · À REGARDER ENSEMBLE",
@@ -2398,7 +2406,7 @@
         },
         "publish": {
           "k": "Publiez-le sur votre page",
-          "v": "bio, publication ou description"
+          "v": "dans la bio ou la description"
         },
         "scan": {
           "k": "Le scanner le trouve",
@@ -2439,6 +2447,10 @@
         "together": {
           "k": "Il regarde avec vous",
           "v": "rien n'est automatique ici"
+        },
+        "found": {
+          "k": "Code lu sur la page",
+          "v": "hors de la bio et de la description"
         }
       }
     },
@@ -2654,7 +2666,9 @@
         "asPublic": "Vue publique : c'est exactement ce que voit une personne qui n'est pas partie au litige.",
         "reporterPrivate": "Vos originaux sont visibles par vous et les modérateurs. La boutique les verra une fois la réclamation examinée ; le public ne voit que la version masquée.",
         "reporter": "Vos originaux sont visibles par vous, la boutique et les modérateurs. Le public voit la version masquée.",
-        "store": "Vous voyez les originaux parce qu'un modérateur a approuvé la réclamation. Le public voit la version masquée."
+        "store": "Vous voyez les originaux parce qu'un modérateur a approuvé la réclamation. Le public voit la version masquée.",
+        "reporterWaiting": "Vos originaux sont visibles par vous et les modérateurs. La boutique les verra quand un modérateur aura validé la réclamation ; le public voit la version masquée.",
+        "storeWaiting": "Les originaux des preuves s'ouvrent quand un modérateur a validé la réclamation. D'ici là, seules leurs copies masquées s'ouvrent. Vous pouvez déjà répondre."
       },
       "countdown": "{d} j {h} h",
       "community": "Dans une communauté",
@@ -2807,7 +2821,8 @@
         "document": "Document PDF",
         "video": "Vidéo",
         "image": "Image"
-      }
+      },
+      "afterReview": "Les originaux s'ouvrent quand un modérateur a validé la réclamation."
     },
     "proposal": {
       "k": "ACCORD PROPOSÉ · RÉSOLU SEULEMENT SI LES DEUX PARTIES ACCEPTENT",
@@ -8187,7 +8202,8 @@
           "not_found": "Cette page n'existe pas ou n'est pas publique. Vérifiez le lien.",
           "error": "La vérification n'a pas pu finir. Réessayez dans une minute.",
           "other_account": "Ce lien ouvre maintenant un autre compte. Un modérateur doit regarder cette boutique.",
-          "store_already_verified": "Cette page est déjà vérifiée par un autre compte. Les modérateurs s'occupent des changements de propriétaire."
+          "store_already_verified": "Cette page est déjà vérifiée par un autre compte. Les modérateurs s'occupent des changements de propriétaire.",
+          "code_in_page_body": "Le code est sur la page, mais pas dans la bio ni la description : un modérateur vérifie qui l'a publié. Réponse sous 24 heures."
         }
       }
     }
@@ -9331,7 +9347,7 @@
     },
     "methods": {
       "screenshot": "Capture d'écran envoyée",
-      "bio_code": "Code dans la bio (automatique)",
+      "bio_code": "Lecture automatique de la page",
       "email": "E-mail confirmé"
     },
     "checks": {
@@ -9341,7 +9357,8 @@
       "blocked": "Page bloquée (connexion demandée)",
       "not_found": "Page introuvable",
       "error": "Erreur à l'ouverture de la page",
-      "other_account": "Le lien mène à un autre compte"
+      "other_account": "Le lien mène à un autre compte",
+      "code_in_page_body": "Code dans le corps de la page, pas dans la bio"
     },
     "results": {
       "ok": "Page ouverte",
@@ -9439,7 +9456,8 @@
         "openNow": "Ouvrir la page maintenant",
         "opening": "Ouverture de la page… 10 à 30 secondes.",
         "ownedElsewhere": "Un autre compte est le propriétaire vérifié de cette boutique : l'approbation sera refusée.",
-        "ownedByRequester": "Le demandeur est déjà le propriétaire vérifié de cette boutique."
+        "ownedByRequester": "Le demandeur est déjà le propriétaire vérifié de cette boutique.",
+        "pageBody": "Le code est sur la page, mais ni dans la bio, ni dans la description, ni dans le nom : il peut venir d'une publication ou d'un commentaire d'un visiteur. Approuvez seulement si la page l'a publié elle-même."
       },
       "decisions": {
         "approve": "Approuver",
@@ -9472,7 +9490,8 @@
         "codeMissing": "Le code {code} n'apparaît pas sur la capture : ajoutez-le dans la bio et envoyez une nouvelle capture.",
         "otherPage": "La capture montre une autre page que @{handle} : envoyez une capture de la bio de cette page.",
         "unreadable": "La capture est floue ou coupée : le nom de la page et le code doivent être lisibles.",
-        "codeNotOnPage": "La page @{handle} ouverte maintenant ne montre pas le code {code} : ajoutez-le dans la bio puis relancez la vérification."
+        "codeNotOnPage": "La page @{handle} ouverte maintenant ne montre pas le code {code} : ajoutez-le dans la bio puis relancez la vérification.",
+        "codeByVisitor": "Le code {code} est dans une publication ou un commentaire d'un visiteur, pas dans la bio de @{handle} : ajoutez-le dans la bio puis relancez la vérification."
       }
     },
     "tiers": {

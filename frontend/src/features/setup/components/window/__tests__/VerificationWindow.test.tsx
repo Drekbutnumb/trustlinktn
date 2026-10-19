@@ -209,7 +209,7 @@ describe("a store with a page elsewhere", () => {
       return {} as never;
     });
     const { refresh } = setup(pageStore({ last_check_result: "code_not_found" }), {
-      after: [pageStore({ state: "review" })],
+      after: [pageStore({ state: "review", method: "screenshot" })],
     });
     expect(
       within(dialog()).getByText("Nous n'avons pas trouvé le code sur votre page."),
@@ -287,6 +287,19 @@ describe("a store with a page elsewhere", () => {
     const [, footerClose] = within(dialog()).getAllByRole("button", { name: "Fermer" });
     fireEvent.click(footerClose);
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("review of a code read outside the bio: a moderator checks who posted it", () => {
+    setup(
+      pageStore({ state: "review", method: "bio_code", last_check_result: "code_in_page_body" }),
+    );
+    expect(heading()).toHaveTextContent("Un modérateur regarde votre page.");
+    expect(
+      within(dialog()).getByText(/pas dans la bio ni la description, où vous seul écrivez/),
+    ).toBeInTheDocument();
+    expect(within(dialog()).getByText("Code lu sur la page")).toBeInTheDocument();
+    expect(within(dialog()).queryByText("Capture importée")).toBeNull();
+    expect(within(dialog()).queryByText(/capture d'écran/)).toBeNull();
   });
 
   it("refused: the moderator's reason, then a new code for the same page", async () => {

@@ -250,6 +250,40 @@ describe("fromClaim", () => {
     ).toBe(true);
   });
 
+  it("keeps the originals from the store until a moderator approved the claim", () => {
+    const waiting = {
+      ...CLAIM,
+      entries: [
+        {
+          ...CLAIM.entries[0],
+          evidence: [
+            { id: "ev1", kind: "chat_screenshot", mime: "image/jpeg", viewable: false },
+            { id: "ev2", kind: "item_photo", mime: "image/jpeg", viewable: false },
+          ],
+        },
+      ],
+    } as unknown as ClaimDetail;
+    const view = fromClaim(waiting, {
+      labels,
+      proofUrls: { ev1: "https://s3/redacted/ev1.jpg" },
+      target: null,
+    });
+    const first = view.blocks.find((b) => b.type === "entry");
+    const proofs = first?.type === "entry" ? first.entry.proofs : [];
+    expect(proofs.map((p) => [p.src, p.masked, p.afterReview])).toEqual([
+      ["https://s3/redacted/ev1.jpg", true, true],
+      [null, false, true],
+    ]);
+
+    const reporter = fromClaim({ ...waiting, viewer_role: "claimant" } as unknown as ClaimDetail, {
+      labels,
+      proofUrls: {},
+      target: null,
+    });
+    const own = reporter.blocks.find((b) => b.type === "entry");
+    expect(own?.type === "entry" && own.entry.proofs.every((p) => !p.afterReview)).toBe(true);
+  });
+
   it("gives the parties the storyline as written and the type's code", () => {
     const view = fromClaim(
       {

@@ -201,13 +201,16 @@ export function fromClaim(
           const kind = ENTRY_KIND[e.slot ?? e.entry_type] ?? "reply";
           const proofs: Proof[] = e.evidence.map((ev) => {
             number += 1;
+            const src = ctx.proofUrls[ev.id] ?? null;
+            const afterReview = viewer === "store" && !ev.viewable;
             return {
               number,
               kindLabel: ctx.labels.kind(ev.kind),
-              src: ctx.proofUrls[ev.id] ?? null,
+              src,
               awaitingMask: false,
-              masked: false,
+              masked: afterReview && src !== null,
               file: fileOf(ev.mime),
+              afterReview,
             };
           });
           return {
@@ -348,6 +351,7 @@ export function fromPublic(
           masked: shown,
           // the public sees masked copies of pictures only
           file: "image",
+          afterReview: false,
         };
       }),
     };

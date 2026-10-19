@@ -7,7 +7,9 @@ import {
   chipStateOf,
   doneCount,
   heroStateOf,
+  HOW,
   initialsOf,
+  isPageReview,
   labelOf,
   LOCKS,
   pagePathOf,
@@ -79,6 +81,13 @@ describe("where the store stands", () => {
     expect(heroStateOf(verification({ last_check_result: "store_already_verified" }))).toBe(
       "refused",
     );
+  });
+
+  it("tells a code read outside the bio from a screenshot, both with a moderator", () => {
+    expect(isPageReview(verification({ state: "review" }))).toBe(true);
+    expect(isPageReview(verification({ state: "review", method: "screenshot" }))).toBe(false);
+    expect(isPageReview(verification())).toBe(false);
+    expect(HOW.reviewPage.map((s) => s.key)).toEqual(["found", "looks", "answer"]);
   });
 
   it("raises the shutter 22 % per step, keeps it down before verification, up once open", () => {

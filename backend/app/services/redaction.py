@@ -38,6 +38,7 @@ from app.services import imaging, video_evidence
 from app.services.auth import ForbiddenError
 from app.services.parties import party_role
 from app.services.permissions import is_staff
+from app.services.public_disputes import file_public
 from app.services.reporter_masks import proposed as proposed_reporter_masks
 from app.services.reporter_masks import to_pixels
 
@@ -47,6 +48,11 @@ SIMILAR_MAX_DISTANCE = 6  # of 64 bits
 NOT_YET_SHARED = {"submitted"}
 # Claims whose unpublished evidence shows up in the moderators' "to review" list.
 OPEN_CLAIM_STATUSES = ("submitted", "awaiting_response", "disputed")
+PARTY_ROLES = ("claimant", "respondent")
+
+
+def originals_open(claim: Claim) -> bool:
+    return claim.reviewed_by is not None and claim.visibility == "public"
 
 
 @dataclass(frozen=True)
@@ -61,6 +67,30 @@ class EvidenceViewer:
     party: bool = False  # claimant or respondent of the evidence's claim
     staff: bool = False  # active staff who is NOT a party (a party is just a party)
     claim_status: str | None = None  # status of the evidence's claim, if any
+    reported: bool = False
+    approved: bool = False
+
+    @classmethod
+    def for_role(
+        cls, user_id: uuid.UUID | None, role: str | None, claim: Claim | None
+    ) -> "EvidenceViewer":
+        return cls(
+            user_id,
+            party=role in PARTY_ROLES,
+            staff=role == "staff",
+            claim_status=claim.status if claim is not None else None,
+            reported=role == "respondent",
+            approved=claim is not None and originals_open(claim),
+        )
+
+    def _shared(self, ev: Evidence, entry_status: str | None) -> bool:
+        return (
+            ev.status == "uploaded"
+            and self.party
+            and self.claim_status is not None
+            and self.claim_status not in NOT_YET_SHARED
+            and entry_status == "visible"
+        )
 
     def can_view(self, ev: Evidence, entry_status: str | None) -> bool:
         """entry_status: status of the entry the file is attached to (None = none)."""
@@ -70,11 +100,11 @@ class EvidenceViewer:
             return True
         if self.staff:
             return True
-        return (
-            self.party
-            and self.claim_status is not None
-            and self.claim_status not in NOT_YET_SHARED
-            and entry_status == "visible"
+        return self._shared(ev, entry_status) and (self.approved or not self.reported)
+
+    def can_view_masked(self, ev: Evidence, entry_status: str | None) -> bool:
+        return self.can_view(ev, entry_status) or (
+            self._shared(ev, entry_status) and file_public(ev)
         )
 
 
@@ -433,19 +463,18 @@ class RedactionService:
         ev = await self._evidence(evidence_id)
         claim, entry = await evidence_claim(self.s, ev)
         role = await party_role(self.s, user, claim) if claim is not None else None
-        viewer = EvidenceViewer(
-            user.id,
-            party=role is not None,
-            # A suspended moderator isn't staff; a moderator who is a party is a party.
-            staff=is_staff(user) and user.status == "active" and role is None,
-            claim_status=claim.status if claim is not None else None,
-        )
-        if not viewer.can_view(ev, entry.status if entry is not None else None):
-            raise NotFoundError("evidence not found")
+        if role is None and is_staff(user) and user.status == "active":
+            role = "staff"
+        viewer = EvidenceViewer.for_role(user.id, role, claim)
+        entry_status = entry.status if entry is not None else None
         if variant == "redacted":
+            if not viewer.can_view_masked(ev, entry_status):
+                raise NotFoundError("evidence not found")
             if ev.redacted_key is None:
                 raise AppError("no blurred version", code="not_published")
             return await self.presign(ev.redacted_key)
+        if not viewer.can_view(ev, entry_status):
+            raise NotFoundError("evidence not found")
         if viewer.staff and ev.uploader_user_id != user.id:
             self._audit(user, "evidence.view_original", ev.id, None)
             await self.s.flush()

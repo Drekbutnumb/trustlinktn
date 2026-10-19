@@ -11,6 +11,7 @@ import { takeSnapshot, type OwnershipItem } from "../api";
 import {
   AGE,
   CHECK_RESULTS,
+  isPageBody,
   known,
   METHODS,
   OWNERSHIP_DECISIONS,
@@ -133,6 +134,11 @@ export function OwnershipCase({
       ) : null}
       {item.verified_by_requester ? (
         <Notice tone="info">{t("ownership.case.ownedByRequester")}</Notice>
+      ) : null}
+      {isPageBody(item) ? (
+        <Notice tone="warn" icon="alert" testId="ownership-page-body">
+          {t("ownership.case.pageBody")}
+        </Notice>
       ) : null}
 
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-5 max-[1240px]:grid-cols-1">

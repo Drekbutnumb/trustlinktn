@@ -37,6 +37,7 @@ export interface Proof {
   masked: boolean;
   /** What the file is: a picture is drawn, a PDF or a video shows as a file to open. */
   file: ProofFile;
+  afterReview: boolean;
 }
 
 export type ProofFile = "image" | "document" | "video";

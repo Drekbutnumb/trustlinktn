@@ -8,7 +8,7 @@ import { useTheme } from "@/theme";
 
 import { heroToneOf } from "../logic";
 import type { StoreSetup } from "../web/api";
-import { CANS, heroStateOf, HOW, isTakenPage, LOCKS } from "../web/data";
+import { CANS, heroStateOf, HOW, isPageReview, isTakenPage, LOCKS } from "../web/data";
 import { RefusalAppeal } from "./RefusalAppeal";
 import { ShopFront } from "./ShopFront";
 
@@ -35,13 +35,15 @@ export function LockedView({ store, name, onVerify }: LockedViewProps) {
   const reason = taken ? undefined : store.verification.refused_reason?.trim();
   // a code that ran out is not shown: the sheet gives a new one
   const code = store.verification.state === "pending" ? store.verification.code : null;
-  const how = state === "locked" ? HOW[native ? "here" : "page"] : HOW[state];
+  const onPage = isPageReview(store.verification);
+  const how =
+    state === "locked" ? HOW[native ? "here" : "page"] : HOW[onPage ? "reviewPage" : state];
   const tone = heroToneOf(state);
   const title =
     state === "locked"
       ? tr(native ? "hero.locked.titleHere" : "hero.locked.titlePage", { name })
       : state === "review"
-        ? tr("hero.review.title")
+        ? tr(onPage ? "hero.review.titlePage" : "hero.review.title")
         : taken
           ? tr("hero.refused.title")
           : tr("hero.refused.titleModerator");
@@ -61,7 +63,9 @@ export function LockedView({ store, name, onVerify }: LockedViewProps) {
             <Text tone="muted" size={14.5} lineHeight={22}>
               {state === "refused" && reason
                 ? `${tr("hero.refused.reason", { reason })} ${tr("hero.refused.text")}`
-                : tr(`hero.${state}.text`)}
+                : onPage
+                  ? tr("hero.review.textPage")
+                  : tr(`hero.${state}.text`)}
             </Text>
             <View style={{ gap: 8, marginTop: 4 }}>
               {how.map((step) => (

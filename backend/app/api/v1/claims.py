@@ -404,12 +404,7 @@ class ClaimDetailOut(ClaimSummaryOut, ClaimSeenOut):
     def of_detail(cls, d: ClaimDetail, viewer_id: uuid.UUID | None = None) -> "ClaimDetailOut":
         c, hidden = d.claim, d.content_hidden
         r = d.open_resolution
-        evidence_viewer = EvidenceViewer(
-            viewer_id,
-            party=d.viewer_role in ("claimant", "respondent"),
-            staff=d.viewer_role == "staff",
-            claim_status=c.status,
-        )
+        evidence_viewer = EvidenceViewer.for_role(viewer_id, d.viewer_role, c)
         more = None
         if d.viewer_role in ("claimant", "staff") and c.more_evidence_requested_at:
             more = MoreEvidenceOut(

@@ -38,7 +38,7 @@ import {
 import { currentStep, kindOf, stepCount, stepsOf, type WindowView } from "./view";
 import styles from "./window.module.css";
 import { WindowSide } from "./WindowSide";
-import { MODERATOR_HREF, tintVars } from "../../data";
+import { isPageReview, MODERATOR_HREF, tintVars } from "../../data";
 import type { VerificationWindowProps } from "../../types";
 
 /** The drawing's entrance (`tk-box`: tl-up .35s); nothing moves under reduced motion. */
@@ -108,7 +108,8 @@ function WindowContent({
     view === "done"
       ? t("kickerDone")
       : t("kickerStep", { n: currentStep(kind, view) + 1, total: stepCount(kind) });
-  const title = t(`titles.${view}`);
+  const onPage = isPageReview(verification);
+  const title = view === "review" && onPage ? t("titles.reviewPage") : t(`titles.${view}`);
 
   const { text: errorText, now } = useErrorText(flow.error, flow.maxMb);
   const hint = errorText ?? hintOf(view, flow, t);
@@ -175,6 +176,7 @@ function WindowContent({
           view={view}
           reason={verification.refused_reason}
           challengeId={verification.state === "refused" ? verification.challenge_id : null}
+          onPage={onPage}
         />
       );
   }

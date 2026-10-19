@@ -53,10 +53,9 @@ class PageFetch:
     profile: dict | None = None
 
     @property
-    def searchable_text(self) -> str:
-        """Everything a code could appear in."""
+    def owner_text(self) -> str:
         bio = self.profile.get("bio") if self.profile else None
-        return "\n".join(filter(None, [bio, self.title, self.description, self.text]))
+        return "\n".join(filter(None, [bio, self.title, self.description]))
 
     @property
     def content_hash(self) -> str | None:

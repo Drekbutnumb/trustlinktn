@@ -68,7 +68,7 @@ export const OWNERSHIP_REASON_LIMITS = { min: 5, max: 1000 } as const;
 /** Ready reasons (words: `reasons.<decision>.<id>`, with {code}, {handle}, {platform}). */
 export const OWNERSHIP_REASONS: Record<OwnershipDecision, readonly string[]> = {
   approve: ["codeVisible", "codeOnPage"],
-  reject: ["codeMissing", "otherPage", "unreadable", "codeNotOnPage"],
+  reject: ["codeMissing", "otherPage", "unreadable", "codeNotOnPage", "codeByVisitor"],
 };
 
 /** The key that confirms a top tier. */
@@ -100,12 +100,17 @@ export const PLATFORMS = ["instagram", "facebook", "tiktok", "tayara", "website"
 export const CHECK_RESULTS = [
   "code_found",
   "code_not_found",
+  "code_in_page_body",
   "store_already_verified",
   "blocked",
   "not_found",
   "error",
   "other_account",
 ] as const;
+
+export function isPageBody(item: Pick<OwnershipItem, "method" | "last_check_result">): boolean {
+  return item.method === "bio_code" && item.last_check_result === "code_in_page_body";
+}
 
 /** `result` of a snapshot (services/browser.classify). */
 export const SNAPSHOT_RESULTS = ["ok", "blocked", "not_found", "error", "other_account"] as const;
@@ -114,6 +119,7 @@ export const RESULT_TONE: Record<string, "green" | "warn" | "neutral"> = {
   ok: "green",
   code_found: "green",
   code_not_found: "warn",
+  code_in_page_body: "warn",
   store_already_verified: "warn",
   other_account: "warn",
   blocked: "neutral",

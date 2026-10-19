@@ -155,6 +155,7 @@ export const APPEAL_MAX_CHARS = 3000;
 export const CHECK_RESULTS = [
   "code_found",
   "code_not_found",
+  "code_in_page_body",
   "blocked",
   "not_found",
   "error",

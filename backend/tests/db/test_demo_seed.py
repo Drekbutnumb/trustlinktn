@@ -179,7 +179,8 @@ async def _queues_card_and_links(api, signup, session, seeded):
     slug = await session.scalar(select(TrustCard.slug))
     check = f"/api/v1/public/cards/{slug}/check"
     assert (await api.post(check, json={"value": "50 610 201"})).json()["match"] is False
-    assert (await api.post(check, json={"value": "98 100 200"})).json()["match"] is True
+    assert (await api.post(check, json={"value": "98 100 200"})).json()["match"] is False
+    assert (await api.post(check, json={"value": "98 100 300"})).json()["match"] is True
 
     # The agent report is linked to the refused-parcel claim the cheat sheet names.
     linked = seeded.refused_claims[0]

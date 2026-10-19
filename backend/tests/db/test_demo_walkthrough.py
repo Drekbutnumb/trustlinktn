@@ -160,7 +160,8 @@ async def s03_trust_card(w: Walk):
     assert "98 100 200" not in str(card) and "+21698100200" not in str(card)
     check = f"/public/cards/{slug}/check"
     assert (await w.post(check, json={"value": "50 610 201"}))["match"] is False
-    assert (await w.post(check, json={"value": "98 100 200"}))["match"] is True
+    assert (await w.post(check, json={"value": "98 100 200"}))["match"] is False
+    assert (await w.post(check, json={"value": "98 100 300"}))["match"] is True
     for tail in ("qr.png", "story.png"):
         r = await w.api.get(f"{API}/public/cards/{slug}/{tail}")
         assert r.status_code == 200 and r.headers["content-type"] == "image/png", (

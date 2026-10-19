@@ -271,7 +271,9 @@ class StoreCheckService:
             async with self.s.begin_nested():
                 snapshot, page = await self.snapshot_profile(profile, page)
                 challenge.snapshot_id = snapshot.id
-                await self.ownership.record_check(challenge, page.result, page.searchable_text)
+                await self.ownership.record_check(
+                    challenge, page.result, page.owner_text, page.text
+                )
         except Exception:
             log.exception("ownership check failed: %s", challenge_id)
             await self.s.refresh(challenge)
