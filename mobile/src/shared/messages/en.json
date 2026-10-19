@@ -812,7 +812,8 @@
       "own_store": "This is your own store.",
       "store_page_not_found": "This store cannot be found.",
       "conversation_closed": "This conversation is closed: it stays readable, nothing more can be written.",
-      "buyer_without_account": "This buyer has no TrustLinkTN account: no conversation is possible."
+      "buyer_without_account": "This buyer has no TrustLinkTN account: no conversation is possible.",
+      "buyer_report_needs_order": "To report this buyer, first record the order with their number in your order book: without an order, a store reports a buyer only after a few days of verification."
     }
   },
   "signup": {
@@ -1323,7 +1324,10 @@
       "service_unavailable": "The services are starting. Try again in a few seconds.",
       "internal_error": "Something went wrong on our side. Try again.",
       "invalid_input": "Information refused: check it and try again.",
-      "unknown": "Something went wrong. Try again."
+      "unknown": "Something went wrong. Try again.",
+      "staff_password_required": "Staff account: sign in with the password, then a code by SMS.",
+      "staff_reset_blocked": "A staff account's password is not changed by SMS: change it in Settings, or ask an administrator.",
+      "staff_token_invalid": "The code expired: enter the password again."
     },
     "sms": {
       "label": "Phone number",
@@ -1384,6 +1388,16 @@
         "met": "met",
         "unmet": "not met yet"
       }
+    },
+    "staff": {
+      "eyebrow": "Staff account",
+      "title": "One more code",
+      "text": "Password correct. A 6-digit code was just sent by SMS to this account's number: a staff account signs in with both.",
+      "codeLabel": "Code received by SMS",
+      "expires": "The code stays valid for {time}.",
+      "checking": "Checking…",
+      "back": "Back to the password",
+      "session": "Staff sign-in: 12 h at most, then the password and a code again."
     }
   },
   "shell": {
@@ -4055,7 +4069,8 @@
         "asDelivery": "Reported as a delivery agent",
         "counts": "{reviewed} reviewed · {under} under review",
         "text": "This is your number: you see what is on record, on every side. Others only see reviewed reports, never who filed them. Checking your own number doesn't count toward your daily limit.",
-        "answer": "Answer in My disputes"
+        "answer": "Answer in My disputes",
+        "beforeYou": "{count, plural, one {# report dates} other {# reports date}} from before this number was yours ({date}): they stay with the number, but you are not their respondent and their texts and files are not shown to you."
       },
       "sellerK": "REPORTED BY BUYERS"
     },
@@ -10272,7 +10287,8 @@
       "outbox_stuck": "Background jobs stuck",
       "claims_backlog": "Claims waiting too long for review",
       "final_review_backlog": "Final reviews waiting",
-      "content_backlog": "Content reports waiting"
+      "content_backlog": "Content reports waiting",
+      "staff_access": "Staff access to originals"
     },
     "mine": {
       "k": "My work",
@@ -11261,7 +11277,10 @@
       "error": "The file did not open.",
       "retry": "Try again",
       "pick": "Pick a file in the queue",
-      "pickText": "It opens here with its zones to mask. J and K to move, Enter to open."
+      "pickText": "It opens here with its zones to mask. J and K to move, Enter to open.",
+      "reasonTitle": "This case is not yours",
+      "reasonText": "Its originals open once you give a reason in the case (it goes in the log with every opening).",
+      "reasonOpen": "Open the case"
     },
     "tool": {
       "boxAria": "Zone {kind}, {status}",
@@ -12118,7 +12137,8 @@
       "rejected": "rejected",
       "mask": "Mask",
       "original": "Original",
-      "originalTitle": "Opens the original in a new tab (the view is logged)"
+      "originalTitle": "Opens the original in a new tab (the view is logged)",
+      "locked": "Original closed: give a reason"
     },
     "target": {
       "carrier": "Delivery company: {name}",
@@ -12217,6 +12237,11 @@
           "model_type_unfit": "The model reads {type} ({confidence, number, percent}), a type that does not fit this claim",
           "model_unsure": "The model is unsure: {type} ({confidence, number, percent})",
           "model_reads": "The model reads {type} ({confidence, number, percent})"
+        },
+        "filed_after_being_reported": {
+          "not_store_claim": "Only for a store's claim about a buyer",
+          "reported_before": "This buyer filed {count, plural, one {# claim} other {# claims}} against this store before this one; the latest ({case}) {days, plural, =0 {the same day} one {# day before} other {# days before}}. A fact, not a block.",
+          "not_reported_before": "This buyer filed no claim against this store before this one"
         }
       },
       "problems": {
@@ -12633,7 +12658,8 @@
         "dates_consistent": "Consistent dates",
         "amount_in_evidence": "Amount read in the evidence",
         "no_edit_signs": "No signs of editing",
-        "type_confident": "Type recognised by the model"
+        "type_confident": "Type recognised by the model",
+        "filed_after_being_reported": "The buyer's earlier claims against the store"
       },
       "ftDecisions": {
         "fast_tracked": "Published by the fast-track (Final review)",
@@ -12835,6 +12861,25 @@
         "pending": "reading",
         "unchecked": "not checked",
         "reply": "reply"
+      }
+    },
+    "originals": {
+      "title": "This case is not yours",
+      "text": "It is not assigned to you, you did not decide it and it no longer waits for anyone. To open its original files, say why: every opening goes in the log with that reason, and the nightly review compares the originals opened with the cases handled.",
+      "reasonLabel": "Reason",
+      "note": "Detail (optional, goes in the log)",
+      "notePh": "E.g. the buyer's appeal cites this file",
+      "submit": "Open the originals",
+      "done": "Reason logged: the originals open",
+      "given": "Originals open for: {reason} (logged)",
+      "until": "until",
+      "reasons": {
+        "appeal": "An appeal",
+        "ticket": "A ticket",
+        "identity_check": "An identity check",
+        "leak_trace": "A leak to trace",
+        "legal_request": "A legal request",
+        "quality_review": "A quality review"
       }
     }
   },
@@ -13424,7 +13469,8 @@
         "dates_consistent": "Dates consistent",
         "amount_in_evidence": "Amount visible in the evidence",
         "no_edit_signs": "No sign of editing",
-        "type_confident": "Dispute type recognised"
+        "type_confident": "Dispute type recognised",
+        "filed_after_being_reported": "The buyer's earlier claims against the store"
       }
     },
     "models": {
@@ -13830,7 +13876,10 @@
         "oldest_hours": "The oldest (hours)",
         "last_seen": "Last seen",
         "resolution_note": "Note",
-        "auto_resolved": "Cleared by itself"
+        "auto_resolved": "Cleared by itself",
+        "originals": "Originals opened",
+        "outside_case": "Outside their cases (with a reason)",
+        "cases": "Cases handled"
       },
       "subject": "Subject",
       "subjects": {
@@ -13904,6 +13953,10 @@
         "outbox_stuck": {
           "title": "Background jobs stuck",
           "fact": "{jobs} background jobs have not started, the oldest for {minutes} min: is the worker running?"
+        },
+        "staff_access": {
+          "title": "Staff access review",
+          "fact": "A staff member opened {originals} original files in {hours} h, {outside} of them outside their own cases, for {cases} cases handled. An administrator who is not concerned checks and closes it."
         }
       },
       "hint": "Lead",

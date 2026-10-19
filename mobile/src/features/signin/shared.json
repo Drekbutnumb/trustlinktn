@@ -6,5 +6,6 @@
   "components/sms/useCodeChallenge.ts",
   "components/sms/useDemoTarget.ts",
   "components/forgot/password.ts",
-  "hooks/useSecondsLeft.ts"
+  "hooks/useSecondsLeft.ts",
+  "components/card/staff.ts"
 ]

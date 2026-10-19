@@ -20,6 +20,7 @@ from app.services.account.alerts import alert_new_device
 from app.services.account_data.pending import cancel_if_pending
 from app.services.identity.normalize import normalize_phone
 from app.services.identity.service import IdentityService
+from app.services.permissions import STAFF_ROLES
 from app.services.push.devices import revoke_push_devices
 from app.services.settings import get_setting
 from app.services.sms import SmsSender
@@ -46,6 +47,7 @@ class TokenPair:
     user: User
     is_new_user: bool = False
     deletion_cancelled: bool = False
+    refresh_max_age: int | None = None
 
 
 @dataclass
@@ -172,17 +174,23 @@ class AuthService:
         ip: str | None,
     ) -> TokenPair:
         phone = await self.check_phone_code(raw_phone, code, "login")
-        known = await self.s.scalar(
-            select(User.id)
+        role = await self.s.scalar(
+            select(User.role_code)
             .join(Identifier, User.phone_identifier_id == Identifier.id)
             .where(
                 Identifier.type_code == "phone",
                 Identifier.value_hmac == self.crypto.hmac("phone", phone),
             )
         )
-        if known is None:
+        if role is None:
             await self.s.commit()
             raise NotFoundError("no account for this number, sign up first", code="no_account")
+        if role in STAFF_ROLES:
+            await self.s.commit()
+            raise ForbiddenError(
+                "staff accounts sign in with their password, then a code",
+                code="staff_password_required",
+            )
         return await self._sign_in(phone, device_key, platform, user_agent, ip)
 
     async def dev_sign_in(
@@ -276,21 +284,36 @@ class AuthService:
             await alert_new_device(self.s, user_id, device)
         return device
 
+    def refresh_lifetime(self, user: User) -> timedelta:
+        if user.role_code in STAFF_ROLES:
+            return timedelta(hours=self.settings.staff_refresh_token_ttl_hours)
+        return timedelta(days=self.settings.refresh_token_ttl_days)
+
     async def _new_session(
-        self, user: User, device_id: uuid.UUID | None, family_id: uuid.UUID
+        self,
+        user: User,
+        device_id: uuid.UUID | None,
+        family_id: uuid.UUID,
+        until: datetime | None = None,
     ) -> TokenPair:
         refresh = secrets.token_urlsafe(32)
+        now = datetime.now(UTC)
+        expires_at = now + self.refresh_lifetime(user)
+        if until is not None and user.role_code in STAFF_ROLES:
+            expires_at = min(expires_at, until)
         session = Session(
             user_id=user.id,
             device_id=device_id,
             family_id=family_id,
             refresh_token_hash=_sha256(refresh),
-            expires_at=datetime.now(UTC) + timedelta(days=self.settings.refresh_token_ttl_days),
+            expires_at=expires_at,
         )
         self.s.add(session)
         await self.s.flush()
         ttl = self.settings.access_token_ttl_minutes * 60
-        return TokenPair(self._access_token(user, session.id, ttl), refresh, ttl, user)
+        pair = TokenPair(self._access_token(user, session.id, ttl), refresh, ttl, user)
+        pair.refresh_max_age = max(1, int((expires_at - now).total_seconds()))
+        return pair
 
     def _access_token(self, user: User, session_id: uuid.UUID, ttl: int) -> str:
         now = datetime.now(UTC)
@@ -330,7 +353,9 @@ class AuthService:
                         user = await self.s.get_one(User, session.user_id)
                         if user.status not in SIGN_IN_STATUSES:
                             raise ForbiddenError("account not active", code="account_inactive")
-                        pair = await self._new_session(user, session.device_id, session.family_id)
+                        pair = await self._new_session(
+                            user, session.device_id, session.family_id, session.expires_at
+                        )
                         replacement.revoked_at = now
                         replacement.revoked_reason = "superseded"
                         session.replaced_by_id = await self.s.scalar(
@@ -350,7 +375,9 @@ class AuthService:
         if user.status not in SIGN_IN_STATUSES:
             raise ForbiddenError("account not active", code="account_inactive")
 
-        pair = await self._new_session(user, session.device_id, session.family_id)
+        pair = await self._new_session(
+            user, session.device_id, session.family_id, session.expires_at
+        )
         new_id = await self.s.scalar(
             select(Session.id).where(Session.refresh_token_hash == _sha256(pair.refresh_token))
         )

@@ -40,7 +40,8 @@ uv run arq app.workers.main.WorkerSettings       # terminal 2 (background jobs)
 ### Demo tools (dev only, save time on stage)
 - **Switch account without OTP**: `GET /api/v1/dev/personas` (all demo accounts), then
   `POST /api/v1/dev/login-as {"key": "chic_owner"}` → same tokens as a normal sign-in.
-  The real OTP path still works: `POST /api/v1/auth/otp/request`, code in terminal 1 (`[DEV SMS]`).
+  The real OTP path still works: `POST /api/v1/auth/otp/request`, code in terminal 1 (`[DEV SMS]`); staff
+  accounts sign in with their password, then the code (scene R3 below).
 - **Messages the app sent** (OTP codes, "a claim about you was published"): `GET /api/v1/dev/inbox`
   (`?persona=buyer_problem` for one account). Shows the SMS/WhatsApp text even without a real phone.
 - **Skip the 14-day reply window**: `POST /api/v1/dev/claims/{id}/expire-deadline` → the claim is
@@ -408,3 +409,34 @@ cheat sheet lists the ids under "Moderator scene M…". Invented stores and peop
 - Privacy: numbers stored as HMAC + encryption, lookups never list people, evidence seen only by the two parties and moderators.
 - AI helps, humans decide: the AI can publish a strong claim early as "under final review", but it never blocks, hides, judges or sets an outcome; a moderator makes the final decision.
 - Communities are talk, not a wall of shame: no phone numbers, no labels on people; votes and reports never change a store's tier, facts or ratings.
+
+## Rules for buyers, stores and staff
+
+Seeded by `backend/app/demo/rules_accounts.py` (the cheat sheet's "Rules R1..R3" lines). Improvements 19, 22, 24.
+
+- **R1 A store's claim filed after being reported** (as `moderator`, `/moderation/claims`, stage "À revoir"):
+  Mehdi reported Mode Sfax 6 days ago ("Veste payée d'avance, jamais livrée"); 4 days later Mode Sfax recorded
+  his order in its order book and filed "Colis refusé à la livraison" about his number. Open Mode Sfax's claim:
+  the automatic checks show "Réclamations antérieures de l'acheteur contre la boutique: cet acheteur a déposé 1
+  réclamation contre cette boutique avant celle-ci ; la dernière (#…) 4 jours avant. Un fait, pas un blocage."
+  (weight 0: it never changes the confidence or the fast track; the moderator decides). Once approved, Mehdi
+  reads which order it is about in his thread (`/disputes/<id>`: "Commande #<ref>", cheat sheet R1).
+- **R1b The guard itself**: a store verified less than 7 days ago (setting `buyer_report_min_ownership_days`)
+  reports a buyer only with an order recorded with that number (order book or Marché); otherwise the claim
+  window answers "Pour signaler cet acheteur, enregistrez d'abord la commande…" (`403 buyer_report_needs_order`).
+- **R2 A recycled number** (after M16): Karim reported 21 840 220 40 days ago, when it was Rania's. Free the
+  number (M16), sign up with it as a new account (`/sign-up`, code in the backend log), then Vérifier → the
+  number: "1 signalement date d'avant que ce numéro soit à vous (le …)"; "Mes litiges" shows nothing about it
+  and the old thread answers 404 to her. A claim filed about the number from now on is hers to answer.
+- **R3 Staff sign-in with two factors**: sign out, `/sign-in` → Mot de passe → `20 400 100` + `TrustDemo#2026`
+  → "Compte de l'équipe · Un code en plus" → the 6-digit code from `/dev/inbox` (or the backend log). A code
+  alone answers "Compte de l'équipe : connectez-vous avec le mot de passe, puis un code par SMS."; a staff sign-in
+  lasts 12 h and a refresh never extends it. The demo tools (`/dev/login-as`) still sign staff in without a code.
+- **R4 A reason to open originals** (as `moderator2`, through the demo tools): open the cheat sheet's R3 claim
+  (Chic's refused parcel, decided by `moderator`, closed): "Ce dossier n'est pas le vôtre" and the files stay
+  closed; pick "Un contrôle de qualité" (+ a note) → "Ouvrir les originaux". Every opening is logged with its
+  reason (`/moderation/system?part=audit`: `claim.original_access`, then `evidence.view_original` with
+  `reason`); a case assigned to you, decided by you or still open fills the reason in by itself.
+- **R5 The nightly staff access review** (as `admin`, `/moderation/ai`, the watcher): "Revue des accès de
+  l'équipe": moderator2 opened 24 originals in 24 h, 3 of them outside her own cases, against the cases she handled. Only an
+  admin who is not its subject closes it (a moderator gets "admin_only_alert").

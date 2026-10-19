@@ -628,7 +628,9 @@ async def watcher_alerts(
     limit: int = _Query(default=50, ge=1, le=200),
 ) -> _Page[WatcherAlertOut]:
     """Platform-watcher alerts, newest first (spikes, vote rings, new-account filings,
-    failing background jobs, moderation backlogs). Staff only."""
+    failing background jobs, moderation backlogs, and the nightly staff access review
+    `staff_access`: a staff member who opened many original files compared with the cases they
+    handled, or many outside their own cases). Staff only."""
     rows, next_cursor = await _watcher.list_alerts(
         session, status=status, kind=kind, cursor=cursor, limit=limit
     )
@@ -639,7 +641,8 @@ async def watcher_alerts(
 
 @router.post("/admin/watcher/run", response_model=WatcherRunOut)
 async def watcher_run(_staff: _WatchStaff, session: _DbSession) -> WatcherRunOut:
-    """Run the watcher now (it also runs every hour)."""
+    """Run the watcher now, the staff access review included (it also runs every hour; the
+    staff access review runs at night)."""
     summary = await _watcher.run(session)
     await session.commit()
     return WatcherRunOut(**summary)
@@ -650,7 +653,8 @@ async def watcher_resolve(
     alert_id: _uuid.UUID, body: WatcherResolveIn, staff: _WatchStaff, session: _DbSession
 ) -> WatcherAlertOut:
     """Mark an alert as handled (audited). The same finding isn't raised again during
-    the cooldown (setting ai_watch_cooldown_hours)."""
+    the cooldown (setting ai_watch_cooldown_hours). A `staff_access` alert is closed by an
+    admin who is not its subject (`403 admin_only_alert`, `403 own_access_alert`)."""
     alert = await _watcher.resolve(session, staff, alert_id, body.note)
     await session.commit()
     return WatcherAlertOut.of(alert)

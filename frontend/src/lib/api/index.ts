@@ -78,6 +78,7 @@ export {
   signupVerifyPhone,
   updateMe,
   verifyOtp,
+  verifyStaffCode,
   type AuthCallOptions,
   type Language,
   type Me,

@@ -60,6 +60,16 @@
       },
       "errors": {
         "invalid_credentials": "Identifiant ou mot de passe incorrect."
+      },
+      "staff": {
+        "eyebrow": "Compte de l'équipe",
+        "title": "Un code en plus",
+        "text": "Mot de passe correct. Un code à 6 chiffres vient d'être envoyé par SMS au numéro de ce compte : un compte de l'équipe se connecte avec les deux.",
+        "codeLabel": "Code reçu par SMS",
+        "expires": "Le code reste valable {time}.",
+        "checking": "Vérification…",
+        "back": "Revenir au mot de passe",
+        "session": "Connexion de l'équipe : 12 h au plus, puis mot de passe et code à nouveau."
       }
     }
   },
@@ -124,6 +134,16 @@
       },
       "errors": {
         "invalid_credentials": "المعرّف أو كلمة المرور غير صحيحة."
+      },
+      "staff": {
+        "eyebrow": "حساب الفريق",
+        "title": "رمز إضافي",
+        "text": "كلمة المرور صحيحة. أُرسل رمز من 6 أرقام عبر SMS إلى رقم هذا الحساب: حساب الفريق يدخل بالاثنين معًا.",
+        "codeLabel": "الرمز الوارد عبر SMS",
+        "expires": "يبقى الرمز صالحًا {time}.",
+        "checking": "جارٍ التحقق…",
+        "back": "الرجوع إلى كلمة المرور",
+        "session": "دخول الفريق: 12 ساعة على الأكثر، ثم كلمة المرور والرمز من جديد."
       }
     }
   },
@@ -188,6 +208,16 @@
       },
       "errors": {
         "invalid_credentials": "Wrong identifier or password."
+      },
+      "staff": {
+        "eyebrow": "Staff account",
+        "title": "One more code",
+        "text": "Password correct. A 6-digit code was just sent by SMS to this account's number: a staff account signs in with both.",
+        "codeLabel": "Code received by SMS",
+        "expires": "The code stays valid for {time}.",
+        "checking": "Checking…",
+        "back": "Back to the password",
+        "session": "Staff sign-in: 12 h at most, then the password and a code again."
       }
     }
   }

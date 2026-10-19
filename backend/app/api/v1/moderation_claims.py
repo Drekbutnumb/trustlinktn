@@ -10,9 +10,11 @@ from app.api.v1.claims import ClaimSummaryOut, EntryOut
 from app.core.crypto import get_crypto
 from app.models.claims import Claim
 from app.models.users import User
+from app.services import staff_access
 from app.services.ai import brief as claim_brief
 from app.services.moderation import Case, ModerationService, final_review_pending
 from app.services.redaction import EvidenceViewer, RedactionService
+from app.services.staff_access import OriginalAccess
 
 router = APIRouter(prefix="/api/v1/moderation", tags=["moderation: claims"])
 Staff = Annotated[User, Depends(require_role("moderator", "admin"))]
@@ -350,6 +352,31 @@ class ClaimBriefOut(BaseModel):
     )
 
 
+class OriginalAccessOut(BaseModel):
+    """Why a staff member opens this case's original files (every opening is logged with it)."""
+
+    reason: str | None = Field(
+        description="assigned_case | decided_case | open_case (filled in from the case), or the "
+        "reason you gave (setting staff_original_reasons); null = give one first"
+    )
+    auto: bool = Field(description="true: the reason comes from the case itself")
+    needs_reason: bool
+    until: datetime | None = Field(
+        description="a reason you gave holds until then (setting staff_original_grant_minutes)"
+    )
+    reasons: list[str] = Field(description="the reasons to choose from")
+
+    @classmethod
+    def of(cls, a: OriginalAccess) -> "OriginalAccessOut":
+        return cls(
+            reason=a.reason,
+            auto=a.auto,
+            needs_reason=a.needs_reason,
+            until=a.until,
+            reasons=a.reasons,
+        )
+
+
 class CaseOut(BaseModel):
     claim: ClaimSummaryOut
     response_deadline: datetime | None
@@ -369,6 +396,12 @@ class CaseOut(BaseModel):
         default=None,
         description="the reasoning brief (what each side says, what each file shows, the checks, "
         "differences, timeline, what is missing, questions); null when the AI module is off",
+    )
+    original_access: OriginalAccessOut | None = Field(
+        default=None,
+        description="why you may open this case's original files: filled in from the case when "
+        "it is yours (assigned, decided, still open); otherwise a reason you give "
+        "(`POST /moderation/claims/{claim_id}/original-access`) before the originals open",
     )
 
     @classmethod
@@ -399,6 +432,13 @@ class CaseOut(BaseModel):
             timeline=c.claim.timeline,
             linked_claims=[ClaimSummaryOut.of(x) for x in c.linked],
         )
+
+
+class OriginalAccessIn(BaseModel):
+    """The reason to open the originals of a case that is not yours."""
+
+    reason: str = Field(max_length=32, description="one of `reasons` (staff_original_reasons)")
+    note: str | None = Field(default=None, max_length=300, description="optional, logged")
 
 
 class ApproveIn(BaseModel):
@@ -472,8 +512,30 @@ async def open_claim_case(claim_id: uuid.UUID, mod: Staff, svc: Service) -> Case
     assigned_to_other` (another moderator is on it)."""
     case = await svc.open_case(mod, claim_id)
     brief = await claim_brief.for_case(svc.s, case)
+    access = await staff_access.original_access(svc.s, mod, case.claim)
     await svc.s.commit()
-    return CaseOut.of(case, mod.id, brief.as_json() if brief else None)
+    out = CaseOut.of(case, mod.id, brief.as_json() if brief else None)
+    out.original_access = OriginalAccessOut.of(access)
+    return out
+
+
+@router.post(
+    "/claims/{claim_id}/original-access",
+    response_model=OriginalAccessOut,
+    summary="Give a reason to open a case's originals",
+)
+async def give_original_access_reason(
+    claim_id: uuid.UUID, body: OriginalAccessIn, mod: Staff, svc: Service
+) -> OriginalAccessOut:
+    """Moderator or admin (not a party). For a case that is not yours (not assigned to you, not
+    decided by you, no longer open): records why you open its original files (logged as
+    `claim.original_access` with the reason and the note); every opening is then logged with
+    that reason for `staff_original_grant_minutes`. A case of yours needs none.
+    Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `422 invalid_reason`."""
+    claim = await svc.case_claim(mod, claim_id)
+    access = await staff_access.grant(svc.s, mod, claim, body.reason, body.note)
+    await svc.s.commit()
+    return OriginalAccessOut.of(access)
 
 
 @router.post(

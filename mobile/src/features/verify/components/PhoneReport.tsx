@@ -285,6 +285,8 @@ function PrivateBlock({
 
 function OwnNumber({ result }: { result: PhoneLookup }) {
   const t = useTranslations("verify.phone.self");
+  const format = useFormatter();
+  const before = result.before_you;
   return (
     <Block k={t("k")} testID="own-number">
       <View>
@@ -305,6 +307,14 @@ function OwnNumber({ result }: { result: PhoneLookup }) {
       <Text size={13} tone="textSoft" lineHeight={20}>
         {t("text")}
       </Text>
+      {before && before.count > 0 ? (
+        <Text size={13} tone="textSoft" lineHeight={20} testID="own-number-before-you">
+          {t("beforeYou", {
+            count: before.count,
+            date: format.dateTime(new Date(before.since), { dateStyle: "long" }),
+          })}
+        </Text>
+      ) : null}
       <TextAction
         label={`${t("answer")} ›`}
         onPress={() => router.push(ROUTES.disputes as Href)}

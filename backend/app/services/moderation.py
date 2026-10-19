@@ -142,6 +142,9 @@ class ModerationService:
             raise ForbiddenError("you're a party to this claim", code="conflict_of_interest")
         return claim
 
+    async def case_claim(self, mod: User, claim_id: uuid.UUID) -> Claim:
+        return await self._claim(mod, claim_id)
+
     async def queue(
         self, mod: User, *, mine: bool, limit: int, stage: str = "submitted"
     ) -> list[QueueItem]:

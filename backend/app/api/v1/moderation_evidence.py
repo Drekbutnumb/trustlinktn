@@ -286,9 +286,13 @@ async def get_evidence_review(evidence_id: uuid.UUID, mod: Staff, svc: Service) 
     """Moderator or admin (not a party to the claim). The file's metadata, what was read
     in it (OCR + the AI vision reading: text, phones, handles, links, dates, amounts), blur
     boxes (suggested and decided), near-identical files elsewhere, and links to the
-    original (access audited) and to the published copy. A video: `evidence.video` (duration,
-    size) and `keyframes` (the still frames with their time and the faces suggested on them).
-    Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`."""
+    original (access audited with its reason) and to the published copy. A video:
+    `evidence.video` (duration, size) and `keyframes` (the still frames with their time and the
+    faces suggested on them). A file of a case that is not yours (not assigned, not decided by
+    you, closed, no masking left) needs a reason first
+    (`POST /moderation/claims/{claim_id}/original-access`).
+    Errors: `403 forbidden`, `403 conflict_of_interest`, `403 original_reason_required`
+    (`claim_id`, `reasons`), `404 not_found`."""
     r = await svc.review(evidence_id, mod)
     ev = r.evidence
     preview = await svc.view_url(mod, ev.id, "original")

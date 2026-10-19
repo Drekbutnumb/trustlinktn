@@ -10,22 +10,39 @@ const FRESH_MS = 4 * 60_000;
 type Cache = Map<string, { at: number; url: Promise<string> }>;
 
 const ThumbsContext = createContext<Cache | null>(null);
+const LockedContext = createContext(false);
 
-export function ThumbsProvider({ children }: { children: React.ReactNode }) {
+export function ThumbsProvider({
+  children,
+  locked = false,
+}: {
+  children: React.ReactNode;
+  locked?: boolean;
+}) {
   const [cache] = useState<Cache>(() => new Map());
-  return <ThumbsContext.Provider value={cache}>{children}</ThumbsContext.Provider>;
+  return (
+    <LockedContext.Provider value={locked}>
+      <ThumbsContext.Provider value={cache}>{children}</ThumbsContext.Provider>
+    </LockedContext.Provider>
+  );
+}
+
+export function useOriginalsLocked(): boolean {
+  return useContext(LockedContext);
 }
 
 export function useThumb(evidenceId: string | null) {
   const cache = useContext(ThumbsContext);
-  return useLoad(evidenceId ? `thumb:${evidenceId}` : null, (signal) => {
-    const id = evidenceId!;
-    if (!cache) return getEvidenceUrl(id, "original", signal);
-    const hit = cache.get(id);
+  const locked = useContext(LockedContext);
+  const id = locked ? null : evidenceId;
+  return useLoad(id ? `thumb:${id}` : null, (signal) => {
+    const key = id!;
+    if (!cache) return getEvidenceUrl(key, "original", signal);
+    const hit = cache.get(key);
     if (hit && Date.now() - hit.at < FRESH_MS) return hit.url;
-    const url = getEvidenceUrl(id, "original");
-    cache.set(id, { at: Date.now(), url });
-    url.catch(() => cache.delete(id));
+    const url = getEvidenceUrl(key, "original");
+    cache.set(key, { at: Date.now(), url });
+    url.catch(() => cache.delete(key));
     return url;
   });
 }

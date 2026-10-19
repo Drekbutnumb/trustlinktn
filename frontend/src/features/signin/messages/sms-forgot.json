@@ -78,7 +78,10 @@
         "service_unavailable": "Les services démarrent. Réessayez dans quelques secondes.",
         "internal_error": "Un problème est survenu de notre côté. Réessayez.",
         "invalid_input": "Informations refusées : vérifiez-les et réessayez.",
-        "unknown": "Une erreur est survenue. Réessayez."
+        "unknown": "Une erreur est survenue. Réessayez.",
+        "staff_password_required": "Compte de l'équipe : connectez-vous avec le mot de passe, puis un code par SMS.",
+        "staff_reset_blocked": "Le mot de passe d'un compte de l'équipe ne se change pas par SMS : changez-le dans Paramètres, ou demandez-le à un administrateur.",
+        "staff_token_invalid": "Le code a expiré : entrez à nouveau le mot de passe."
       }
     }
   },
@@ -161,7 +164,10 @@
         "service_unavailable": "الخدمات قيد التشغيل. أعد المحاولة بعد بضع ثوانٍ.",
         "internal_error": "حدث خلل من جهتنا. أعد المحاولة.",
         "invalid_input": "تم رفض المعلومات: تحقَّق منها وأعد المحاولة.",
-        "unknown": "حدث خطأ. أعد المحاولة."
+        "unknown": "حدث خطأ. أعد المحاولة.",
+        "staff_password_required": "حساب الفريق: ادخل بكلمة المرور ثم برمز عبر SMS.",
+        "staff_reset_blocked": "لا تُغيَّر كلمة مرور حساب الفريق عبر SMS: غيّرها من الإعدادات أو اطلب ذلك من مسؤول.",
+        "staff_token_invalid": "انتهت صلاحية الرمز: أدخل كلمة المرور من جديد."
       }
     }
   },
@@ -244,7 +250,10 @@
         "service_unavailable": "The services are starting. Try again in a few seconds.",
         "internal_error": "Something went wrong on our side. Try again.",
         "invalid_input": "Information refused: check it and try again.",
-        "unknown": "Something went wrong. Try again."
+        "unknown": "Something went wrong. Try again.",
+        "staff_password_required": "Staff account: sign in with the password, then a code by SMS.",
+        "staff_reset_blocked": "A staff account's password is not changed by SMS: change it in Settings, or ask an administrator.",
+        "staff_token_invalid": "The code expired: enter the password again."
       }
     }
   }

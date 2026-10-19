@@ -56,6 +56,7 @@ CHECK_NAMES = {
     "amount_in_evidence": "The claim's amount in the files",
     "no_edit_signs": "No edit signs in the files",
     "type_confident": "The claim type model's reading",
+    "filed_after_being_reported": "The buyer's earlier claims against this store",
 }
 _WHAT = {
     "phone": "number",

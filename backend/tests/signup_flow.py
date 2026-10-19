@@ -49,6 +49,33 @@ async def sign_in(api, sms, phone: str, headers: dict | None = None, **extra) ->
         json={"phone": phone, "code": sms.last_code(), **extra},
         headers=headers or {},
     )
+    if r.status_code == 403 and r.json()["error"]["code"] == "staff_password_required":
+        return await staff_sign_in(api, sms, phone, headers, **extra)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+async def staff_sign_in(
+    api, sms, phone: str, headers: dict | None = None, password: str = SIGNUP_PASSWORD, **extra
+) -> dict:
+    from app.demo.personas import DEMO_PASSWORD
+
+    for tried in (password, DEMO_PASSWORD):
+        r = await api.post(
+            "/api/v1/auth/login",
+            json={"identifier": phone, "password": tried, **extra},
+            headers=headers or {},
+        )
+        if r.json()["error"]["code"] != "invalid_credentials":
+            break
+    assert r.status_code == 401, r.text
+    error = r.json()["error"]
+    assert error["code"] == "staff_code_required", r.text
+    r = await api.post(
+        "/api/v1/auth/staff/verify",
+        json={"staff_token": error["staff_token"], "code": sms.last_code(), **extra},
+        headers=headers or {},
+    )
     assert r.status_code == 200, r.text
     return r.json()
 

@@ -106,7 +106,16 @@ async def run_watcher(ctx: dict) -> dict:
     from app.services.ai.watcher import run
 
     async with ctx["session_factory"]() as session:
-        summary = await run(session)
+        summary = await run(session, nightly=False)
+        await session.commit()
+        return summary
+
+
+async def run_watcher_nightly(ctx: dict) -> dict:
+    from app.services.ai.watcher import run
+
+    async with ctx["session_factory"]() as session:
+        summary = await run(session, nightly=True)
         await session.commit()
         return summary
 
@@ -117,4 +126,7 @@ FUNCTIONS += [
     community_comment_ai_job,
     community_media_ai_job,
 ]
-CRONS += [cron(run_watcher, minute={42}, run_at_startup=False)]
+CRONS += [
+    cron(run_watcher, hour=set(range(24)) - {3}, minute={42}, run_at_startup=False),
+    cron(run_watcher_nightly, hour={3}, minute={42}, run_at_startup=False),
+]

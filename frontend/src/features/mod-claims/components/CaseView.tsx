@@ -8,7 +8,7 @@ import { ApiError } from "@/lib/api";
 
 import { rerunAiChecks } from "../api";
 import { useClaimsNav } from "../context";
-import { decisionByKey, isShortcutTarget, type DecisionId } from "../data";
+import { decisionByKey, isShortcutTarget, originalAccessView, type DecisionId } from "../data";
 import { useCase, useErrorText } from "../hooks";
 import { AiPart } from "./AiPart";
 import { ErrorLine, Panel } from "./bits";
@@ -18,6 +18,7 @@ import { DecisionBar } from "./DecisionBar";
 import { DecisionDialog, type DialogKind, type DialogRequest } from "./DecisionDialog";
 import { EntriesPart } from "./EntriesPart";
 import { NotesPart } from "./NotesPart";
+import { OriginalAccessPart } from "./OriginalAccessPart";
 import { ScorePart } from "./ScorePart";
 import { StoryPart } from "./StoryPart";
 import { TargetPart } from "./TargetPart";
@@ -110,8 +111,10 @@ export function CaseView({ id }: { id: string }) {
   if (state.loading) return <CaseSkeleton />;
   if (!c) return <CaseError error={state.error} onRetry={state.reload} />;
 
+  const locked = originalAccessView(c.original_access).kind === "ask";
+
   return (
-    <ThumbsProvider>
+    <ThumbsProvider key={locked ? "locked" : "open"} locked={locked}>
       <article
         className="flex min-w-0 flex-col gap-5 tl-loaded"
         aria-labelledby="case-title"
@@ -119,6 +122,7 @@ export function CaseView({ id }: { id: string }) {
         data-claim-id={c.claim.id}
       >
         <CaseHeader c={c} item={nav?.itemOf(c.claim.id) ?? null} onBack={() => nav?.open(null)} />
+        <OriginalAccessPart c={c} onGiven={() => state.reload()} />
         <div className="@container">
           <div className="grid items-start gap-5 @min-[60rem]:grid-cols-[minmax(0,1fr)_360px]">
             <div className="flex min-w-0 flex-col gap-6">

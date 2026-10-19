@@ -164,9 +164,12 @@ async def view_evidence(
     short-lived link. Who: the uploader; the claim's other party once a moderator
     approved the claim (files of visible entries); staff (audited). Nobody else.
     No variant / `original`: the original file. `redacted`: the blurred copy, if a
-    moderator made one (optional).
+    moderator made one (optional). Staff opening someone's original: logged with a reason,
+    filled in from the case when it is theirs (assigned, decided, still open); a case that is
+    not theirs needs a reason first (`POST /moderation/claims/{claim_id}/original-access`).
     Errors: `404 not_found` (unknown or not yours to see), `400 not_published` (no
-    blurred copy)."""
+    blurred copy), `403 original_reason_required` (staff: give a reason first; `claim_id`,
+    `reasons`)."""
     state = request.app.state
     svc = RedactionService(session, state.s3, state.s3_public, settings.s3_bucket_evidence)
     url = await svc.view_url(user, evidence_id, variant)

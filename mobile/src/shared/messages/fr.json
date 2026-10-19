@@ -812,7 +812,8 @@
       "own_store": "C'est votre propre boutique.",
       "store_page_not_found": "Cette boutique est introuvable.",
       "conversation_closed": "Cette conversation est fermée : elle reste lisible, on n'y écrit plus.",
-      "buyer_without_account": "Cet acheteur n'a pas de compte sur TrustLinkTN : pas de conversation possible."
+      "buyer_without_account": "Cet acheteur n'a pas de compte sur TrustLinkTN : pas de conversation possible.",
+      "buyer_report_needs_order": "Pour signaler cet acheteur, enregistrez d'abord la commande avec son numéro dans votre carnet de commandes : sans commande, une boutique ne signale un acheteur qu'après quelques jours de vérification."
     }
   },
   "signup": {
@@ -1323,7 +1324,10 @@
       "service_unavailable": "Les services démarrent. Réessayez dans quelques secondes.",
       "internal_error": "Un problème est survenu de notre côté. Réessayez.",
       "invalid_input": "Informations refusées : vérifiez-les et réessayez.",
-      "unknown": "Une erreur est survenue. Réessayez."
+      "unknown": "Une erreur est survenue. Réessayez.",
+      "staff_password_required": "Compte de l'équipe : connectez-vous avec le mot de passe, puis un code par SMS.",
+      "staff_reset_blocked": "Le mot de passe d'un compte de l'équipe ne se change pas par SMS : changez-le dans Paramètres, ou demandez-le à un administrateur.",
+      "staff_token_invalid": "Le code a expiré : entrez à nouveau le mot de passe."
     },
     "sms": {
       "label": "Numéro de téléphone",
@@ -1384,6 +1388,16 @@
         "met": "respecté",
         "unmet": "pas encore respecté"
       }
+    },
+    "staff": {
+      "eyebrow": "Compte de l'équipe",
+      "title": "Un code en plus",
+      "text": "Mot de passe correct. Un code à 6 chiffres vient d'être envoyé par SMS au numéro de ce compte : un compte de l'équipe se connecte avec les deux.",
+      "codeLabel": "Code reçu par SMS",
+      "expires": "Le code reste valable {time}.",
+      "checking": "Vérification…",
+      "back": "Revenir au mot de passe",
+      "session": "Connexion de l'équipe : 12 h au plus, puis mot de passe et code à nouveau."
     }
   },
   "shell": {
@@ -4055,7 +4069,8 @@
         "asDelivery": "Signalé comme livreur",
         "counts": "{reviewed, plural, one {# examiné} other {# examinés}} · {under} sous examen",
         "text": "C'est votre numéro : vous voyez ce qui est au dossier, de chaque côté. Les autres ne voient que les signalements examinés, jamais qui les a déposés. Vérifier votre propre numéro ne compte pas dans votre limite du jour.",
-        "answer": "Répondre dans Mes litiges"
+        "answer": "Répondre dans Mes litiges",
+        "beforeYou": "{count, plural, one {# signalement date} other {# signalements datent}} d'avant que ce numéro soit à vous (le {date}) : ils restent avec le numéro, mais vous n'en êtes pas la partie visée et leurs textes et fichiers ne vous sont pas montrés."
       },
       "sellerK": "SIGNALÉ PAR DES ACHETEURS"
     },
@@ -10272,7 +10287,8 @@
       "outbox_stuck": "Tâches de fond bloquées",
       "claims_backlog": "Réclamations en retard de relecture",
       "final_review_backlog": "Revues finales en attente",
-      "content_backlog": "Signalements de contenus en attente"
+      "content_backlog": "Signalements de contenus en attente",
+      "staff_access": "Accès de l'équipe aux originaux"
     },
     "mine": {
       "k": "Mon travail",
@@ -11261,7 +11277,10 @@
       "error": "Le fichier ne s'est pas ouvert.",
       "retry": "Réessayer",
       "pick": "Choisissez un fichier dans la file",
-      "pickText": "Il s'ouvre ici avec ses zones à masquer. J et K pour parcourir, Entrée pour ouvrir."
+      "pickText": "Il s'ouvre ici avec ses zones à masquer. J et K pour parcourir, Entrée pour ouvrir.",
+      "reasonTitle": "Ce dossier n'est pas le vôtre",
+      "reasonText": "Ses originaux s'ouvrent après une raison donnée dans le dossier (elle est inscrite au journal avec chaque ouverture).",
+      "reasonOpen": "Ouvrir le dossier"
     },
     "tool": {
       "boxAria": "Zone {kind}, {status}",
@@ -12118,7 +12137,8 @@
       "rejected": "refusée",
       "mask": "Masquer",
       "original": "Original",
-      "originalTitle": "Ouvre l'original dans un nouvel onglet (consultation enregistrée)"
+      "originalTitle": "Ouvre l'original dans un nouvel onglet (consultation enregistrée)",
+      "locked": "Original fermé : donnez une raison"
     },
     "target": {
       "carrier": "Société de livraison : {name}",
@@ -12217,6 +12237,11 @@
           "model_type_unfit": "Le modèle lit {type} ({confidence, number, percent}), un type qui ne convient pas à cette réclamation",
           "model_unsure": "Le modèle hésite : {type} ({confidence, number, percent})",
           "model_reads": "Le modèle lit {type} ({confidence, number, percent})"
+        },
+        "filed_after_being_reported": {
+          "not_store_claim": "Ne concerne qu'une réclamation d'une boutique sur un acheteur",
+          "reported_before": "Cet acheteur a déposé {count, plural, one {# réclamation} other {# réclamations}} contre cette boutique avant celle-ci ; la dernière ({case}) {days, plural, =0 {le même jour} one {# jour avant} other {# jours avant}}. Un fait, pas un blocage.",
+          "not_reported_before": "Cet acheteur n'a déposé aucune réclamation contre cette boutique avant celle-ci"
         }
       },
       "problems": {
@@ -12633,7 +12658,8 @@
         "dates_consistent": "Dates cohérentes",
         "amount_in_evidence": "Montant lu dans les preuves",
         "no_edit_signs": "Aucune trace de retouche",
-        "type_confident": "Type reconnu par le modèle"
+        "type_confident": "Type reconnu par le modèle",
+        "filed_after_being_reported": "Réclamations antérieures de l'acheteur contre la boutique"
       },
       "ftDecisions": {
         "fast_tracked": "Publiée par la voie rapide (Revue finale)",
@@ -12835,6 +12861,25 @@
         "pending": "en lecture",
         "unchecked": "pas contrôlé",
         "reply": "réponse"
+      }
+    },
+    "originals": {
+      "title": "Ce dossier n'est pas le vôtre",
+      "text": "Il ne vous est pas attribué, vous ne l'avez pas décidé et il n'attend plus personne. Pour ouvrir ses fichiers originaux, dites pourquoi : chaque ouverture est inscrite au journal avec cette raison, et la revue nocturne compare les originaux ouverts aux dossiers traités.",
+      "reasonLabel": "Raison",
+      "note": "Précision (facultatif, inscrite au journal)",
+      "notePh": "Ex. : l'appel de l'acheteur cite ce fichier",
+      "submit": "Ouvrir les originaux",
+      "done": "Raison inscrite au journal : les originaux s'ouvrent",
+      "given": "Originaux ouverts pour : {reason} (journalisé)",
+      "until": "jusqu'à",
+      "reasons": {
+        "appeal": "Un appel",
+        "ticket": "Un ticket",
+        "identity_check": "Une vérification d'identité",
+        "leak_trace": "Une fuite à tracer",
+        "legal_request": "Une demande légale",
+        "quality_review": "Un contrôle de qualité"
       }
     }
   },
@@ -13424,7 +13469,8 @@
         "dates_consistent": "Dates cohérentes",
         "amount_in_evidence": "Montant visible dans les preuves",
         "no_edit_signs": "Aucune trace de retouche",
-        "type_confident": "Type du litige reconnu"
+        "type_confident": "Type du litige reconnu",
+        "filed_after_being_reported": "Réclamations antérieures de l'acheteur contre la boutique"
       }
     },
     "models": {
@@ -13829,7 +13875,10 @@
         "oldest_hours": "La plus ancienne (heures)",
         "last_seen": "Vue pour la dernière fois",
         "resolution_note": "Note",
-        "auto_resolved": "Close d'elle-même"
+        "auto_resolved": "Close d'elle-même",
+        "originals": "Originaux ouverts",
+        "outside_case": "Hors de ses dossiers (avec une raison)",
+        "cases": "Dossiers traités"
       },
       "subject": "Sujet",
       "subjects": {
@@ -13903,6 +13952,10 @@
         "outbox_stuck": {
           "title": "Tâches de fond bloquées",
           "fact": "{jobs} tâches de fond ne sont pas parties, la plus ancienne depuis {minutes} min : le worker tourne-t-il ?"
+        },
+        "staff_access": {
+          "title": "Revue des accès de l'équipe",
+          "fact": "Un membre de l'équipe a ouvert {originals} fichiers originaux en {hours} h, dont {outside} hors de ses propres dossiers, pour {cases} dossiers traités. Un administrateur qui n'est pas concerné vérifie et classe."
         }
       },
       "ageOver": "attend depuis plus de {h} h",

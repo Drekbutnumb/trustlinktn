@@ -262,12 +262,18 @@ async def api(session, redis, sms, mail, test_bucket):
 def signup(api, sms, session):
     from app.core.crypto import get_crypto
     from app.services.identity.normalize import normalize_phone
+    from app.services.permissions import STAFF_ROLES
     from app.services.signup import find_user_by_phone
-    from tests.signup_flow import bearer, sign_in, signup_flow
+    from tests.signup_flow import bearer, sign_in, signup_flow, staff_sign_in
 
     async def _signup(phone: str, **overrides) -> tuple[dict[str, str], str]:
-        if await find_user_by_phone(session, get_crypto(), normalize_phone(phone)):
-            body = await sign_in(api, sms, phone)
+        user = await find_user_by_phone(session, get_crypto(), normalize_phone(phone))
+        if user is not None:
+            await session.refresh(user)
+            if user.role_code in STAFF_ROLES:
+                body = await staff_sign_in(api, sms, phone)
+            else:
+                body = await sign_in(api, sms, phone)
         else:
             body = await signup_flow(api, sms, phone, **overrides)
         return bearer(body), body["user_id"]

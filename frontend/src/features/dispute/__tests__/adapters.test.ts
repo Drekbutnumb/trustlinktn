@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { fileOf, fromClaim, fromPublic, toSegments, type Labels } from "../adapters";
+import {
+  claimOrderFacts,
+  fileOf,
+  fromClaim,
+  fromPublic,
+  toSegments,
+  type Labels,
+} from "../adapters";
 import type { ClaimDetail, PublicThread } from "../api";
 
 const labels: Labels = { kind: (c) => `kind:${c}`, type: (c) => `type:${c}` };
@@ -350,6 +357,30 @@ describe("fromClaim", () => {
       { labels, proofUrls: {}, target: null },
     );
     expect(closed.turn).toBeNull();
+  });
+
+  it("shows both sides the order's reference and date", () => {
+    const order = {
+      reference: "TL8K2P",
+      created_at: "2026-10-01T10:00:00Z",
+      total: "75.000",
+      currency: "TND",
+      source: "book",
+      status: "refused",
+    };
+    const view = fromClaim({ ...CLAIM, order } as unknown as ClaimDetail, {
+      labels,
+      proofUrls: {},
+      target: null,
+    });
+    expect(view.order).toEqual({
+      reference: "TL8K2P",
+      orderedOn: "2026-10-01T10:00:00Z",
+      deliveredOn: null,
+      cod: false,
+    });
+    expect(claimOrderFacts({ ...order, source: "market" })?.cod).toBe(true);
+    expect(claimOrderFacts(null)).toBeNull();
   });
 });
 

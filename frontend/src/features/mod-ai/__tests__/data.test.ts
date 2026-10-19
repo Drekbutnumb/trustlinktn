@@ -280,6 +280,14 @@ describe("watcher", () => {
     expect(v).toMatchObject({ claims: 3, base: 0, days: 14, target: "facebook: @x" });
     expect(alertValues(alert({ detail: { carrier: "colisexpress" } })).target).toBe("colisexpress");
     expect(alertValues(alert({ detail: { accounts: [A, B], votes: 9 } })).accounts).toBe(2);
+    expect(
+      alertValues(
+        alert({
+          kind: "staff_access",
+          detail: { originals: 21, outside_case: 4, cases: 2, window_hours: 24, accounts: [A] },
+        }),
+      ),
+    ).toMatchObject({ originals: 21, outside: 4, cases: 2, hours: 24 });
   });
 
   it("has a title and a sentence for every kind, and words for every ready reason", () => {

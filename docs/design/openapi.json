@@ -158,7 +158,7 @@
      "auth"
     ],
     "summary": "Sign in with the SMS code",
-    "description": "Anyone with the code, for an existing account (sign-up never happens here).\nReturns the access token (and the refresh token: body for mobile, cookie for web). Signing in\nduring the days of a pending account deletion cancels it (`deletion_cancelled: true`, once).\nErrors: `401 otp_invalid` (wrong or expired code), `401 otp_locked` (too many wrong\ncodes), `401 account_deleted` (the account was deleted, or its deletion is due now),\n`404 no_account` (the number has no account: sign up; said only after the\ncode is proven), `403 account_inactive`, `422 invalid_identifier`.",
+    "description": "Anyone with the code, for an existing account (sign-up never happens here).\nReturns the access token (and the refresh token: body for mobile, cookie for web). Signing in\nduring the days of a pending account deletion cancels it (`deletion_cancelled: true`, once).\nA staff account (moderator, admin) never signs in with a code alone: password first\n(`POST /auth/login`), then the code.\nErrors: `401 otp_invalid` (wrong or expired code), `401 otp_locked` (too many wrong\ncodes), `401 account_deleted` (the account was deleted, or its deletion is due now),\n`404 no_account` (the number has no account: sign up; said only after the\ncode is proven), `403 staff_password_required` (a staff account: said only after the code is\nproven), `403 account_inactive`, `422 invalid_identifier`.",
     "operationId": "verifyOtp",
     "parameters": [
      {
@@ -599,7 +599,7 @@
      "auth"
     ],
     "summary": "Sign in with a password",
-    "description": "Anyone. Phone or e-mail + password. Same answer for an unknown account and a wrong\npassword. Returns the tokens like `/otp/verify` (refresh cookie for web). Signing in during\nthe days of a pending account deletion cancels it (`deletion_cancelled: true`, once).\nErrors: `401 invalid_credentials` (a deleted account too), `401 account_deleted` (its deletion\nis due now), `429 rate_limited` (too many failures for this\nidentifier: `retry_after_seconds`), `403 account_inactive`, `422 invalid_identifier`.",
+    "description": "Anyone. Phone or e-mail + password. Same answer for an unknown account and a wrong\npassword. Returns the tokens like `/otp/verify` (refresh cookie for web). Signing in during\nthe days of a pending account deletion cancels it (`deletion_cancelled: true`, once).\nA staff account (moderator, admin) gets no tokens here: the right password sends a code by\nSMS and answers `401 staff_code_required` with `staff_token` and `expires_in`; finish with\n`POST /auth/staff/verify`.\nErrors: `401 invalid_credentials` (a deleted account too), `401 account_deleted` (its deletion\nis due now), `401 staff_code_required` (staff: second step), `429 rate_limited` (too many\nfailures for this identifier: `retry_after_seconds`), `403 account_inactive`, `422\ninvalid_identifier`.",
     "operationId": "login",
     "parameters": [
      {
@@ -627,6 +627,78 @@
       "application/json": {
        "schema": {
         "$ref": "#/components/schemas/LoginIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TokenOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/staff/verify": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Staff sign-in: the code after the password",
+    "description": "Staff (moderator, admin) after a right password at `POST /auth/login`. Checks the SMS code\nsent to the account's number and signs in (logged as `auth.staff_sign_in`). A staff sign-in\nlasts `STAFF_REFRESH_TOKEN_TTL_HOURS` (12 h), never extended by a refresh.\nErrors: `401 staff_token_invalid` (expired or unknown: sign in again), `401 otp_invalid`\n(with `attempts_left`), `401 otp_locked`, `403 account_inactive`.",
+    "operationId": "staffVerify",
+    "parameters": [
+     {
+      "name": "x-client-type",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "\"web\": the refresh token comes as an httpOnly cookie, not in the body",
+       "title": "X-Client-Type"
+      },
+      "description": "\"web\": the refresh token comes as an httpOnly cookie, not in the body"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StaffVerifyIn"
        }
       }
      }
@@ -723,7 +795,7 @@
      "auth"
     ],
     "summary": "Forgot password: check the code",
-    "description": "Anyone with the code. Returns a single-use reset token (15 min).\nErrors: `401 otp_invalid` (with `attempts_left`) / `otp_locked`, `404 no_account` (only\nafter the code is proven).",
+    "description": "Anyone with the code. Returns a single-use reset token (15 min). A staff account's\npassword is never reset by an SMS code alone (it is the second factor): settings or an\nadministrator (`python -m app.cli staff-password`).\nErrors: `401 otp_invalid` (with `attempts_left`) / `otp_locked`, `404 no_account` (only\nafter the code is proven), `403 staff_reset_blocked` (a staff account, said only after the\ncode is proven).",
     "operationId": "resetVerify",
     "requestBody": {
      "content": {
@@ -2492,7 +2564,7 @@
      "evidence"
     ],
     "summary": "Link to view evidence",
-    "description": "Signed-in user allowed to see this file (`EvidenceOut.viewable`). Returns a\nshort-lived link. Who: the uploader; the claim's other party once a moderator\napproved the claim (files of visible entries); staff (audited). Nobody else.\nNo variant / `original`: the original file. `redacted`: the blurred copy, if a\nmoderator made one (optional).\nErrors: `404 not_found` (unknown or not yours to see), `400 not_published` (no\nblurred copy).",
+    "description": "Signed-in user allowed to see this file (`EvidenceOut.viewable`). Returns a\nshort-lived link. Who: the uploader; the claim's other party once a moderator\napproved the claim (files of visible entries); staff (audited). Nobody else.\nNo variant / `original`: the original file. `redacted`: the blurred copy, if a\nmoderator made one (optional). Staff opening someone's original: logged with a reason,\nfilled in from the case when it is theirs (assigned, decided, still open); a case that is\nnot theirs needs a reason first (`POST /moderation/claims/{claim_id}/original-access`).\nErrors: `404 not_found` (unknown or not yours to see), `400 not_published` (no\nblurred copy), `403 original_reason_required` (staff: give a reason first; `claim_id`,\n`reasons`).",
     "operationId": "viewEvidence",
     "security": [
      {
@@ -2699,7 +2771,7 @@
      "claims"
     ],
     "summary": "File a claim",
-    "description": "Signed-in, active user (seller_to_buyer: verified stores only). Every claim needs\nevidence. Returns the new thread. Every claim starts private (`public_state` null):\nthe automatic checks publish it when every required check passed (\"Non vérifié\" /\n\"Revue finale\"), otherwise a moderator does (\"Vérifié par un modérateur\"). A claim\nagainst a store or a delivery company then becomes a public thread, masked (preview\nthe public text first: `POST /claims/public-preview`).\nA claim about a Marché order you bought (`order_id`) also gets the order's record, made by the\nserver (a PDF: the lines, the prices, the fee, the steps with their dates, the tracking\nnumber), attached to its first entry as evidence of kind `order_record`; the claim still needs\nits own photo.\nAnother claim of yours on the same target that is still open does not stop this one (it\nmay be another order or another problem): the answer carries it as `open_dispute`. Only a\nreal double (the same incident day and the same order) is refused. With `draft_id` the\ndraft this claim was written from is deleted.\nErrors: `403 filing_suspended`, `403 store_required`, `409 duplicate_claim` (you already\nhave an open claim about this same incident: same day, same order), `422\nmissing_evidence`, `422 photo_required` (no photo or screenshot among the files: setting\nclaim_min_photos), `evidence_invalid`, `too_much_evidence`, `invalid_type`,\n`invalid_direction`, `invalid_platform`, `invalid_target`, `invalid_identifier`,\n`invalid_carrier`, `invalid_reporter`, `invalid_date`, `invalid_timeline`,\n`invalid_order`, `invalid_related`, `self_claim`; `429 rate_limited`.",
+    "description": "Signed-in, active user (seller_to_buyer: verified stores only). Every claim needs\nevidence. Returns the new thread. Every claim starts private (`public_state` null):\nthe automatic checks publish it when every required check passed (\"Non vérifié\" /\n\"Revue finale\"), otherwise a moderator does (\"Vérifié par un modérateur\"). A claim\nagainst a store or a delivery company then becomes a public thread, masked (preview\nthe public text first: `POST /claims/public-preview`).\nA claim about a Marché order you bought (`order_id`) also gets the order's record, made by the\nserver (a PDF: the lines, the prices, the fee, the steps with their dates, the tracking\nnumber), attached to its first entry as evidence of kind `order_record`; the claim still needs\nits own photo.\nAnother claim of yours on the same target that is still open does not stop this one (it\nmay be another order or another problem): the answer carries it as `open_dispute`. Only a\nreal double (the same incident day and the same order) is refused. With `draft_id` the\ndraft this claim was written from is deleted.\nA store reporting a buyer (seller_to_buyer) without `order_id` needs an order with that\nnumber in its order book or on the Marché, or a store verified for at least\n`buyer_report_min_ownership_days` days.\nErrors: `403 filing_suspended`, `403 store_required`, `403 buyer_report_needs_order`\n(seller_to_buyer: no order with this number and the store is too new: `min_days`), `409\nduplicate_claim` (you already\nhave an open claim about this same incident: same day, same order), `422\nmissing_evidence`, `422 photo_required` (no photo or screenshot among the files: setting\nclaim_min_photos), `evidence_invalid`, `too_much_evidence`, `invalid_type`,\n`invalid_direction`, `invalid_platform`, `invalid_target`, `invalid_identifier`,\n`invalid_carrier`, `invalid_reporter`, `invalid_date`, `invalid_timeline`,\n`invalid_order`, `invalid_related`, `self_claim`; `429 rate_limited`.",
     "operationId": "fileClaim",
     "requestBody": {
      "content": {
@@ -3475,7 +3547,7 @@
      "lookup"
     ],
     "summary": "Look up a phone number",
-    "description": "Signed-in, active account (rate-limited per day, not for your own number). The\nnumber goes in the body, never the URL. Everyone sees `claims_by_buyers` (the number\nas a seller). Claims by stores about the number as a buyer, and as a delivery agent:\nfacts for the number's owner (`is_self`) and staff; verified stores get the private\n`buyer_report` / `delivery_agent_report` (reviewed claims only, watermarked, logged);\neveryone else: null. Unknown number = all zeros.\nErrors: `401 unauthorized`, `403 account_inactive`, `403 lookups_suspended`, `422\ninvalid_identifier` (not a phone number), `429 rate_limited`.",
+    "description": "Signed-in, active account (rate-limited per day, not for your own number). The\nnumber goes in the body, never the URL. Everyone sees `claims_by_buyers` (the number\nas a seller). Claims by stores about the number as a buyer, and as a delivery agent:\nfacts for the number's owner (`is_self`) and staff; verified stores get the private\n`buyer_report` / `delivery_agent_report` (reviewed claims only, watermarked, logged);\neveryone else: null. Unknown number = all zeros. Your own number also says how many\nreports date from before your account proved it (`before_you`, counts only).\nErrors: `401 unauthorized`, `403 account_inactive`, `403 lookups_suspended`, `422\ninvalid_identifier` (not a phone number), `429 rate_limited`.",
     "operationId": "lookupPhone",
     "requestBody": {
      "content": {
@@ -4166,7 +4238,7 @@
      "moderation: evidence"
     ],
     "summary": "Open evidence to review",
-    "description": "Moderator or admin (not a party to the claim). The file's metadata, what was read\nin it (OCR + the AI vision reading: text, phones, handles, links, dates, amounts), blur\nboxes (suggested and decided), near-identical files elsewhere, and links to the\noriginal (access audited) and to the published copy. A video: `evidence.video` (duration,\nsize) and `keyframes` (the still frames with their time and the faces suggested on them).\nErrors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`.",
+    "description": "Moderator or admin (not a party to the claim). The file's metadata, what was read\nin it (OCR + the AI vision reading: text, phones, handles, links, dates, amounts), blur\nboxes (suggested and decided), near-identical files elsewhere, and links to the\noriginal (access audited with its reason) and to the published copy. A video:\n`evidence.video` (duration, size) and `keyframes` (the still frames with their time and the\nfaces suggested on them). A file of a case that is not yours (not assigned, not decided by\nyou, closed, no masking left) needs a reason first\n(`POST /moderation/claims/{claim_id}/original-access`).\nErrors: `403 forbidden`, `403 conflict_of_interest`, `403 original_reason_required`\n(`claim_id`, `reasons`), `404 not_found`.",
     "operationId": "getEvidenceReview",
     "security": [
      {
@@ -14365,6 +14437,75 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/CaseOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/moderation/claims/{claim_id}/original-access": {
+   "post": {
+    "tags": [
+     "moderation: claims"
+    ],
+    "summary": "Give a reason to open a case's originals",
+    "description": "Moderator or admin (not a party). For a case that is not yours (not assigned to you, not\ndecided by you, no longer open): records why you open its original files (logged as\n`claim.original_access` with the reason and the note); every opening is then logged with\nthat reason for `staff_original_grant_minutes`. A case of yours needs none.\nErrors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `422 invalid_reason`.",
+    "operationId": "giveOriginalAccessReason",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "claim_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Claim Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OriginalAccessIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OriginalAccessOut"
         }
        }
       }
@@ -34554,7 +34695,7 @@
      "ai"
     ],
     "summary": "Watcher Alerts",
-    "description": "Platform-watcher alerts, newest first (spikes, vote rings, new-account filings,\nfailing background jobs, moderation backlogs). Staff only.",
+    "description": "Platform-watcher alerts, newest first (spikes, vote rings, new-account filings,\nfailing background jobs, moderation backlogs, and the nightly staff access review\n`staff_access`: a staff member who opened many original files compared with the cases they\nhandled, or many outside their own cases). Staff only.",
     "operationId": "watcherAlerts",
     "security": [
      {
@@ -34663,7 +34804,7 @@
      "ai"
     ],
     "summary": "Watcher Run",
-    "description": "Run the watcher now (it also runs every hour).",
+    "description": "Run the watcher now, the staff access review included (it also runs every hour; the\nstaff access review runs at night).",
     "operationId": "watcherRun",
     "responses": {
      "200": {
@@ -34710,7 +34851,7 @@
      "ai"
     ],
     "summary": "Watcher Resolve",
-    "description": "Mark an alert as handled (audited). The same finding isn't raised again during\nthe cooldown (setting ai_watch_cooldown_hours).",
+    "description": "Mark an alert as handled (audited). The same finding isn't raised again during\nthe cooldown (setting ai_watch_cooldown_hours). A `staff_access` alert is closed by an\nadmin who is not its subject (`403 admin_only_alert`, `403 own_access_alert`).",
     "operationId": "watcherResolve",
     "security": [
      {
@@ -40310,6 +40451,28 @@
     ],
     "title": "BasketStoreOut"
    },
+   "BeforeYouOut": {
+    "properties": {
+     "count": {
+      "type": "integer",
+      "title": "Count",
+      "description": "reports dated before you had this number"
+     },
+     "since": {
+      "type": "string",
+      "format": "date",
+      "title": "Since",
+      "description": "when your account proved this number (sign-up or change)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "count",
+     "since"
+    ],
+    "title": "BeforeYouOut",
+    "description": "Your own number only: reports about it filed before your account proved the number\n(recycled numbers). You are not their respondent: counts only, no text, no file."
+   },
    "BoardCarrierOut": {
     "properties": {
      "code": {
@@ -42688,6 +42851,17 @@
        }
       ],
       "description": "the reasoning brief (what each side says, what each file shows, the checks, differences, timeline, what is missing, questions); null when the AI module is off"
+     },
+     "original_access": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/OriginalAccessOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "why you may open this case's original files: filled in from the case when it is yours (assigned, decided, still open); otherwise a reason you give (`POST /moderation/claims/{claim_id}/original-access`) before the originals open"
      }
     },
     "type": "object",
@@ -43663,6 +43837,17 @@
       "type": "boolean",
       "title": "Appealed",
       "default": false
+     },
+     "order": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ClaimOrderOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the order the claim is about (its reference, date and total), for both sides once the thread is open to them; null without an order"
      }
     },
     "type": "object",
@@ -44150,6 +44335,17 @@
       "type": "boolean",
       "title": "Appealed",
       "default": false
+     },
+     "order": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ClaimOrderOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the order the claim is about (its reference, date and total), for both sides once the thread is open to them; null without an order"
      },
      "open_dispute": {
       "anyOf": [
@@ -44673,6 +44869,50 @@
      "evidence_ids"
     ],
     "title": "ClaimIn"
+   },
+   "ClaimOrderOut": {
+    "properties": {
+     "reference": {
+      "type": "string",
+      "title": "Reference",
+      "description": "the order's reference, as on its slip"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At",
+      "description": "when the order was recorded"
+     },
+     "total": {
+      "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+      "title": "Total"
+     },
+     "currency": {
+      "type": "string",
+      "title": "Currency"
+     },
+     "source": {
+      "type": "string",
+      "title": "Source",
+      "description": "book (the store's order book) | market (the Marché)"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "reference",
+     "created_at",
+     "total",
+     "currency",
+     "source",
+     "status"
+    ],
+    "title": "ClaimOrderOut",
+    "description": "The order the claim is about, as both sides know it (never the buyer's number or\naddress)."
    },
    "ClaimOutcomeOut": {
     "properties": {
@@ -53685,6 +53925,17 @@
        }
       ],
       "description": "store lookups, signed in, of a store TrustLinkTN names (`store.profile_id`): the reader's own state (the follow button starts from it); null otherwise"
+     },
+     "before_you": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BeforeYouOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "your own number (`is_self`): the reports dated before you had it; null for anyone else's number"
      }
     },
     "type": "object",
@@ -63172,6 +63423,91 @@
      "n"
     ],
     "title": "OrdersMonthOut"
+   },
+   "OriginalAccessIn": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "maxLength": 32,
+      "title": "Reason",
+      "description": "one of `reasons` (staff_original_reasons)"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note",
+      "description": "optional, logged"
+     }
+    },
+    "type": "object",
+    "required": [
+     "reason"
+    ],
+    "title": "OriginalAccessIn",
+    "description": "The reason to open the originals of a case that is not yours."
+   },
+   "OriginalAccessOut": {
+    "properties": {
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason",
+      "description": "assigned_case | decided_case | open_case (filled in from the case), or the reason you gave (setting staff_original_reasons); null = give one first"
+     },
+     "auto": {
+      "type": "boolean",
+      "title": "Auto",
+      "description": "true: the reason comes from the case itself"
+     },
+     "needs_reason": {
+      "type": "boolean",
+      "title": "Needs Reason"
+     },
+     "until": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Until",
+      "description": "a reason you gave holds until then (setting staff_original_grant_minutes)"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Reasons",
+      "description": "the reasons to choose from"
+     }
+    },
+    "type": "object",
+    "required": [
+     "reason",
+     "auto",
+     "needs_reason",
+     "until",
+     "reasons"
+    ],
+    "title": "OriginalAccessOut",
+    "description": "Why a staff member opens this case's original files (every opening is logged with it)."
    },
    "OriginalOut": {
     "properties": {
@@ -78630,6 +78966,56 @@
      "proofs_count"
     ],
     "title": "StaffTicketRowOut"
+   },
+   "StaffVerifyIn": {
+    "properties": {
+     "staff_token": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 16,
+      "title": "Staff Token"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{6}$",
+      "title": "Code",
+      "description": "the 6-digit code sent by SMS",
+      "examples": [
+       "123456"
+      ]
+     },
+     "device_key": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 128,
+        "minLength": 16
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Device Key"
+     },
+     "platform": {
+      "type": "string",
+      "enum": [
+       "web",
+       "android",
+       "ios",
+       "other"
+      ],
+      "title": "Platform",
+      "default": "web"
+     }
+    },
+    "type": "object",
+    "required": [
+     "staff_token",
+     "code"
+    ],
+    "title": "StaffVerifyIn",
+    "description": "The staff sign-in's second step: the token from `staff_code_required` and the SMS code."
    },
    "StartIn": {
     "properties": {

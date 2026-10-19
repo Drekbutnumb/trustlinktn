@@ -36,6 +36,20 @@ async def can_report_buyers(session: AsyncSession, user: User) -> bool:
     return is_staff(user) or await has_verified_store(session, user)
 
 
+async def store_old_enough(session: AsyncSession, user: User, setting: str) -> bool:
+    started = await _active_period_started(session, user)
+    if started is None:
+        return False
+    min_days = int(await get_setting(session, setting))
+    return started <= datetime.now(UTC) - timedelta(days=min_days)
+
+
+async def can_report_buyer_without_order(session: AsyncSession, user: User) -> bool:
+    return is_staff(user) or await store_old_enough(
+        session, user, "buyer_report_min_ownership_days"
+    )
+
+
 async def can_check_buyers(session: AsyncSession, user: User) -> bool:
     started = await _active_period_started(session, user)
     if started is None:

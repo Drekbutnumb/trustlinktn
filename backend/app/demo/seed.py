@@ -31,6 +31,7 @@ from app.demo.preferences import build_preferences
 from app.demo.profiles import build_profiles
 from app.demo.proofs import build_proofs
 from app.demo.reviews import build_reviews
+from app.demo.rules_accounts import build_rules_accounts
 from app.demo.saved import build_saved
 from app.demo.saved_alerts import build_saved_alerts
 from app.demo.store_analysis import build_store_analysis
@@ -1366,11 +1367,12 @@ class Seeder:
         ident, _ = await self.identity.add("phone", e164, source="demo")
         user = await self.s.scalar(select(User).where(User.phone_identifier_id == ident.id))
         if user is None:
-            self.s.add(User(phone_identifier_id=ident.id, role_code=role))
-        else:
-            user.role_code = role
+            user = User(phone_identifier_id=ident.id, role_code=role)
+            self.s.add(user)
+        user.role_code = role
+        user.password_hash = user.password_hash or self.demo_password_hash
         await self.s.flush()
-        return f"{role.capitalize()}: {mask_phone(e164)}"
+        return f"{role.capitalize()}: {mask_phone(e164)} (password + SMS code)"
 
     async def evidence(self, owner: User, kind: str, data: bytes) -> uuid.UUID:
         ev_id = uuid.uuid4()
@@ -2993,6 +2995,7 @@ async def main(
             await session.execute(text("TRUNCATE outbox"))
             await build_moderation(seeder)
             await seeder.live_claim_kit()
+            await build_rules_accounts(seeder)
             guide_rows = await mark_guide_seen(session) if guide_seen else 0
             await session.commit()
     finally:
@@ -3000,7 +3003,8 @@ async def main(
         await engine.dispose()
 
     print("\nDemo data ready.\n")
-    print("Accounts (sign in with the number; the code is in the backend log):")
+    print("Accounts (sign in with the number; the code is in the backend log; staff: the number,")
+    print(f"the password {DEMO_PASSWORD}, then the code; or /dev/login-as without a code):")
     for p in PERSONAS:
         if p.role:
             print(f"  {p.key:17} {p.phone:12} {p.label}")

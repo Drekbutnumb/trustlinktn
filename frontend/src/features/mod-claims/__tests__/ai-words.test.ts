@@ -72,6 +72,7 @@ const SAMPLES: Record<string, Record<string, unknown>> = {
   model_type_unfit: { type: "not_delivered", confidence: 0.6 },
   model_unsure: { type: "not_delivered", confidence: 0.42 },
   model_reads: { type: "not_delivered", confidence: 0.88 },
+  reported_before: { count: 2, days: 3, case: "TL-2026-0042" },
 };
 
 describe("the checks' results", () => {
@@ -122,6 +123,12 @@ describe("the checks' results", () => {
       files: 3,
     });
     expect(checkValues({ target: "phone" }, words)).toEqual({ target: "phone" });
+    expect(checkValues({ count: 1, days: 0, case: "TL-2026-0042" }, words)).toEqual({
+      target: "other",
+      count: 1,
+      days: 0,
+      case: "TL-2026-0042",
+    });
     expect(checkValues(undefined, words)).toEqual({ target: "other" });
   });
 

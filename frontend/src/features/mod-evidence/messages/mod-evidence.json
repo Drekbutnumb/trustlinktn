@@ -93,7 +93,10 @@
         "error": "Le fichier ne s'est pas ouvert.",
         "retry": "Réessayer",
         "pick": "Choisissez un fichier dans la file",
-        "pickText": "Il s'ouvre ici avec ses zones à masquer. J et K pour parcourir, Entrée pour ouvrir."
+        "pickText": "Il s'ouvre ici avec ses zones à masquer. J et K pour parcourir, Entrée pour ouvrir.",
+        "reasonTitle": "Ce dossier n'est pas le vôtre",
+        "reasonText": "Ses originaux s'ouvrent après une raison donnée dans le dossier (elle est inscrite au journal avec chaque ouverture).",
+        "reasonOpen": "Ouvrir le dossier"
       },
       "tool": {
         "boxAria": "Zone {kind}, {status}",
@@ -473,7 +476,10 @@
         "error": "The file did not open.",
         "retry": "Try again",
         "pick": "Pick a file in the queue",
-        "pickText": "It opens here with its zones to mask. J and K to move, Enter to open."
+        "pickText": "It opens here with its zones to mask. J and K to move, Enter to open.",
+        "reasonTitle": "This case is not yours",
+        "reasonText": "Its originals open once you give a reason in the case (it goes in the log with every opening).",
+        "reasonOpen": "Open the case"
       },
       "tool": {
         "boxAria": "Zone {kind}, {status}",
@@ -853,7 +859,10 @@
         "error": "لم يُفتح الملف.",
         "retry": "أعد المحاولة",
         "pick": "اختر ملفًا من القائمة",
-        "pickText": "يُفتح هنا مع المناطق المطلوب إخفاؤها. J وK للتنقّل، وEnter للفتح."
+        "pickText": "يُفتح هنا مع المناطق المطلوب إخفاؤها. J وK للتنقّل، وEnter للفتح.",
+        "reasonTitle": "هذا الملف ليس ملفك",
+        "reasonText": "تُفتح ملفاته الأصلية بعد ذكر سبب في الملف (يُسجَّل في السجل مع كل فتح).",
+        "reasonOpen": "فتح الملف"
       },
       "tool": {
         "boxAria": "منطقة {kind}، {status}",
