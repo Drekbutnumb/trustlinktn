@@ -13,6 +13,7 @@ import {
   tilesOf,
 } from "@/lib/impact";
 import { useLookupWords } from "@/lib/lookups";
+import { cn } from "@/lib/utils";
 
 import { KICKER } from "./parts";
 
@@ -66,9 +67,10 @@ export function ImpactNumbers({
           <p className="m-0 mt-1 text-[13px] leading-[1.55] text-muted">
             {t(`groups.${group}.how`)}
           </p>
-          <dl className="m-0 mt-3 grid grid-cols-4 gap-2.5 max-[760px]:grid-cols-2">
+          <dl className="m-0 mt-3 grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2.5">
             {tilesOf(group).map((tile) => {
               const share = tile.of ? shareOf(tile.value(impact), tile.of(impact)) : null;
+              const counted = tile.value(impact) != null;
               return (
                 <div
                   key={tile.key}
@@ -78,7 +80,14 @@ export function ImpactNumbers({
                   <dt className="order-2 mt-1 text-[12.5px] leading-[1.4] text-text-soft">
                     {t(`tiles.${group}.${tile.key}` as never)}
                   </dt>
-                  <dd className="order-1 m-0 font-display text-[22px] leading-none font-bold">
+                  <dd
+                    className={cn(
+                      "order-1 m-0",
+                      counted
+                        ? "font-display text-[22px] leading-none font-bold"
+                        : "text-[14px] leading-[1.35] font-semibold text-muted",
+                    )}
+                  >
                     {shown(tile)}
                   </dd>
                   {share != null ? (
