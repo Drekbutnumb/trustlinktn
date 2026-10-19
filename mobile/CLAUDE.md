@@ -44,6 +44,12 @@ from `docs/design/openapi.json`.
   `uploadEvidence` / `uploadMedia`. A screen whose data could not load because the API did not answer
   (`isTransient(error)` from `@/lib/load`: network, 5xx, 429) shows `LoadFailure` (the website's words, a
   "Réessayer" that loads again), never a false empty list; `e2e-web/crawl-failures.spec.ts` checks every screen.
+- Offline copy: `withOffline(OFFLINE_KEYS.<x>, load)` from `@/lib/offline` returns `{ value, offlineAt }`
+  (the saved copy only on a dropped network); show `<OfflineBand at={offlineAt} />`
+  (`@/lib/offline/OfflineBand`) and turn the screen's actions off while `offlineAt` is set. Only the user's
+  own lists and public store facts: never a store's view of a buyer, a phone lookup, evidence or staff data.
+  The copy is wiped at sign-out and on an account switch (`bindOfflineToAuth` in the auth provider).
+  With no saved copy, a dropped network still ends in `LoadFailure` (withOffline throws the error).
 - Private screens: `useNoScreenCapture()` from `@/lib/no-capture` (`useNoScreenCaptureFirst` for a
   sheet) on any screen that shows evidence originals, a buyer's phone / address / record inside an
   order, or a watermarked buyer report; never elsewhere.

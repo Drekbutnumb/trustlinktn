@@ -481,3 +481,24 @@ Taken by the helpers without the user (rule: never stop to ask). Each one can be
 
 - `/stores` lists verified stores of both kinds side by side in a neutral order, as on the website; `/rules`, `/privacy`, `/help` share the website's words
 - Vérifier shows the listing's seller when the public listing names one (Tayara); otherwise the website's "link not resolved" line
+
+## offline copy and the shared order logic (added 2026-10-19)
+
+- `src/lib/offline`: the last answer of Mes commandes (the "Tout" tab without a search, and its summary), each
+  opened order (the buyer's view only, `/orders/[id]` without `?as=store`) with its store's public facts,
+  Vérifier's Mes vérifications and the store reports opened there (never a phone lookup, never a report with a
+  buyer or agent report), and the Mes litiges list with its counts. One JSON file per answer in the app's
+  document folder (`expo-file-system`, already shipped with Expo: declared in package.json from the local
+  store, no download); `localStorage` (prefix `tl_off_`) in the web preview.
+- The band "Hors ligne · données du 19/10 à 14:02" (words `app.offline`, in the settings feature's
+  messages.json) shows on every screen read from the copy; the screen's actions are off (the order's footer,
+  "Écrire un message", "Ouvrir un litige", the quick buttons of the list, Vérifier's footer, "Déposer").
+- Only on a dropped network (status 0, `network_error`): a 5xx, a 404 or a 401 still shows its own state.
+- The copy has an owner (the account id, kept with the other small values): signing out, switching persona
+  or turning off Paramètres › Confidentialité › "Copie hors ligne sur ce téléphone" deletes it. At most 30
+  orders, 30 store facts and 20 store reports (`OFFLINE_LIMITS`).
+- A cold start without network: the session's restore fails with a network error, the order screens, Mes
+  litiges and Vérifier then open the copy; the restore is tried again when the app comes back to the front.
+- checkout-orders also syncs the website's `checkout/flow.ts` and `orders/flow.ts` (the form reducer, the
+  page's view, the order sent, one order's view and what each side may do now); `logic.ts` re-exports them.
+  The screens are cut into parts (`components/checkout/*`, `components/order/*`, `OrderLabel.tsx`).

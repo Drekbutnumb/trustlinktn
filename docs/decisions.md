@@ -2364,3 +2364,23 @@ of improvement 24 is taken (docs/improvements.md):
   the next step).
 - **Risk accepted:** a person reported more than 2 days before signing up does not see those claims until a
   moderator links them (the "Je réponds pour ce numéro" request of improvement 24 is not built yet).
+
+## Phone app offline copy and the shared order logic (2026-10-19, improvements 32 and 34)
+
+- **Offline copy (phone app only):** `mobile/src/lib/offline` keeps the last answer of Mes commandes, each opened
+  order (the buyer's own view) with its store's public facts, Vérifier's Mes vérifications and the store reports
+  opened there, and the Mes litiges list. App-private storage (`expo-file-system`, the document folder;
+  localStorage in the web preview). On a dropped network (status 0, `network_error`) the screen shows the copy
+  with "Hors ligne · données du <jour> à <heure>" and its actions off; a 5xx or a 404 is never hidden behind
+  it. A cold start without network opens the copy and retries the session when the app comes back to the front.
+- **Never kept:** a store's view of an order (the buyer's record, phone and address: each display must stay
+  logged), phone lookups, claim details and evidence files, staff screens, anything of another account. The
+  copy carries its owner: it is wiped at sign-out, on an account switch, and when the switch "Copie hors ligne
+  sur ce téléphone" (Paramètres › Confidentialité) is turned off. At most 30 orders, 30 store facts and 20
+  store reports (`OFFLINE_LIMITS`, a data list).
+- **Shared order logic:** the ordering page's form and view (`frontend/src/features/checkout/flow.ts`) and one
+  order's view and "what each side may do now" (`frontend/src/features/orders/flow.ts`) are pure functions,
+  tested once with Vitest and synced to the app (`checkout-orders/shared.json`). The screens of both clients
+  are cut into parts under about 400 lines; ESLint warns from 600 lines. The backend's `demo/seed.py`,
+  `services/ai/brief.py` and `api/v1/community.py` are split the same way (scenes, brief parts, sub-routers),
+  with the same behaviour and the same OpenAPI.

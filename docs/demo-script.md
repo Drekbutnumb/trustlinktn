@@ -610,3 +610,15 @@ Seeded by `backend/app/demo/store_numbers.py` (cheat sheet line "Lookalike page"
   bundle budget for the website, `pnpm check` for the phone app, and the e2e suite at night.
   `docker compose --profile full up -d --build` starts the whole stack (migrations, API, worker, website) from
   production images; with `APP_ENV=prod` the API refuses to start with demo settings and says why.
+
+## Phone app offline and cleaner order screens
+- **P8 The moment at the door** (phone, as `buyer_amira`): open Profil › Mes commandes, then one order (the cash
+  amount to pay, the store and its facts, the steps). Turn the phone to airplane mode (or stop the PC's hotspot)
+  and open Mes commandes again, then the order: the same screens, with the band "Hors ligne · données du 19/10 à
+  14:02" (the time of the last answer) and every action off ("Les actions reviennent avec le réseau."). The app
+  even opens this way after being closed. Vérifier shows Mes vérifications and the store reports already opened;
+  Mes litiges shows its list. Network back: pull to refresh, the band goes away.
+- **P9 What stays on the phone**: Paramètres › Confidentialité › "Copie hors ligne sur ce téléphone" turns it off
+  (the copy is deleted at once); signing out or switching persona deletes it too. Only the buyer's own lists and
+  public store facts are kept: never a store's view of a buyer (its phone, address and record stay online, each
+  display logged), a phone lookup, a claim's evidence or a staff screen.
