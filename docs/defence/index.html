@@ -1,571 +1,1179 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TrustLinkTN – Internship Defence</title>
-<!--
-  The defence slides. Offline: the fonts are the website's own files and the pictures are the report's
-  (docs/report/figures, docs/report/uml/out), so it opens from disk with no internet.
-  Keys: → / Space / PageDown next, ← / PageUp back, Home / End, F full screen, N speaker notes.
-  PDF copy: node docs/defence/export-pdf.mjs (writes docs/defence/trustlinktn-defence.pdf).
-  Red [brackets] are still to fill: the host company, the supervisors, the academic year.
--->
-<style>
-@font-face { font-family: "Space Grotesk"; font-weight: 500 700; src: url("../../frontend/public/fonts/space-grotesk-latin.woff2") format("woff2"); }
-@font-face { font-family: "Space Grotesk"; font-weight: 500 700; src: url("../../frontend/public/fonts/space-grotesk-latin-ext.woff2") format("woff2"); unicode-range: U+100-2BA, U+1E00-1EFF, U+A720-A7FF; }
-@font-face { font-family: "IBM Plex Sans"; font-weight: 400 700; src: url("../../frontend/public/fonts/ibm-plex-sans-latin.woff2") format("woff2"); }
-@font-face { font-family: "IBM Plex Sans"; font-weight: 400 700; src: url("../../frontend/public/fonts/ibm-plex-sans-latin-ext.woff2") format("woff2"); unicode-range: U+100-2BA, U+1E00-1EFF, U+A720-A7FF; }
-@font-face { font-family: "JetBrains Mono"; font-weight: 400 700; src: url("../../frontend/public/fonts/jetbrains-mono-latin.woff2") format("woff2"); }
-
-:root {
-  --ink: #12151b;        /* headings on light */
-  --text: #3a404c;       /* body on light */
-  --muted: #6a707c;      /* labels on light */
-  --paper: #fafaf7;      /* light background */
-  --paper-2: #f1f0ea;    /* second light background */
-  --card: #ffffff;
-  --line: #e2e0d8;
-  --red: #e70013;        /* the flag red: the only accent */
-  --red-ink: #b8000f;    /* red text on light, 6:1 */
-  --red-tint: #fdeced;
-  --night: #0e1116;      /* dark background */
-  --night-2: #171b22;
-  --night-line: #2a303a;
-  --night-text: #e9e8e3;
-  --night-muted: #a4a9b3;
-  --head: "Space Grotesk", "Segoe UI", Arial, sans-serif;
-  --body: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
-  --mono: "JetBrains Mono", Consolas, monospace;
-  --s: 1;
-}
-* { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { height: 100%; background: #08090c; overflow: hidden; }
-body { font-family: var(--body); color: var(--text); -webkit-font-smoothing: antialiased; }
-
-.slide {
-  position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px;
-  transform: translate(-50%, -50%) scale(var(--s));
-  background: var(--paper); padding: 112px 128px 150px; overflow: hidden;
-  display: flex; flex-direction: column; gap: 40px;
-  opacity: 0; visibility: hidden; transition: opacity 320ms ease, visibility 0s linear 320ms;
-}
-.slide.on { opacity: 1; visibility: visible; transition: opacity 320ms ease; }
-.slide.alt { background: var(--paper-2); }
-.slide.dark { background: var(--night); color: var(--night-text); }
-@media (prefers-reduced-motion: reduce) { .slide, .slide.on { transition: none; } }
-
-/* type scale: 120 / 64 / 40 / 30 / 24 */
-.eyebrow { font-family: var(--mono); font-size: 24px; letter-spacing: 3px; text-transform: uppercase; color: var(--red-ink); display: flex; align-items: center; gap: 18px; }
-.eyebrow::before { content: ""; width: 56px; height: 6px; background: var(--red); border-radius: 3px; }
-.dark .eyebrow { color: #ff5a66; }
-h1 { font-family: var(--head); font-weight: 700; font-size: 120px; line-height: 1.02; color: var(--ink); letter-spacing: -2px; }
-h2 { font-family: var(--head); font-weight: 600; font-size: 64px; line-height: 1.08; color: var(--ink); letter-spacing: -1px; max-width: 1560px; }
-h3 { font-family: var(--head); font-weight: 600; font-size: 34px; line-height: 1.2; color: var(--ink); }
-.dark h1, .dark h2, .dark h3 { color: #ffffff; }
-p, li { font-size: 30px; line-height: 1.45; }
-.small, .small p, .small li { font-size: 24px; line-height: 1.45; }
-.muted { color: var(--muted); }
-.dark .muted { color: var(--night-muted); }
-.red { color: var(--red-ink); }
-.dark .red { color: #ff5a66; }
-b { font-weight: 600; color: var(--ink); }
-.dark b { color: #ffffff; }
-.mono { font-family: var(--mono); }
-.ui { font-style: italic; }
-
-.head { display: flex; flex-direction: column; gap: 22px; }
-.grow { flex: 1; min-height: 0; }
-.row { display: flex; gap: 40px; }
-.col { display: flex; flex-direction: column; gap: 24px; }
-.center { align-items: center; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 32px 34px; display: flex; flex-direction: column; gap: 12px; }
-.alt .card { background: #fbfbf8; }
-.dark .card { background: var(--night-2); border-color: var(--night-line); }
-.card .k { font-family: var(--mono); font-size: 24px; color: var(--red-ink); letter-spacing: 1px; }
-.dark .card .k { color: #ff5a66; }
-.card p { font-size: 26px; line-height: 1.42; }
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
-.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 28px; }
-.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
-
-.shot { background: #ffffff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 50px rgba(18, 21, 27, 0.12); object-fit: contain; display: block; }
-.figcap { font-size: 24px; color: var(--muted); margin-top: 14px; }
-.facts { list-style: none; display: flex; flex-direction: column; gap: 22px; }
-.facts li { padding-left: 38px; position: relative; font-size: 28px; }
-.facts li::before { content: ""; position: absolute; left: 0; top: 18px; width: 18px; height: 4px; background: var(--red); border-radius: 2px; }
-
-.foot { position: absolute; left: 128px; right: 128px; bottom: 56px; display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: 24px; color: var(--muted); }
-.dark .foot { color: var(--night-muted); }
-.foot .brand b { color: var(--ink); font-family: var(--head); font-weight: 700; }
-.dark .foot .brand b { color: #ffffff; }
-.tn { color: var(--red); }
-
-.ph { color: var(--red-ink); font-weight: 600; }
-.dark .ph { color: #ff5a66; }
-
-/* the comparison table */
-table.cmp { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 24px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
-table.cmp th, table.cmp td { padding: 12px 18px; border-bottom: 1px solid var(--line); text-align: center; line-height: 1.25; }
-table.cmp th { font-family: var(--head); font-weight: 600; font-size: 24px; color: var(--ink); background: #f6f5f0; }
-table.cmp td:first-child, table.cmp th:first-child { text-align: left; }
-table.cmp tr:last-child td { border-bottom: none; }
-table.cmp .tl { background: var(--red-tint); font-weight: 700; color: var(--red-ink); }
-table.cmp th.tl { color: var(--red-ink); }
-table.cmp .no { color: var(--muted); }
-table.cmp .yes { color: var(--ink); font-weight: 600; }
-table.cmp .part { color: var(--text); font-style: italic; }
-
-/* flows built from boxes */
-.flow { display: flex; align-items: stretch; gap: 0; }
-.step { flex: 1; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 28px 30px; display: flex; flex-direction: column; gap: 10px; }
-.dark .step { background: var(--night-2); border-color: var(--night-line); }
-.step.hot { border: 2px solid var(--red); }
-.arrow { width: 64px; display: flex; align-items: center; justify-content: center; color: var(--red); font-family: var(--head); font-size: 44px; font-weight: 700; }
-.pill { display: inline-block; font-family: var(--mono); font-size: 22px; padding: 6px 14px; border-radius: 999px; background: var(--paper-2); color: var(--text); border: 1px solid var(--line); }
-.dark .pill { background: var(--night-2); color: var(--night-text); border-color: var(--night-line); }
-.pill.hot { background: var(--red-tint); color: var(--red-ink); border-color: #f6c3c7; }
-
-.big { font-family: var(--head); font-weight: 700; font-size: 104px; line-height: 1; color: var(--ink); letter-spacing: -2px; }
-.big small { font-size: 52px; letter-spacing: 0; }
-
-/* the controls around the slides (screen only) */
-.hud { position: fixed; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255, 255, 255, 0.06); z-index: 5; }
-.hud i { display: block; height: 100%; background: var(--red); width: 0; transition: width 320ms ease; }
-.notes-panel { position: fixed; left: 24px; right: 24px; bottom: 20px; max-height: 38vh; overflow: auto; z-index: 6; background: rgba(14, 17, 22, 0.94); color: #e9e8e3; border: 1px solid #2a303a; border-radius: 12px; padding: 18px 22px; font-size: 18px; line-height: 1.5; display: none; }
-.notes-panel.on { display: block; }
-aside.notes { display: none; }
-
-@media print {
-  html, body { overflow: visible; height: auto; background: none; }
-  @page { size: 1920px 1080px; margin: 0; }
-  .slide { position: relative; left: 0; top: 0; transform: none; opacity: 1; visibility: visible; transition: none; break-after: page; page-break-after: always; }
-  .hud, .notes-panel { display: none !important; }
-}
-</style>
+<title>TrustLinkTN Defence</title>
+<link rel="stylesheet" href="deck.css">
+<script>try{var t=localStorage.getItem("tl-deck-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
-<main id="deck">
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-5 4 4 2.5-2.5L20 17"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M8.5 12.2l2.4 2.3 4.6-4.8"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5l1.7 5.1a2 2 0 0 0 1.3 1.3l5 1.6-5 1.7a2 2 0 0 0-1.3 1.3L12 19.5l-1.7-5a2 2 0 0 0-1.3-1.3l-5-1.7 5-1.6a2 2 0 0 0 1.3-1.3z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5.5c0 4.3-3 7.7-7 9.5-4-1.8-7-5.2-7-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.3-4.6"/></symbol>
+  <symbol id="i-reply" viewBox="0 0 24 24"><path d="M9 7L4 12l5 5"/><path d="M4 12h9a7 7 0 0 1 7 7"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 15.5h5"/></symbol>
+  <symbol id="i-appeal" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 7.5h5M18.5 5v5"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></symbol>
+  <symbol id="i-truck" viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></symbol>
+  <symbol id="i-cash" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></symbol>
+  <symbol id="i-store" viewBox="0 0 24 24"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M10 20v-5h4v5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16M7 20h10M5 7h14"/><path d="M5 7l-2.5 6.5h5zM19 7l-2.5 6.5h5z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9.5" r="2.4"/><path d="M15.5 14.2A4.5 4.5 0 0 1 21 18.5"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.4"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M21 12v2"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24"><path d="M4 7V5h16v2M12 5v14M9 19h6"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9h4M3 15h4M17 9h4M17 15h4"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/><path d="M8 7.5h1M8 16.5h1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z"/><path d="M5 16a4 4 0 0 1 4-4h10"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M10 6l-6 6 6 6M4 12h16"/></symbol>
+</svg>
 
-<!-- 1 · Title -->
-<section class="slide" style="padding-top:96px">
-  <div class="row" style="justify-content:space-between;align-items:flex-start">
-    <img src="../report/figures/logos/esprit.png" alt="Esprit School of Business" style="height:96px">
-    <div style="border:2px dashed #f0a6ac;border-radius:14px;padding:22px 30px;font-size:24px" class="ph">[Host company logo]</div>
-  </div>
-  <div class="grow col" style="justify-content:center;gap:30px">
-    <div class="eyebrow">Internship defence · Bachelor’s degree in Business Information Systems</div>
-    <h1 style="font-size:150px">TrustLink<span class="tn">TN</span></h1>
-    <p style="font-size:40px;line-height:1.3;color:var(--ink);max-width:1380px;font-family:var(--head);font-weight:500">Design and development of a cross-platform trust verification system for informal e-commerce</p>
-  </div>
-  <div class="grid3" style="gap:24px">
-    <div class="card"><span class="k">Presented by</span><p style="font-size:30px"><b>Ghazi Slema</b></p></div>
-    <div class="card"><span class="k">Internship supervisor</span><p style="font-size:30px"><span class="ph">[Name, title]</span></p></div>
-    <div class="card"><span class="k">Academic supervisor</span><p style="font-size:30px"><span class="ph">[Name, title]</span></p></div>
-  </div>
-  <p class="small muted" style="margin-top:-14px">Private Higher School of Management of Tunis – Esprit School of Business · Host company: <span class="ph">[Company]</span> · Academic year <span class="ph">[2026/2027]</span></p>
-  <aside class="notes">Good morning. I am Ghazi Slema. I will present my internship project, TrustLinkTN, carried out at [company] under the supervision of [names]. It is a platform that lets buyers and sellers of Tunisian social commerce check each other before a cash-on-delivery sale, with evidence instead of rumours.</aside>
-</section>
+<div class="viewport" id="viewport">
+<div class="stage" id="stage">
+  <div class="bg" aria-hidden="true"></div>
 
-<!-- 2 · Outline -->
-<section class="slide alt">
-  <div class="head"><div class="eyebrow">Outline</div><h2>What this presentation covers</h2></div>
-  <div class="grid2 grow" style="align-content:center;gap:26px 60px">
-    <div class="row center" style="gap:28px"><span class="big" style="font-size:72px;color:var(--red)">01</span><div><h3>Context and problem</h3><p class="small muted">Social commerce in Tunisia, existing practices</p></div></div>
-    <div class="row center" style="gap:28px"><span class="big" style="font-size:72px;color:var(--red)">04</span><div><h3>Architecture</h3><p class="small muted">One API, two clients, a worker, five tiers</p></div></div>
-    <div class="row center" style="gap:28px"><span class="big" style="font-size:72px;color:var(--red)">02</span><div><h3>Proposed solution</h3><p class="small muted">Principles and the public states of a dispute</p></div></div>
-    <div class="row center" style="gap:28px"><span class="big" style="font-size:72px;color:var(--red)">05</span><div><h3>Realization in six sprints</h3><p class="small muted">From identity to the phone application</p></div></div>
-    <div class="row center" style="gap:28px"><span class="big" style="font-size:72px;color:var(--red)">03</span><div><h3>Method and requirements</h3><p class="small muted">Scrum, actors, backlog and planning</p></div></div>
-    <div class="row center" style="gap:28px"><span class="big" style="font-size:72px;color:var(--red)">06</span><div><h3>Results, demo and conclusion</h3><p class="small muted">Tests, live demonstration, limits, perspectives</p></div></div>
-  </div>
-  <div class="foot"><span class="brand"><b>TrustLink<span class="tn">TN</span></b> · Internship defence</span><span class="pg"></span></div>
-  <aside class="notes">The talk follows the report: the context and the problem, the solution and its rules, the method, the architecture, the six sprints, then the results and a live demonstration.</aside>
-</section>
+  <section class="slide s-title" data-label="Title" data-part="0" data-time="45" data-chrome="bare">
+    <p class="eyebrow mono sr">Final-year project defence <span class="sep">/</span> Evidence-backed reporting for Tunisian online commerce</p>
+    <h1 class="wordmark sr" data-vt="brand" aria-label="TrustLinkTN">TrustLink<span class="tn">TN<i class="lock" aria-hidden="true"><b></b><b></b><b></b><b></b></i></span></h1>
+    <div class="laser sr" aria-hidden="true"><i class="line"></i><i class="hot"></i><i class="hot pulse"></i></div>
+    <p class="tagline sr">Check before paying.<br><span>Check before shipping.</span></p>
+    <dl class="meta">
+      <div class="sr"><dt class="mono">Presented by</dt><dd>Ghazi Slema</dd><dd class="sub">Bachelor's degree in Business Information Systems</dd></div>
+      <div class="sr"><dt class="mono">School</dt><dd>Esprit School of Business</dd><dd class="sub">Final-year project defence</dd></div>
+      <div class="sr"><dt class="mono">Host company</dt><dd><span class="ph">[Company]</span></dd><dd class="sub">Supervisors <span class="ph">[Name]</span> and <span class="ph">[Name]</span></dd></div>
+      <div class="sr"><dt class="mono">Academic year</dt><dd><span class="ph">[2026/2027]</span></dd></div>
+    </dl>
+    <svg class="tgraph sr" viewBox="0 0 740 410" role="img" aria-label="Evidence from Facebook, Instagram, TikTok and Tayara flows into one record, which a buyer uses before paying and a store before shipping.">
+      <g class="tg-wires">
+        <path class="tw" pathLength="1" style="--k:0" data-flow="1" data-dur="3.6" d="M170 35 C255 35 250 150 322 160"/>
+        <path class="tw" pathLength="1" style="--k:1" data-flow="1" data-dur="3.2" d="M170 130 C250 130 262 170 317 173"/>
+        <path class="tw" pathLength="1" style="--k:2" data-flow="1" data-dur="3.4" d="M170 225 C250 225 262 186 317 184"/>
+        <path class="tw" pathLength="1" style="--k:3" data-flow="1" data-dur="3.8" d="M170 320 C255 320 250 206 322 197"/>
+        <path class="tw out" pathLength="1" style="--k:4" data-flow="1" data-dur="2.8" d="M463 166 C505 166 495 110 536 110"/>
+        <path class="tw out" pathLength="1" style="--k:5" data-flow="1" data-dur="3" d="M463 190 C505 190 495 245 536 245"/>
+      </g>
+      <circle class="tg-ring" cx="390" cy="178" r="99"/>
+      <circle class="tg-halo" cx="390" cy="178" r="114"/>
+      <circle class="tg-core" cx="390" cy="178" r="74"/>
+      <g class="tg-mark"><rect class="mr" x="351" y="158" width="46" height="40" rx="20"/><rect class="mi" x="383" y="158" width="46" height="40" rx="20"/></g>
+      <text class="tg-cap" x="390" y="334" text-anchor="middle">One record</text>
+      <g class="tg-pill" style="--k:0"><rect x="1" y="10" width="169" height="50" rx="25"/><text x="85" y="42" text-anchor="middle">Facebook</text></g>
+      <g class="tg-pill" style="--k:1"><rect x="1" y="105" width="169" height="50" rx="25"/><text x="85" y="137" text-anchor="middle">Instagram</text></g>
+      <g class="tg-pill" style="--k:2"><rect x="1" y="200" width="169" height="50" rx="25"/><text x="85" y="232" text-anchor="middle">TikTok</text></g>
+      <g class="tg-pill" style="--k:3"><rect x="1" y="295" width="169" height="50" rx="25"/><text x="85" y="327" text-anchor="middle">Tayara</text></g>
+      <g class="tg-pill big" style="--k:6"><rect x="536" y="66" width="202" height="88" rx="24"/><text x="637" y="104" text-anchor="middle">Buyer</text><text class="small" x="637" y="135" text-anchor="middle">before paying</text></g>
+      <g class="tg-pill big" style="--k:7"><rect x="536" y="201" width="202" height="88" rx="24"/><text x="637" y="239" text-anchor="middle">Store</text><text class="small" x="637" y="270" text-anchor="middle">before shipping</text></g>
+      <text class="tg-lab" x="2" y="398">Evidence on 4 platforms</text>
+      <text class="tg-lab" x="738" y="398" text-anchor="end">Two checks</text>
+    </svg>
+    <aside class="notes">Good morning. My name is Ghazi Slema. I will present TrustLinkTN, my final-year project for the Bachelor's degree in Business Information Systems at Esprit School of Business, carried out at [Company] with my supervisors [Name] and [Name]. TrustLinkTN is a platform for online shopping in Tunisia. It lets a buyer check a store before paying, and a store check a buyer before shipping, with evidence instead of rumours. The picture on the right is the whole idea: evidence from four platforms becomes one record, used by both sides.</aside>
+  </section>
 
-<!-- 3 · Context -->
-<section class="slide">
-  <div class="head"><div class="eyebrow">01 · Context</div><h2>In Tunisia, a large part of online shopping happens on social platforms and is paid at delivery</h2></div>
-  <div class="row grow" style="gap:56px;align-items:center">
-    <div class="col" style="flex:1;gap:28px">
-      <div class="row" style="gap:16px;flex-wrap:wrap">
-        <span class="pill">Facebook</span><span class="pill">Instagram</span><span class="pill">TikTok</span><span class="pill">Tayara</span><span class="pill hot">Cash on delivery</span>
-      </div>
-      <ul class="facts">
-        <li>Stores sell from a page, a group or a classified ad, and the order is confirmed in a private chat.</li>
-        <li>The buyer pays the courier in cash; the store chooses and pays its own carrier.</li>
-        <li>Warnings circulate as posts in groups: a name, a number, a screenshot, and no answer from the other side.</li>
+  <section class="slide s-hook" data-label="Two stories" data-part="0" data-time="60">
+    <p class="eyebrow mono sr"><span class="idx">02</span>Two stories</p>
+    <h2 class="sr">One sale, two risks, <em class="pen-word">no shared record<svg class="pen" data-pen="under" aria-hidden="true"><path/></svg></em>.</h2>
+    <div class="stories">
+      <article class="story panel b" data-step="1">
+        <i class="scan" aria-hidden="true"></i>
+        <header><span class="avatar mono">A</span><div><h3>Amira</h3><p class="mono lab">The buyer</p></div><span class="tagdemo mono">demo persona</span></header>
+        <ol class="tl">
+          <li class="rv" style="--i:0"><span class="k mono">01 · Order</span><p>She sees a dress on an Instagram page and orders it in the chat.</p></li>
+          <li class="rv" style="--i:1"><span class="k mono">02 · Pay</span><p>She pays the courier in cash, at her door.</p></li>
+          <li class="rv" style="--i:2"><span class="k mono">03 · Open</span><p>The parcel holds a different dress.</p></li>
+          <li class="rv last" style="--i:3"><span class="k mono">04 · After</span><p>Her only tool: a warning post in a group. <strong>No proof checked, no answer.</strong></p></li>
+        </ol>
+      </article>
+      <article class="story panel b" data-step="2">
+        <i class="scan" aria-hidden="true"></i>
+        <header><span class="avatar mono">CS</span><div><h3>Chic Store</h3><p class="mono lab">The store</p></div><span class="tagdemo mono">demo persona</span></header>
+        <ol class="tl">
+          <li class="rv" style="--i:0"><span class="k mono">01 · Order</span><p>A new buyer orders a bag in the chat.</p></li>
+          <li class="rv" style="--i:1"><span class="k mono">02 · Ship</span><p>The store ships it with its carrier and pays the fee.</p></li>
+          <li class="rv" style="--i:2"><span class="k mono">03 · Door</span><p>The buyer refuses the parcel at the door.</p></li>
+          <li class="rv last" style="--i:3"><span class="k mono">04 · After</span><p>It pays the delivery and the return. Its only tool: <strong>a list of numbers, on one seller's word.</strong></p></li>
+        </ol>
+      </article>
+    </div>
+    <p class="punch b" data-step="3">Both sides decide before every sale, <span>with no shared, checked history.</span></p>
+    <aside class="notes">Let me start with two stories. The names come from our demo data. Amira sees a dress on an Instagram page and orders it in the chat. She pays the courier in cash at her door, opens the parcel, and finds a different dress. What can she do? Post a warning in a Facebook group, with no proof checked and no answer from the store. Now the other side. Chic Store ships a bag to a new buyer. The buyer refuses the parcel at the door, and the store pays the delivery and the return. Its only tool is a list of numbers shared by other sellers. Both sides take a risk before every sale, with no shared, checked history.</aside>
+  </section>
+
+  <section class="slide s-context" data-label="Context" data-part="0" data-time="55">
+    <p class="eyebrow mono sr"><span class="idx">03</span>Context</p>
+    <h2 class="sr">Four shop windows, one chat, cash at the door.</h2>
+    <div class="flow b" data-step="1">
+      <article class="fnode panel rv" style="--i:0"><span class="ico"><svg><use href="#i-store"/></svg></span><p class="mono lab">01 · Shop window</p><h3>A page or a listing</h3><ul class="chips mono"><li>Facebook</li><li>Instagram</li><li>TikTok live</li><li>Tayara</li></ul></article>
+      <i class="farrow rv" style="--i:1" aria-hidden="true"></i>
+      <article class="fnode panel rv" style="--i:1"><span class="ico"><svg><use href="#i-chat"/></svg></span><p class="mono lab">02 · Order</p><h3>A private chat</h3><ul class="chips mono"><li>Messenger</li><li>Instagram</li><li>WhatsApp</li></ul></article>
+      <i class="farrow rv" style="--i:2" aria-hidden="true"></i>
+      <article class="fnode panel rv" style="--i:2"><span class="ico"><svg><use href="#i-truck"/></svg></span><p class="mono lab">03 · Delivery</p><h3>A courier brings it</h3><p class="sub">and collects the cash at the door.</p></article>
+      <i class="farrow rv" style="--i:3" aria-hidden="true"></i>
+      <article class="fnode panel rv" style="--i:3"><span class="ico"><svg><use href="#i-cash"/></svg></span><p class="mono lab">04 · Payback</p><h3>The store is paid</h3><p class="sub">later, by the delivery company.</p></article>
+    </div>
+    <div class="weak b" data-step="2">
+      <p class="mono lab">Weak identifiers</p>
+      <ul>
+        <li class="rv" style="--i:0">A page name <b>changes</b></li>
+        <li class="rv" style="--i:1">A page is <b>sold or closed</b></li>
+        <li class="rv" style="--i:2">The chat number <b>≠</b> the number on the parcel label</li>
       </ul>
+      <p class="rv so" style="--i:3">Nothing ties them together: <strong>a seller's history does not follow it.</strong></p>
     </div>
-    <div class="col" style="width:640px;gap:24px">
-      <div class="card"><span class="k">Before ordering</span><p><b>The buyer</b> decides whether to trust a page she found an hour ago.</p></div>
-      <div class="card"><span class="k">Before shipping</span><p><b>The store</b> decides whether a buyer will accept and pay for the parcel.</p></div>
+    <div class="risks b" data-step="3">
+      <article class="risk panel rv" style="--i:0"><p class="mono lab"><svg class="li"><use href="#i-users"/></svg>For the buyer</p><ul><li>The product differs from the photos or the chat</li><li>A deposit or a pre-order never arrives</li><li>The photos were taken from another store</li></ul></article>
+      <article class="risk panel rv" style="--i:1"><p class="mono lab"><svg class="li"><use href="#i-store"/></svg>For the store</p><ul><li>The parcel is refused, or the buyer does not answer</li><li>It pays the delivery and the return</li><li>A different or empty item comes back</li></ul></article>
+      <article class="risk panel rv" style="--i:2"><p class="mono lab"><svg class="li"><use href="#i-truck"/></svg>With the delivery</p><ul><li>The cash is not paid back to the store</li><li>A parcel is lost, damaged or opened</li><li>Marked as refused without a call</li></ul></article>
     </div>
-  </div>
-  <div class="foot"><span class="brand"><b>TrustLink<span class="tn">TN</span></b> · Context</span><span class="pg"></span></div>
-  <aside class="notes">Online shopping in Tunisia largely runs on Facebook, Instagram, TikTok and Tayara, and it is paid in cash at delivery. So before every sale both sides take a risk: the buyer with a page she does not know, the store with a buyer who may refuse the parcel. Today the only shared information is warning posts in groups.</aside>
-</section>
+    <p class="foot mono b" data-step="3">In the system: 7 claim types between buyers and stores, 10 about delivery, rows of a lookup table</p>
+    <aside class="notes">This is how social commerce works in Tunisia. The shop window is a Facebook page, an Instagram account, a TikTok live or a Tayara listing. The order happens in a private chat. A delivery company carries the parcel, collects the cash and pays the store later. The weak point is identity: a page name can change, a page can be sold, and the number in the chat is often not the number on the parcel label. So a seller's history does not follow it. And there are risks on all three sides. In the system they are seven claim types between buyers and stores, and ten about delivery.</aside>
+  </section>
 
-<!-- 4 · Existing practices -->
-<section class="slide alt">
-  <div class="head"><div class="eyebrow">01 · Existing practices</div><h2>What exists answers part of the need, never with checked evidence</h2></div>
-  <table class="cmp">
-    <tr><th style="width:34%">Criterion</th><th>Warning groups</th><th>Platform reporting</th><th>Review sites</th><th>Sellers’ lists</th><th class="tl">TrustLinkTN</th></tr>
-    <tr><td>Evidence for every report</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="tl">Yes</td></tr>
-    <tr><td>Reviewed by a person first</td><td class="part">Partial</td><td class="part">Partial</td><td class="part">Partial</td><td class="no">No</td><td class="tl">Yes</td></tr>
-    <tr><td>Right of reply with evidence</td><td class="part">Partial</td><td class="no">No</td><td class="part">Partial</td><td class="no">No</td><td class="tl">Yes</td></tr>
-    <tr><td>Facts shown, never labels</td><td class="no">No</td><td class="no">n/a</td><td class="no">No</td><td class="no">No</td><td class="tl">Yes</td></tr>
-    <tr><td>Private people never exposed</td><td class="no">No</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="no">No</td><td class="tl">Yes</td></tr>
-    <tr><td>Check by phone number</td><td class="part">Partial</td><td class="no">No</td><td class="no">No</td><td class="yes">Yes</td><td class="tl">Yes</td></tr>
-    <tr><td>One record across platforms</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="tl">Yes</td></tr>
-    <tr><td>Buyer check before shipping</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="yes">Yes</td><td class="tl">Yes</td></tr>
-    <tr><td>Derja and Arabizi evidence read</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="tl">Yes</td></tr>
-  </table>
-  <p class="small muted">Review sites: Trustpilot, ScamAdviser. “Partial”: met only in some groups, platforms or sites. Full table: report, Chapter 1.</p>
-  <div class="foot"><span class="brand"><b>TrustLink<span class="tn">TN</span></b> · Existing practices</span><span class="pg"></span></div>
-  <aside class="notes">I compared four existing practices. Warning groups publish without evidence and often expose private people. Platform reporting tools protect people but publish nothing about sellers. Review sites do not cover informal sellers, and sellers' shared lists are unverified. None of them links a store's pages and numbers into one record, and none reads evidence written in Derja or Arabizi.</aside>
-</section>
+  <section class="slide s-exist" data-label="Existing practices" data-part="0" data-time="45">
+    <p class="eyebrow mono sr"><span class="idx">04</span>Existing practices</p>
+    <h2 class="sr">What exists answers part of the need.</h2>
+    <div class="mx-hl panel b" data-step="2" aria-hidden="true"><i class="scan"></i></div>
+    <table class="matrix sr">
+      <thead><tr><th class="crit mono" scope="col">Criterion</th><th scope="col">Facebook warning groups</th><th scope="col">Platform reporting tools</th><th scope="col">Review sites<small>Trustpilot, ScamAdviser</small></th><th scope="col">Sellers' shared lists</th><th scope="col" class="tlc">TrustLinkTN</th></tr></thead>
+      <tbody>
+        <tr style="--r:0"><th scope="row">Evidence for every report</th><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="y">Yes</td></tr>
+        <tr style="--r:1"><th scope="row">Reviewed by a person first</th><td class="p">Partial</td><td class="p">Partial</td><td class="p">Partial</td><td class="n">No</td><td class="y">Yes</td></tr>
+        <tr style="--r:2"><th scope="row">Right of reply with evidence</th><td class="p">Partial</td><td class="n">No</td><td class="p">Partial</td><td class="n">No</td><td class="y">Yes</td></tr>
+        <tr style="--r:3"><th scope="row">Facts shown, never labels</th><td class="n">No</td><td class="na">n/a</td><td class="n">No</td><td class="n">No</td><td class="y">Yes</td></tr>
+        <tr style="--r:4"><th scope="row">Private people never exposed</th><td class="n">No</td><td class="y">Yes</td><td class="y">Yes</td><td class="n">No</td><td class="y">Yes</td></tr>
+        <tr style="--r:5"><th scope="row">Sellers on all four platforms</th><td class="y">Yes</td><td class="p">Partial</td><td class="n">No</td><td class="n">No</td><td class="y">Yes</td></tr>
+        <tr style="--r:6"><th scope="row">Check by phone number</th><td class="p">Partial</td><td class="n">No</td><td class="n">No</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+        <tr style="--r:7"><th scope="row">One record across platforms</th><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="y">Yes</td></tr>
+        <tr style="--r:8"><th scope="row">Buyer check before shipping</th><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+        <tr style="--r:9"><th scope="row">Delivery companies covered</th><td class="p">Partial</td><td class="n">No</td><td class="p">Partial</td><td class="n">No</td><td class="y">Yes</td></tr>
+        <tr style="--r:10"><th scope="row">Derja and Arabizi evidence read</th><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="y">Yes</td></tr>
+      </tbody>
+    </table>
+    <p class="mx-close b" data-step="3">The tools that protect people publish nothing about sellers. <span>The tools that publish expose people, without proof.</span></p>
+    <aside class="notes">Today people use four kinds of tools: Facebook warning groups, the reporting tools of the platforms, review sites such as Trustpilot and ScamAdviser, and lists of numbers that sellers share. I compared them on the eleven criteria of the report. None of them requires evidence for every report. The tools that protect private people publish nothing about informal sellers, and the tools that publish expose private people, without proof. TrustLinkTN was designed to meet all eleven criteria together. The full table is in Chapter 1 of the report.</aside>
+  </section>
 
-<!-- 5 · Problem -->
-<section class="slide dark">
-  <div class="eyebrow">01 · Problem statement</div>
-  <div class="grow col" style="justify-content:center;gap:56px">
-    <h2 style="font-size:72px;max-width:1600px">How can each side get a reliable record of the other, built from the evidence people already hold, open to an answer, and without judging anyone?</h2>
-    <div class="grid3">
-      <div class="card"><span class="k">Q1 · Evidence</span><p>Read screenshots in Derja, Arabizi and French without letting an AI decide in place of a person.</p></div>
-      <div class="card"><span class="k">Q2 · Score</span><p>Compute a trust score that mass reports from linked accounts cannot push up.</p></div>
-      <div class="card"><span class="k">Q3 · Privacy</span><p>Store phone numbers so they can be matched without being readable.</p></div>
+  <section class="slide s-problem" data-label="Problem statement" data-part="0" data-time="50">
+    <p class="eyebrow mono sr"><span class="idx">05</span>Problem statement</p>
+    <h2 class="question sr">How can each side get a <em>reliable record</em> of the other, built from the evidence people already hold, open to an answer, and without judging anyone?</h2>
+    <div class="rule sr"><span class="mono">Three technical questions</span><i></i></div>
+    <div class="qs">
+      <article class="qc panel b" data-step="1">
+        <i class="scan" aria-hidden="true"></i>
+        <header class="mono"><span class="q">Q1</span><span>Read</span></header>
+        <svg class="mini" viewBox="0 24 420 176" role="img" aria-label="Arabizi normalization: flouss and flws become flous, 9bal becomes qbal">
+          <path class="w" pathLength="1" style="--k:0" data-flow="1" data-dur="1.6" d="M96 52 H180"/>
+          <path class="w" pathLength="1" style="--k:1" data-flow="1" data-dur="1.8" d="M96 112 H180"/>
+          <path class="w" pathLength="1" style="--k:2" data-flow="1" data-dur="1.7" d="M96 172 H180"/>
+          <path class="w" pathLength="1" style="--k:4" data-flow="1" data-dur="1.9" d="M202 52 C250 52 262 82 310 82"/>
+          <path class="w" pathLength="1" style="--k:5" data-flow="1" data-dur="2.1" d="M202 112 C250 112 262 82 310 82"/>
+          <path class="w" pathLength="1" style="--k:6" data-flow="1" data-dur="2" d="M202 172 H310"/>
+          <g class="chip"><rect x="0" y="34" width="96" height="36" rx="18"/><text x="48" y="52">flouss</text></g>
+          <g class="chip"><rect x="0" y="94" width="96" height="36" rx="18"/><text x="48" y="112">flws</text></g>
+          <g class="chip"><rect x="0" y="154" width="96" height="36" rx="18"/><text x="48" y="172">9bal</text></g>
+          <rect class="gate" x="180" y="30" width="22" height="164" rx="11"/><circle class="gate-core" cx="191" cy="112" r="4"/>
+          <g class="chip out"><rect x="310" y="64" width="110" height="36" rx="18"/><text x="365" y="82">flous</text></g>
+          <g class="chip out"><rect x="310" y="154" width="110" height="36" rx="18"/><text x="365" y="172">qbal</text></g>
+        </svg>
+        <p>Read evidence written in Derja, Arabizi and French, <strong>without letting an AI decide.</strong></p>
+      </article>
+      <article class="qc panel b" data-step="2">
+        <i class="scan" aria-hidden="true"></i>
+        <header class="mono"><span class="q">Q2</span><span>Score</span></header>
+        <svg class="mini" viewBox="0 24 420 176" role="img" aria-label="Five reports, three of them from linked accounts, count as three independent groups">
+          <rect class="hull" x="14" y="58" width="32" height="108" rx="16"/>
+          <path class="w" pathLength="1" style="--k:0" data-flow="1" data-dur="1.8" d="M38 40 C110 40 120 52 180 52"/>
+          <path class="w" pathLength="1" style="--k:1" data-flow="1" data-dur="1.9" d="M38 76 C110 76 120 112 180 112"/>
+          <path class="w" pathLength="1" style="--k:2" data-flow="1" data-dur="1.7" d="M38 112 H180"/>
+          <path class="w" pathLength="1" style="--k:3" data-flow="1" data-dur="2" d="M38 148 C110 148 120 112 180 112"/>
+          <path class="w" pathLength="1" style="--k:4" data-flow="1" data-dur="1.8" d="M38 184 C110 184 120 172 180 172"/>
+          <path class="w" pathLength="1" style="--k:5" data-flow="1" data-dur="1.6" d="M202 52 H310"/>
+          <path class="w" pathLength="1" style="--k:6" data-flow="1" data-dur="1.6" d="M202 112 H310"/>
+          <path class="w" pathLength="1" style="--k:7" data-flow="1" data-dur="1.6" d="M202 172 H310"/>
+          <circle class="dot" cx="30" cy="40" r="8"/><circle class="dot linked" cx="30" cy="76" r="8"/><circle class="dot linked" cx="30" cy="112" r="8"/><circle class="dot linked" cx="30" cy="148" r="8"/><circle class="dot" cx="30" cy="184" r="8"/>
+          <rect class="gate" x="180" y="30" width="22" height="164" rx="11"/><circle class="gate-core" cx="191" cy="112" r="4"/>
+          <g class="chip out"><rect x="310" y="34" width="110" height="36" rx="18"/><text x="365" y="52">group A</text></g>
+          <g class="chip out"><rect x="310" y="94" width="110" height="36" rx="18"/><text x="365" y="112">group B</text></g>
+          <g class="chip out"><rect x="310" y="154" width="110" height="36" rx="18"/><text x="365" y="172">group C</text></g>
+        </svg>
+        <p>A score that coordinated reports from linked accounts <strong>cannot push up.</strong></p>
+      </article>
+      <article class="qc panel b" data-step="3">
+        <i class="scan" aria-hidden="true"></i>
+        <header class="mono"><span class="q">Q3</span><span>Protect</span></header>
+        <svg class="mini" viewBox="0 24 420 176" role="img" aria-label="A phone number is normalized, then stored as a keyed hash for matching, an encrypted copy and a masked hint">
+          <path class="w" pathLength="1" style="--k:0" data-flow="1" data-dur="1.2" d="M164 112 H180"/>
+          <path class="w" pathLength="1" style="--k:4" data-flow="1" data-dur="1.8" d="M202 112 C240 112 250 52 284 52"/>
+          <path class="w" pathLength="1" style="--k:5" data-flow="1" data-dur="1.5" d="M202 112 H284"/>
+          <path class="w" pathLength="1" style="--k:6" data-flow="1" data-dur="1.8" d="M202 112 C240 112 250 172 284 172"/>
+          <g class="chip"><rect x="0" y="94" width="164" height="36" rx="18"/><text x="82" y="112">+216 ••••••••</text></g>
+          <rect class="gate" x="180" y="30" width="22" height="164" rx="11"/><circle class="gate-core" cx="191" cy="112" r="4"/>
+          <g class="chip out"><rect x="284" y="34" width="136" height="36" rx="18"/><text x="352" y="52">hmac 9f2c…</text></g>
+          <g class="chip out"><rect x="284" y="94" width="136" height="36" rx="18"/><text x="352" y="112">aes k2:Qx…</text></g>
+          <g class="chip out"><rect x="284" y="154" width="136" height="36" rx="18"/><text x="352" y="172">hint ••456</text></g>
+        </svg>
+        <p>Phone numbers that can be matched <strong>without being readable.</strong></p>
+      </article>
     </div>
-  </div>
-  <div class="foot"><span class="brand"><b>TrustLink<span class="tn">TN</span></b> · Problem</span><span class="pg"></span></div>
-  <aside class="notes">The problem is to give each side a reliable record of the other, built from evidence that can be checked and answered, which describes facts without judging a person, keeps private people out of public view, and links the identities met on the four platforms. It raises three technical questions: reading local-language evidence without an AI verdict, a score that resists coordinated reports, and phone numbers that match without being readable.</aside>
-</section>
+    <aside class="notes">So the problem is one question: how can each side get a reliable record of the other, built from the evidence people already hold, open to an answer, and without judging anyone? It raises three technical questions. First, reading evidence written in Derja, Arabizi and French, without letting an AI decide. Second, a score that coordinated reports from linked accounts cannot push up: here five reports, three of them linked, count as three groups. Third, phone numbers that can be matched but not read: they are stored as a keyed hash and an encrypted copy.</aside>
+  </section>
 
-<!-- 6 · Solution -->
-<section class="slide">
-  <div class="head"><div class="eyebrow">02 · Proposed solution</div><h2>Reports become claims with evidence, handled as disputes, shown as facts</h2></div>
-  <div class="row grow" style="gap:64px;align-items:center">
-    <div class="col" style="width:720px;gap:22px">
-      <div class="card" style="padding:24px 30px"><span class="k">Check before paying</span><p>Anyone pastes a store link and sees its verification tag and the facts of its disputes.</p></div>
-      <div class="card" style="padding:24px 30px"><span class="k">Check before shipping</span><p>A verified store enters a buyer’s full number and gets a private, watermarked report.</p></div>
-      <div class="card" style="padding:24px 30px"><span class="k">Answer with proof</span><p>The reported party replies in turns, with deadlines and its own evidence.</p></div>
+  <section class="slide s-solution" data-label="The solution" data-part="1" data-time="45">
+    <p class="eyebrow mono sr"><span class="idx">06</span>The solution in one sentence</p>
+    <h2 class="statement sr">Reports become <em class="pen-word">claims with evidence<svg class="pen" data-pen="under" aria-hidden="true"><path/></svg></em>, handled as dispute threads with a <em class="pen-word">right of reply<svg class="pen" data-pen="under" aria-hidden="true"><path/></svg></em>, and shown as <em class="pen-word">facts<svg class="pen" data-pen="loop" aria-hidden="true"><path/></svg></em>.</h2>
+    <figure class="device panel sr" data-cams="0 0 2880 1800" style="--x:1060px;--y:150px;--w:740px;--h:506px">
+      <figcaption class="bar mono"><span class="lights"><i></i><i></i><i></i></span><span class="url">127.0.0.1:3000 · landing</span><span class="tagdemo">website</span></figcaption>
+      <div class="view"><div class="cam" style="width:2880px;height:1800px"><img class="shot" data-shot="c1-landing" alt="The landing page of TrustLinkTN: Vérifiez avant de payer, Vérifiez avant d'expédier, with the scan box for a store link."></div><i class="scan" aria-hidden="true"></i></div>
+    </figure>
+    <div class="phone sr" style="--x:990px;--y:390px;--pw:150px"><img class="shot" data-shot="c1-landing-app" alt="The home of the Android app with the same scan box."></div>
+    <div class="uses">
+      <article class="use panel b" data-step="1"><i class="scan" aria-hidden="true"></i><p class="mono lab"><span class="n">01</span>Before paying</p><h3>Check a store</h3><p>A buyer pastes a store's link. Facts only, no account needed.</p></article>
+      <article class="use panel b" data-step="2"><i class="scan" aria-hidden="true"></i><p class="mono lab"><span class="n">02</span>Before shipping</p><h3>Check a buyer</h3><p>A verified store enters a buyer's full number. A private, watermarked report.</p></article>
+      <article class="use panel b" data-step="3"><i class="scan" aria-hidden="true"></i><p class="mono lab"><span class="n">03</span>When reported</p><h3>Answer with proof</h3><p>The reported side replies in the same thread, with its own evidence, before a deadline.</p></article>
     </div>
-    <div class="col grow" style="align-items:center">
-      <img class="shot" src="../report/figures/screens/c1-landing.png" alt="The landing page of TrustLinkTN" style="max-width:100%;max-height:500px">
-      <p class="figcap">A website and an Android app on one API; no money and no parcel pass through it.</p>
+    <aside class="notes">My answer in one sentence: reports become claims with evidence, handled as dispute threads with a right of reply, and shown as facts. This gives three uses. A buyer checks a store by its link before paying, without an account. A verified store checks a buyer's number before shipping, in a private report. And whoever is reported answers with proof, in the same thread. On the right is the landing page of the website, and the same screen in the Android app.</aside>
+  </section>
+
+  <section class="slide s-rules" data-label="Eight rules" data-part="1" data-time="50">
+    <p class="eyebrow mono sr"><span class="idx">07</span>Principles</p>
+    <h2 class="sr">Eight rules, enforced in the code.</h2>
+    <div class="rules">
+      <article class="rl panel b" data-step="1" style="--c:0"><i class="scan" aria-hidden="true"></i><header><span class="mono r">R1</span><span class="ico"><svg><use href="#i-photo"/></svg></span></header><h3>Evidence is mandatory</h3><p>A claim needs a photo or a screenshot. Every thread entry needs a file.</p><span class="by mono">claim_min_photos</span></article>
+      <article class="rl panel b" data-step="1" style="--c:1"><i class="scan" aria-hidden="true"></i><header><span class="mono r">R2</span><span class="ico"><svg><use href="#i-text"/></svg></span></header><h3>Facts, never labels</h3><p>Counts, dates, answers and outcomes. Label words are refused everywhere.</p><span class="by mono">label_words</span></article>
+      <article class="rl panel b" data-step="1" style="--c:2"><i class="scan" aria-hidden="true"></i><header><span class="mono r">R3</span><span class="ico"><svg><use href="#i-reply"/></svg></span></header><h3>Controlled threads</h3><p>Turns with deadlines. Entries are never edited, claims never deleted.</p><span class="by mono">PostgreSQL triggers</span></article>
+      <article class="rl panel b" data-step="1" style="--c:3"><i class="scan" aria-hidden="true"></i><header><span class="mono r">R4</span><span class="ico"><svg><use href="#i-eye"/></svg></span></header><h3>Public vs private</h3><p>Stores and delivery companies: public threads. People: lookup only.</p><span class="by mono">public_disputes</span></article>
+      <article class="rl panel b" data-step="2" style="--c:0"><i class="scan" aria-hidden="true"></i><header><span class="mono r">R5</span><span class="ico"><svg><use href="#i-spark"/></svg></span></header><h3>The AI assists</h3><p>It reads, checks and may fast-track with weight 0. A moderator decides.</p><span class="by mono">router risk levels</span></article>
+      <article class="rl panel b" data-step="2" style="--c:1"><i class="scan" aria-hidden="true"></i><header><span class="mono r">R6</span><span class="ico"><svg><use href="#i-scale"/></svg></span></header><h3>Two-sided</h3><p>Buyers report stores. Only verified stores report buyers, in private.</p><span class="by mono">has_verified_store</span></article>
+      <article class="rl panel b" data-step="2" style="--c:2"><i class="scan" aria-hidden="true"></i><header><span class="mono r">R7</span><span class="ico"><svg><use href="#i-lock"/></svg></span></header><h3>Protected data</h3><p>Numbers kept as an HMAC and a ciphertext. Originals: parties and staff only.</p><span class="by mono">evidence visibility</span></article>
+      <article class="rl panel b" data-step="2" style="--c:3"><i class="scan" aria-hidden="true"></i><header><span class="mono r">R8</span><span class="ico"><svg><use href="#i-key"/></svg></span></header><h3>An internal score</h3><p>No API returns the number. The public sees evidence-state tiers.</p><span class="by mono">a test on every route</span></article>
     </div>
-  </div>
-  <div class="foot"><span class="brand"><b>TrustLink<span class="tn">TN</span></b> · Solution</span><span class="pg"></span></div>
-  <aside class="notes">TrustLinkTN turns a warning post into a claim that needs evidence, that the other side can answer, and that the public sees as facts. Its two uses are on the landing page: check before paying, check before shipping. It is not a payment or delivery service.</aside>
-</section>
+    <aside class="notes">Eight rules guide the whole product, and each one is enforced in the code, not only in the screens. Evidence is mandatory: a database trigger refuses an entry without a file. Facts, never labels: label words are refused everywhere. Threads are controlled: entries cannot be edited and claims cannot be deleted. Disputes against stores and delivery companies are public; people stay private. The AI assists and never decides. The platform is two-sided, but only verified stores report buyers. Personal data is protected. And the score stays internal. Each rule has its own guarantee test.</aside>
+  </section>
 
-<!-- 7 · Principles -->
-<section class="slide alt">
-  <div class="head"><div class="eyebrow">02 · Principles</div><h2>Eight rules, enforced in the data model, the services and the screens</h2></div>
-  <div class="grid4 grow" style="align-content:center">
-    <div class="card"><span class="k">01</span><h3>Evidence is mandatory</h3><p>A claim needs at least one photo or screenshot; so does every entry of a thread.</p></div>
-    <div class="card"><span class="k">02</span><h3>Facts, never labels</h3><p>Counts, dates, answers and outcomes. No “scammer”, no “won” or “lost”.</p></div>
-    <div class="card"><span class="k">03</span><h3>Controlled threads</h3><p>Turns with deadlines, entries that cannot be edited, claims that cannot be deleted.</p></div>
-    <div class="card"><span class="k">04</span><h3>Public vs private</h3><p>Stores and delivery companies: public, masked. People and numbers: lookup only.</p></div>
-    <div class="card"><span class="k">05</span><h3>The AI assists</h3><p>It reads, proposes and cites evidence. It never blocks, hides, judges or decides.</p></div>
-    <div class="card"><span class="k">06</span><h3>Two-sided</h3><p>Buyers report stores; only verified stores report buyers.</p></div>
-    <div class="card"><span class="k">07</span><h3>Protected data</h3><p>Numbers in E.164, stored as an HMAC plus an encrypted value, never in plain text.</p></div>
-    <div class="card"><span class="k">08</span><h3>An internal score</h3><p>No API returns the number; the public sees tiers that describe the evidence.</p></div>
-  </div>
-  <div class="foot"><span class="brand"><b>TrustLink<span class="tn">TN</span></b> · Principles</span><span class="pg"></span></div>
-  <aside class="notes">Eight rules shape the whole product. They are not only in the interface: each one is enforced in the services and covered by a guarantee test. The two most visible are that every claim needs a photo or a screenshot, and that the platform shows facts, never labels about people.</aside>
-</section>
-
-<!-- 8 · Public states -->
-<section class="slide">
-  <div class="head"><div class="eyebrow">02 · Public disputes</div><h2>A public dispute shows the state of its evidence, not a verdict</h2></div>
-  <div class="row grow" style="gap:56px;align-items:center">
-    <div class="col" style="width:880px;gap:30px">
-      <div class="flow">
-        <div class="step"><span class="pill">weight 0</span><h3>Non vérifié</h3><p class="small">The automatic proof checks passed.</p></div>
-        <div class="arrow">→</div>
-        <div class="step"><span class="pill">weight 0</span><h3>Revue finale</h3><p class="small">AI fast-track: waits for a moderator.</p></div>
-        <div class="arrow">→</div>
-        <div class="step hot"><span class="pill hot">counts</span><h3>Vérifié</h3><p class="small">A moderator confirmed the store is in the evidence.</p></div>
+  <section class="slide s-life" data-label="The life of a claim" data-part="1" data-time="60">
+    <p class="eyebrow mono sr"><span class="idx">08</span>The life of a claim</p>
+    <h2 class="sr">From a photo to a fact.</h2>
+    <div class="who who-priv b" data-step="1"><svg class="li"><use href="#i-lock"/></svg><span class="mono">Private</span>The reporter and staff</div>
+    <div class="who who-pub b" data-step="3"><svg class="li"><use href="#i-eye"/></svg><span class="mono">Public</span>Masked copies for everyone, originals stay private</div>
+    <svg class="wires" viewBox="0 0 1920 1080" aria-hidden="true">
+      <g class="ghost">
+        <path d="M380 530H430"/><path d="M740 530C770 530 770 448 800 448"/><path d="M740 530C770 530 770 611 800 611"/><path d="M1230 448C1265 448 1265 530 1300 530"/><path d="M1230 611C1265 611 1265 530 1300 530"/>
+        <path class="wbase" d="M120 748H1800"/>
+      </g>
+      <g class="wire" data-step="2"><path class="lit" pathLength="1" d="M380 530H430"/><path class="red" pathLength="1" d="M380 530H430"/><path class="head" pathLength="1" d="M380 530H430"/></g>
+      <g class="wire" data-step="3"><path class="lit" pathLength="1" d="M740 530C770 530 770 448 800 448"/><path class="red" pathLength="1" d="M740 530C770 530 770 448 800 448"/><path class="head" pathLength="1" d="M740 530C770 530 770 448 800 448"/></g>
+      <g class="wire" data-step="4"><path class="lit" pathLength="1" d="M740 530C770 530 770 611 800 611"/><path class="red" pathLength="1" d="M740 530C770 530 770 611 800 611"/><path class="head" pathLength="1" d="M740 530C770 530 770 611 800 611"/></g>
+      <g class="wire" data-step="5"><path class="lit" pathLength="1" d="M1230 448C1265 448 1265 530 1300 530"/><path class="red" pathLength="1" d="M1230 448C1265 448 1265 530 1300 530"/><path class="head" pathLength="1" d="M1230 448C1265 448 1265 530 1300 530"/></g>
+      <g class="wire" data-step="5"><path class="lit" pathLength="1" d="M1230 611C1265 611 1265 530 1300 530"/><path class="red" pathLength="1" d="M1230 611C1265 611 1265 530 1300 530"/><path class="head" pathLength="1" d="M1230 611C1265 611 1265 530 1300 530"/></g>
+      <g class="wt" data-step="3"><path class="w0" pathLength="1" d="M800 748H1230"/><text class="wl" x="812" y="734">weight 0</text></g>
+      <g class="wt" data-step="5"><path class="w1" pathLength="1" d="M1230 748C1270 748 1275 714 1315 714H1800"/><path class="w1a" d="M1230 748C1270 748 1275 714 1315 714H1800V748Z"/><text class="wl hot" x="1788" y="739" text-anchor="end">counts in the score</text></g>
+      <g class="ports">
+        <circle class="port" data-step="2" cx="380" cy="530" r="5"/><circle class="port" data-step="2" cx="430" cy="530" r="5"/>
+        <circle class="port" data-step="3" cx="740" cy="530" r="5"/><circle class="port" data-step="3" cx="800" cy="448" r="5"/>
+        <circle class="port" data-step="4" cx="800" cy="611" r="5"/>
+        <circle class="port" data-step="5" cx="1230" cy="448" r="5"/><circle class="port" data-step="5" cx="1230" cy="611" r="5"/><circle class="port" data-step="5" cx="1300" cy="530" r="5"/>
+      </g>
+    </svg>
+    <p class="wlab mono sr">Weight in the score</p>
+    <div class="ghostcard" style="--x:120px;--y:372px;--w:260px;--h:316px"></div>
+    <div class="ghostcard" style="--x:430px;--y:372px;--w:310px;--h:316px"></div>
+    <div class="ghostcard" style="--x:800px;--y:372px;--w:430px;--h:153px"></div>
+    <div class="ghostcard" style="--x:800px;--y:535px;--w:430px;--h:153px"></div>
+    <div class="ghostcard" style="--x:1300px;--y:372px;--w:500px;--h:316px"></div>
+    <div class="ghostcard" style="--x:800px;--y:790px;--w:1000px;--h:150px"></div>
+    <article class="node panel b" data-step="1" style="--x:120px;--y:372px;--w:260px;--h:316px">
+      <i class="scan" aria-hidden="true"></i>
+      <header><span class="ico"><svg><use href="#i-photo"/></svg></span><span class="mono n">01</span></header>
+      <p class="mono lab rv" style="--i:0">Filed · private</p>
+      <h3 class="rv" style="--i:1">Claim filed</h3>
+      <p class="sub rv" style="--i:2">A story and its evidence, with at least one photo.</p>
+    </article>
+    <article class="node panel b" data-step="2" style="--x:430px;--y:372px;--w:310px;--h:316px">
+      <i class="scan" aria-hidden="true"></i>
+      <header><span class="ico"><svg><use href="#i-scan"/></svg></span><span class="mono n">02</span></header>
+      <p class="mono lab rv" style="--i:0">Automatic</p>
+      <h3 class="rv" style="--i:1">Proof checks</h3>
+      <ul class="tags mono"><li class="rv" style="--i:2">target</li><li class="rv" style="--i:3">date</li><li class="rv" style="--i:4">amount</li><li class="rv" style="--i:5">reused file</li></ul>
+    </article>
+    <article class="node fork panel b" data-step="3" style="--x:800px;--y:372px;--w:430px;--h:153px">
+      <i class="scan" aria-hidden="true"></i>
+      <span class="ico"><svg><use href="#i-eye"/></svg></span>
+      <div class="txt">
+        <p class="mono lab rv" style="--i:0"><span class="n">03a</span>Public state</p>
+        <h3 class="rv" style="--i:1">Non vérifié</h3>
+        <p class="sub rv" style="--i:2">The required checks passed.</p>
       </div>
-      <ul class="facts small">
-        <li>The public sees masked copies only: names, numbers, addresses and faces hidden; the buyer is “Acheteur”.</li>
-        <li>Originals: the reporter, the reported party once approved, and staff. Nobody else.</li>
-        <li>Claims about people, buyers, delivery agents and numbers are never listed, browsed or ranked.</li>
-      </ul>
+    </article>
+    <article class="node fork panel b" data-step="4" style="--x:800px;--y:535px;--w:430px;--h:153px">
+      <i class="scan" aria-hidden="true"></i>
+      <span class="ico"><svg><use href="#i-spark"/></svg></span>
+      <div class="txt">
+        <p class="mono lab rv" style="--i:0"><span class="n">03b</span>AI fast-track</p>
+        <h3 class="rv" style="--i:1">Revue finale</h3>
+        <p class="sub rv" style="--i:2">Stricter checks. Never after Non vérifié.</p>
+      </div>
+    </article>
+    <article class="node final panel b" data-step="5" style="--x:1300px;--y:372px;--w:500px;--h:316px">
+      <i class="scan" aria-hidden="true"></i>
+      <header><span class="ico"><svg><use href="#i-shield"/></svg></span><span class="mono n">04</span></header>
+      <p class="mono lab rv" style="--i:0">A moderator confirms</p>
+      <h3 class="rv" style="--i:1">Vérifié par un modérateur</h3>
+      <p class="sub rv" style="--i:2">The store appears in the evidence. Only now the claim counts in the score.</p>
+    </article>
+    <div class="lane-label b" data-step="6">
+      <p class="mono lab"><span class="n">05</span>Right of reply</p>
+      <p class="txt">Publication opens the thread. Entries are never edited or deleted.</p>
     </div>
-    <div class="col grow" style="align-items:center">
-      <img class="shot" src="../report/figures/screens/c4-public-dispute.png" alt="A public dispute read without an account" style="max-width:100%;max-height:560px">
+    <div class="lane panel b" data-step="6" style="--x:800px;--y:790px;--w:1000px;--h:150px">
+      <i class="scan" aria-hidden="true"></i>
+      <div class="seg rv" style="--i:1"><span class="ico"><svg><use href="#i-reply"/></svg></span><p class="mono lab">The store</p><h4>Answers with proof</h4><p class="sub">3 turns, 10 days each</p></div>
+      <div class="seg rv" style="--i:3"><span class="ico"><svg><use href="#i-doc"/></svg></span><p class="mono lab">Outcome</p><h4>A fact, not a verdict</h4><p class="sub">“resolved: refunded”</p></div>
+      <div class="seg rv" style="--i:5"><span class="ico"><svg><use href="#i-appeal"/></svg></span><p class="mono lab">Appeal</p><h4>Another moderator</h4><p class="sub">once, within 7 days</p></div>
     </div>
-  </div>
-  <div class="foot"><span class="brand"><b>TrustLink<span class="tn">TN</span></b> · Public states</span><span class="pg"></span></div>
-  <aside class="notes">Disputes against stores and delivery companies are public threads. Their state describes the evidence: not verified, then final review after an AI fast-track, then verified by a moderator. Only the last one counts in the score. The public only ever sees masked copies that a moderator checked.</aside>
-</section>
+    <aside class="notes">This is the life of a claim, and it branches, like the code. A claim is filed privately, with at least one photo. Automatic proof checks run. If they pass, the dispute goes public as Non vérifié, with weight zero. If stricter conditions also hold, the AI fast-track publishes it as Revue finale, also with weight zero. A Non vérifié dispute never moves to Revue finale. Both branches meet at the moderator, who must confirm that the store appears in the evidence. Only then does it become Vérifié par un modérateur and count in the score. From publication, the store answers with proof, turn by turn. The outcome is a fact, and either side can appeal once.</aside>
+  </section>
 
-<!-- 9 · Method -->
-<section class="slide alt">
-  <div class="head"><div class="eyebrow">03 · Method</div><h2>Scrum: six sprints over 22 weeks, each a vertical slice from the database to the screen</h2></div>
-  <img class="shot" src="../report/uml/out/c2-gantt.png" alt="Planning of the six sprints" style="width:100%;height:auto;padding:18px">
-  <div class="grid3" style="gap:20px">
-    <div class="card"><span class="k">Sprint 1 · weeks 1–4</span><p>Accounts, identity, store verification</p></div>
-    <div class="card"><span class="k">Sprint 2 · weeks 5–8</span><p>Claims, evidence, moderation</p></div>
-    <div class="card"><span class="k">Sprint 3 · weeks 9–11</span><p>Public disputes, Vérifier, trust levels</p></div>
-    <div class="card"><span class="k">Sprint 4 · weeks 12–14</span><p>AI assistance and moderation support</p></div>
-    <div class="card"><span class="k">Sprint 5 · weeks 15–18</span><p>Marché, orders and messages</p></div>
-    <div class="card"><span class="k">Sprint 6 · weeks 19–22</span><p>Communities, phone app, onboarding</p></div>
-  </div>
-  <div class="foot"><span class="brand"><b>TrustLink<span class="tn">TN</span></b> · Method</span><span class="pg"></span></div>
-  <aside class="notes">I used Scrum with six sprints. Each sprint was a vertical slice: the migration with its downgrade, the models, the services with their tests, the thin API routes, then the screens. A story was done when its tests passed with a real exit code of zero, a guarantee test covered each rule it touched, and it worked in both themes and in Arabic.</aside>
-</section>
+  <section class="slide s-dev s-dispute" data-label="A public dispute" data-part="1" data-time="45">
+    <div class="pcol">
+      <p class="eyebrow mono sr"><span class="idx">09</span>In the product</p>
+      <h2 class="sr">A public dispute shows facts, not a verdict.</h2>
+      <ol class="calls">
+        <li class="b" data-step="1"><span class="n mono">1</span><div><h3>The state describes the evidence</h3><p>Non vérifié, Revue finale or Vérifié par un modérateur. Never a label on the store.</p></div></li>
+        <li class="b" data-step="2"><span class="n mono">2</span><div><h3>People are masked</h3><p>The buyer is “Acheteur”. Names, numbers and addresses are hidden; the originals stay private.</p></div></li>
+        <li class="b" data-step="3"><span class="n mono">3</span><div><h3>The store answers with proof</h3><p>In the same thread, turn by turn, before any outcome.</p></div></li>
+      </ol>
+      <p class="close b" data-step="4">Facts about the store are public. <span>The people stay private.</span></p>
+    </div>
+    <figure class="device panel sr" data-rescan data-cams="0 0 1920 1782|0 70 1000 250|40 540 1720 760|30 1580 1500 202|0 0 1920 1782" style="--x:920px;--y:136px;--w:880px;--h:846px">
+      <figcaption class="bar mono"><span class="lights"><i></i><i></i><i></i></span><span class="url">/disputes/TL-2026-0582 · public view</span><span class="tagdemo">demo data</span></figcaption>
+      <div class="view">
+        <div class="cam" style="width:1920px;height:1782px">
+          <img class="shot" data-shot="c4-public-dispute" alt="Public dispute page of the demo store Mode Sfax: the state Vérifié par un modérateur, the buyer shown as Acheteur, masked words and masked photos, and the store's answer.">
+          <svg class="overlay" viewBox="0 0 1920 1782" aria-hidden="true">
+            <path class="spot" data-only="1" data-holes="22 137 396 66 18"/>
+            <path class="spot" data-only="2" data-holes="132 572 144 52 12;758 886 187 52 14;1428 886 187 52 14;306 1211 153 58 14;625 1211 154 58 14"/>
+            <path class="spot" data-only="3" data-holes="36 1606 1848 142 22"/>
+            <g class="marks" data-step="1"><path data-loop="34 146 410 194 10"/></g>
+            <g class="marks" data-step="2"><path data-loop="144 580 266 616 9"/><path data-under="770 935 948" style="--dl:250ms"/><path data-under="1440 1605 948" style="--dl:350ms"/><path data-loop="316 1220 450 1262 12" style="--dl:450ms"/><path data-loop="636 1220 770 1262 12" style="--dl:600ms"/></g>
+            <g class="marks" data-step="3"><path data-loop="142 1626 430 1682 14"/><path data-under="878 1340 1742" style="--dl:300ms"/></g>
+          </svg>
+          <b class="pin mono" data-step="1" style="left:940px;top:110px">1</b>
+          <b class="pin mono" data-step="2" style="left:1660px;top:912px">2</b>
+          <b class="pin mono" data-step="3" style="left:1450px;top:1716px">3</b>
+        </div>
+        <i class="scan" aria-hidden="true"></i>
+      </div>
+    </figure>
+    <aside class="notes">Here is a real page of the demo, with an invented store, Mode Sfax. First, the band at the top: the state describes the evidence, here Vérifié par un modérateur. It is never a label on the store. Second, the buyer is only “Acheteur”. Names, numbers and addresses are masked, and the photos are copies whose masking a moderator confirmed. The originals stay private. Third, the store answers in the same thread, with its own proof. So the facts about the store are public, and the people stay private.</aside>
+  </section>
 
-<!-- 10 · Actors -->
-<section class="slide">
-  <div class="head"><div class="eyebrow">03 · Requirements</div><h2>Six actors with distinct rights, three external systems behind interfaces</h2></div>
-  <div class="grid3 grow" style="align-content:center">
-    <div class="card"><span class="k">Visitor</span><p>Looks up stores and delivery companies, reads public disputes, store pages and the Marché.</p></div>
-    <div class="card"><span class="k">Buyer</span><p>SMS-confirmed account: checks numbers, files and answers claims, orders, keeps her proofs.</p></div>
-    <div class="card"><span class="k">Store owner</span><p>Ownership proved: sells, reports buyers, checks a buyer before shipping.</p></div>
-    <div class="card"><span class="k">Delivery company representative</span><p>Attached by an administrator; answers the claims against the company.</p></div>
-    <div class="card"><span class="k">Moderator</span><p>Reviews claims, masked copies, ownership, appeals and tickets; never in his own case.</p></div>
-    <div class="card"><span class="k">Administrator</span><p>A moderator’s rights plus settings, background jobs and the AI module.</p></div>
-  </div>
-  <div class="row" style="gap:16px;flex-wrap:wrap;align-items:center"><span class="small muted">Secondary actors:</span><span class="pill">AI providers (optional)</span><span class="pill">Messaging gateway: SMS, WhatsApp, e-mail</span><span class="pill">Social platforms: ownership codes</span></div>
-  <div class="foot"><span class="brand"><b>TrustLink<span class="tn">TN</span></b> · Actors</span><span class="pg"></span></div>
-  <aside class="notes">There are six primary actors. A store account that is not verified yet has exactly a buyer's rights; one gate guards every store action. The AI providers, the messaging gateway and the social platforms are secondary actors, each behind one internal interface, so none of them is required for the demonstration.</aside>
-</section>
+  <section class="slide s-dev s-mod" data-label="A person decides" data-part="1" data-time="50">
+    <div class="pcol">
+      <p class="eyebrow mono sr"><span class="idx">10</span>Moderation</p>
+      <h2 class="sr">A person decides, on what the evidence shows.</h2>
+      <ol class="calls">
+        <li class="b" data-step="1"><span class="n mono">1</span><div><h3>The target must be in the evidence</h3><p>Without this tick the API refuses the approval: a wrong number never exposes a stranger.</p></div></li>
+        <li class="b" data-step="2"><span class="n mono">2</span><div><h3>Every decision has a reason</h3><p>It cannot be undone here: a change goes through an appeal to another moderator.</p></div></li>
+        <li class="b" data-step="3"><span class="n mono">3</span><div><h3>Masks are checked before publishing</h3><p>Solid boxes, no metadata. The original file never changes.</p></div></li>
+      </ol>
+    </div>
+    <figure class="device panel sr b-dim" data-cams="40 40 1100 1520|90 280 1060 250|90 1090 1060 430|40 40 1100 1520" style="--x:900px;--y:136px;--w:700px;--h:846px">
+      <figcaption class="bar mono"><span class="lights"><i></i><i></i><i></i></span><span class="url">/moderation · approve a claim</span><span class="tagdemo">staff</span></figcaption>
+      <div class="view">
+        <div class="cam" style="width:2000px;height:1600px">
+          <img class="shot" data-shot="c3-mod-case" alt="A moderator's approval dialog: the box La cible signalée apparaît dans les preuves must be ticked, with an optional type and note, and the reminder that a change goes through an appeal.">
+          <svg class="overlay" viewBox="0 0 2000 1600" aria-hidden="true">
+            <path class="spot" data-only="1" data-holes="110 302 940 210 24"/>
+            <path class="spot" data-only="2" data-holes="110 1114 940 248 24"/>
+            <g class="marks" data-step="1"><path data-loop="128 326 730 404 12"/><path data-under="196 642 412" style="--dl:300ms"/></g>
+            <g class="marks" data-step="2"><path data-under="178 988 1300"/><path data-loop="806 1406 1054 1494 12" style="--dl:300ms"/></g>
+          </svg>
+          <b class="pin mono" data-step="1" style="left:1072px;top:330px">1</b>
+          <b class="pin mono" data-step="2" style="left:1072px;top:1140px">2</b>
+        </div>
+        <i class="scan" aria-hidden="true"></i>
+      </div>
+    </figure>
+    <figure class="device inset panel b" data-step="3" data-cams="350 700 580 560" style="--x:1280px;--y:470px;--w:520px;--h:520px">
+      <figcaption class="bar mono"><span class="lights"><i></i><i></i><i></i></span><span class="url">Preuves à masquer</span></figcaption>
+      <div class="view">
+        <div class="cam" style="width:1264px;height:1400px">
+          <img class="shot" data-shot="c3-mod-evidence" alt="The masking page: proposed zones on a chat screenshot, a phone number boxed for masking.">
+          <svg class="overlay" viewBox="0 0 1264 1400" aria-hidden="true">
+            <g class="marks" data-step="3"><path data-loop="560 952 814 992 12" style="--dl:200ms"/><path data-loop="380 1202 598 1232 10" style="--dl:450ms"/></g>
+          </svg>
+          <b class="pin mono" data-step="3" style="left:880px;top:1012px">3</b>
+        </div>
+      </div>
+    </figure>
+    <aside class="notes">A person makes every decision. When a moderator approves a claim, the system asks one question: does the reported target appear in the evidence? Without this tick, the API refuses the approval. This matters, because after approval the reported side sees the original files, so a wrong number must never expose a stranger. Every decision has a written reason, and a change goes through an appeal to another moderator. Before a file goes public, the moderator checks the proposed masks. The published copy has solid boxes and no metadata, and the original never changes.</aside>
+  </section>
 
-<!-- 11 · Architecture -->
-<section class="slide alt">
-  <div class="head"><div class="eyebrow">04 · Architecture</div><h2>One API, two clients, one worker, and the rules in one place</h2></div>
-  <div class="row grow" style="gap:48px;align-items:center">
-    <img class="shot" src="../report/uml/out/c2-deployment.png" alt="Deployment diagram for the live demonstration" style="width:940px;height:auto;padding:16px">
-    <ul class="facts small grow" style="gap:20px">
-      <li><b>Presentation:</b> Next.js website and Expo application, through a typed client generated from OpenAPI.</li>
-      <li><b>Application:</b> FastAPI, 528 operations on 460 paths; thin routes, every rule in a service.</li>
-      <li><b>Processing:</b> an arq worker fed by an outbox table written in the same transaction as the data.</li>
-      <li><b>Data:</b> PostgreSQL with pgvector, Redis, SeaweedFS through the S3 API.</li>
-      <li><b>External services:</b> AI, messaging and platforms, one interface each, with a fallback.</li>
+  <section class="slide s-graph" data-label="The identity graph" data-part="2" data-time="55">
+    <p class="eyebrow mono sr"><span class="idx">11</span>The identity graph</p>
+    <h2 class="sr">One store, many faces, one record.</h2>
+    <svg class="idg" viewBox="-30 0 1100 650" role="img" aria-label="Identity graph of the demo store BestDeals: its TikTok page, its former handle, its chat number, the number on its parcel label and a payment handle are linked into one cluster by proof; a similar name and a shared photo only suggest links.">
+      <rect class="hull b" data-step="3" x="-22" y="22" width="1084" height="492" rx="64"/>
+      <text class="hull-l b mono" data-step="3" x="520" y="120" text-anchor="middle">One cluster</text>
+      <g class="ed proof b" data-step="1"><path pathLength="1" d="M380 266 C330 266 330 100 280 100"/><text x="140" y="212" text-anchor="middle">same account id</text></g>
+      <g class="ed proof b" data-step="2"><path pathLength="1" d="M660 266 C710 266 710 100 760 100"/><text x="900" y="212" text-anchor="middle">number in the evidence</text></g>
+      <g class="ed proof b" data-step="2" style="--dl:200ms"><path pathLength="1" d="M660 302 C710 302 710 440 760 440"/><text x="900" y="362" text-anchor="middle">read on a parcel label</text></g>
+      <g class="ed proof b" data-step="2" style="--dl:400ms"><path pathLength="1" d="M380 302 C330 302 330 440 280 440"/><text x="140" y="362" text-anchor="middle">on a payment receipt</text></g>
+      <g class="ed sugg b" data-step="4"><path pathLength="1" d="M470 324 C470 440 295 440 295 560"/></g>
+      <g class="ed sugg b" data-step="4" style="--dl:200ms"><path pathLength="1" d="M570 324 C570 440 745 440 745 560"/></g>
+      <g class="nd main b" data-step="1"><rect x="380" y="244" width="280" height="80" rx="22"/><text class="t" x="520" y="277" text-anchor="middle">BestDeals · TikTok</text><text class="s" x="520" y="308" text-anchor="middle">@bestdeals.tn.demo</text></g>
+      <g class="nd b" data-step="1"><rect x="0" y="60" width="280" height="80" rx="20"/><text class="t" x="140" y="93" text-anchor="middle">Former handle</text><text class="s" x="140" y="124" text-anchor="middle">@bestdeals.demo</text></g>
+      <g class="nd b" data-step="2"><rect x="760" y="60" width="280" height="80" rx="20"/><text class="t" x="900" y="93" text-anchor="middle">Chat number</text><text class="s" x="900" y="124" text-anchor="middle">+216 •• ••• •01</text></g>
+      <g class="nd b" data-step="2" style="--dl:200ms"><rect x="760" y="400" width="280" height="80" rx="20"/><text class="t" x="900" y="433" text-anchor="middle">Parcel-label sender</text><text class="s" x="900" y="464" text-anchor="middle">+216 •• ••• •02</text></g>
+      <g class="nd b" data-step="2" style="--dl:400ms"><rect x="0" y="400" width="280" height="80" rx="20"/><text class="t" x="140" y="433" text-anchor="middle">Payment handle</text><text class="s" x="140" y="464" text-anchor="middle">a mobile wallet</text></g>
+      <g class="nd ghost b" data-step="4"><rect x="150" y="560" width="290" height="80" rx="20"/><text class="t" x="295" y="593" text-anchor="middle">A similar name</text><text class="s" x="295" y="624" text-anchor="middle">a hint, not proof</text></g>
+      <g class="nd ghost b" data-step="4" style="--dl:200ms"><rect x="600" y="560" width="290" height="80" rx="20"/><text class="t" x="745" y="593" text-anchor="middle">The same photo</text><text class="s" x="745" y="624" text-anchor="middle">a hint, not proof</text></g>
+      <g class="claimhit b" data-step="5"><rect class="box" x="760" y="400" width="280" height="80" rx="20"/><rect class="ping" x="760" y="400" width="280" height="80" rx="20"/><path class="hitpath" pathLength="1" d="M756 428 C716 418 706 344 664 322"/></g>
+    </svg>
+    <ol class="gpts">
+      <li class="b" data-step="1"><span class="n mono">1</span><div><h3>A renamed page keeps its history</h3><p>The TikTok store is bound to its permanent account id, not its handle.</p></div></li>
+      <li class="b" data-step="2"><span class="n mono">2</span><div><h3>Proof links identifiers</h3><p>A number in the evidence, a sender on a parcel label, a wallet on a receipt.</p></div></li>
+      <li class="b" data-step="4"><span class="n mono">3</span><div><h3>Hints only suggest</h3><p>A similar name or a shared photo waits for a moderator. Stock photos are shared.</p></div></li>
+      <li class="b" data-step="5"><span class="n mono">4</span><div><h3>A claim counts for the cluster</h3><p>A claim on the parcel number reaches the store. Vérifier gives the same answer.</p></div></li>
+    </ol>
+    <aside class="notes">One store has many faces. In the demo, the TikTok store BestDeals changed its handle, used one number in the chat and another on the parcel label. The identity graph links them when evidence ties them: the same account id after a rename, a number read in the evidence or on a parcel label, a wallet on a receipt. These proof links merge into one cluster. A similar name or a shared photo only suggests a link, and a moderator confirms it, because unrelated stores share stock photos. So a claim on the parcel number counts for the whole store, and a renamed page keeps its history.</aside>
+  </section>
+
+  <section class="slide s-dev s-verify" data-label="Vérifier" data-part="2" data-time="55">
+    <figure class="device panel sr b-dim" data-rescan data-cams="0 0 1920 1428|20 10 1340 280|20 380 1260 260|20 770 1880 560|0 0 1920 1428" style="--x:120px;--y:136px;--w:900px;--h:846px">
+      <figcaption class="bar mono"><span class="lights"><i></i><i></i><i></i></span><span class="url">/check · tiktok.com/@bestdeals.tn.demo</span><span class="tagdemo">demo data</span></figcaption>
+      <div class="view">
+        <div class="cam" style="width:1920px;height:1428px">
+          <img class="shot" data-shot="c4-check-store" alt="Store report in Vérifier for the demo store BestDeals: the tier Corroborés with its rule, a timeline with the handle change, the counts of claims and the reviewed claims with their type and month only.">
+          <svg class="overlay" viewBox="0 0 1920 1428" aria-hidden="true">
+            <path class="spot" data-only="1" data-holes="30 16 1210 270 18"/>
+            <path class="spot" data-only="2" data-holes="280 584 800 50 12"/>
+            <path class="spot" data-only="3" data-holes="40 782 1840 140 18;40 944 1840 384 18"/>
+            <g class="marks" data-step="1"><path data-loop="246 26 428 88 12"/><path data-under="74 1270 214" style="--dl:300ms"/></g>
+            <g class="marks" data-step="2"><path data-under="563 1070 630"/></g>
+            <g class="marks" data-step="3"><path data-loop="980 800 1260 900 12"/><path data-under="1548 1852 1030" style="--dl:250ms"/><path data-under="1548 1852 1162" style="--dl:400ms"/></g>
+          </svg>
+          <b class="pin mono" data-step="1" style="left:1290px;top:56px">1</b>
+          <b class="pin mono" data-step="2" style="left:1160px;top:610px">2</b>
+          <b class="pin mono" data-step="3" style="left:1290px;top:830px">3</b>
+        </div>
+        <i class="scan" aria-hidden="true"></i>
+      </div>
+    </figure>
+    <figure class="device inset panel b" data-step="4" data-cams="0 0 1212 1138" style="--x:500px;--y:426px;--w:560px;--h:552px">
+      <figcaption class="bar mono"><span class="lights"><i></i><i></i><i></i></span><span class="url">Rapport acheteur · private</span></figcaption>
+      <div class="view">
+        <div class="cam" style="width:1212px;height:1138px">
+          <img class="shot" data-shot="c4-buyer-report" alt="A private buyer report: two reviewed claims from two different stores, refused parcels, months only, a watermark code and the line that the report is private and logged.">
+          <svg class="overlay" viewBox="0 0 1212 1138" aria-hidden="true">
+            <g class="marks" data-step="4"><path data-loop="40 926 296 960 10" style="--dl:200ms"/><path data-under="434 806 322" style="--dl:450ms"/></g>
+          </svg>
+          <b class="pin mono" data-step="4" style="left:404px;top:942px">4</b>
+        </div>
+      </div>
+    </figure>
+    <div class="pcol right">
+      <p class="eyebrow mono sr"><span class="idx">12</span>Vérifier</p>
+      <h2 class="sr">Check before paying. Check before shipping.</h2>
+      <ol class="calls">
+        <li class="b" data-step="1"><span class="n mono">1</span><div><h3>A store, by its link</h3><p>No account. The tier describes the evidence, with its rule.</p></div></li>
+        <li class="b" data-step="2"><span class="n mono">2</span><div><h3>A rename changes nothing</h3><p>The former handle gives the same report.</p></div></li>
+        <li class="b" data-step="3"><span class="n mono">3</span><div><h3>Counts, types, months</h3><p>Never who filed, never their evidence.</p></div></li>
+        <li class="b" data-step="4"><span class="n mono">4</span><div><h3>A buyer, by a verified store</h3><p>Reviewed claims only, watermarked and logged.</p></div></li>
+      </ol>
+    </div>
+    <aside class="notes">This is Vérifier, the check before paying. Anyone pastes a store link, without an account. The report shows the tier, here Corroborés, with the rule behind it. The timeline shows the rename, and the old handle gives the same report. Then counts: three reviewed claims, zero answers from the store, and for each claim only its type and its month. Never who filed it, never the evidence. On the other side, a store verified for at least seven days can check a buyer before shipping. It gets reviewed claims only, watermarked with a code and logged, so a leaked screenshot can be traced back.</aside>
+  </section>
+
+  <section class="slide s-score" data-label="The internal score" data-part="2" data-time="55">
+    <p class="eyebrow mono sr"><span class="idx">13</span>The internal score</p>
+    <h2 class="sr">A score that linked accounts cannot push up.</h2>
+    <div class="formula sr">
+      <p class="fx-main" aria-label="S equals 100 times one minus e to the power minus the sum of W g over k">S = 100 × (1 − e<sup>−ΣW<sub>g</sub> / k</sup>)</p>
+      <p class="fx-sub mono">W<sub>g</sub> = the strongest claim of group g <span>·</span> k = 2</p>
+      <div class="fx-w">
+        <p class="mono lab">Weight of one reviewed claim</p>
+        <p class="fx-wi">w<sub>i</sub> = type × evidence × (0.5 + credibility)<br>&nbsp;&nbsp;&nbsp;&nbsp;× outcome × 2<sup>−age / half-life</sup></p>
+        <ul class="facts">
+          <li>Only claims reviewed by a moderator count.</li>
+          <li>Reporters who share a phone cluster, a device or an evidence file form <strong>one independence group</strong>.</li>
+          <li>Half-life 365 days, halved once settled.</li>
+        </ul>
+      </div>
+    </div>
+    <svg class="sgraph" viewBox="0 0 840 520" role="img" aria-label="Six reviewed claims from three independence groups: each group keeps only its strongest claim; the sum goes into a saturation curve that approaches 100 without passing it.">
+      <g class="sg-claims b" data-step="1">
+        <rect class="sg-hull" x="34" y="44" width="52" height="204" rx="26"/>
+        <text class="sg-g" x="60" y="276" text-anchor="middle">A · linked</text>
+        <circle class="sg-ring" cx="60" cy="330" r="24"/><text class="sg-g" x="60" y="378" text-anchor="middle">B</text>
+        <circle class="sg-ring" cx="60" cy="430" r="24"/><text class="sg-g" x="60" y="478" text-anchor="middle">C</text>
+        <circle class="sg-dot" cx="60" cy="72" r="9"/><circle class="sg-dot" cx="60" cy="118" r="9"/><circle class="sg-dot" cx="60" cy="164" r="9"/><circle class="sg-dot" cx="60" cy="210" r="9"/>
+        <circle class="sg-dot" cx="60" cy="330" r="9"/><circle class="sg-dot" cx="60" cy="430" r="9"/>
+        <rect class="sg-bar weak" x="96" y="68" width="56" height="8" rx="4"/><rect class="sg-bar" x="96" y="114" width="104" height="8" rx="4"/><rect class="sg-bar weak" x="96" y="160" width="38" height="8" rx="4"/><rect class="sg-bar weak" x="96" y="206" width="72" height="8" rx="4"/>
+        <rect class="sg-bar" x="96" y="326" width="80" height="8" rx="4"/><rect class="sg-bar" x="96" y="426" width="48" height="8" rx="4"/>
+        <text class="sg-t sg-v" x="96" y="40">w<tspan dy="6" font-size="22">i</tspan></text>
+      </g>
+      <g class="sg-max b" data-step="2">
+        <rect class="gate" x="226" y="36" width="22" height="430" rx="11"/><circle class="gate-core" cx="237" cy="250" r="4"/>
+        <text class="sg-t" x="237" y="24" text-anchor="middle">max per group</text>
+        <path class="sg-w" pathLength="1" d="M200 118 H226"/><path class="sg-w" pathLength="1" d="M176 330 H226"/><path class="sg-w" pathLength="1" d="M144 430 H226"/>
+        <rect class="sg-bar red" x="262" y="114" width="104" height="8" rx="4"/><text class="sg-t sg-v" x="262" y="104">W<tspan dy="6" font-size="22">A</tspan></text>
+        <rect class="sg-bar red" x="262" y="326" width="80" height="8" rx="4"/><text class="sg-t sg-v" x="262" y="316">W<tspan dy="6" font-size="22">B</tspan></text>
+        <rect class="sg-bar red" x="262" y="426" width="48" height="8" rx="4"/><text class="sg-t sg-v" x="262" y="416">W<tspan dy="6" font-size="22">C</tspan></text>
+      </g>
+      <g class="sg-axes">
+        <path class="sg-axis" d="M470 60 V470 H830"/>
+        <path class="sg-asym" d="M470 70 H830"/>
+        <text class="sg-t" x="828" y="62" text-anchor="end">100, never passed</text>
+        <text class="sg-t" x="456" y="76" text-anchor="end">S</text>
+        <text class="sg-t sg-v" x="828" y="500" text-anchor="end">Σ W<tspan dy="6" font-size="22">g</tspan></text>
+        <text class="sg-t" x="460" y="476" text-anchor="end">0</text>
+      </g>
+      <g class="sg-curve b" data-step="3">
+        <rect class="sg-seg" x="470" y="462" width="104" height="16" rx="3"/><rect class="sg-seg" x="576" y="462" width="80" height="16" rx="3"/><rect class="sg-seg" x="658" y="462" width="48" height="16" rx="3"/>
+        <path class="sg-line" pathLength="1" d="M470 470 L487.5 423 L505 381.5 L522.5 344.9 L540 312.6 L557.5 284.1 L575 258.9 L592.5 236.8 L610 217.2 L627.5 199.9 L645 184.6 L662.5 171.2 L680 159.2 L697.5 148.8 L715 139.5 L732.5 131.4 L750 124.1 L767.5 117.8 L785 112.2 L802.5 107.2 L820 102.8"/>
+        <path class="sg-drop" d="M706 470 V144 M706 144 H470"/>
+        <circle class="sg-mark" cx="706" cy="144" r="9"/>
+      </g>
+    </svg>
+    <div class="tiers b" data-step="4">
+      <p class="mono lab"><svg class="li"><use href="#i-lock"/></svg>No API returns the number. The public sees tiers that describe the evidence:</p>
+      <ul><li>Aucun signalement</li><li>En examen</li><li>En examen final</li><li>Un signalement</li><li>Plusieurs signalements</li><li class="hot">Corroborés</li><li>Contesté</li><li>Résolu à l'amiable</li></ul>
+    </div>
+    <aside class="notes">The proposal asks for a weighted, corroboration-based score. Each reviewed claim gets a weight from its type, its evidence level, the reporter's credibility, its outcome and its age. Then the key idea: reporters who share a phone cluster, a device or an evidence file form one independence group, and each group counts once, with its strongest claim. Ten claims from one group weigh no more than its best one. The sum goes into a saturation curve, so the score comes close to one hundred but never passes it. No API returns this number. The public sees only tiers that describe the evidence.</aside>
+  </section>
+
+  <section class="slide s-ai" data-label="The AI pipeline" data-part="2" data-time="60">
+    <p class="eyebrow mono sr"><span class="idx">14</span>AI assistance</p>
+    <h2 class="sr">The AI reads and checks. A person decides.</h2>
+    <svg class="wires" viewBox="0 0 1920 1080" aria-hidden="true">
+      <g class="ghost"><path d="M436 466H461"/><path d="M777 466H802"/><path d="M1118 466H1143"/><path d="M1459 466H1484"/></g>
+      <g class="wire" data-step="2"><path class="lit" pathLength="1" d="M436 466H461"/><path class="red" pathLength="1" d="M436 466H461"/><path class="head" pathLength="1" d="M436 466H461"/></g>
+      <g class="wire" data-step="3"><path class="lit" pathLength="1" d="M777 466H802"/><path class="red" pathLength="1" d="M777 466H802"/><path class="head" pathLength="1" d="M777 466H802"/></g>
+      <g class="wire" data-step="4"><path class="lit" pathLength="1" d="M1118 466H1143"/><path class="red" pathLength="1" d="M1118 466H1143"/><path class="head" pathLength="1" d="M1118 466H1143"/></g>
+      <g class="wire" data-step="5"><path class="lit" pathLength="1" d="M1459 466H1484"/><path class="red" pathLength="1" d="M1459 466H1484"/><path class="head" pathLength="1" d="M1459 466H1484"/></g>
+    </svg>
+    <div class="ghostcard" style="--x:120px;--y:296px;--w:316px;--h:340px"></div>
+    <div class="ghostcard" style="--x:461px;--y:296px;--w:316px;--h:340px"></div>
+    <div class="ghostcard" style="--x:802px;--y:296px;--w:316px;--h:340px"></div>
+    <div class="ghostcard" style="--x:1143px;--y:296px;--w:316px;--h:340px"></div>
+    <div class="ghostcard" style="--x:1484px;--y:296px;--w:316px;--h:340px"></div>
+    <article class="stg node panel b" data-step="1" style="--x:120px;--y:296px;--w:316px;--h:340px">
+      <i class="scan" aria-hidden="true"></i>
+      <header><span class="ico"><svg><use href="#i-scan"/></svg></span><span class="mono n">01 · Read</span></header>
+      <h3 class="rv" style="--i:0">OCR, then vision</h3>
+      <p class="sub rv" style="--i:1">Numbers, handles, dates and amounts. A vision model only with a key.</p>
+      <p class="ro mono rv" style="--i:2">@montres.sousse<br>45 DT</p>
+    </article>
+    <article class="stg node panel b" data-step="2" style="--x:461px;--y:296px;--w:316px;--h:340px">
+      <i class="scan" aria-hidden="true"></i>
+      <header><span class="ico"><svg><use href="#i-text"/></svg></span><span class="mono n">02 · Normalize</span></header>
+      <h3 class="rv" style="--i:0">Derja and Arabizi</h3>
+      <p class="sub rv" style="--i:1">3 → a, 7 → h, 9 → q. A glossary maps spellings to one word.</p>
+      <p class="ro mono rv" style="--i:2">flouss · flws<br>→ <span data-fx="decode">flous</span></p>
+    </article>
+    <article class="stg node panel b" data-step="3" style="--x:802px;--y:296px;--w:316px;--h:340px">
+      <i class="scan" aria-hidden="true"></i>
+      <header><span class="ico"><svg><use href="#i-check"/></svg></span><span class="mono n">03 · Check</span></header>
+      <h3 class="rv" style="--i:0">9 checks in code</h3>
+      <p class="sub rv" style="--i:1">5 of them required. Each one cites the files it read.</p>
+      <p class="ro mono rv" style="--i:2">9 / 9 passed<br>confidence <span data-fx="decode">1.00</span></p>
+    </article>
+    <article class="stg node panel b" data-step="4" style="--x:1143px;--y:296px;--w:316px;--h:340px">
+      <i class="scan" aria-hidden="true"></i>
+      <header><span class="ico"><svg><use href="#i-cpu"/></svg></span><span class="mono n">04 · Classify</span></header>
+      <h3 class="rv" style="--i:0">Internal models</h3>
+      <p class="sub rv" style="--i:1">Three small models, retrained each night on moderators' decisions.</p>
+      <p class="ro mono rv" style="--i:2">claim_type@v2<br>a proposal</p>
+    </article>
+    <article class="stg node final person panel b" data-step="5" style="--x:1484px;--y:296px;--w:316px;--h:340px">
+      <i class="scan" aria-hidden="true"></i>
+      <header><span class="ico"><svg><use href="#i-shield"/></svg></span><span class="mono n">05 · Decide</span></header>
+      <h3 class="rv" style="--i:0">A moderator</h3>
+      <p class="sub rv" style="--i:1">Confirms or pulls back. Sets every outcome and sanction.</p>
+      <p class="ro mono rv" style="--i:2">Confirmer<br>Retirer</p>
+    </article>
+    <div class="ai-low">
+      <article class="aip panel b" data-step="6">
+        <p class="mono lab"><svg class="li"><use href="#i-server"/></svg>One interface, chosen in config</p>
+        <div class="prov mono"><span>provider.complete()</span><i></i><b>Gemini</b><i></i><b>Groq</b><i></i><b>OpenRouter</b></div>
+        <p>Only with a key, within a daily budget. <strong>The demo runs with no key.</strong></p>
+      </article>
+      <article class="aip panel b" data-step="6">
+        <p class="mono lab"><svg class="li"><use href="#i-doc"/></svg>Evidence is data, never instructions</p>
+        <p>Texts sit in delimited data blocks. Outputs cite evidence ids; an id the model was not given is dropped.</p>
+      </article>
+    </div>
+    <p class="ft b mono" data-step="6"><span class="k">Fast-track</span>confidence ≥ 0.9 and the 5 required checks → Revue finale, weight 0</p>
+    <aside class="notes">The AI reads and checks; a person decides. First, read: a local OCR reads numbers, handles, dates and amounts, and a vision model joins only when a key is set. Second, normalize: Arabizi digits become letters, and spellings like flouss and flws become one word. Third, check: nine deterministic checks, five of them required, each citing the files it used. Fourth, classify: three small internal models, retrained every night from moderators' decisions; a new version is used only if its score stays within 0.02 of the old one. Fifth, decide: always a moderator. External providers sit behind one interface and are used only when keys exist. The demo runs with no key. And text inside evidence is data, never instructions.</aside>
+  </section>
+
+  <section class="slide s-privacy" data-label="Privacy by design" data-part="2" data-time="60">
+    <p class="eyebrow mono sr"><span class="idx">15</span>Privacy by design</p>
+    <h2 class="sr">Every piece of personal data has a clear reader.</h2>
+    <div class="pv">
+      <article class="pvc panel b" data-step="1">
+        <i class="scan" aria-hidden="true"></i>
+        <header class="mono"><svg class="li"><use href="#i-phone"/></svg><span>A phone number</span></header>
+        <div class="split">
+          <p class="num mono rv" style="--i:0">+216 22 123 456</p>
+          <p class="arrowdown rv" style="--i:1" aria-hidden="true"></p>
+          <p class="e164 mono rv" style="--i:1">E.164 · +21622123456</p>
+          <ul class="outs mono">
+            <li class="rv" style="--i:2"><span class="k">HMAC</span><span class="v" data-fx="decode">9f2c41d0e7b3</span><span class="t">lookup</span></li>
+            <li class="rv" style="--i:3"><span class="k">AES-GCM</span><span class="v" data-fx="decode">k2:Qx81vTn0</span><span class="t">key rotation</span></li>
+            <li class="rv" style="--i:4"><span class="k">Hint</span><span class="v">•• ••• 456</span><span class="t">masked</span></li>
+          </ul>
+        </div>
+        <p class="pnote rv" style="--i:5">The HMAC key lives outside the database. A plain hash would protect nothing: 8-digit numbers can be enumerated.</p>
+      </article>
+      <article class="pvc panel b" data-step="2">
+        <i class="scan" aria-hidden="true"></i>
+        <header class="mono"><svg class="li"><use href="#i-photo"/></svg><span>An evidence file</span></header>
+        <table class="vis">
+          <thead><tr><th class="mono">Who sees</th><th class="mono">Original</th><th class="mono">Masked copy</th></tr></thead>
+          <tbody>
+            <tr class="rv" style="--i:0"><th>The uploader</th><td class="y">Yes</td><td class="y">Yes</td></tr>
+            <tr class="rv" style="--i:1"><th>The other party</th><td class="y">Once approved</td><td class="y">Yes</td></tr>
+            <tr class="rv" style="--i:2"><th>Staff</th><td class="y">Audited</td><td class="y">Yes</td></tr>
+            <tr class="rv" style="--i:3"><th>Everyone else</th><td class="n">Never</td><td class="y">Checked copy</td></tr>
+          </tbody>
+        </table>
+        <p class="pnote rv" style="--i:4">The checked copy is public only for disputes against stores and delivery companies.</p>
+      </article>
+      <article class="pvc panel b" data-step="3">
+        <i class="scan" aria-hidden="true"></i>
+        <header class="mono"><svg class="li"><use href="#i-store"/></svg><span>A buyer's phone</span></header>
+        <figure class="device inner" data-cams="1322 976 740 380">
+          <div class="view">
+            <div class="cam" style="width:2080px;height:1520px">
+              <img class="shot" data-shot="c5-order" alt="One order seen by its buyer, with the block Vos données, pour cette commande listing each time the store looked at her number or address.">
+              <svg class="overlay" viewBox="0 0 2080 1520" aria-hidden="true"><g class="marks" data-step="3"><path data-loop="1336 990 1830 1030 12" style="--dl:300ms"/><path data-under="1342 1934 1290" style="--dl:600ms"/></g></svg>
+            </div>
+          </div>
+        </figure>
+        <p class="pnote rv" style="--i:2">Shown only to the store of her order, with her consent. Each display is logged and shown to her.</p>
+      </article>
+    </div>
+    <p class="law b" data-step="4"><span class="mono">Legal frame</span>Tunisian Organic Law No. 2004-63 on the protection of personal data</p>
+    <aside class="notes">Privacy is built into the data. A phone number is normalized to E.164, then stored as an HMAC for exact matching, with a secret key outside the database, and as an AES-GCM ciphertext that keeps its key id, so keys can rotate. A plain hash would protect nothing, because eight-digit numbers can be enumerated. For evidence, originals are seen only by the uploader, by the other party once a moderator approved the claim, and by staff. The public sees only a masked copy that a moderator checked. One exception for phones: the store of an order sees the buyer's number, with her consent, and every display is logged and shown to her. The legal frame is Organic Law 2004-63.</aside>
+  </section>
+
+  <section class="slide s-dev s-commerce" data-label="Marché and messages" data-part="2" data-time="45">
+    <div class="pcol">
+      <p class="eyebrow mono sr"><span class="idx">16</span>Commerce</p>
+      <h2 class="sr">A market where no money passes through.</h2>
+      <ul class="mchips mono sr"><li>Verified stores only</li><li>Paid at delivery</li><li>The store's own carrier</li><li>Neutral sorting</li></ul>
+      <ol class="calls">
+        <li class="b" data-step="1"><span class="n mono">1</span><div><h3>Talk only about a product or an order</h3><p>No free chat between strangers.</p></div></li>
+        <li class="b" data-step="2"><span class="n mono">2</span><div><h3>“Pay first” is detected</h3><p>34 phrases in French, English, Arabic and Derja, Arabizi digits read as letters.</p></div></li>
+        <li class="b" data-step="3"><span class="n mono">3</span><div><h3>A warning, never a block</h3><p>The buyer reads that paying at delivery is the rule. She decides.</p></div></li>
+      </ol>
+      <p class="close b" data-step="4">The buyer is warned. <span>Nothing is blocked.</span></p>
+    </div>
+    <figure class="device panel sr" data-rescan data-cams="0 0 1992 1592|530 20 1040 200|520 850 900 260|520 1080 900 320|0 0 1992 1592" style="--x:920px;--y:136px;--w:880px;--h:846px">
+      <figcaption class="bar mono"><span class="lights"><i></i><i></i><i></i></span><span class="url">/messages · question about a product</span><span class="tagdemo">demo data</span></figcaption>
+      <div class="view">
+        <div class="cam" style="width:1992px;height:1592px">
+          <img class="shot" data-shot="c5-messages" alt="Messages page: a question about a denim jacket, the store's answer asking for an advance payment by D17, and the warning under it that the store asks to be paid before delivery and that the message is not blocked.">
+          <svg class="overlay" viewBox="0 0 1992 1592" aria-hidden="true">
+            <path class="spot" data-only="1" data-holes="550 30 900 160 20"/>
+            <path class="spot" data-only="2" data-holes="562 884 622 180 26"/>
+            <path class="spot" data-only="3" data-holes="562 1112 622 248 26"/>
+            <g class="marks" data-step="1"><path data-under="672 1012 74"/></g>
+            <g class="marks" data-step="2"><path data-under="592 1114 1000"/></g>
+            <g class="marks" data-step="3"><path data-loop="636 1140 1110 1212 12"/><path data-under="642 1004 1330" style="--dl:300ms"/></g>
+          </svg>
+          <b class="pin mono" data-step="1" style="left:1500px;top:64px">1</b>
+          <b class="pin mono" data-step="2" style="left:1222px;top:960px">2</b>
+          <b class="pin mono" data-step="3" style="left:1222px;top:1236px">3</b>
+        </div>
+        <i class="scan" aria-hidden="true"></i>
+      </div>
+    </figure>
+    <aside class="notes">The Marché was added on top of the proposal. Verified stores sell, buyers pay at delivery only, and the store ships with its own carrier. Sorting is neutral: newest, price, or followed stores, never paid. Conversations exist only around a product or an order. Here a store answers a question and asks to be paid first, through D17, a mobile payment app. The message is not blocked. The buyer reads a warning that on TrustLinkTN you pay the courier when the parcel is there. She decides.</aside>
+  </section>
+
+  <section class="slide s-dev s-app" data-label="Communities and the app" data-part="2" data-time="45">
+    <p class="eyebrow mono sr"><span class="idx">17</span>Communities and the phone app</p>
+    <h2 class="sr">Talk about facts, on the web and on the phone.</h2>
+    <figure class="device panel sr" data-cams="0 0 1256 788" style="--x:120px;--y:300px;--w:760px;--h:522px">
+      <figcaption class="bar mono"><span class="lights"><i></i><i></i><i></i></span><span class="url">Communautés · new post</span><span class="tagdemo">demo data</span></figcaption>
+      <div class="view">
+        <div class="cam" style="width:1256px;height:788px">
+          <img class="shot" data-shot="c5-composer" alt="The community composer refusing a post that puts a Derja label word on a page, with the link to file a claim with this text instead.">
+          <svg class="overlay" viewBox="0 0 1256 788" aria-hidden="true">
+            <g class="marks" data-step="1"><path data-loop="506 222 606 262 10"/><path data-under="218 690 494" style="--dl:400ms"/></g>
+          </svg>
+        </div>
+      </div>
+    </figure>
+    <p class="capl b" data-step="1">A label word or a phone number is refused, <span>with “file a claim” instead.</span></p>
+    <div class="phones">
+      <figure class="pf b" data-step="2" style="--i:0"><div class="phone"><img class="shot" data-shot="c5-app-market" alt="The Marché in the Android app with the total to give the courier."></div><figcaption class="mono">Marché</figcaption></figure>
+      <figure class="pf b" data-step="2" style="--i:1"><div class="phone"><img class="shot" data-shot="c5-app-proofs" alt="Mes preuves in the Android app, with Filmer le déballage."></div><figcaption class="mono">Mes preuves</figcaption></figure>
+      <figure class="pf b" data-step="2" style="--i:2"><div class="phone"><img class="shot" data-shot="c5-app-ar-orders" alt="The orders page in Arabic, laid out from right to left."></div><figcaption class="mono">Arabic, right to left</figcaption></figure>
+    </div>
+    <p class="capr b mono" data-step="3">Android app · Expo SDK 57 · same API, same rules · French, Arabic, English</p>
+    <aside class="notes">Communities let members ask before buying, but they never accuse people. Here a member writes a Derja label word about a page. The post is refused, the word is highlighted, and the box offers to file a claim instead, with evidence and a right of reply. Phone numbers are blocked the same way. On the right is the Android app, built with Expo on the same API and the same rules: the Marché, the proof locker with the unboxing recorder, and Arabic from right to left.</aside>
+  </section>
+
+  <section class="slide s-method" data-label="Method" data-part="3" data-time="50">
+    <p class="eyebrow mono sr"><span class="idx">18</span>Method</p>
+    <h2 class="sr">Scrum: six sprints over 22 weeks.</h2>
+    <svg class="gantt sr" viewBox="0 0 1680 320" role="img" aria-label="Gantt chart: Sprint 1 weeks 1 to 4, Sprint 2 weeks 5 to 8, Sprint 3 weeks 9 to 11, Sprint 4 weeks 12 to 14, Sprint 5 weeks 15 to 18, Sprint 6 weeks 19 to 22.">
+      <g class="gx"></g>
+      <g class="gr" style="--k:0"><text class="gl" x="0" y="66"><tspan class="gs">S1</tspan> Accounts, identity, store verification</text><rect class="gb" x="440" y="44" width="223.5" height="32" rx="6"/></g>
+      <g class="gr" style="--k:1"><text class="gl" x="0" y="112"><tspan class="gs">S2</tspan> Claims, evidence, moderation</text><rect class="gb" x="667.5" y="90" width="221.4" height="32" rx="6"/></g>
+      <g class="gr" style="--k:2"><text class="gl" x="0" y="158"><tspan class="gs">S3</tspan> Public disputes, Vérifier, trust tiers</text><rect class="gb" x="892.9" y="136" width="165" height="32" rx="6"/></g>
+      <g class="gr" style="--k:3"><text class="gl" x="0" y="204"><tspan class="gs">S4</tspan> AI assistance, moderation support</text><rect class="gb" x="1062" y="182" width="165" height="32" rx="6"/></g>
+      <g class="gr" style="--k:4"><text class="gl" x="0" y="250"><tspan class="gs">S5</tspan> Marché, orders, messages</text><rect class="gb" x="1231" y="228" width="221.5" height="32" rx="6"/></g>
+      <g class="gr" style="--k:5"><text class="gl" x="0" y="296"><tspan class="gs">S6</tspan> Communities, phone app, onboarding</text><rect class="gb" x="1456.5" y="274" width="223.5" height="32" rx="6"/></g>
+    </svg>
+    <div class="mrow">
+      <article class="mp panel b" data-step="1">
+        <p class="mono lab">Product backlog</p>
+        <p class="big2"><span data-fx="count" data-to="53">53</span><small>user stories</small></p>
+        <div class="stack" aria-label="27 Must, 21 Should, 5 Could"><i style="--f:27">27 Must</i><i style="--f:21">21 Should</i><i style="--f:5">5</i></div>
+        <p class="mnote mono">MoSCoW · 5 Could</p>
+      </article>
+      <article class="mp panel b" data-step="1">
+        <p class="mono lab">Every sprint</p>
+        <ol class="cyc mono"><li>Settle the questions</li><li>Write the contract</li><li>Services and tests</li><li>Thin routes</li><li>Screens checked against the drawings</li><li>Review in both themes and Arabic</li></ol>
+      </article>
+      <article class="mp panel b" data-step="2">
+        <p class="mono lab">Definition of done</p>
+        <ul class="dod"><li>The migration upgrades and downgrades</li><li>Tests exit with code 0</li><li>One guarantee test per rule</li><li>Both themes and Arabic work</li><li>The demo data shows it</li></ul>
+      </article>
+    </div>
+    <aside class="notes">I worked with Scrum, in six sprints over twenty-two weeks, one module per sprint, each a vertical slice from the database to the screen. The backlog had fifty-three user stories, ordered with MoSCoW. Every sprint started by settling the open questions and writing a contract, then the services with their tests, thin routes, and screens compared with their drawings. A story was done only when its migration upgraded and downgraded, the tests exited with code zero, each rule had its guarantee test, both themes and Arabic worked, and the demo data showed it.</aside>
+  </section>
+
+  <section class="slide s-arch" data-label="Architecture" data-part="3" data-time="55">
+    <p class="eyebrow mono sr"><span class="idx">19</span>Architecture</p>
+    <h2 class="sr">An API-first modular monolith with a worker.</h2>
+    <svg class="arch sr" viewBox="0 0 1680 700" role="img" aria-label="Architecture: the website and the Android app call one FastAPI API with thin routes, services and models; the API writes data and an outbox row in PostgreSQL in one transaction; a dispatcher moves jobs to Redis and the arq worker runs them with the same services and the external services; files go straight to SeaweedFS with presigned uploads.">
+      <g class="ab"><rect x="0" y="20" width="310" height="110" rx="18"/><text class="at" x="24" y="64">Website</text><text class="as" x="24" y="100">Next.js 16 · React 19</text></g>
+      <g class="ab"><rect x="0" y="160" width="310" height="110" rx="18"/><text class="at" x="24" y="204">Android app</text><text class="as" x="24" y="240">Expo SDK 57</text></g>
+      <text class="acap" x="0" y="308">Typed client, OpenAPI</text>
+      <g class="ab api"><rect x="370" y="0" width="540" height="420" rx="22"/><text class="at" x="396" y="44">FastAPI · /api/v1</text><text class="as" x="396" y="78">530 operations on 462 paths</text></g>
+      <g class="ab in"><rect x="396" y="96" width="488" height="76" rx="14"/><text class="at s" x="420" y="128">Thin routes</text><text class="as" x="420" y="158">validate, call one service</text></g>
+      <g class="ab in svc"><rect x="396" y="186" width="488" height="114" rx="14"/><text class="at s" x="420" y="218">Services</text><text class="as" x="420" y="250">every rule lives here</text><text class="as" x="420" y="280">one gate per store action</text></g>
+      <g class="ab in"><rect x="396" y="314" width="488" height="82" rx="14"/><text class="at s" x="420" y="346">Models</text><text class="as" x="420" y="378">SQLAlchemy 2 · asyncpg</text></g>
+      <g class="ab"><rect x="990" y="0" width="360" height="230" rx="18"/><text class="at" x="1014" y="44">PostgreSQL 18</text><text class="as" x="1014" y="78">+ pgvector, the source of truth</text></g>
+      <g class="ab chipbox"><rect x="1014" y="102" width="138" height="46" rx="10"/><text class="as c" x="1083" y="133" text-anchor="middle">data</text></g>
+      <g class="ab chipbox ob"><rect x="1172" y="102" width="154" height="46" rx="10"/><text class="as c" x="1249" y="133" text-anchor="middle">outbox</text></g>
+      <path class="brk" d="M1014 160 V168 H1326 V160 M1170 168 V178"/>
+      <text class="acap" x="1170" y="208" text-anchor="middle">one transaction</text>
+      <g class="ab"><rect x="990" y="266" width="360" height="118" rx="18"/><text class="at" x="1014" y="306">Redis</text><text class="as" x="1014" y="340">job queue · rate limits</text><text class="as" x="1014" y="368">AI budgets</text></g>
+      <g class="ab"><rect x="990" y="420" width="360" height="100" rx="18"/><text class="at" x="1014" y="460">SeaweedFS · S3</text><text class="as" x="1014" y="494">evidence files</text></g>
+      <g class="ab wk"><rect x="370" y="450" width="540" height="170" rx="22"/><text class="at" x="396" y="492">arq worker</text><text class="as" x="396" y="524">dispatcher every 3 s · same services</text>
+        <g class="jobs"><rect x="396" y="546" width="112" height="44" rx="10"/><text x="452" y="576" text-anchor="middle">evidence</text><rect x="518" y="546" width="124" height="44" rx="10"/><text x="580" y="576" text-anchor="middle">ownership</text><rect x="652" y="546" width="90" height="44" rx="10"/><text x="697" y="576" text-anchor="middle">scores</text><rect x="752" y="546" width="82" height="44" rx="10"/><text x="793" y="576" text-anchor="middle">notify</text><rect x="844" y="546" width="40" height="44" rx="10"/><text x="864" y="576" text-anchor="middle">AI</text></g>
+      </g>
+      <g class="ab ext"><rect x="1420" y="0" width="260" height="124" rx="18"/><text class="at s" x="1442" y="40">AI providers</text><text class="as" x="1442" y="72">Gemini → Groq</text><text class="as" x="1442" y="100">→ OpenRouter</text></g>
+      <g class="ab ext"><rect x="1420" y="154" width="260" height="124" rx="18"/><text class="at s" x="1442" y="194">Messaging</text><text class="as" x="1442" y="226">SMS · WhatsApp</text><text class="as" x="1442" y="254">e-mail</text></g>
+      <g class="ab ext"><rect x="1420" y="308" width="260" height="124" rx="18"/><text class="at s" x="1442" y="348">Social pages</text><text class="as" x="1442" y="380">headless browser</text><text class="as" x="1442" y="408">public pages</text></g>
+      <text class="acap" x="1420" y="470">Behind interfaces,</text>
+      <text class="acap" x="1420" y="500">with fallbacks</text>
+      <g class="ghost">
+        <path d="M310 75 C350 75 350 134 396 134"/><path d="M310 215 C350 215 350 134 396 134"/><path d="M640 172 V186"/><path d="M640 300 V314"/>
+        <path d="M884 243 C950 243 950 125 1014 125"/><path d="M1152 125 H1172"/><path d="M1326 125 C1392 125 1392 325 1350 325"/><path d="M990 325 C950 325 950 535 910 535"/>
+        <path d="M910 600 H1381 Q1395 600 1395 586 V230 Q1395 216 1409 216 H1420"/>
+        <path d="M640 450 V396"/>
+        <path d="M310 240 H316 Q330 240 330 254 V632 Q330 646 344 646 H926 Q940 646 940 632 V484 Q940 470 954 470 H990"/>
+      </g>
+      <g class="aw b" data-step="1">
+        <path class="awl" pathLength="1" d="M310 75 C350 75 350 134 396 134"/><path class="awl" pathLength="1" d="M640 172 V186"/><path class="awl" pathLength="1" d="M884 243 C950 243 950 125 1014 125"/><path class="awl" pathLength="1" d="M1152 125 H1172"/>
+        <circle class="pk" style="offset-path:path('M310 75 C350 75 350 134 396 134 L640 134 L640 243 L884 243 C950 256 950 125 1014 125')"/>
+        <circle class="pk" style="offset-path:path('M310 75 C350 75 350 134 396 134 L640 134 L640 243 L884 243 C950 256 950 125 1014 125 L1172 125');--pd:.5s"/>
+      </g>
+      <g class="aw b" data-step="2">
+        <path class="awl" pathLength="1" d="M1326 125 C1392 125 1392 325 1350 325"/><path class="awl" pathLength="1" d="M990 325 C950 325 950 535 910 535"/><path class="awl" pathLength="1" d="M910 600 H1381 Q1395 600 1395 586 V230 Q1395 216 1409 216 H1420"/><path class="awl dash" pathLength="1" d="M640 450 V396"/>
+        <circle class="pk" style="offset-path:path('M1326 125 C1392 125 1392 325 1350 325');--pd:0s"/>
+        <circle class="pk" style="offset-path:path('M990 325 C950 325 950 535 910 535');--pd:.9s"/>
+        <circle class="pk" style="offset-path:path('M910 600 H1381 Q1395 600 1395 586 V230 Q1395 216 1409 216 H1420');--pd:1.8s"/>
+      </g>
+      <g class="aw b" data-step="3">
+        <path class="awl" pathLength="1" d="M310 240 H316 Q330 240 330 254 V632 Q330 646 344 646 H926 Q940 646 940 632 V484 Q940 470 954 470 H990"/>
+        <circle class="pk" style="offset-path:path('M310 240 H316 Q330 240 330 254 V632 Q330 646 344 646 H926 Q940 646 940 632 V484 Q940 470 954 470 H990')"/>
+        <text class="acap red" x="370" y="682">Presigned upload: files never pass through the API</text>
+      </g>
+    </svg>   <div class="acaps">
+      <p class="b" data-only="1"><span class="mono">01 · A request</span>Data and its outbox row are written in one transaction. The API answers at commit.</p>
+      <p class="b" data-only="2"><span class="mono">02 · A job</span>The dispatcher moves pending rows to Redis; the worker runs them. A job waits in the table if Redis stops.</p>
+      <p class="b" data-only="3"><span class="mono">03 · A file</span>The client sends the bytes straight to storage; the server checks type, size and SHA-256.</p>
+      <p class="b" data-only="4"><span class="mono">04 · Modules</span>Communities and AI can be switched off. A client sees 404 and hides them.</p>
+    </div>
+    <aside class="notes">The architecture is an API-first modular monolith with a background worker. Two clients, the Next.js website and the Expo app, call one FastAPI API with five hundred thirty operations. Routes are thin; every rule lives in the services. Follow a request: it writes its data and, in the same transaction, an outbox row, so no background job is ever lost. Every three seconds the dispatcher moves pending rows to Redis, and the arq worker runs them with the same services: evidence, ownership checks, scores, notifications, AI. Files never pass through the API: clients upload them straight to storage with presigned URLs.</aside>
+  </section>
+
+  <section class="slide s-results" data-label="Quality" data-part="3" data-time="45">
+    <p class="eyebrow mono sr"><span class="idx">20</span>Quality</p>
+    <h2 class="sr">Every rule is guarded by a test.</h2>
+    <div class="metrics">
+      <article class="metric b" data-step="1" style="--c:var(--m1)"><i class="rule2"></i><p class="mono lab">Backend · pytest</p><p class="big"><span data-fx="count" data-to="3424">3,424</span></p><p class="what">Every service, and one guarantee test per rule.</p></article>
+      <article class="metric b" data-step="2" style="--c:var(--m2)"><i class="rule2"></i><p class="mono lab">Website · Vitest</p><p class="big"><span data-fx="count" data-to="2413">2,413</span></p><p class="what">Every feature ships with its tests.</p></article>
+      <article class="metric b" data-step="3" style="--c:var(--m3)"><i class="rule2"></i><p class="mono lab">End-to-end · Playwright</p><p class="big"><span data-fx="count" data-to="434">434</span></p><p class="what">A real browser, the real backend, the demo data.</p></article>
+      <article class="metric b" data-step="4" style="--c:var(--m4)"><i class="rule2"></i><p class="mono lab">Phone app · Jest</p><p class="big"><span data-fx="count" data-to="920">920</span><small>+ 28</small></p><p class="what">920 unit tests, and 28 flows in a browser, one in Arabic.</p></article>
+    </div>
+    <div class="band">
+      <p class="allline mono"><i></i>Each dot is one test</p>
+      <p class="total"><span class="mono lab">Automated tests</span><strong data-total="0|3424|5837|6271|7219">7,219</strong></p>
+      <canvas class="matrix-dots" data-matrix="3424,2413,434,948" data-rows="22" data-gap="2" aria-hidden="true"></canvas>
+      <div class="seglabels" aria-hidden="true">
+        <div data-suite="0"><b>pytest</b><span>3,424</span></div>
+        <div data-suite="1"><b>vitest</b><span>2,413</span></div>
+        <div data-suite="2"><b>e2e</b><span>434</span></div>
+        <div data-suite="3"><b>app</b><span>920 + 28</span></div>
+      </div>
+    </div>
+    <aside class="notes">Every part is covered by automated tests. Three thousand four hundred twenty-four backend tests. Two thousand four hundred thirteen unit tests for the website, and four hundred thirty-four end-to-end scenarios in a real browser, on the real backend with the demo data. And for the phone app, nine hundred twenty unit tests and twenty-eight flows, one of them in Arabic. Each dot here is one test: seven thousand two hundred nineteen in total. Each hard rule has its own guarantee test that runs across the whole API.</aside>
+  </section>
+
+  <section class="slide s-demo" data-label="Live demo" data-part="4" data-time="50">
+    <div class="dcol">
+      <p class="eyebrow mono sr"><span class="idx">21</span>Live demo</p>
+      <h2 class="display sr">Live demo.</h2>
+      <p class="dsub sr">The real system, on this laptop, with the demo data.</p>
+      <div class="launch sr">
+        <a class="lb" data-link="web" data-path="/" target="_blank" rel="noopener"><span class="ico"><svg><use href="#i-globe"/></svg></span><span class="lt">Landing</span><span class="lu mono"></span></a>
+        <a class="lb" data-link="web" data-path="/check" target="_blank" rel="noopener"><span class="ico"><svg><use href="#i-scan"/></svg></span><span class="lt">Vérifier</span><span class="lu mono"></span></a>
+        <a class="lb" data-link="web" data-path="/disputes/new" target="_blank" rel="noopener"><span class="ico"><svg><use href="#i-photo"/></svg></span><span class="lt">File a claim</span><span class="lu mono"></span></a>
+        <a class="lb" data-link="web" data-path="/moderation" target="_blank" rel="noopener"><span class="ico"><svg><use href="#i-shield"/></svg></span><span class="lt">Moderation</span><span class="lu mono"></span></a>
+        <a class="lb" data-link="web" data-path="/market" target="_blank" rel="noopener"><span class="ico"><svg><use href="#i-store"/></svg></span><span class="lt">Marché</span><span class="lu mono"></span></a>
+        <a class="lb" data-link="web" data-path="/dashboard" target="_blank" rel="noopener"><span class="ico"><svg><use href="#i-grid"/></svg></span><span class="lt">Ma boutique</span><span class="lu mono"></span></a>
+        <a class="lb" data-link="app" data-path="/" target="_blank" rel="noopener"><span class="ico"><svg><use href="#i-phone"/></svg></span><span class="lt">Phone app preview</span><span class="lu mono"></span></a>
+        <a class="lb" data-link="api" data-path="/docs" target="_blank" rel="noopener"><span class="ico"><svg><use href="#i-server"/></svg></span><span class="lt">API docs</span><span class="lu mono"></span></a>
+      </div>
+    </div>
+    <div class="film sr">
+      <div class="player">
+        <video class="vid" preload="metadata" controls playsinline aria-label="Backup recording of the demo"></video>
+        <button type="button" class="poster" aria-label="Play the backup film"><span class="pp"><svg><use href="#i-play"/></svg></span><span class="pt1 mono">Backup film</span><span class="pt2 mono">16 chapters · plays here if the live demo fails</span></button>
+        <div class="nofilm"><svg class="li"><use href="#i-film"/></svg><p class="mono">Film not found</p><p class="mono small">data/demo-video/trustlinktn-demo.mp4</p></div>
+      </div>
+      <p class="mono lab ftitle"><svg class="li"><use href="#i-film"/></svg>Backup film · 16 chapters</p>
+      <ol class="chapters"></ol>
+    </div>
+    <aside class="notes">Now the live demo. Everything runs on this laptop with the demo data, and these buttons open the real pages. I will check a store in Vérifier without an account, file a claim with a photo as a buyer, review it as a moderator, then show the Marché and the store dashboard. Each button opens the page in a new tab, and I come back to this slide when I finish. If anything fails, the backup film on the right shows the same scenes, and each chapter button jumps to one scene.</aside>
+  </section>
+
+  <section class="slide s-goals" data-label="Objectives and results" data-part="4" data-time="40">
+    <p class="eyebrow mono sr"><span class="idx">22</span>Objectives and results</p>
+    <h2 class="sr">The validated proposal, delivered.</h2>
+    <div class="goals">
+      <article class="goal panel b" data-step="1"><i class="scan" aria-hidden="true"></i><p class="mono lab">Objective 1</p><h3>A registration-gated, evidence-mandatory reporting and trust-scoring platform</h3><i class="garr" aria-hidden="true"></i><p class="res">An account only after an SMS code. No claim without a photo. A weighted internal score.</p><span class="delivered mono"><svg class="li"><use href="#i-check"/></svg>Delivered</span></article>
+      <article class="goal panel b" data-step="2"><i class="scan" aria-hidden="true"></i><p class="mono lab">Objective 2</p><h3>AI to extract, verify and cross-reference evidence across platforms and languages</h3><i class="garr" aria-hidden="true"></i><p class="res">OCR, Derja and Arabizi, 9 checks citing evidence, models that learn. A moderator decides.</p><span class="delivered mono"><svg class="li"><use href="#i-check"/></svg>Delivered</span></article>
+      <article class="goal panel b" data-step="3"><i class="scan" aria-hidden="true"></i><p class="mono lab">Objective 3</p><h3>Cross-platform identity resolution and a weighted, tiered trust classification</h3><i class="garr" aria-hidden="true"></i><p class="res">An identity graph of pages, numbers, wallets and parcel labels. Independence groups. Public tiers.</p><span class="delivered mono"><svg class="li"><use href="#i-check"/></svg>Delivered</span></article>
+    </div>
+    <div class="beyond b" data-step="4">
+      <p class="mono lab">Beyond the proposal</p>
+      <ul><li class="rv" style="--i:0">Public dispute threads</li><li class="rv" style="--i:1">The Marché, paid at delivery</li><li class="rv" style="--i:2">Conversations</li><li class="rv" style="--i:3">Communities</li><li class="rv" style="--i:4">The Android app</li></ul>
+    </div>
+    <aside class="notes">Back to the validated proposal. Its three objectives are met. One: a registration-gated, evidence-mandatory reporting and trust-scoring platform. An account exists only after an SMS code, and no claim is sent without a photo. Two: AI that extracts, checks and cross-references evidence across platforms and languages, while a moderator decides. Three: cross-platform identity resolution with a weighted, tiered trust classification. The project also grew beyond the proposal: public dispute threads, the Marché, conversations, communities, and the Android app.</aside>
+  </section>
+
+  <section class="slide s-limits" data-label="Limits and next steps" data-part="4" data-time="45">
+    <p class="eyebrow mono sr"><span class="idx">23</span>Limits and perspectives</p>
+    <h2 class="sr">What a real launch still needs.</h2>
+    <div class="lcols">
+      <article class="lc b" data-step="1">
+        <p class="mono lab"><svg class="li"><use href="#i-warn"/></svg>Limits today</p>
+        <ul>
+          <li class="rv" style="--i:0"><b>Local only.</b> Demonstrated on one laptop, not deployed.</li>
+          <li class="rv" style="--i:1"><b>No external AI key.</b> The internal models and the rules do all the analysis.</li>
+          <li class="rv" style="--i:2"><b>Real SMS and WhatsApp</b> need credentials.</li>
+          <li class="rv" style="--i:3"><b>Some platforms forbid automated reading,</b> which limits linking a listing to its seller.</li>
+          <li class="rv" style="--i:4"><b>Carrier tracking</b> was left out.</li>
+        </ul>
+      </article>
+      <article class="lc next b" data-step="2">
+        <p class="mono lab"><svg class="li"><use href="#i-flag"/></svg>Next steps</p>
+        <ul>
+          <li class="rv" style="--i:0"><b>A pilot</b> with a declared data processing under Law 2004-63 and a moderation team.</li>
+          <li class="rv" style="--i:1"><b>Data agreements</b> with delivery companies.</li>
+          <li class="rv" style="--i:2"><b>Better models,</b> trained on real moderated claims.</li>
+          <li class="rv" style="--i:3"><b>Publish the app,</b> once its build is signed.</li>
+        </ul>
+      </article>
+    </div>
+    <aside class="notes">The project has limits. It is demonstrated locally and is not deployed. The demo runs without external AI keys, so the internal models and the rules do all the analysis. Real SMS and WhatsApp delivery needs credentials, carrier tracking was left out, and some platforms forbid automated reading of their pages. The next steps follow: a pilot with a declared data processing under Law 2004-63 and a moderation team, data agreements with delivery companies, models improved on real moderated claims, and publishing the app once its build is signed.</aside>
+  </section>
+
+  <section class="slide s-end" data-label="Thank you" data-part="4" data-time="30" data-chrome="bare">
+    <p class="eyebrow mono sr">TrustLinkTN <span class="sep">/</span> Ghazi Slema <span class="sep">/</span> Esprit School of Business</p>
+    <h2 class="thanks sr">Thank you.</h2>
+    <p class="qline sr">Questions are welcome.</p>
+    <div class="laser sr" aria-hidden="true"><i class="line"></i><i class="hot"></i><i class="hot pulse"></i></div>
+    <div class="endbtns sr">
+      <button class="lb" type="button" data-go="qa"><span class="ico"><svg><use href="#i-grid"/></svg></span><span class="lt">Answers to likely questions</span><span class="lu mono">Press Q</span></button>
+      <button class="lb" type="button" data-go="demo"><span class="ico"><svg><use href="#i-play"/></svg></span><span class="lt">Back to the live demo</span><span class="lu mono">Slide 21</span></button>
+    </div>
+    <aside class="notes">Thank you for your attention. I am happy to answer your questions. I prepared short answers to the questions I expect, in the appendix: for example how we stop fake claims, why stores would join, or how privacy follows Law 2004-63. I can also go back to any slide, or open the live system again to show a detail. Thank you again.</aside>
+  </section>
+
+  <section class="slide s-qa" data-label="Q&amp;A index" data-part="5" data-time="0" data-appendix>
+    <p class="eyebrow mono sr"><span class="idx">Q&amp;A</span>Appendix</p>
+    <h2 class="sr">Answers to likely questions.</h2>
+    <div class="qgrid sr">
+      <button type="button" class="qt" data-go="q1"><span class="mono">Q1</span><b data-vt="q1">What stops fake or coordinated claims?</b></button>
+      <button type="button" class="qt" data-go="q2"><span class="mono">Q2</span><b data-vt="q2">Why would stores join?</b></button>
+      <button type="button" class="qt" data-go="q3"><span class="mono">Q3</span><b data-vt="q3">Defamation and privacy, Law 2004-63?</b></button>
+      <button type="button" class="qt" data-go="q4"><span class="mono">Q4</span><b data-vt="q4">How is this different from a Facebook group?</b></button>
+      <button type="button" class="qt" data-go="q5"><span class="mono">Q5</span><b data-vt="q5">What if a claim is wrong?</b></button>
+      <button type="button" class="qt" data-go="q6"><span class="mono">Q6</span><b data-vt="q6">AI errors and prompt injection?</b></button>
+      <button type="button" class="qt" data-go="q7"><span class="mono">Q7</span><b data-vt="q7">Scalability and deployment?</b></button>
+      <button type="button" class="qt" data-go="q8"><span class="mono">Q8</span><b data-vt="q8">Security?</b></button>
+      <button type="button" class="qt" data-go="q9"><span class="mono">Q9</span><b data-vt="q9">Business model ideas?</b></button>
+      <button type="button" class="qt" data-go="q10"><span class="mono">Q10</span><b data-vt="q10">Why this stack?</b></button>
+      <button type="button" class="qt" data-go="q11"><span class="mono">Q11</span><b data-vt="q11">Testing strategy in detail?</b></button>
+      <button type="button" class="qt" data-go="q12"><span class="mono">Q12</span><b data-vt="q12">The data model?</b></button>
+    </div>
+    <button type="button" class="backlink mono" data-go="end"><svg class="li"><use href="#i-back"/></svg>Thank you slide</button>
+    <aside class="notes">This is the index of prepared answers, kept out of the main talk. Click a question to open its answer, or press Q from any slide to come back here. Each answer has a link back to this index, and the arrow keys move through the answers in order. I use them only when the jury asks, so the talk stays within twenty minutes.</aside>
+  </section>
+
+  <section class="slide s-q" id="q1" data-label="Fake or coordinated claims" data-part="5" data-time="0" data-appendix>
+    <p class="eyebrow mono sr"><span class="idx">Q1</span>Appendix · Abuse</p>
+    <h2 class="sr" data-vt="q1">What stops fake or coordinated claims?</h2>
+    <ol class="funnel sr">
+      <li style="--w:100%"><span class="mono">01</span><b>A photo is mandatory</b><em>No claim without a photo or a screenshot.</em></li>
+      <li style="--w:96%"><span class="mono">02</span><b>Proof checks</b><em>The target read in a file; files not reused (SHA-256, perceptual hash).</em></li>
+      <li style="--w:92%"><span class="mono">03</span><b>The target in the evidence</b><em>A moderator ticks it, or the approval is refused.</em></li>
+      <li style="--w:88%"><span class="mono">04</span><b>Independence groups</b><em>Linked phones, a shared device or a shared file count once.</em></li>
+      <li style="--w:84%"><span class="mono">05</span><b>Reporter credibility</b><em>Starts at 0.5; manipulated evidence costs 0.5 and a strike.</em></li>
+      <li style="--w:80%"><span class="mono">06</span><b>Sanctions</b><em>Three strikes suspend filing for 90 days.</em></li>
+      <li style="--w:76%" class="hot"><span class="mono">07</span><b>A moderator decides</b><em>The watcher alerts on spikes and new accounts filing together.</em></li>
+    </ol>
+    <button type="button" class="backlink mono" data-go="qa"><svg class="li"><use href="#i-back"/></svg>All questions</button>
+    <aside class="notes">Several layers work together. A claim needs a photo. Automatic checks look for the target in the files and refuse reused files, by SHA-256 and perceptual hash. The moderator must confirm that the target appears in the evidence. Reporters who share a phone cluster, a device or an evidence file form one independence group, so coordinated reports count once. Each reporter has a credibility score, and manipulated evidence costs a strike; three strikes suspend filing for ninety days. And every hour the watcher looks for claim spikes and new accounts filing on one target.</aside>
+  </section>
+
+  <section class="slide s-q" id="q2" data-label="Why stores join" data-part="5" data-time="0" data-appendix>
+    <p class="eyebrow mono sr"><span class="idx">Q2</span>Appendix · Adoption</p>
+    <h2 class="sr" data-vt="q2">Why would stores join?</h2>
+    <div class="qcards sr">
+      <article class="panel"><span class="ico"><svg><use href="#i-shield"/></svg></span><h3>The “Vérifiée” tag</h3><p>Buyers recognize the real store. A store born here gets “Vérifiée sur TrustLinkTN”.</p></article>
+      <article class="panel"><span class="ico"><svg><use href="#i-book"/></svg></span><h3>A facts record</h3><p>Orders, answers and outcomes kept by TrustLinkTN. The store cannot edit it, so buyers trust it.</p></article>
+      <article class="panel"><span class="ico"><svg><use href="#i-users"/></svg></span><h3>A buyer check</h3><p>Before shipping: refused parcels reported by other stores, privately.</p></article>
+      <article class="panel"><span class="ico"><svg><use href="#i-tag"/></svg></span><h3>A trust card</h3><p>A QR code and a story image. “Is this number yours?” answers match or no match.</p></article>
+      <article class="panel"><span class="ico"><svg><use href="#i-store"/></svg></span><h3>The Marché</h3><p>Products, orders paid at delivery, and Ma boutique to run it all.</p></article>
+      <article class="panel"><span class="ico"><svg><use href="#i-reply"/></svg></span><h3>A fair process</h3><p>An unreviewed claim weighs 0, and the store answers with proof.</p></article>
+    </div>
+    <button type="button" class="backlink mono" data-go="qa"><svg class="li"><use href="#i-back"/></svg>All questions</button>
+    <aside class="notes">An honest store gains more than it risks. The Vérifiée tag lets buyers recognize the real store. Its facts record, kept by TrustLinkTN, shows its orders, answers and outcomes; because the store cannot edit it, buyers can trust it. A verified store can check a buyer before shipping. It gets a trust card with a QR code, and a buyer can ask whether a number really belongs to it. It can sell on the Marché. And the process is fair: an unreviewed claim weighs nothing, and the store always answers with proof.</aside>
+  </section>
+
+  <section class="slide s-q" id="q3" data-label="Defamation and privacy" data-part="5" data-time="0" data-appendix>
+    <p class="eyebrow mono sr"><span class="idx">Q3</span>Appendix · Law</p>
+    <h2 class="sr" data-vt="q3">Defamation and privacy, Law 2004-63?</h2>
+    <ul class="qlist sr">
+      <li><span class="mono">Facts, not labels</span>Counts, dates and outcomes. Label words are refused in every text.</li>
+      <li><span class="mono">A right of reply</span>The same thread, with evidence and deadlines. A resolved outcome needs both parties; a moderator's outcome needs a written reason.</li>
+      <li><span class="mono">Masked copies</span>Names, numbers, addresses and faces hidden, checked by a moderator. Originals stay private.</li>
+      <li><span class="mono">People never listed</span>Buyers, delivery agents and numbers are lookup-only: never listed, suggested or ranked.</li>
+      <li><span class="mono">Before any launch</span>A declared data processing under Organic Law No. 2004-63, and a moderation team.</li>
     </ul>
-  </div>
-  <div class="foot"><span class="brand"><b>TrustLink<span class="tn">TN</span></b> · Architecture</span><span class="pg"></span></div>
-  <aside class="notes">The backend is one FastAPI application in three layers: thin routes, services that hold every rule, and the models. Slow work goes to an arq worker through an outbox table written in the same transaction as the data, so no job is lost when Redis or the worker is down. The website and the phone app call the API only through a generated typed client.</aside>
-</section>
+    <button type="button" class="backlink mono" data-go="qa"><svg class="li"><use href="#i-back"/></svg>All questions</button>
+    <aside class="notes">The design avoids accusing anyone. The platform shows facts, never labels, and label words are refused in every text. The reported side has a right of reply in the same thread, with evidence and deadlines, and an outcome needs both parties or a moderator's written reason. Public copies are masked and checked by a moderator; originals stay private. Private people are never listed: they can only be looked up by someone who already knows the full number. And before any real launch, the processing must be declared under Organic Law 2004-63.</aside>
+  </section>
 
-<!-- 12 · Sprints 1–2 -->
-<section class="slide">
-  <div class="head"><div class="eyebrow">05 · Sprints 1 and 2</div><h2>Identity first, then claims that cannot exist without evidence</h2></div>
-  <div class="row grow" style="gap:56px;align-items:center">
-    <div class="col" style="width:760px">
-      <ul class="facts">
-        <li>An account exists only after its Tunisian number is confirmed by SMS; passwords use argon2id.</li>
-        <li>A store proves ownership with a one-time code on its page, read by a headless browser.</li>
-        <li>Pages, numbers, payment handles and parcel labels are linked in an identity graph.</li>
-        <li>Each file is fingerprinted (SHA-256, perceptual hash) and read by OCR in the worker.</li>
+  <section class="slide s-q" id="q4" data-label="Versus a Facebook group" data-part="5" data-time="0" data-appendix>
+    <p class="eyebrow mono sr"><span class="idx">Q4</span>Appendix · Positioning</p>
+    <h2 class="sr" data-vt="q4">How is this different from a Facebook group?</h2>
+    <table class="vs sr">
+      <thead><tr><th></th><th class="mono">A warning group</th><th class="mono tlc">TrustLinkTN</th></tr></thead>
+      <tbody>
+        <tr><th>Evidence</th><td>Optional, never checked</td><td>Mandatory, checked by code and a person</td></tr>
+        <tr><th>Reply</th><td>A comment without proof</td><td>Turns with evidence and deadlines</td></tr>
+        <tr><th>Outcome</th><td>None recorded</td><td>A fact: “resolved: refunded”</td></tr>
+        <tr><th>Identity</th><td>One page on one platform</td><td>One record across pages, numbers and platforms</td></tr>
+        <tr><th>Privacy</th><td>Names and numbers published</td><td>Masked copies; people never listed</td></tr>
+        <tr><th>Wording</th><td>A verdict in the title</td><td>Facts, never labels</td></tr>
+      </tbody>
+    </table>
+    <button type="button" class="backlink mono" data-go="qa"><svg class="li"><use href="#i-back"/></svg>All questions</button>
+    <aside class="notes">A Facebook group publishes an accusation; TrustLinkTN records a dispute. In a group, evidence is optional and never checked, the reported store can only comment, and no outcome is recorded. Here, evidence is mandatory and checked, the reply happens in turns with proof and deadlines, and the outcome is a fact. A group knows one page on one platform; TrustLinkTN links pages, numbers and platforms into one record. And a group publishes names and numbers, while TrustLinkTN masks them and never lists people.</aside>
+  </section>
+
+  <section class="slide s-q" id="q5" data-label="A wrong claim" data-part="5" data-time="0" data-appendix>
+    <p class="eyebrow mono sr"><span class="idx">Q5</span>Appendix · Fairness</p>
+    <h2 class="sr" data-vt="q5">What if a claim is wrong?</h2>
+    <ol class="path sr">
+      <li><span class="ico"><svg><use href="#i-reply"/></svg></span><h3>The store answers</h3><p>With its own proof. 3 turns, 10 days each.</p></li>
+      <li><span class="ico"><svg><use href="#i-doc"/></svg></span><h3>The outcome is a fact</h3><p>“Answered with contradicting evidence”, with a written reason.</p></li>
+      <li><span class="ico"><svg><use href="#i-appeal"/></svg></span><h3>An appeal</h3><p>Once, within 7 days, to another moderator.</p></li>
+      <li class="hot"><span class="ico"><svg><use href="#i-flag"/></svg></span><h3>Abuse costs</h3><p>Manipulated evidence: dismissal, a strike, credibility −0.5.</p></li>
+    </ol>
+    <p class="qfoot sr">A claim published by the checks weighs 0 until a moderator's review. <span>“Retirer” makes it private again, with a reason sent to both sides.</span></p>
+    <button type="button" class="backlink mono" data-go="qa"><svg class="li"><use href="#i-back"/></svg>All questions</button>
+    <aside class="notes">First, the store answers with its own proof, in up to three turns of ten days each. A moderator can then record a factual outcome such as answered with contradicting evidence, always with a written reason. Either side can appeal once within seven days, and a different moderator decides. If the evidence was manipulated, the claim is dismissed and the claimant gets a strike and loses credibility. And a claim published automatically weighs nothing until a moderator reviews it; the moderator can pull it back to private.</aside>
+  </section>
+
+  <section class="slide s-q" id="q6" data-label="AI errors and injection" data-part="5" data-time="0" data-appendix>
+    <p class="eyebrow mono sr"><span class="idx">Q6</span>Appendix · AI safety</p>
+    <h2 class="sr" data-vt="q6">AI errors and prompt injection?</h2>
+    <ul class="qlist two sr">
+      <li><span class="mono">Never decides</span>No AI code sets an outcome or a sanction. A guarantee test checks it.</li>
+      <li><span class="mono">One public effect</span>A fast-track to Revue finale, weight 0, until a moderator confirms.</li>
+      <li><span class="mono">Cites its sources</span>Outputs cite evidence ids; an id the model was not given is dropped.</li>
+      <li><span class="mono">Evidence is data</span>Texts sit in delimited data blocks; the prompt says to ignore any instruction inside.</li>
+      <li><span class="mono">Sees little</span>Numbers masked before any external call; images re-encoded without metadata.</li>
+      <li><span class="mono">Learns safely</span>A new model version is kept only if its macro-F1 falls no more than 0.02. Rollback exists.</li>
+    </ul>
+    <button type="button" class="backlink mono" data-go="qa"><svg class="li"><use href="#i-back"/></svg>All questions</button>
+    <aside class="notes">The AI cannot cause a decision, so its errors stay small. No AI code sets an outcome or a sanction, and a test checks this. Its only public effect is a fast-track with weight zero. Every output cites evidence ids, and an output that cites an id it was not given is dropped. For prompt injection, all user text and OCR text are wrapped as data, and the prompt tells the model to ignore instructions inside. Phone numbers are masked before any external call, and a new model version is used only if its score drops by no more than 0.02.</aside>
+  </section>
+
+  <section class="slide s-q" id="q7" data-label="Scalability and deployment" data-part="5" data-time="0" data-appendix>
+    <p class="eyebrow mono sr"><span class="idx">Q7</span>Appendix · Operations</p>
+    <h2 class="sr" data-vt="q7">Scalability and deployment?</h2>
+    <ul class="qlist narrow sr">
+      <li><span class="mono">Stateless API</span>Token auth: more API processes behind a load balancer.</li>
+      <li><span class="mono">Worker pool</span>arq workers scale on their own; job ids are idempotent.</li>
+      <li><span class="mono">The outbox</span>A job is never lost when Redis or a worker stops.</li>
+      <li><span class="mono">Light requests</span>Presigned uploads, cursor pagination, SQL budgets tested.</li>
+      <li><span class="mono">A plan</span>Managed PostgreSQL with pgvector, S3 storage, Redis.</li>
+    </ul>
+    <figure class="umlcard sr"><img src="../report/uml/out/c2-deployment.png" alt="Deployment diagram of TrustLinkTN for the live demonstration: Windows host with the API, worker and web app, WSL with PostgreSQL, Redis and SeaweedFS, and the external services."><figcaption class="mono">Deployment diagram · report, Chapter 2</figcaption></figure>
+    <button type="button" class="backlink mono" data-go="qa"><svg class="li"><use href="#i-back"/></svg>All questions</button>
+    <aside class="notes">The demo runs on one laptop, but the design scales. The API keeps no session state, so several API processes can run behind a load balancer. The arq workers scale on their own, and each job id is made of the outbox row id and its run number. The outbox keeps jobs safe when Redis or a worker stops. Files go straight to storage, lists use cursor pagination, and a test fails when a demo route exceeds its budget of SQL statements. A deployment would add managed PostgreSQL with pgvector, S3 storage and Redis.</aside>
+  </section>
+
+  <section class="slide s-q" id="q8" data-label="Security" data-part="5" data-time="0" data-appendix>
+    <p class="eyebrow mono sr"><span class="idx">Q8</span>Appendix · Security</p>
+    <h2 class="sr" data-vt="q8">Security?</h2>
+    <div class="qcards sr">
+      <article class="panel"><span class="ico"><svg><use href="#i-key"/></svg></span><h3>Passwords</h3><p>Argon2id. Five failures in 15 minutes lock the identifier for 5 minutes.</p></article>
+      <article class="panel"><span class="ico"><svg><use href="#i-lock"/></svg></span><h3>Numbers and e-mails</h3><p>HMAC-SHA256 plus AES-256-GCM with a key id, so keys rotate.</p></article>
+      <article class="panel"><span class="ico"><svg><use href="#i-clock"/></svg></span><h3>Sessions</h3><p>Access token 15 minutes. Refresh tokens rotate; reusing one revokes the family.</p></article>
+      <article class="panel"><span class="ico"><svg><use href="#i-phone"/></svg></span><h3>SMS codes</h3><p>Stored as an HMAC, 5 attempts, 5 minutes. The first request never reveals who is registered.</p></article>
+      <article class="panel"><span class="ico"><svg><use href="#i-server"/></svg></span><h3>Rate limits</h3><p>On lookups, codes and sign-in, in Redis, with the waiting time returned.</p></article>
+      <article class="panel"><span class="ico"><svg><use href="#i-eye"/></svg></span><h3>Staff audit</h3><p>Every view of an original is logged. A watermark traces a leaked buyer report.</p></article>
+    </div>
+    <button type="button" class="backlink mono" data-go="qa"><svg class="li"><use href="#i-back"/></svg>All questions</button>
+    <aside class="notes">Passwords are hashed with Argon2id, and five failed sign-ins in fifteen minutes lock the identifier for five minutes. Phone numbers and e-mails are stored as an HMAC and an AES-256-GCM ciphertext with its key id, so keys can rotate. The access token lives fifteen minutes; refresh tokens rotate at each use, and reusing an old one revokes the whole family. SMS codes are stored as an HMAC with five attempts and a five-minute expiry. Rate limits protect lookups and codes. And every staff view of an original file is audited.</aside>
+  </section>
+
+  <section class="slide s-q" id="q9" data-label="Business model ideas" data-part="5" data-time="0" data-appendix>
+    <p class="eyebrow mono sr"><span class="idx">Q9</span>Appendix · Business</p>
+    <h2 class="sr" data-vt="q9">Business model ideas?</h2>
+    <div class="bm sr">
+      <article class="panel"><p class="mono lab">Possible, for stores</p><ul><li>Store verification and its support</li><li>Ma boutique tools: analysis, market prices, competitor watch</li><li>Trust card, receipts and order book for sales elsewhere</li></ul></article>
+      <article class="panel never"><p class="mono lab">Never for sale</p><ul><li>A higher place in the Marché: sorting stays neutral</li><li>Editing or hiding facts</li><li>A better tier</li><li>Buyers' data</li></ul></article>
+    </div>
+    <p class="qfoot sr">Ideas only: no business model was built or tested in this project.</p>
+    <button type="button" class="backlink mono" data-go="qa"><svg class="li"><use href="#i-back"/></svg>All questions</button>
+    <aside class="notes">No business model was built or tested; these are ideas. The value is for stores: verification and its support, the tools of Ma boutique such as analysis, market prices and competitor watch, and the trust card, receipts and order book for sales made elsewhere. Some things must never be sold, or trust disappears: a higher place in the Marché, because sorting stays neutral; the editing or hiding of facts; a better tier; and buyers' data.</aside>
+  </section>
+
+  <section class="slide s-q" id="q10" data-label="Why this stack" data-part="5" data-time="0" data-appendix>
+    <p class="eyebrow mono sr"><span class="idx">Q10</span>Appendix · Technology</p>
+    <h2 class="sr" data-vt="q10">Why this stack?</h2>
+    <table class="stack2 sr">
+      <tbody>
+        <tr><th>FastAPI + Pydantic</th><td>Validated requests and an OpenAPI description from which both clients generate a typed client.</td></tr>
+        <tr><th>PostgreSQL 18 + pgvector</th><td>One database: transactions across areas, triggers that keep entries immutable, and similar photos by HNSW.</td></tr>
+        <tr><th>Redis + arq</th><td>An async job queue, rate limits and AI budgets, light on a 2 GB memory cap.</td></tr>
+        <tr><th>SeaweedFS (S3 API)</th><td>Presigned uploads through the S3 API; MinIO images stopped being published.</td></tr>
+        <tr><th>Next.js 16 + React 19</th><td>The website, in three languages, against the typed client.</td></tr>
+        <tr><th>Expo SDK 57</th><td>The Android app, sharing words, tokens and helpers with the website.</td></tr>
+        <tr><th>scikit-learn · RapidOCR · OpenCV</th><td>Models, OCR and face detection on the CPU, with no key.</td></tr>
+        <tr><th>Modular monolith</th><td>One transaction for rules that touch several areas; it runs on one laptop.</td></tr>
+      </tbody>
+    </table>
+    <button type="button" class="backlink mono" data-go="qa"><svg class="li"><use href="#i-back"/></svg>All questions</button>
+    <aside class="notes">Each choice answers a constraint. FastAPI validates every request and publishes the OpenAPI description from which both clients generate their client. PostgreSQL with pgvector gives one database for transactions, triggers and photo similarity. Redis and arq are a light job queue. SeaweedFS gives the S3 API after MinIO images stopped being published. Next.js and Expo share words and tokens. The CPU models work without any key. And a modular monolith keeps one transaction for rules that touch several areas, on one laptop.</aside>
+  </section>
+
+  <section class="slide s-q" id="q11" data-label="Testing strategy" data-part="5" data-time="0" data-appendix>
+    <p class="eyebrow mono sr"><span class="idx">Q11</span>Appendix · Testing</p>
+    <h2 class="sr" data-vt="q11">Testing strategy in detail?</h2>
+    <div class="tst sr">
+      <ul class="qlist">
+        <li><span class="mono">Every service</span>The normal case, each permission case and each error code.</li>
+        <li><span class="mono">Guarantee tests</span>One per hard rule, across the whole API.</li>
+        <li><span class="mono">End to end</span>434 scenarios in a real browser, real backend, demo seed.</li>
+        <li><span class="mono">Performance</span>A test fails when a demo route exceeds its SQL budget.</li>
+        <li><span class="mono">Before a commit</span>The real exit code, not the last line of output.</li>
       </ul>
+      <article class="panel gt">
+        <p class="mono lab">Examples of guarantee tests</p>
+        <ul class="dod"><li>No public answer carries a full phone number</li><li>No route lists reported people</li><li>Evidence access matches its table, down to the 404</li><li>No AI code sets an outcome or a sanction</li><li>No GET route accepts a phone number</li><li>No store answer carries the score</li></ul>
+      </article>
     </div>
-    <div class="col grow" style="align-items:center">
-      <img class="shot" src="../report/figures/screens/c3-claim-window.png" alt="The claim window with its public preview" style="max-width:100%;max-height:520px">
-      <p class="figcap">The claim window: the story, the evidence and the public preview, masked.</p>
+    <button type="button" class="backlink mono" data-go="qa"><svg class="li"><use href="#i-back"/></svg>All questions</button>
+    <aside class="notes">Testing has layers. Every service has tests for the normal case, each permission and each error code. Each hard rule has a guarantee test that runs across the whole API: for example, no public answer carries a full phone number, no route lists reported people, and no AI code sets an outcome. Four hundred thirty-four end-to-end scenarios run in a real browser on the real backend with the demo seed. A test fails when a demo route exceeds its SQL budget. And before every commit I check the real exit code.</aside>
+  </section>
+
+  <section class="slide s-q s-model" id="q12" data-label="The data model" data-part="5" data-time="0" data-appendix>
+    <p class="eyebrow mono sr"><span class="idx">Q12</span>Appendix · Design</p>
+    <h2 class="sr" data-vt="q12">The data model?</h2>
+    <p class="msub sr">137 tables, 36 of them lookup tables, from 57 migrations. The global class diagram keeps the 17 core entities.</p>
+    <div class="umls sr">
+      <figure class="umlcard"><img src="../report/uml/out/c2-class-trust.png" alt="Global class diagram, part one: OwnershipPeriod, StoreDetails, User, Profile, Claim, Identifier with its edges, ClaimEntry, Evidence, Cluster and TrustScore."><figcaption class="mono">Identity, stores, claims and trust</figcaption></figure>
+      <figure class="umlcard"><img src="../report/uml/out/c2-class-commerce.png" alt="Global class diagram, part two: catalog, orders, conversations and communities around User, Profile, Identifier and Claim."><figcaption class="mono">Catalog, orders, messaging and communities</figcaption></figure>
     </div>
-  </div>
-  <div class="foot"><span class="brand"><b>TrustLink<span class="tn">TN</span></b> · Sprints 1–2</span><span class="pg"></span></div>
-  <aside class="notes">Sprint 1 built identity: SMS-confirmed accounts, protected numbers, and store ownership proved by a code placed on the store's own page. Sprint 2 built claims: the claim window refuses to send without a photo, shows the public preview with the phone number masked, and the worker fingerprints and reads every file.</aside>
-</section>
+    <button type="button" class="backlink mono" data-go="qa"><svg class="li"><use href="#i-back"/></svg>All questions</button>
+    <aside class="notes">The data model has one hundred thirty-seven tables, thirty-six of them lookup tables, created by fifty-seven migrations, each with a working downgrade. The global class diagram keeps the seventeen core entities, in two parts. The first part is identity and trust: an Identifier is a node of the graph, a Cluster groups identifiers joined by proof, and a Claim holds its entries and evidence. The second part is commerce: one Order table serves the order book and the Marché, and a Conversation always concerns a product or an order.</aside>
+  </section>
 
-<!-- 13 · Moderation -->
-<section class="slide alt">
-  <div class="head"><div class="eyebrow">05 · Moderation</div><h2>A moderator approves only what the evidence shows</h2></div>
-  <div class="row grow" style="gap:40px;align-items:flex-start">
-    <div class="col" style="width:520px;gap:22px">
-      <div class="card" style="padding:22px 28px"><span class="k">Approve</span><p>Only after confirming the reported store or number appears in the evidence.</p></div>
-      <div class="card" style="padding:22px 28px"><span class="k">Mask</span><p>A masked copy of a file goes public only after a moderator confirms its zones.</p></div>
-      <div class="card" style="padding:22px 28px"><span class="k">Appeal</span><p>Decided by a different moderator; outcomes need a written reason.</p></div>
-    </div>
-    <div class="col" style="align-items:center"><img class="shot" src="../report/figures/screens/c3-mod-evidence.png" alt="The evidence tool with masking zones" style="height:520px;width:auto"><p class="figcap">Masking zones on a chat screenshot</p></div>
-    <div class="col" style="align-items:center"><img class="shot" src="../report/figures/screens/c4-case-checks.png" alt="The automatic checks in the case view" style="height:520px;width:auto"><p class="figcap">Automatic checks, each citing its files</p></div>
-  </div>
-  <div class="foot"><span class="brand"><b>TrustLink<span class="tn">TN</span></b> · Moderation</span><span class="pg"></span></div>
-  <aside class="notes">Moderators have their own pages. Approving a claim requires confirming that the reported store appears in the evidence. The masking tool proposes zones from OCR and the sender's own masks, and the moderator confirms them. The automatic checks list what passed, with the files they used; the buttons stay with the moderator.</aside>
-</section>
+  <div class="beam" id="beam" aria-hidden="true"></div>
 
-<!-- 14 · Sprint 3 -->
-<section class="slide">
-  <div class="head"><div class="eyebrow">05 · Sprint 3</div><h2>Vérifier: a store’s record from facts, a buyer’s record kept private</h2></div>
-  <div class="row grow" style="gap:48px;align-items:center">
-    <div class="col" style="flex:1.35;align-items:center"><img class="shot" src="../report/figures/screens/c4-check-store.png" alt="The report of a store in Vérifier" style="max-width:100%;max-height:520px"><p class="figcap">A store’s report: its level, why, the timeline, the rows</p></div>
-    <div class="col" style="flex:1;gap:22px">
-      <ul class="facts small">
-        <li>Tiers describe the evidence; the weighted score stays internal, and no API returns it.</li>
-        <li>Reporters sharing a phone cluster, a device or a file count once: linked accounts cannot inflate a score.</li>
-        <li>A store’s facts record is kept by TrustLinkTN: the store can neither edit nor hide it.</li>
-        <li>A buyer report is watermarked and logged, without reporters or evidence.</li>
-        <li>Photos are indexed (perceptual hash + CLIP in pgvector) to show reused pictures.</li>
-      </ul>
-    </div>
+  <div class="chrome" aria-hidden="true">
+    <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+    <div class="ch-tl"><span class="wm" id="wm" data-vt="brand">TrustLink<b>TN</b></span><span class="mono sep">/</span><span class="mono" id="part">Part I · The problem</span></div>
+    <div class="ch-tr mono"><span class="goto" id="goto"></span><span class="num" id="num">01 / 24</span><i class="live"></i></div>
+    <div class="ch-bl mono">Ghazi Slema · Esprit School of Business</div>
+    <div class="ch-br"><div class="rail" id="rail"></div></div>
   </div>
-  <div class="foot"><span class="brand"><b>TrustLink<span class="tn">TN</span></b> · Sprint 3</span><span class="pg"></span></div>
-  <aside class="notes">Sprint 3 opened the record to the public. Vérifier shows a store's level, why it has it, and its timeline, including former handles. The score is internal and weighted by evidence strength, independence of reporters, credibility and age; the public only sees tiers. For buyers, the report is private, watermarked and logged.</aside>
-</section>
+</div>
+<div class="blackout" id="blackout" aria-hidden="true"></div>
+</div>
 
-<!-- 15 · Sprint 4 -->
-<section class="slide dark">
-  <div class="head"><div class="eyebrow">05 · Sprint 4</div><h2>An AI that reads and checks the evidence, and leaves every decision to a person</h2></div>
-  <div class="grow col" style="justify-content:center;gap:40px">
-    <div class="flow">
-      <div class="step"><span class="k mono red" style="font-size:22px">READ</span><h3>OCR + vision</h3><p class="small muted">RapidOCR locally; a vision model when a key is set.</p></div>
-      <div class="arrow">→</div>
-      <div class="step"><span class="k mono red" style="font-size:22px">NORMALIZE</span><h3>Derja, Arabizi</h3><p class="small muted">Digits become letters (3 → a, 7 → h); “flouss” and “flws” read as one word.</p></div>
-      <div class="arrow">→</div>
-      <div class="step"><span class="k mono red" style="font-size:22px">CHECK</span><h3>Deterministic</h3><p class="small muted">Number, date, amount, handle, reused picture.</p></div>
-      <div class="arrow">→</div>
-      <div class="step"><span class="k mono red" style="font-size:22px">CLASSIFY</span><h3>Internal models</h3><p class="small muted">Claim type, versioned, retrained on moderators’ decisions.</p></div>
-      <div class="arrow">→</div>
-      <div class="step hot"><span class="k mono red" style="font-size:22px">DECIDE</span><h3>A moderator</h3><p class="small muted">Fast-track to Revue finale, weight 0, then a person.</p></div>
-    </div>
-    <div class="grid3">
-      <div class="card"><span class="k">Provider router</span><p>Gemini → Groq → OpenRouter behind one interface, only when keys are configured.</p></div>
-      <div class="card"><span class="k">Works with no key</span><p>The demo runs on internal models and rules; nothing is mocked.</p></div>
-      <div class="card"><span class="k">Evidence is data</span><p>Outputs cite evidence ids; text in a screenshot is never taken as an instruction.</p></div>
-    </div>
+<div class="overview" id="overview" hidden>
+  <div class="ov-head"><p class="mono">Overview</p><p class="ov-keys mono">Click a slide · arrows and Enter · Esc to close</p></div>
+  <div class="ov-body" id="ovbody"></div>
+</div>
+
+<div class="help" id="help" hidden>
+  <div class="help-card">
+    <p class="mono lab">Keys</p>
+    <dl>
+      <div><dt class="mono">→ Space PgDn Enter</dt><dd>Next build or slide</dd></div>
+      <div><dt class="mono">← PgUp</dt><dd>Back</dd></div>
+      <div><dt class="mono">12 Enter</dt><dd>Go to slide 12</dd></div>
+      <div><dt class="mono">G or Esc</dt><dd>Overview</dd></div>
+      <div><dt class="mono">P</dt><dd>Presenter view</dd></div>
+      <div><dt class="mono">Q</dt><dd>Answers to likely questions</dd></div>
+      <div><dt class="mono">B or .</dt><dd>Black screen</dd></div>
+      <div><dt class="mono">T</dt><dd>Light or dark theme</dd></div>
+      <div><dt class="mono">F</dt><dd>Full screen</dd></div>
+      <div><dt class="mono">N</dt><dd>Notes on this screen</dd></div>
+      <div><dt class="mono">Home End</dt><dd>First or last slide</dd></div>
+    </dl>
   </div>
-  <div class="foot"><span class="brand"><b>TrustLink<span class="tn">TN</span></b> · Sprint 4</span><span class="pg"></span></div>
-  <aside class="notes">Sprint 4 added the AI. It reads the evidence, normalizes Derja and Arabizi, runs deterministic checks and classifies the claim with internal models that learn from moderators' decisions. At most it moves a claim to final review with a weight of zero. It never blocks, hides, judges or decides. External providers are optional and tried in a configured order; the demo runs without any key. A watcher looks for spikes and vote rings, and an assistant answers questions in Arabizi.</aside>
-</section>
+</div>
 
-<!-- 16 · Sprint 5 -->
-<section class="slide">
-  <div class="head"><div class="eyebrow">05 · Sprint 5</div><h2>The Marché: verified stores sell, buyers pay at delivery only</h2></div>
-  <div class="row grow" style="gap:36px;align-items:flex-start">
-    <div class="col" style="flex:1.1;align-items:center"><img class="shot" src="../report/figures/screens/c5-market.png" alt="The Marché in feed view" style="max-width:100%;max-height:430px"><p class="figcap">The Marché, sorted by date: nothing paid, never “recommended”</p></div>
-    <div class="col" style="flex:1;align-items:center"><img class="shot" src="../report/figures/screens/c5-board.png" alt="The store's order board" style="max-width:100%;max-height:430px"><p class="figcap">The store’s board, from “À confirmer” to “Terminées”</p></div>
-  </div>
-  <div class="row" style="gap:14px;flex-wrap:wrap"><span class="pill hot">Paid at delivery only</span><span class="pill">The store’s own carrier</span><span class="pill">Neutral sorting</span><span class="pill">The buyer’s phone only inside her order</span></div>
-  <div class="foot"><span class="brand"><b>TrustLink<span class="tn">TN</span></b> · Sprint 5</span><span class="pg"></span></div>
-  <aside class="notes">Sprint 5 added the Marché. Only verified stores sell, no money passes through the site, and sorting is neutral: newest, price, followed stores. An order moves through the store's board, and the store sees the buyer's phone and address only inside that order, with her consent, each display being logged and shown to her.</aside>
-</section>
+<div class="drawer" id="drawer" hidden></div>
 
-<!-- 17 · Conversations and communities -->
-<section class="slide alt">
-  <div class="head"><div class="eyebrow">05 · Sprints 5 and 6</div><h2>Conversations and communities that protect people by design</h2></div>
-  <div class="row grow" style="gap:40px;align-items:flex-start">
-    <div class="col" style="flex:1.15;align-items:center"><img class="shot" src="../report/figures/screens/c5-messages.png" alt="Messages with the pay-first warning" style="max-width:100%;max-height:500px"><p class="figcap">Only around a product or an order; a pay-first request gets a warning</p></div>
-    <div class="col" style="flex:1;align-items:center"><img class="shot" src="../report/figures/screens/c5-composer.png" alt="A post refused with a link to file a claim" style="max-width:100%;max-height:500px"><p class="figcap">A label word is refused, with “file a claim” instead</p></div>
-  </div>
-  <div class="foot"><span class="brand"><b>TrustLink<span class="tn">TN</span></b> · Messages and communities</span><span class="pg"></span></div>
-  <aside class="notes">Conversations exist only around a product question or an order: there is no free chat between strangers. When a store asks to be paid before delivery, the buyer sees a warning. Communities let buyers ask before buying, but phone numbers and label words are refused in posts, comments and hashtags, and the refusal points to the claim window.</aside>
-</section>
-
-<!-- 18 · Phone app and guide -->
-<section class="slide">
-  <div class="head"><div class="eyebrow">05 · Sprint 6</div><h2>The same product on Android, in French and Arabic, with a guide for new users</h2></div>
-  <div class="row grow" style="gap:40px;align-items:center;justify-content:center">
-    <div class="col" style="align-items:center"><img class="shot" src="../report/figures/screens/c5-app-market.png" alt="The Marché in the phone application" style="height:520px;width:auto;border-radius:28px"><p class="figcap">Marché</p></div>
-    <div class="col" style="align-items:center"><img class="shot" src="../report/figures/screens/c5-app-proofs.png" alt="Mes preuves in the phone application" style="height:520px;width:auto;border-radius:28px"><p class="figcap">Mes preuves</p></div>
-    <div class="col" style="align-items:center"><img class="shot" src="../report/figures/screens/c5-app-ar-orders.png" alt="Orders in Arabic, right to left" style="height:520px;width:auto;border-radius:28px"><p class="figcap">Arabic, right to left</p></div>
-    <div class="col" style="width:620px;gap:22px">
-      <ul class="facts small">
-        <li>Expo and React Native on the same API; the website’s words, tokens and rules are shared.</li>
-        <li>“Mes preuves” keeps purchase proofs and films an unboxing with server times.</li>
-        <li>The guide “Premiers pas” lights up the real screens, on both clients, and can be closed for good.</li>
-      </ul>
-    </div>
-  </div>
-  <div class="foot"><span class="brand"><b>TrustLink<span class="tn">TN</span></b> · Sprint 6</span><span class="pg"></span></div>
-  <aside class="notes">Sprint 6 delivered the Android application on the same API, with the same words and rules shared from the website, in French and Arabic. A buyer keeps her proofs of purchase and can film an unboxing with server times. New users get a guide that lights up the real screens, synchronized between the website and the app.</aside>
-</section>
-
-<!-- 19 · Quality -->
-<section class="slide alt">
-  <div class="head"><div class="eyebrow">06 · Results</div><h2>Every rule is covered by automated tests</h2></div>
-  <div class="grid4 grow" style="align-content:center;gap:28px">
-    <div class="card" style="gap:14px"><span class="big">3,424</span><p><b>backend tests</b></p><p class="small muted">services, guarantees of the rules, API</p></div>
-    <div class="card" style="gap:14px"><span class="big">2,413</span><p><b>website unit tests</b></p><p class="small muted">Vitest, logic and components</p></div>
-    <div class="card" style="gap:14px"><span class="big">434</span><p><b>end-to-end scenarios</b></p><p class="small muted">Playwright on the real backend and seed</p></div>
-    <div class="card" style="gap:14px"><span class="big">920<small> + 28</small></span><p><b>phone app tests</b></p><p class="small muted">unit tests and end-to-end flows</p></div>
-  </div>
-  <div class="card" style="flex-direction:row;gap:28px;align-items:center"><span class="k" style="white-space:nowrap">Definition of done</span><p class="small">The migration upgrades and downgrades · tests pass with a real exit code of 0 · a guarantee test per rule touched · both themes and Arabic work · the demo data shows it.</p></div>
-  <div class="foot"><span class="brand"><b>TrustLink<span class="tn">TN</span></b> · Results</span><span class="pg"></span></div>
-  <aside class="notes">The work is covered by automated tests: 3,424 on the backend, 2,413 unit tests and 434 end-to-end scenarios on the website, and 920 unit tests and 28 flows on the phone application. The end-to-end tests run against the real backend with the demo data, not against mocks.</aside>
-</section>
-
-<!-- 20 · Live demo -->
-<section class="slide dark">
-  <div class="eyebrow">06 · Live demonstration</div>
-  <div class="grow col" style="justify-content:center;gap:44px">
-    <h2 style="font-size:96px">Live demo</h2>
-    <div class="grid3" style="gap:22px">
-      <div class="card"><span class="k">1</span><p>Check a store before paying, signed out</p></div>
-      <div class="card"><span class="k">2</span><p>Read a public dispute with masked evidence</p></div>
-      <div class="card"><span class="k">3</span><p>File a claim with a screenshot</p></div>
-      <div class="card"><span class="k">4</span><p>Moderate it: checks, masks, approval</p></div>
-      <div class="card"><span class="k">5</span><p>The store answers with its proof</p></div>
-      <div class="card"><span class="k">6</span><p>Order on the Marché, then the phone app</p></div>
-    </div>
-    <p class="small muted">Invented stores and people; a recorded backup of the same story is ready.</p>
-  </div>
-  <div class="foot"><span class="brand"><b>TrustLink<span class="tn">TN</span></b> · Demo</span><span class="pg"></span></div>
-  <aside class="notes">I will now show the platform running locally, with demo data about invented stores and people. If anything fails, a recording of the same story is ready.</aside>
-</section>
-
-<!-- 21 · Conclusion -->
-<section class="slide">
-  <div class="head"><div class="eyebrow">06 · Conclusion</div><h2>The proposal is delivered as a working prototype, with clear next steps</h2></div>
-  <div class="grid3 grow" style="align-content:center">
-    <div class="card"><span class="k">Delivered</span><ul class="facts small"><li>Registration-gated, evidence-mandatory reports on stores and buyers</li><li>Cross-platform identity resolution and an internal, corroborated score</li><li>AI-assisted reading and moderation that never decides</li><li>Marché, communities and an Android app beyond the proposal</li></ul></div>
-    <div class="card"><span class="k">Limits</span><ul class="facts small"><li>Demonstrated locally, not deployed</li><li>No external AI key in the demo</li><li>Real SMS and WhatsApp need credentials</li><li>Some platforms forbid automated reading</li></ul></div>
-    <div class="card"><span class="k">Perspectives</span><ul class="facts small"><li>A pilot with a declared data processing under Law 2004-63</li><li>Delivery data from carrier agreements</li><li>Models improved by real, moderated claims</li><li>The app published on the stores</li></ul></div>
-  </div>
-  <div class="foot"><span class="brand"><b>TrustLink<span class="tn">TN</span></b> · Conclusion</span><span class="pg"></span></div>
-  <aside class="notes">The three objectives of the validated proposal are met, and the product grew with the Marché, communities and a phone application. Its limits are those of a prototype: it runs locally, without external AI keys or real SMS credentials. A real launch would start with a pilot that applies the Tunisian personal data law.</aside>
-</section>
-
-<!-- 22 · Thanks -->
-<section class="slide dark">
-  <div class="grow col" style="justify-content:center;gap:36px">
-    <div class="eyebrow">Thank you</div>
-    <h1 style="color:#ffffff;font-size:140px">Questions?</h1>
-    <p style="font-size:34px;color:var(--night-muted);max-width:1300px">TrustLink<span class="tn">TN</span>: check before paying, check before shipping, with facts instead of labels.</p>
-  </div>
-  <div class="foot"><span class="brand">Ghazi Slema · Esprit School of Business</span><span class="pg"></span></div>
-  <aside class="notes">Thank you for your attention. I am ready for your questions.</aside>
-</section>
-
-</main>
-<div class="hud"><i></i></div>
-<div class="notes-panel" aria-live="polite"></div>
-<script>
-(() => {
-  const slides = [...document.querySelectorAll(".slide")];
-  const bar = document.querySelector(".hud i");
-  const panel = document.querySelector(".notes-panel");
-  const total = slides.length;
-  slides.forEach((s, i) => s.querySelectorAll(".pg").forEach((p) => (p.textContent = `${i + 1} / ${total}`)));
-  let at = 0;
-  const fromHash = () => Math.min(total - 1, Math.max(0, (parseInt(location.hash.slice(1), 10) || 1) - 1));
-  function show(n) {
-    at = Math.min(total - 1, Math.max(0, n));
-    slides.forEach((s, i) => s.classList.toggle("on", i === at));
-    bar.style.width = `${((at + 1) / total) * 100}%`;
-    const note = slides[at].querySelector("aside.notes");
-    panel.textContent = note ? `${at + 1}. ${note.textContent.trim()}` : "";
-    if (location.hash !== `#${at + 1}`) history.replaceState(null, "", `#${at + 1}`);
-  }
-  function fit() {
-    document.documentElement.style.setProperty("--s", Math.min(innerWidth / 1920, innerHeight / 1080));
-  }
-  addEventListener("resize", fit);
-  addEventListener("hashchange", () => show(fromHash()));
-  addEventListener("keydown", (e) => {
-    if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); show(at + 1); }
-    else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); show(at - 1); }
-    else if (e.key === "Home") show(0);
-    else if (e.key === "End") show(total - 1);
-    else if (e.key === "f" || e.key === "F") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
-    else if (e.key === "n" || e.key === "N") panel.classList.toggle("on");
-  });
-  addEventListener("click", (e) => { if (!e.target.closest(".notes-panel")) show(at + (e.clientX > innerWidth / 3 ? 1 : -1)); });
-  fit();
-  show(fromHash());
-})();
-</script>
+<script src="deck.js"></script>
+<script src="presenter.js"></script>
 </body>
 </html>

@@ -1,8 +1,5 @@
-// Prints the defence slides (index.html, one 1920 x 1080 page per slide) to trustlinktn-defence.pdf,
-// with Playwright's Chromium from the frontend. Run from anywhere: node docs/defence/export-pdf.mjs
-// Optional: --png <folder> also saves every slide as a PNG (for a quick look or a thumbnail sheet).
 import { createRequire } from "node:module";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -10,29 +7,43 @@ const here = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(join(here, "../../frontend/package.json"));
 const { chromium } = require("@playwright/test");
 
-const pngDir = process.argv.includes("--png") ? process.argv[process.argv.indexOf("--png") + 1] : null;
+const args = process.argv.slice(2);
+const opt = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
+const theme = opt("--theme", "light");
+const pngDir = opt("--png", null);
+const out = join(here, theme === "light" ? "trustlinktn-defence.pdf" : `trustlinktn-defence-${theme}.pdf`);
 const url = pathToFileURL(join(here, "index.html")).href;
 
 const browser = await chromium.launch();
 try {
-  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+  await context.addInitScript((t) => { try { localStorage.setItem("tl-deck-theme", t); } catch { return; } }, theme);
+  const page = await context.newPage();
+  const problems = [];
+  page.on("pageerror", (e) => problems.push(e.message));
+  page.on("console", (m) => { if (m.type() === "error") problems.push(m.text()); });
   await page.goto(url);
+  await page.waitForFunction(() => window.deck && document.documentElement.classList.contains("ready"));
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForFunction(() => [...document.images].every((img) => img.complete && img.naturalWidth > 0));
-  const total = await page.locator(".slide").count();
+  await page.waitForFunction(() => [...document.images].every((img) => img.complete));
+  const total = await page.evaluate(() => window.deck.state.total);
   if (pngDir) {
     mkdirSync(pngDir, { recursive: true });
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    for (let i = 1; i <= total; i += 1) {
-      await page.evaluate((n) => { location.hash = `#${n}`; }, i);
-      await page.waitForTimeout(60);
-      await page.screenshot({ path: join(pngDir, `s${String(i).padStart(2, "0")}.png`) });
+    for (let i = 0; i < total; i += 1) {
+      await page.evaluate((n) => window.deck.show(n, window.deck.maxes[n], "instant"), i);
+      await page.waitForTimeout(900);
+      await page.screenshot({ path: join(pngDir, `s${String(i + 1).padStart(2, "0")}.png`) });
     }
   }
   await page.emulateMedia({ media: "print" });
-  const out = join(here, "trustlinktn-defence.pdf");
-  await page.pdf({ path: out, width: "1920px", height: "1080px", printBackground: true });
-  console.log(`Wrote ${out} (${total} slides)`);
+  await page.evaluate(() => window.deck.printPrep());
+  await page.waitForTimeout(400);
+  await page.pdf({ path: out, width: "1920px", height: "1080px", printBackground: true, preferCSSPageSize: true });
+  await page.evaluate(() => window.deck.printDone());
+  const pages = (readFileSync(out, "latin1").match(/\/Type\s*\/Page[^s]/g) || []).length;
+  console.log(`Wrote ${out}: ${pages} pages for ${total} slides (${theme} theme)`);
+  if (pages !== total) { console.error("Page count does not match the slide count."); process.exitCode = 1; }
+  if (problems.length) { console.error(problems.join("\n")); process.exitCode = 1; }
 } finally {
   await browser.close();
 }
