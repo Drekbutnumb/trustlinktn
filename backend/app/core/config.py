@@ -46,6 +46,8 @@ class Settings(BaseSettings):
     )
 
     demo_tools: bool = True
+    prod_max_access_token_ttl_minutes: int = 15
+    prod_local_origin_words: str = "127.0.0.1,localhost,0.0.0.0,[::1]"
 
     jwt_secret: SecretStr
     access_token_ttl_minutes: int = 15
@@ -106,6 +108,27 @@ class Settings(BaseSettings):
         origins = [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
         base = self.public_base_url.rstrip("/")
         return origins if base in origins else [*origins, base]
+
+    def production_problems(self) -> list[str]:
+        if not self.is_prod:
+            return []
+        problems = []
+        if self.demo_tools:
+            problems.append("DEMO_TOOLS is on")
+        if self.sms_provider == "console":
+            problems.append("SMS_PROVIDER is console")
+        if self.email_provider == "console":
+            problems.append("EMAIL_PROVIDER is console")
+        local = [w.strip() for w in self.prod_local_origin_words.split(",") if w.strip()]
+        for origin in self.cors_origin_list:
+            if origin == "*" or any(word in origin for word in local):
+                problems.append(f"CORS allows {origin}")
+        if self.access_token_ttl_minutes > self.prod_max_access_token_ttl_minutes:
+            problems.append(
+                f"ACCESS_TOKEN_TTL_MINUTES is {self.access_token_ttl_minutes} "
+                f"(at most {self.prod_max_access_token_ttl_minutes})"
+            )
+        return problems
 
     @property
     def database_url(self) -> URL:

@@ -76,15 +76,26 @@ from app.api.v1 import (
     stores,
     tickets,
 )
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.core.errors import install_error_handlers
 from app.db import engine
 from app.redis_client import create_redis
 from app.storage import create_s3_client
 
 
+class UnsafeProductionSettingsError(RuntimeError):
+    pass
+
+
+def refuse_unsafe_production(settings: Settings) -> None:
+    problems = settings.production_problems()
+    if problems:
+        raise UnsafeProductionSettingsError("APP_ENV=prod refuses to start: " + "; ".join(problems))
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    refuse_unsafe_production(get_settings())
     app.state.redis = create_redis()
     app.state.s3 = create_s3_client()
     app.state.s3_public = create_s3_client(public=True)

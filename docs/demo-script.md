@@ -6,7 +6,8 @@
    - `PUBLIC_BASE_URL=http://<laptop LAN IP>:3000` so a **phone** can open the QR codes (receipt, trust
      card) and the WhatsApp order link. `127.0.0.1` on a phone is the phone itself.
      LAN IP: `ipconfig` → Wi-Fi adapter → "IPv4 Address" (e.g. `192.168.1.23`). Phone and laptop on the
-     same Wi-Fi (or the laptop's hotspot). Run the web app with `pnpm dev -H 0.0.0.0`, and allow Node/Python
+     same Wi-Fi (or the laptop's hotspot). `demo-start.cmd` builds and starts the production website
+     (`scripts/website-start.cmd`: `pnpm build`, then `pnpm start`, which listens on every interface); allow Node/Python
      on *private networks* when Windows Firewall asks. Links and QR codes are built on request, so no reseed
      is needed after changing it (just restart).
    - WhatsApp live (optional): `WHATSAPP_TOKEN` + `WHATSAPP_PHONE_NUMBER_ID` (regenerate the token that
