@@ -11419,6 +11419,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/findings/{claim_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Moderators' verdicts on a claim's AI findings
+         * @description Staff (moderator, admin), not a party to the claim: the latest Juste / Faux verdict
+         *     on each AI finding of the case (check lines and brief items), with whether it is yours.
+         *     Taken-back verdicts are left out.
+         *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`.
+         */
+        get: operations["listFindingVerdicts"];
+        /**
+         * Say whether an AI finding is right
+         * @description Staff (moderator, admin), not a party to the claim: Juste (right) or Faux (wrong) on
+         *     one AI finding the case shows now, or cleared to take it back. Stored as AI feedback
+         *     (history kept, the latest verdict counts) for the precision per finding kind and, on the
+         *     claim-type line, as a training label; it never changes the claim, its state or outcome.
+         *     Audited.
+         *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `404
+         *     finding_not_found` (not on the case any more: open it again), `422 invalid_input`.
+         */
+        put: operations["setFindingVerdict"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/admin/findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Precision of the AI findings, from moderators' verdicts
+         * @description Staff (moderator, admin): for each kind of AI finding, how many verdicts said Juste
+         *     and Faux in the last `days` days and the share judged right (precision). The latest
+         *     verdict per finding counts.
+         *     Errors: `403 forbidden`, `422 invalid_input`.
+         */
+        get: operations["getFindingPrecision"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dev/personas": {
         parameters: {
             query?: never;
@@ -17489,6 +17545,138 @@ export interface components {
              * @example +216 20 123 456
              */
             phone: string;
+        };
+        /**
+         * FindingKindPrecisionOut
+         * @description Moderators' verdicts on one kind of finding (a check in one state, or a brief item).
+         */
+        FindingKindPrecisionOut: {
+            /** Kind */
+            kind: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "check" | "brief";
+            /** Section */
+            section: string;
+            /** Code */
+            code: string | null;
+            /**
+             * State
+             * @description a check: what it said when judged; a brief item: null
+             */
+            state: ("passed" | "not_passed" | "not_run") | null;
+            /** Right */
+            right: number;
+            /** Wrong */
+            wrong: number;
+            /**
+             * Precision
+             * @description right / (right + wrong)
+             */
+            precision: number | null;
+        };
+        /**
+         * FindingPrecisionOut
+         * @description How often moderators judged the AI findings right, per kind (latest verdict counts).
+         */
+        FindingPrecisionOut: {
+            /** Days */
+            days: number;
+            /** Claims */
+            claims: number;
+            /** Right */
+            right: number;
+            /** Wrong */
+            wrong: number;
+            /** Precision */
+            precision: number | null;
+            /** Kinds */
+            kinds: components["schemas"]["FindingKindPrecisionOut"][];
+        };
+        /**
+         * FindingRefIn
+         * @description Which AI finding of the case: a check line or a brief item, as the case shows it.
+         */
+        FindingRefIn: {
+            /**
+             * Section
+             * @description checks (a check line) | differences | missing | questions | file.shows | file.does_not_show | file.notes (a brief item)
+             * @enum {string}
+             */
+            section: "checks" | "differences" | "missing" | "questions" | "file.shows" | "file.does_not_show" | "file.notes";
+            /**
+             * Code
+             * @description the check code, or the brief item's code
+             */
+            code?: string | null;
+            /**
+             * Cites
+             * @description the item's cites (a file item: evidence:<id> of its file; a check: none)
+             */
+            cites?: string[];
+            /**
+             * Text
+             * @description only for a brief item without a code
+             */
+            text?: string | null;
+        };
+        /**
+         * FindingRefOut
+         * @description The finding a verdict is about (cites sorted, text only when it has no code).
+         */
+        FindingRefOut: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "check" | "brief";
+            /** Section */
+            section: string;
+            /** Code */
+            code: string | null;
+            /** Cites */
+            cites: string[];
+            /** Text */
+            text: string | null;
+        };
+        /**
+         * FindingVerdictIn
+         * @description A moderator's verdict on one AI finding. Never changes the claim or its outcome.
+         */
+        FindingVerdictIn: {
+            finding: components["schemas"]["FindingRefIn"];
+            /**
+             * Verdict
+             * @description right (Juste) | wrong (Faux) | cleared (take my verdict back)
+             * @enum {string}
+             */
+            verdict: "right" | "wrong" | "cleared";
+        };
+        /**
+         * FindingVerdictOut
+         * @description The latest verdict on a finding of this claim.
+         */
+        FindingVerdictOut: {
+            finding: components["schemas"]["FindingRefOut"];
+            /**
+             * Kind
+             * @description the check code, or <section>:<item code>
+             */
+            kind: string;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "right" | "wrong" | "cleared";
+            /** By Me */
+            by_me: boolean;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
         };
         /**
          * FollowedDisputeOut
@@ -54199,6 +54387,130 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BriefingOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listFindingVerdicts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                claim_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingVerdictOut"][];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    setFindingVerdict: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                claim_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FindingVerdictIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingVerdictOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getFindingPrecision: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingPrecisionOut"];
                 };
             };
             /** @description Error: see `error.code` */

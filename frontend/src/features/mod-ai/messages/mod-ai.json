@@ -353,7 +353,8 @@
           "assistant_helpful": "Réponses de l'assistant jugées utiles",
           "assistant_unhelpful": "Réponses de l'assistant jugées pas utiles",
           "not_interested": "« Pas intéressé » dans le fil",
-          "not_interested_undo": "« Pas intéressé » annulé"
+          "not_interested_undo": "« Pas intéressé » annulé",
+          "finding_verdict": "Avis Juste / Faux sur les constats"
         },
         "fastTrack": {
           "title": "Voie rapide de l'IA",
@@ -1204,7 +1205,8 @@
           "assistant_helpful": "إجابات المساعد التي اعتُبرت مفيدة",
           "assistant_unhelpful": "إجابات المساعد التي اعتُبرت غير مفيدة",
           "not_interested": "«غير مهتمّ» في الخلاصة",
-          "not_interested_undo": "إلغاء «غير مهتمّ»"
+          "not_interested_undo": "إلغاء «غير مهتمّ»",
+          "finding_verdict": "آراء «صحيح / خطأ» في الملاحظات"
         },
         "fastTrack": {
           "title": "المسار السريع للذكاء الاصطناعي",
@@ -2055,7 +2057,8 @@
           "assistant_helpful": "Assistant answers found helpful",
           "assistant_unhelpful": "Assistant answers found not helpful",
           "not_interested": "\"Not interested\" in the feed",
-          "not_interested_undo": "\"Not interested\" undone"
+          "not_interested_undo": "\"Not interested\" undone",
+          "finding_verdict": "Right / Wrong verdicts on findings"
         },
         "fastTrack": {
           "title": "The AI fast track",

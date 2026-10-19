@@ -13658,7 +13658,8 @@
         "assistant_helpful": "Assistant answers found helpful",
         "assistant_unhelpful": "Assistant answers found not helpful",
         "not_interested": "\"Not interested\" in the feed",
-        "not_interested_undo": "\"Not interested\" undone"
+        "not_interested_undo": "\"Not interested\" undone",
+        "finding_verdict": "Right / Wrong verdicts on findings"
       },
       "fastTrack": {
         "title": "The AI fast track",
@@ -15697,6 +15698,46 @@
       "help": {
         "title": "Help and reports",
         "text": "A problem with the platform or a community: a ticket. A problem with an order: a dispute. The guide restarts from here."
+      }
+    }
+  },
+  "modFindings": {
+    "group": "Is this finding right?",
+    "right": "Right",
+    "wrong": "Wrong",
+    "rightTitle": "This finding is right. Your verdict measures the AI; it changes nothing in the case.",
+    "wrongTitle": "This finding is wrong. Your verdict measures the AI; it changes nothing in the case.",
+    "errors": {
+      "gone": "This finding changed since you opened the case: open it again.",
+      "forbidden": "You can't give a verdict on this case.",
+      "failed": "The verdict was not saved. Try again."
+    },
+    "precision": {
+      "title": "How right the AI findings are",
+      "sub": "Moderators' Right / Wrong verdicts on each finding (the latest verdict counts). They change no case: they measure the AI, and a Right on the type the model read becomes a training example.",
+      "daysLabel": "Period",
+      "days": "{n} d",
+      "total": "Judged right",
+      "verdictsLabel": "Verdicts",
+      "verdicts": "{right} right · {wrong} wrong",
+      "claimsLabel": "Cases",
+      "claims": "{n, plural, one {# case} other {# cases}}",
+      "row": "{right} of {total}",
+      "freeText": "free text",
+      "empty": "No verdicts in this period. The Right / Wrong buttons are in every case, in “Automatic checks” and the “Facts brief”.",
+      "failed": "The numbers could not be loaded.",
+      "retry": "Try again",
+      "groups": {
+        "checks": "Check",
+        "differences": "Difference",
+        "missing": "Missing",
+        "questions": "Question",
+        "files": "File"
+      },
+      "states": {
+        "passed": "passed",
+        "not_passed": "not passed",
+        "not_run": "not run"
       }
     }
   }

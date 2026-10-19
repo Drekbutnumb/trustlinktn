@@ -817,6 +817,7 @@ export const FEEDBACK_SIGNALS = [
   "assistant_unhelpful",
   "not_interested",
   "not_interested_undo",
+  "finding_verdict",
 ] as const;
 
 export const FAST_TRACK_KEYS = [

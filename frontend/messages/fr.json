@@ -13658,7 +13658,8 @@
         "assistant_helpful": "Réponses de l'assistant jugées utiles",
         "assistant_unhelpful": "Réponses de l'assistant jugées pas utiles",
         "not_interested": "« Pas intéressé » dans le fil",
-        "not_interested_undo": "« Pas intéressé » annulé"
+        "not_interested_undo": "« Pas intéressé » annulé",
+        "finding_verdict": "Avis Juste / Faux sur les constats"
       },
       "fastTrack": {
         "title": "Voie rapide de l'IA",
@@ -15697,6 +15698,46 @@
       "help": {
         "title": "Aide et signalements",
         "text": "Un problème avec la plateforme ou une communauté : un ticket. Un problème avec une commande : un litige. Le guide se relance d'ici."
+      }
+    }
+  },
+  "modFindings": {
+    "group": "Ce constat est-il juste ?",
+    "right": "Juste",
+    "wrong": "Faux",
+    "rightTitle": "Ce constat est juste. Votre avis sert à mesurer l'IA ; il ne change rien au dossier.",
+    "wrongTitle": "Ce constat est faux. Votre avis sert à mesurer l'IA ; il ne change rien au dossier.",
+    "errors": {
+      "gone": "Ce constat a changé depuis l'ouverture du dossier : rouvrez-le.",
+      "forbidden": "Vous ne pouvez pas donner d'avis sur ce dossier.",
+      "failed": "L'avis n'a pas été enregistré. Réessayez."
+    },
+    "precision": {
+      "title": "Justesse des constats de l'IA",
+      "sub": "Les avis « Juste / Faux » des modérateurs sur chaque constat (le dernier avis compte). Ils ne changent aucun dossier : ils mesurent l'IA, et un « Juste » sur le type lu par le modèle devient un exemple d'entraînement.",
+      "daysLabel": "Période",
+      "days": "{n} j",
+      "total": "Jugés justes",
+      "verdictsLabel": "Avis",
+      "verdicts": "{right} justes · {wrong} faux",
+      "claimsLabel": "Dossiers",
+      "claims": "{n, plural, one {# dossier} other {# dossiers}}",
+      "row": "{right} sur {total}",
+      "freeText": "texte libre",
+      "empty": "Aucun avis sur cette période. Les boutons Juste / Faux sont dans chaque dossier, dans les « Vérifications automatiques » et la « Synthèse des faits ».",
+      "failed": "Les chiffres n'ont pas pu être chargés.",
+      "retry": "Réessayer",
+      "groups": {
+        "checks": "Vérification",
+        "differences": "Différence",
+        "missing": "Manque",
+        "questions": "Question",
+        "files": "Fichier"
+      },
+      "states": {
+        "passed": "réussie",
+        "not_passed": "pas réussie",
+        "not_run": "pas lancée"
       }
     }
   }

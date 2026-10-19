@@ -1,0 +1,128 @@
+{
+  "fr": {
+    "modFindings": {
+      "group": "Ce constat est-il juste ?",
+      "right": "Juste",
+      "wrong": "Faux",
+      "rightTitle": "Ce constat est juste. Votre avis sert à mesurer l'IA ; il ne change rien au dossier.",
+      "wrongTitle": "Ce constat est faux. Votre avis sert à mesurer l'IA ; il ne change rien au dossier.",
+      "errors": {
+        "gone": "Ce constat a changé depuis l'ouverture du dossier : rouvrez-le.",
+        "forbidden": "Vous ne pouvez pas donner d'avis sur ce dossier.",
+        "failed": "L'avis n'a pas été enregistré. Réessayez."
+      },
+      "precision": {
+        "title": "Justesse des constats de l'IA",
+        "sub": "Les avis « Juste / Faux » des modérateurs sur chaque constat (le dernier avis compte). Ils ne changent aucun dossier : ils mesurent l'IA, et un « Juste » sur le type lu par le modèle devient un exemple d'entraînement.",
+        "daysLabel": "Période",
+        "days": "{n} j",
+        "total": "Jugés justes",
+        "verdictsLabel": "Avis",
+        "verdicts": "{right} justes · {wrong} faux",
+        "claimsLabel": "Dossiers",
+        "claims": "{n, plural, one {# dossier} other {# dossiers}}",
+        "row": "{right} sur {total}",
+        "freeText": "texte libre",
+        "empty": "Aucun avis sur cette période. Les boutons Juste / Faux sont dans chaque dossier, dans les « Vérifications automatiques » et la « Synthèse des faits ».",
+        "failed": "Les chiffres n'ont pas pu être chargés.",
+        "retry": "Réessayer",
+        "groups": {
+          "checks": "Vérification",
+          "differences": "Différence",
+          "missing": "Manque",
+          "questions": "Question",
+          "files": "Fichier"
+        },
+        "states": {
+          "passed": "réussie",
+          "not_passed": "pas réussie",
+          "not_run": "pas lancée"
+        }
+      }
+    }
+  },
+  "ar": {
+    "modFindings": {
+      "group": "هل هذه الملاحظة صحيحة؟",
+      "right": "صحيح",
+      "wrong": "خطأ",
+      "rightTitle": "هذه الملاحظة صحيحة. رأيك يُستعمل لقياس الذكاء الاصطناعي ولا يغيّر شيئًا في الملف.",
+      "wrongTitle": "هذه الملاحظة خاطئة. رأيك يُستعمل لقياس الذكاء الاصطناعي ولا يغيّر شيئًا في الملف.",
+      "errors": {
+        "gone": "تغيّرت هذه الملاحظة منذ فتح الملف: افتحه من جديد.",
+        "forbidden": "لا يمكنك إبداء رأي في هذا الملف.",
+        "failed": "لم يُحفظ الرأي. أعد المحاولة."
+      },
+      "precision": {
+        "title": "دقة ملاحظات الذكاء الاصطناعي",
+        "sub": "آراء المشرفين «صحيح / خطأ» في كل ملاحظة (آخر رأي هو المعتمد). لا تغيّر أي ملف: تقيس الذكاء الاصطناعي، و«صحيح» على النوع الذي قرأه النموذج يصبح مثال تدريب.",
+        "daysLabel": "الفترة",
+        "days": "{n} يومًا",
+        "total": "حُكم بصحتها",
+        "verdictsLabel": "الآراء",
+        "verdicts": "{right} صحيح · {wrong} خطأ",
+        "claimsLabel": "الملفات",
+        "claims": "{n, plural, zero {لا ملف} one {ملف واحد} two {ملفان} few {# ملفات} many {# ملفًا} other {# ملف}}",
+        "row": "{right} من {total}",
+        "freeText": "نص حر",
+        "empty": "لا آراء في هذه الفترة. زرّا «صحيح / خطأ» موجودان في كل ملف، في «الفحوص الآلية» و«ملخّص الوقائع».",
+        "failed": "تعذّر تحميل الأرقام.",
+        "retry": "أعد المحاولة",
+        "groups": {
+          "checks": "فحص",
+          "differences": "اختلاف",
+          "missing": "نقص",
+          "questions": "سؤال",
+          "files": "ملف"
+        },
+        "states": {
+          "passed": "نجح",
+          "not_passed": "لم ينجح",
+          "not_run": "لم يُشغَّل"
+        }
+      }
+    }
+  },
+  "en": {
+    "modFindings": {
+      "group": "Is this finding right?",
+      "right": "Right",
+      "wrong": "Wrong",
+      "rightTitle": "This finding is right. Your verdict measures the AI; it changes nothing in the case.",
+      "wrongTitle": "This finding is wrong. Your verdict measures the AI; it changes nothing in the case.",
+      "errors": {
+        "gone": "This finding changed since you opened the case: open it again.",
+        "forbidden": "You can't give a verdict on this case.",
+        "failed": "The verdict was not saved. Try again."
+      },
+      "precision": {
+        "title": "How right the AI findings are",
+        "sub": "Moderators' Right / Wrong verdicts on each finding (the latest verdict counts). They change no case: they measure the AI, and a Right on the type the model read becomes a training example.",
+        "daysLabel": "Period",
+        "days": "{n} d",
+        "total": "Judged right",
+        "verdictsLabel": "Verdicts",
+        "verdicts": "{right} right · {wrong} wrong",
+        "claimsLabel": "Cases",
+        "claims": "{n, plural, one {# case} other {# cases}}",
+        "row": "{right} of {total}",
+        "freeText": "free text",
+        "empty": "No verdicts in this period. The Right / Wrong buttons are in every case, in “Automatic checks” and the “Facts brief”.",
+        "failed": "The numbers could not be loaded.",
+        "retry": "Try again",
+        "groups": {
+          "checks": "Check",
+          "differences": "Difference",
+          "missing": "Missing",
+          "questions": "Question",
+          "files": "File"
+        },
+        "states": {
+          "passed": "passed",
+          "not_passed": "not passed",
+          "not_run": "not run"
+        }
+      }
+    }
+  }
+}
