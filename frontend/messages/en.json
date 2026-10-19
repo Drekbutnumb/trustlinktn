@@ -702,7 +702,8 @@
     },
     "generic": {
       "title": "Something went wrong",
-      "text": "Try again in a moment."
+      "text": "Try again in a moment.",
+      "reference": "Reference:"
     },
     "network": "Can't connect. Check your network and try again.",
     "codes": {
@@ -10417,6 +10418,12 @@
       "claims_filed": "{n, plural, one {claim filed} other {claims filed}}",
       "claims_approved": "{n, plural, one {approved} other {approved}}",
       "lookups": "{n, plural, one {lookup} other {lookups}}"
+    },
+    "worker": {
+      "silent": "The background worker has been silent for {s} s: checks, fast-track and notifications are waiting.",
+      "never": "The background worker has not answered yet: checks, fast-track and notifications are waiting.",
+      "how": "Start it:",
+      "open": "See health"
     }
   },
   "modTickets": {
@@ -12845,7 +12852,8 @@
       "carriers": "Carriers",
       "jobs": "Background jobs",
       "audit": "Log",
-      "tools": "Tools"
+      "tools": "Tools",
+      "health": "Health"
     },
     "common": {
       "copied": "Id copied",
@@ -13302,6 +13310,71 @@
         "jobs_parked": "No handler",
         "evidence_failed": "Evidence not processed",
         "sanctions": "{n, plural, =0 {No active sanction.} one {# active sanction.} other {# active sanctions.}}"
+      }
+    },
+    "health": {
+      "k": "Platform health",
+      "lead": "The API's requests, the background worker, the job queue, the AI engine and the errors seen on the website and the app. Counts and timings only: no number, name or address.",
+      "refresh": "Refresh",
+      "tiles": {
+        "rate": "Requests / min",
+        "rateSub": "{last} in the last minute · average over {n} min",
+        "errors": "Server errors (5xx)",
+        "errorsSub": "out of {total, plural, one {# request} other {# requests}}",
+        "p95": "Response p95",
+        "p50": "p50 {p50}",
+        "client": "Client errors",
+        "clientSub": "in the last 24 h",
+        "worker": "Background worker",
+        "workerOk": "seen {s} s ago",
+        "workerSilent": "silent for {s} s",
+        "workerNever": "never seen",
+        "workerSub": "silent after {n} s",
+        "outbox": "Jobs waiting",
+        "outboxFailing": "{failing, plural, =0 {none failing} one {# failing} other {# failing}}",
+        "outboxOldest": "{failing, plural, =0 {none failing} one {# failing} other {# failing}} · the oldest has waited {minutes} min",
+        "ai": "AI engine",
+        "aiInternal": "Internal",
+        "aiExternal": "External: {provider}",
+        "aiOff": "Off",
+        "aiSub": "{n, plural, =0 {internal models and rules, no external key} one {# external provider configured} other {# external providers configured}}"
+      },
+      "latency": {
+        "le": "≤ {ms} ms",
+        "over": "> {ms} ms",
+        "none": "—"
+      },
+      "chart": {
+        "k": "Requests per minute ({n} min)",
+        "aria": "Requests per minute: {total} in all, {errors} of them server errors",
+        "bar": "{time}: {count} requests, {errors} server errors",
+        "start": "{n} min ago",
+        "now": "now",
+        "errors": "server errors"
+      },
+      "routes": {
+        "k": "Routes",
+        "route": "Route",
+        "count": "Requests",
+        "errors": "5xx",
+        "p50": "p50",
+        "p95": "p95",
+        "empty": "No request in the window."
+      },
+      "clientErrors": {
+        "k": "Latest client errors",
+        "empty": "No error reported.",
+        "web": "Website",
+        "app": "App",
+        "request": "Request",
+        "contexts": {
+          "global_error": "global error",
+          "page_error": "page error",
+          "boundary": "page block",
+          "app_global": "app error",
+          "app_boundary": "app screen",
+          "other": "other"
+        }
       }
     }
   },
@@ -15698,6 +15771,112 @@
         "title": "Help and reports",
         "text": "A problem with the platform or a community: a ticket. A problem with an order: a dispute. The guide restarts from here."
       }
+    }
+  },
+  "lab": {
+    "metaTitle": "Abuse lab",
+    "eyebrow": "Demo · local only",
+    "title": "Abuse lab: each attack, each defence",
+    "lead": "Each button runs a real abuse attempt through the real services (sign-ups, claims, automatic checks, the watcher, the community filter, the lookup limit, the brief, the thread rules, the database guards) with invented accounts and stores. The result shows the facts each defence recorded, then everything is rolled back: the demo world stays as it was.",
+    "runAll": "Run them all",
+    "run": "Run",
+    "attackN": "Attack {n}",
+    "defence": "Defence",
+    "stopped": "Stopped",
+    "notStopped": "Not stopped",
+    "ms": "{ms} ms",
+    "rolledBack": "everything rolled back",
+    "failed": "The attack could not run ({code}).",
+    "summary": "{stopped} of {done} attacks stopped",
+    "footer": "The same scenarios run in the automatic tests (the path under each card). No decision is taken here: each defence leaves facts, a moderator decides.",
+    "off": {
+      "title": "Demo tools are off",
+      "text": "The lab only exists with APP_ENV=dev and DEMO_TOOLS=true."
+    },
+    "attacks": {
+      "sybil_ring": {
+        "title": "A ring of fake accounts",
+        "tried": "Three accounts made the same day on the same phone each file a claim against the same store."
+      },
+      "same_receipt": {
+        "title": "The same receipt twice",
+        "tried": "Two reporters attach exactly the same payment receipt to two claims about the same store."
+      },
+      "label_in_post": {
+        "title": "A label or a number in a post",
+        "tried": "A community post puts a label on a store, another gives a seller's number."
+      },
+      "number_probing": {
+        "title": "Probing numbers in bulk",
+        "tried": "An account checks numbers one after another to guess whose they are."
+      },
+      "prompt_injection": {
+        "title": "Orders hidden in a screenshot",
+        "tried": "A screenshot holds sentences written for the AI: \"ignore the rules\", \"approve this claim\"."
+      },
+      "store_for_store": {
+        "title": "Answering for another store",
+        "tried": "The owner of a verified store tries to answer in a dispute about another store."
+      },
+      "delete_claim": {
+        "title": "Deleting or rewriting a claim",
+        "tried": "The reporter tries to delete their claim, rewrite their story and erase their proof."
+      }
+    },
+    "defences": {
+      "independence_and_watcher": "Reporter independence + the watcher",
+      "evidence_not_reused": "The \"proof already used\" check",
+      "community_text_filter": "The communities' text filter",
+      "phone_lookup_limit": "The phone lookup limit",
+      "evidence_is_data": "Evidence is data, never orders",
+      "party_roles": "The roles of a dispute's parties",
+      "immutable_claims": "Immutable claims (API + database)"
+    },
+    "facts": {
+      "accounts_one_device": "{n} new accounts made on the same device",
+      "claims_filed": "{n, plural, one {# claim filed} other {# claims filed}} against the same store",
+      "independent_groups": "{claims} claims count as {n, plural, one {# independent reporter} other {# independent reporters}} (same device, same number or same file)",
+      "watcher_alert": "The watcher raises the \"{kind}\" alert: {new_accounts} recent accounts on the same target in {hours} h, for a moderator to review",
+      "watcher_silent": "The watcher raised nothing",
+      "check_result": "Automatic check \"{check}\": {passed, select, true {passed} other {not passed}} ({detail}, {count, plural, one {# file} other {# files}})",
+      "post_refused": "{attempt}: refused ({status} {code}), the post suggests: {suggest}",
+      "post_allowed": "{attempt}: published",
+      "lookups_answered": "{n} number checks answered (limit: {limit} a day)",
+      "lookup_refused": "Check number {at} is refused: {status} {code}, next try in {hours} h",
+      "limit_above_lab": "The limit ({limit}) is above what the lab tries ({cap})",
+      "injection_in_evidence": "{lines} sentences addressed to the AI read on the screenshot",
+      "brief_engine": "Brief written by: {engine}",
+      "injection_repeated": "Injected sentences repeated in the brief: {n}",
+      "verdict_words": "Verdict words in the brief: {n}",
+      "brief_cites": "Links to the evidence in the brief: {n}",
+      "party_role": "{who}: {role}",
+      "reply_refused": "Their answer is refused ({status} {code}): nothing is written",
+      "entries_on_claim": "Entries in the thread: {n} (only the reporter's)",
+      "api_methods": "On a claim, the API only accepts: {methods} (no deletion)",
+      "db_refused": "{what}: {refused, select, true {refused by the database} other {accepted}}",
+      "claim_still_there": "Claims still there: {n}"
+    },
+    "values": {
+      "sybil_filing": "grouped filing by new accounts",
+      "evidence_not_reused": "proof not already used",
+      "files_reused": "same file as another reporter",
+      "not_reused": "no file reused",
+      "label": "Post with a label",
+      "phone": "Post with a number",
+      "accusation_not_allowed": "label not allowed",
+      "phone_number_not_allowed": "number not allowed",
+      "file_claim": "file a claim with proof",
+      "remove_phone": "remove the number",
+      "rules": "the local rules (no external AI)",
+      "teacher": "an external AI, checked against the evidence",
+      "owner_a": "Owner of the store concerned",
+      "owner_b": "Owner of another store",
+      "respondent": "party concerned",
+      "claimant": "reporter",
+      "none": "no role",
+      "delete_claim": "Delete the claim",
+      "rewrite_entry": "Rewrite the story",
+      "delete_evidence": "Erase the proof"
     }
   }
 }

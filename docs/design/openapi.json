@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "TrustLinkTN API",
-  "description": "\nEvidence-backed reporting for Tunisian online commerce. Buyers report sellers, sellers\nreport buyers; a claim is a controlled dispute thread with evidence, never an accusation.\nLookup only: no endpoint lists or browses reported people.\n\n**Auth.** `POST /api/v1/auth/otp/request` then `/otp/verify` returns an access token:\nsend it as `Authorization: Bearer <token>`. Mobile keeps the refresh token from the\nbody; web clients send `X-Client-Type: web` and get it as an httpOnly cookie instead.\nWhen the access token expires (401 `token_expired`), call `POST /api/v1/auth/refresh`.\n\n**Errors.** Every error has the same body:\n`{\"error\": {\"code\": \"...\", \"message\": \"...\", ...}}`. Apps translate the `code`; the\n`message` is English help for developers. Codes shared by many routes:\n\n- `422 invalid_input`: missing or invalid fields (`error.fields` lists `loc`, `msg`,\n  `type`; the submitted values are never echoed back).\n- `401 unauthorized` / `401 token_expired`: signed-in routes without a valid token.\n- `403 account_inactive`: the account is suspended (only its profile, its claims, the\n  right of reply and appeals stay open) or closed.\n- `403 forbidden`: staff routes (moderator / admin) called by someone else.\n- `404 not_found`: unknown id, or an object the caller may not see.\n- `409 conflict`: a double submit raced another request; reload and retry.\n- `429 rate_limited`: too many requests; `error.retry_after_seconds` and the `Retry-After`\n  header say how long to wait (the end of the current window).\n- `500 internal_error`: a bug, logged on the server.\n\nEach route's description lists the other codes it can answer.\n\n**Operation ids** are the endpoint's function name in camelCase (`fileClaim`,\n`lookupStore`): they are the generated client's function names and stay stable.\n",
+  "description": "\nEvidence-backed reporting for Tunisian online commerce. Buyers report sellers, sellers\nreport buyers; a claim is a controlled dispute thread with evidence, never an accusation.\nLookup only: no endpoint lists or browses reported people.\n\n**Auth.** `POST /api/v1/auth/otp/request` then `/otp/verify` returns an access token:\nsend it as `Authorization: Bearer <token>`. Mobile keeps the refresh token from the\nbody; web clients send `X-Client-Type: web` and get it as an httpOnly cookie instead.\nWhen the access token expires (401 `token_expired`), call `POST /api/v1/auth/refresh`.\n\n**Errors.** Every error has the same body:\n`{\"error\": {\"code\": \"...\", \"message\": \"...\", ...}}`. Apps translate the `code`; the\n`message` is English help for developers. Codes shared by many routes:\n\n- `422 invalid_input`: missing or invalid fields (`error.fields` lists `loc`, `msg`,\n  `type`; the submitted values are never echoed back).\n- `401 unauthorized` / `401 token_expired`: signed-in routes without a valid token.\n- `403 account_inactive`: the account is suspended (only its profile, its claims, the\n  right of reply and appeals stay open) or closed.\n- `403 forbidden`: staff routes (moderator / admin) called by someone else.\n- `404 not_found`: unknown id, or an object the caller may not see.\n- `409 conflict`: a double submit raced another request; reload and retry.\n- `429 rate_limited`: too many requests; `error.retry_after_seconds` and the `Retry-After`\n  header say how long to wait (the end of the current window).\n- `500 internal_error`: a bug, logged on the server.\n\nEvery response carries an `X-Request-ID` header and every error body its `request_id`: quote\nit to trace one request in the server's log (one JSON line per request, no personal data).\n\nEach route's description lists the other codes it can answer.\n\n**Operation ids** are the endpoint's function name in camelCase (`fileClaim`,\n`lookupStore`): they are the generated client's function names and stay stable.\n",
   "version": "0.1.0"
  },
  "paths": {
@@ -12,7 +12,7 @@
      "health"
     ],
     "summary": "Readiness check",
-    "description": "Readiness: Postgres (+ pgvector), Redis and object storage. Anyone can call it.\nReturns each check's result; 503 with the same body when one of them fails.",
+    "description": "Readiness: Postgres (+ pgvector), Redis and object storage. Anyone can call it.\nReturns each check's result; 503 with the same body when one of them fails. `worker`\nsays when the background worker last beat (every 3 s) and whether it is silent (longer\nthan the setting `ops_worker_silent_after_seconds`); it never changes the status.",
     "operationId": "checkHealth",
     "responses": {
      "200": {
@@ -98,6 +98,105 @@
       }
      }
     }
+   }
+  },
+  "/api/v1/client-errors": {
+   "post": {
+    "tags": [
+     "client errors"
+    ],
+    "summary": "Report a client error",
+    "description": "Anyone, no sign-in. The website and the phone app report an error they caught (a page\nthat crashed, an unhandled error). Kept for `ops_client_errors_keep_days` days and shown in\nModération › Système › Santé. Rate-limited per IP (`ops_client_errors_per_ip_per_hour`).\nErrors: `422 invalid_input` (a field too long or of the wrong shape), `429 rate_limited`.",
+    "operationId": "reportClientError",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ClientErrorIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ClientErrorOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/health/metrics": {
+   "get": {
+    "tags": [
+     "health panel"
+    ],
+    "summary": "The live health panel",
+    "description": "Staff (moderator or admin). Requests per minute, 5xx, p50 / p95 per route template over\n`ops_metrics_window_minutes`, the worker's last heartbeat (silent after\n`ops_worker_silent_after_seconds`), the outbox depth, the AI engine in use and the newest\nclient errors. Counts and timings only: no account, number, name or raw URL.\nErrors: `401 unauthorized`, `403 forbidden`.",
+    "operationId": "getHealthMetrics",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HealthPanelOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
    }
   },
   "/api/v1/auth/otp/request": {
@@ -35111,6 +35210,106 @@
      }
     }
    }
+  },
+  "/api/v1/dev/attacks": {
+   "get": {
+    "tags": [
+     "dev (demo tools)"
+    ],
+    "summary": "The abuse lab's attacks",
+    "description": "Anyone, demo tools only (APP_ENV=dev and DEMO_TOOLS on; otherwise 404). The attacks of\nthe abuse lab, in order, with the defence each one meets and the test that proves it.",
+    "operationId": "listDevAttacks",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/AttackKindOut"
+         },
+         "type": "array",
+         "title": "Response Listdevattacks"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/dev/attacks/{kind}": {
+   "post": {
+    "tags": [
+     "dev (demo tools)"
+    ],
+    "summary": "Run one attack of the lab",
+    "description": "Anyone, demo tools only. Runs one attack through the real services (sign-ups, claims,\nthe automatic checks, the watcher, the community filter, the lookup limit, the brief, the\nthread rules, the database guards) with invented accounts and stores, returns the facts\neach defence recorded, then rolls everything back: the demo world is left as it was.\nErrors: `404 attack_not_found`.",
+    "operationId": "runDevAttack",
+    "parameters": [
+     {
+      "name": "kind",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "pattern": "^[a-z_]{3,32}$",
+       "title": "Kind"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AttackOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -36351,6 +36550,54 @@
      "macro_f1"
     ],
     "title": "AiComparedOut"
+   },
+   "AiEngineOut": {
+    "properties": {
+     "ai_enabled": {
+      "type": "boolean",
+      "title": "Ai Enabled"
+     },
+     "external_enabled": {
+      "type": "boolean",
+      "title": "External Enabled"
+     },
+     "configured": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Configured"
+     },
+     "engine": {
+      "type": "string",
+      "enum": [
+       "external",
+       "internal"
+      ],
+      "title": "Engine"
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Provider"
+     }
+    },
+    "type": "object",
+    "required": [
+     "ai_enabled",
+     "external_enabled",
+     "configured",
+     "engine",
+     "provider"
+    ],
+    "title": "AiEngineOut",
+    "description": "Which engine answers the AI tasks now: an external provider (its name) or the internal\nmodels and rules. Never a key."
    },
    "AiEvidenceNoteOut": {
     "properties": {
@@ -39471,6 +39718,114 @@
      "title"
     ],
     "title": "AssistantSourceOut"
+   },
+   "AttackFactOut": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "params": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "object",
+      "title": "Params"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "params"
+    ],
+    "title": "AttackFactOut",
+    "description": "One fact the real services recorded during the attack (a code and its numbers)."
+   },
+   "AttackKindOut": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "defence": {
+      "type": "string",
+      "title": "Defence"
+     },
+     "test": {
+      "type": "string",
+      "title": "Test"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "defence",
+     "test"
+    ],
+    "title": "AttackKindOut",
+    "description": "An attack the lab can run, the defence it meets and its test."
+   },
+   "AttackOut": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "defence": {
+      "type": "string",
+      "title": "Defence"
+     },
+     "stopped": {
+      "type": "boolean",
+      "title": "Stopped"
+     },
+     "facts": {
+      "items": {
+       "$ref": "#/components/schemas/AttackFactOut"
+      },
+      "type": "array",
+      "title": "Facts"
+     },
+     "test": {
+      "type": "string",
+      "title": "Test",
+      "description": "the pytest that runs the same scenario"
+     },
+     "rolled_back": {
+      "type": "boolean",
+      "title": "Rolled Back",
+      "description": "true: nothing the attack wrote is left"
+     },
+     "ms": {
+      "type": "integer",
+      "title": "Ms"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "defence",
+     "stopped",
+     "facts",
+     "test",
+     "rolled_back",
+     "ms"
+    ],
+    "title": "AttackOut",
+    "description": "What an attack tried, the defence that met it and the facts it left, before the whole\nattack was rolled back."
    },
    "AudienceActionOut": {
     "properties": {
@@ -45312,6 +45667,213 @@
     ],
     "title": "ClassifyIn"
    },
+   "ClientErrorIn": {
+    "properties": {
+     "source": {
+      "type": "string",
+      "enum": [
+       "web",
+       "app"
+      ],
+      "title": "Source"
+     },
+     "context": {
+      "type": "string",
+      "pattern": "^[a-z_]{2,24}$",
+      "title": "Context",
+      "description": "where it was caught: global_error, page_error, boundary, app_global..."
+     },
+     "message": {
+      "type": "string",
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Message"
+     },
+     "stack": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 4000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stack",
+      "description": "the top of the stack"
+     },
+     "route": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Route",
+      "description": "a route template"
+     },
+     "build": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 64
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Build"
+     },
+     "request_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9._-]{8,64}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Request Id",
+      "description": "the request id of the failed API call, when there was one"
+     }
+    },
+    "type": "object",
+    "required": [
+     "source",
+     "context",
+     "message"
+    ],
+    "title": "ClientErrorIn",
+    "description": "An error the website or the phone app met. Never personal data: the route is a\ntemplate (`/disputes/:id`), numbers, e-mails, tokens and query strings are removed again\non the server."
+   },
+   "ClientErrorOut": {
+    "properties": {
+     "recorded": {
+      "type": "boolean",
+      "title": "Recorded",
+      "default": true
+     },
+     "id": {
+      "type": "string",
+      "title": "Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id"
+    ],
+    "title": "ClientErrorOut",
+    "description": "The report was kept."
+   },
+   "ClientErrorRowOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "At"
+     },
+     "source": {
+      "type": "string",
+      "title": "Source"
+     },
+     "context": {
+      "type": "string",
+      "title": "Context"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "stack": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stack"
+     },
+     "route": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Route"
+     },
+     "build": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Build"
+     },
+     "request_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Request Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "at",
+     "source",
+     "context",
+     "message",
+     "stack",
+     "route",
+     "build",
+     "request_id"
+    ],
+    "title": "ClientErrorRowOut",
+    "description": "An error reported by the website or the app, already scrubbed of numbers and e-mails."
+   },
+   "ClientErrorsOut": {
+    "properties": {
+     "last_24h": {
+      "type": "integer",
+      "title": "Last 24H"
+     },
+     "recent": {
+      "items": {
+       "$ref": "#/components/schemas/ClientErrorRowOut"
+      },
+      "type": "array",
+      "title": "Recent"
+     }
+    },
+    "type": "object",
+    "required": [
+     "last_24h",
+     "recent"
+    ],
+    "title": "ClientErrorsOut",
+    "description": "Client errors: the count of the last 24 h and the newest ones."
+   },
    "ClosePriceOut": {
     "properties": {
      "product_id": {
@@ -50741,6 +51303,41 @@
     ],
     "title": "GuideOut"
    },
+   "HealthPanelOut": {
+    "properties": {
+     "generated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Generated At"
+     },
+     "traffic": {
+      "$ref": "#/components/schemas/TrafficOut"
+     },
+     "worker": {
+      "$ref": "#/components/schemas/WorkerReport"
+     },
+     "outbox": {
+      "$ref": "#/components/schemas/OutboxOut"
+     },
+     "ai": {
+      "$ref": "#/components/schemas/AiEngineOut"
+     },
+     "client_errors": {
+      "$ref": "#/components/schemas/ClientErrorsOut"
+     }
+    },
+    "type": "object",
+    "required": [
+     "generated_at",
+     "traffic",
+     "worker",
+     "outbox",
+     "ai",
+     "client_errors"
+    ],
+    "title": "HealthPanelOut",
+    "description": "Everything the Santé part of Modération › Système shows."
+   },
    "HealthReport": {
     "properties": {
      "status": {
@@ -50757,6 +51354,16 @@
       },
       "type": "object",
       "title": "Checks"
+     },
+     "worker": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/WorkerReport"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "type": "object",
@@ -58469,6 +59076,31 @@
     ],
     "title": "MessageRemoveOut"
    },
+   "MinuteOut": {
+    "properties": {
+     "at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "At"
+     },
+     "count": {
+      "type": "integer",
+      "title": "Count"
+     },
+     "errors_5xx": {
+      "type": "integer",
+      "title": "Errors 5Xx"
+     }
+    },
+    "type": "object",
+    "required": [
+     "at",
+     "count",
+     "errors_5xx"
+    ],
+    "title": "MinuteOut",
+    "description": "One minute of requests: how many, how many ended in a server error (5xx)."
+   },
    "ModAuthorOut": {
     "properties": {
      "user_id": {
@@ -63424,6 +64056,37 @@
      "code"
     ],
     "title": "OtpVerifyIn"
+   },
+   "OutboxOut": {
+    "properties": {
+     "waiting": {
+      "type": "integer",
+      "title": "Waiting"
+     },
+     "failing": {
+      "type": "integer",
+      "title": "Failing"
+     },
+     "oldest_waiting_seconds": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Oldest Waiting Seconds"
+     }
+    },
+    "type": "object",
+    "required": [
+     "waiting",
+     "failing",
+     "oldest_waiting_seconds"
+    ],
+    "title": "OutboxOut",
+    "description": "The background work queue: jobs waiting for the worker and jobs whose last try failed."
    },
    "OutcomeDescriptionsIn": {
     "properties": {
@@ -74640,6 +75303,54 @@
      "role"
     ],
     "title": "RoleIn"
+   },
+   "RouteOut": {
+    "properties": {
+     "route": {
+      "type": "string",
+      "title": "Route"
+     },
+     "count": {
+      "type": "integer",
+      "title": "Count"
+     },
+     "errors_5xx": {
+      "type": "integer",
+      "title": "Errors 5Xx"
+     },
+     "p50_ms": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "P50 Ms"
+     },
+     "p95_ms": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "P95 Ms"
+     }
+    },
+    "type": "object",
+    "required": [
+     "route",
+     "count",
+     "errors_5xx",
+     "p50_ms",
+     "p95_ms"
+    ],
+    "title": "RouteOut",
+    "description": "One route template (never a raw path): requests, server errors and timings. p50 and p95\nare the upper bound of the latency bucket they fall in (`buckets_ms`); null above the last."
    },
    "SanctionIn": {
     "properties": {
@@ -86300,6 +87011,78 @@
     ],
     "title": "ToursOut"
    },
+   "TrafficOut": {
+    "properties": {
+     "window_minutes": {
+      "type": "integer",
+      "title": "Window Minutes"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "errors_5xx": {
+      "type": "integer",
+      "title": "Errors 5Xx"
+     },
+     "p50_ms": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "P50 Ms"
+     },
+     "p95_ms": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "P95 Ms"
+     },
+     "buckets_ms": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Buckets Ms"
+     },
+     "per_minute": {
+      "items": {
+       "$ref": "#/components/schemas/MinuteOut"
+      },
+      "type": "array",
+      "title": "Per Minute"
+     },
+     "routes": {
+      "items": {
+       "$ref": "#/components/schemas/RouteOut"
+      },
+      "type": "array",
+      "title": "Routes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "window_minutes",
+     "total",
+     "errors_5xx",
+     "p50_ms",
+     "p95_ms",
+     "buckets_ms",
+     "per_minute",
+     "routes"
+    ],
+    "title": "TrafficOut",
+    "description": "The API's requests over the window, from rolling per-minute counters kept 24 h."
+   },
    "TranslateIn": {
     "properties": {
      "text": {
@@ -87536,6 +88319,49 @@
     "title": "WhyReasonOut",
     "description": "One fact that explains why a dispute is in the feed. Never a rank, never a\nrecommendation: the app words it from the code and the values."
    },
+   "WorkerReport": {
+    "properties": {
+     "last_seen_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Seen At"
+     },
+     "seconds_ago": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seconds Ago"
+     },
+     "silent": {
+      "type": "boolean",
+      "title": "Silent"
+     },
+     "silent_after_seconds": {
+      "type": "integer",
+      "title": "Silent After Seconds"
+     }
+    },
+    "type": "object",
+    "required": [
+     "last_seen_at",
+     "seconds_ago",
+     "silent",
+     "silent_after_seconds"
+    ],
+    "title": "WorkerReport"
+   },
    "WriteReviewIn": {
     "properties": {
      "stars": {
@@ -87755,6 +88581,14 @@
   {
    "name": "internal: identity",
    "description": "Internal/dev identity graph tools. Need the `X-Internal-Key` header; 404 when INTERNAL_API_KEY is empty."
+  },
+  {
+   "name": "health panel",
+   "description": "Staff: the live Santé panel (requests per minute, 5xx, p50 / p95 per route template, the worker's heartbeat, the outbox depth, the AI engine, client errors). Counts and timings only."
+  },
+  {
+   "name": "client errors",
+   "description": "The website and the phone app report the errors they catch. No sign-in, rate-limited per IP, scrubbed of numbers, e-mails and query strings."
   },
   {
    "name": "dev (demo tools)",

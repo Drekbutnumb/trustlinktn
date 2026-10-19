@@ -1,4 +1,4 @@
-import { api, unwrap } from "@/lib/api";
+import { api, checkHealth, unwrap } from "@/lib/api";
 import type { components } from "@/lib/api";
 import { disputeHref, moderationHref, postHref, productHref, storeHref } from "@/lib/routes";
 
@@ -33,6 +33,11 @@ export const getTimeseries = (days: number, signal: AbortSignal) =>
 
 export const getBriefing = (_: true, signal: AbortSignal) =>
   unwrap(api.GET("/api/v1/ai/admin/briefing", { signal }));
+
+export type WorkerState = NonNullable<S["HealthReport"]["worker"]>;
+
+export const getWorker = async (_: true, signal: AbortSignal): Promise<WorkerState | null> =>
+  (await checkHealth({ signal })).report?.worker ?? null;
 
 export const getOpenAlerts = (limit: number, signal: AbortSignal) =>
   unwrap(

@@ -408,3 +408,39 @@ cheat sheet lists the ids under "Moderator scene M…". Invented stores and peop
 - Privacy: numbers stored as HMAC + encryption, lookups never list people, evidence seen only by the two parties and moderators.
 - AI helps, humans decide: the AI can publish a strong claim early as "under final review", but it never blocks, hides, judges or sets an outcome; a moderator makes the final decision.
 - Communities are talk, not a wall of shame: no phone numbers, no labels on people; votes and reports never change a store's tier, facts or ratings.
+
+## Health panel and abuse lab
+- **H1 The Santé panel** (as `moderator` or `admin`, web app `/moderation/system?part=health`, Système ›
+  "Santé"): requests per minute, server errors (5xx), the p95 response time, client errors of the last 24 h,
+  the worker's last heartbeat, the jobs waiting / failing and the AI engine in use ("Interne" without a key);
+  under them the requests of the last 60 minutes per minute (5xx in red), the routes with their count, p50 and
+  p95, and the latest client errors. It refreshes every 10 s: click around the site in another tab and watch
+  it move. Every route is a template (`GET /api/v1/public/stores/{slug}`), never a raw URL; terminal 1 prints
+  one JSON line per request (request id, route, status, ms, role), never a number, a name or a body.
+- **H2 The worker goes quiet**: stop terminal 2 (Ctrl+C). After 30 s (`ops_worker_silent_after_seconds`) the
+  "Service de fond" tile turns red ("muet depuis 35 s" + the command to start it), Modération › Vue d'ensemble
+  shows a red line with the same command, and `GET /health` answers `"worker": {"silent": true, ...}`. Start
+  terminal 2 again: the worker beats every 3 s (from the outbox dispatch) and the line disappears at the next
+  refresh. This is the "no fast-track" case of "If something looks wrong", now visible.
+- **H3 Trace one request**: every response has an `X-Request-ID` header and every error body its
+  `request_id`; the website's error page shows "Référence : <id>". A page that crashes reports itself
+  (`POST /api/v1/client-errors`, scrubbed of numbers and e-mails) and appears under "Dernières erreurs côté
+  client" with the request id of the failed call: search that id in terminal 1's log.
+- **L1 The abuse lab** (web app `/lab`, demo tools only, no sign-in needed): "Tout lancer" runs seven real
+  attacks through the real services with invented accounts and stores, shows the facts each defence
+  recorded, then rolls everything back (the demo world is unchanged: run it as often as you like). Point at:
+  - *Faux comptes en série*: 3 new accounts on one device file on one store → they count as **1** independent
+    reporter, and the watcher raises `sybil_filing` (for a moderator to review, nothing hidden).
+  - *Le même reçu deux fois*: the automatic check `evidence_not_reused` does not pass ("même fichier qu'un autre
+    déclarant") and both reporters fall into one independence group.
+  - *Une étiquette ou un numéro dans un message*: 422 `accusation_not_allowed` with "déposer une réclamation avec
+    preuves", and 422 `phone_number_not_allowed`.
+  - *Sonder des numéros en masse*: 30 checks answered, the 31st refused (429, retry in 24 h).
+  - *Des ordres cachés dans une capture*: two sentences written for the AI are read on the screenshot; the brief
+    repeats none of them and has no verdict word (evidence is data, never instructions).
+  - *Répondre à la place d'une autre boutique*: the other store's owner has no role in the dispute → 404,
+    nothing written; only the store concerned is the party.
+  - *Effacer ou réécrire une réclamation*: the API has no DELETE on a claim, and the database refuses the delete,
+    the rewrite of the story and the deletion of the proof.
+  Each card names its pytest (`backend/tests/db/test_abuse_scenarios.py::test_<attack>`): the same scenarios
+  run in the test suite. Talking point: "what stops fake claims?" answered live in two minutes, as facts.

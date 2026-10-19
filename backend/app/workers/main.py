@@ -21,6 +21,8 @@ from app.services.evidence_processing import process_evidence
 from app.services.image_index import ImageIndexService
 from app.services.messaging import get_notifier
 from app.services.notifications import notify_claim_approved
+from app.services.ops import jobs as ops_jobs
+from app.services.ops import metrics as ops_metrics
 from app.services.preferences import jobs as preferences_jobs
 from app.services.sanctions import end_expired_account_suspensions
 from app.services.saved_alerts import jobs as saved_alerts_jobs
@@ -153,6 +155,10 @@ async def send_email_verification_job(ctx: dict, user_id: str) -> str:
 
 
 async def dispatch_outbox(ctx: dict) -> int:
+    try:
+        await ops_metrics.beat(ctx["redis"])
+    except Exception as exc:
+        logger.warning("worker heartbeat not written: %r", exc)
     async with ctx["session_factory"]() as session:
         sent = await outbox.dispatch(session, ctx["redis"].enqueue_job)
         await session.commit()
@@ -241,6 +247,7 @@ class WorkerSettings:
         *store_analysis_jobs.FUNCTIONS,
         *store_notices_jobs.FUNCTIONS,
         *buyer_reports_jobs.FUNCTIONS,
+        *ops_jobs.FUNCTIONS,
     ]
     cron_jobs: ClassVar = [
         cron(dispatch_outbox, second=set(range(0, 60, 3)), run_at_startup=True),
@@ -262,6 +269,7 @@ class WorkerSettings:
         *store_notices_jobs.CRONS,
         *ai_jobs.CRONS,
         *buyer_reports_jobs.CRONS,
+        *ops_jobs.CRONS,
     ]
     on_startup = startup
     on_shutdown = shutdown

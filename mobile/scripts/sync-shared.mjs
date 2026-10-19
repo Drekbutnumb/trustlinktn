@@ -9,6 +9,7 @@ const CHECK = process.argv.includes("--check");
 
 const FILES = [
   "src/components/ui/icons.ts",
+  "src/lib/api/client-errors.ts",
   "src/lib/api/dev.ts",
   "src/lib/api/errors.ts",
   "src/lib/api/frame.ts",

@@ -105,6 +105,11 @@ export class ApiError extends Error {
     return this.status === 404;
   }
 
+  get requestId(): string | null {
+    const value = this.details.request_id;
+    return typeof value === "string" && value ? value : null;
+  }
+
   fieldErrors(): Record<string, string> {
     const out: Record<string, string> = {};
     for (const f of this.fields) {

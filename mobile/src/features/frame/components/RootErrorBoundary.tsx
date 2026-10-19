@@ -1,9 +1,11 @@
 import type { ErrorBoundaryProps } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useEffect } from "react";
 import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { I18nProvider, useAppLocale } from "@/lib/i18n";
+import { reportAppError } from "@/lib/report-error";
 import { ThemeProvider, useTheme } from "@/theme";
 
 import { goHome } from "../navigation";
@@ -22,6 +24,7 @@ export function RootErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 }
 
 function RootError({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => reportAppError("app_boundary", error), [error]);
   const t = useTheme();
   const { rtl } = useAppLocale();
   return (
@@ -38,6 +41,7 @@ function RootError({ error, retry }: ErrorBoundaryProps) {
 }
 
 export function LayoutErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => reportAppError("app_boundary", error), [error]);
   return (
     <ErrorScreen
       error={error}

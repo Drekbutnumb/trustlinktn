@@ -46,6 +46,7 @@ class Settings(BaseSettings):
     )
 
     demo_tools: bool = True
+    request_log: bool = True
 
     jwt_secret: SecretStr
     access_token_ttl_minutes: int = 15

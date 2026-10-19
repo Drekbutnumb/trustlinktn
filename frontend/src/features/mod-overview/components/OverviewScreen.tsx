@@ -9,7 +9,7 @@ import { isStaff, ModerationFrame, refreshModCounts } from "@/features/shell";
 import { usePathname, useRouter } from "@/i18n";
 import { ApiError, useMe } from "@/lib/api";
 
-import { getBriefing, getMyWork, getOpenAlerts, getStats } from "../api";
+import { getBriefing, getMyWork, getOpenAlerts, getStats, getWorker } from "../api";
 import { PARTS, type PartId, parsePart, REFRESH_MS, totalWaiting } from "../data";
 import { readySummaries, useNow, useQueues, useResource, useShortcuts, type Slot } from "../hooks";
 import { Hero } from "./Hero";
@@ -19,6 +19,7 @@ import { QueueBoard } from "./QueueBoard";
 import { Since, useHelpKeys } from "./Shortcuts";
 import { SystemCard } from "./SystemCard";
 import { WatchCard } from "./WatchCard";
+import { WorkerLine } from "./WorkerLine";
 
 const ALERTS_SHOWN = 20;
 
@@ -58,6 +59,7 @@ export function OverviewScreen() {
   const stats: Slot<Awaited<ReturnType<typeof getStats>>> = staff && !admin ? ADMIN_ONLY : asked;
   const briefing = useResource(getBriefing, true, round, staff);
   const alerts = useResource(getOpenAlerts, ALERTS_SHOWN, round, staff);
+  const worker = useResource(getWorker, true, round, staff);
 
   const setPart = useCallback(
     (p: string) => {
@@ -117,6 +119,7 @@ export function OverviewScreen() {
       }}
     >
       <div className="flex flex-col gap-6" data-testid="mod-overview" data-part={part}>
+        <WorkerLine worker={worker} />
         {part === "today" ? (
           <>
             <Hero

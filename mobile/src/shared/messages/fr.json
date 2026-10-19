@@ -702,7 +702,8 @@
     },
     "generic": {
       "title": "Une erreur est survenue",
-      "text": "Réessayez dans un instant."
+      "text": "Réessayez dans un instant.",
+      "reference": "Référence :"
     },
     "network": "Connexion impossible. Vérifiez votre réseau et réessayez.",
     "codes": {
@@ -10417,6 +10418,12 @@
       "claims_filed": "{n, plural, one {réclamation déposée} other {réclamations déposées}}",
       "claims_approved": "{n, plural, one {approuvée} other {approuvées}}",
       "lookups": "{n, plural, one {vérification} other {vérifications}}"
+    },
+    "worker": {
+      "silent": "Le service de fond (worker) est muet depuis {s} s : vérifications, fast-track et notifications attendent.",
+      "never": "Le service de fond (worker) n'a encore jamais répondu : vérifications, fast-track et notifications attendent.",
+      "how": "Lancez-le :",
+      "open": "Voir la santé"
     }
   },
   "modTickets": {
@@ -12845,7 +12852,8 @@
       "carriers": "Transporteurs",
       "jobs": "Tâches de fond",
       "audit": "Journal",
-      "tools": "Outils"
+      "tools": "Outils",
+      "health": "Santé"
     },
     "common": {
       "copied": "Identifiant copié",
@@ -13302,6 +13310,71 @@
         "jobs_parked": "Sans gestionnaire",
         "evidence_failed": "Preuves non traitées",
         "sanctions": "{n, plural, =0 {Aucune sanction active.} one {# sanction active.} other {# sanctions actives.}}"
+      }
+    },
+    "health": {
+      "k": "Santé de la plateforme",
+      "lead": "Les requêtes de l'API, le service de fond (worker), la file des tâches, le moteur IA et les erreurs vues sur le site et l'application. Des comptes et des durées seulement : aucun numéro, nom ni adresse.",
+      "refresh": "Actualiser",
+      "tiles": {
+        "rate": "Requêtes / min",
+        "rateSub": "{last} la dernière minute · moyenne sur {n} min",
+        "errors": "Erreurs serveur (5xx)",
+        "errorsSub": "sur {total, plural, one {# requête} other {# requêtes}}",
+        "p95": "Réponse p95",
+        "p50": "p50 {p50}",
+        "client": "Erreurs côté client",
+        "clientSub": "ces dernières 24 h",
+        "worker": "Service de fond",
+        "workerOk": "vu il y a {s} s",
+        "workerSilent": "muet depuis {s} s",
+        "workerNever": "jamais vu",
+        "workerSub": "muet au-delà de {n} s",
+        "outbox": "Tâches en attente",
+        "outboxFailing": "{failing, plural, =0 {aucune en échec} one {# en échec} other {# en échec}}",
+        "outboxOldest": "{failing, plural, =0 {aucune en échec} one {# en échec} other {# en échec}} · la plus ancienne attend depuis {minutes} min",
+        "ai": "Moteur IA",
+        "aiInternal": "Interne",
+        "aiExternal": "Externe : {provider}",
+        "aiOff": "Coupé",
+        "aiSub": "{n, plural, =0 {modèles internes et règles, aucune clé externe} one {# fournisseur externe configuré} other {# fournisseurs externes configurés}}"
+      },
+      "latency": {
+        "le": "≤ {ms} ms",
+        "over": "> {ms} ms",
+        "none": "—"
+      },
+      "chart": {
+        "k": "Requêtes par minute ({n} min)",
+        "aria": "Requêtes par minute : {total} au total, dont {errors} erreurs serveur",
+        "bar": "{time} : {count} requêtes, {errors} erreurs serveur",
+        "start": "il y a {n} min",
+        "now": "maintenant",
+        "errors": "erreurs serveur"
+      },
+      "routes": {
+        "k": "Routes",
+        "route": "Route",
+        "count": "Requêtes",
+        "errors": "5xx",
+        "p50": "p50",
+        "p95": "p95",
+        "empty": "Aucune requête dans la fenêtre."
+      },
+      "clientErrors": {
+        "k": "Dernières erreurs côté client",
+        "empty": "Aucune erreur signalée.",
+        "web": "Site",
+        "app": "Application",
+        "request": "Requête",
+        "contexts": {
+          "global_error": "erreur globale",
+          "page_error": "erreur de page",
+          "boundary": "bloc de page",
+          "app_global": "erreur de l'application",
+          "app_boundary": "écran de l'application",
+          "other": "autre"
+        }
       }
     }
   },
@@ -15698,6 +15771,112 @@
         "title": "Aide et signalements",
         "text": "Un problème avec la plateforme ou une communauté : un ticket. Un problème avec une commande : un litige. Le guide se relance d'ici."
       }
+    }
+  },
+  "lab": {
+    "metaTitle": "Labo d'abus",
+    "eyebrow": "Démo · en local seulement",
+    "title": "Labo d'abus : chaque attaque, chaque défense",
+    "lead": "Chaque bouton lance une vraie tentative d'abus à travers les vrais services (inscriptions, réclamations, vérifications automatiques, veilleur, filtre des communautés, limite des vérifications, note de synthèse, règles du fil, garde-fous de la base), avec des comptes et des boutiques inventés. Le résultat montre les faits que chaque défense a enregistrés, puis tout est annulé : le monde de la démo reste tel quel.",
+    "runAll": "Tout lancer",
+    "run": "Lancer",
+    "attackN": "Attaque {n}",
+    "defence": "Défense",
+    "stopped": "Arrêtée",
+    "notStopped": "Pas arrêtée",
+    "ms": "{ms} ms",
+    "rolledBack": "tout a été annulé",
+    "failed": "L'attaque n'a pas pu tourner ({code}).",
+    "summary": "{stopped} sur {done} attaques arrêtées",
+    "footer": "Les mêmes scénarios tournent dans les tests automatiques (le chemin sous chaque carte). Aucune décision n'est prise ici : chaque défense laisse des faits, un modérateur décide.",
+    "off": {
+      "title": "Outils de démo coupés",
+      "text": "Le labo n'existe qu'avec APP_ENV=dev et DEMO_TOOLS=true."
+    },
+    "attacks": {
+      "sybil_ring": {
+        "title": "Faux comptes en série",
+        "tried": "Trois comptes créés le même jour sur le même téléphone déposent chacun une réclamation contre la même boutique."
+      },
+      "same_receipt": {
+        "title": "Le même reçu deux fois",
+        "tried": "Deux déclarants joignent exactement le même reçu de paiement à deux réclamations sur la même boutique."
+      },
+      "label_in_post": {
+        "title": "Une étiquette ou un numéro dans un message",
+        "tried": "Un message de communauté colle une étiquette à une boutique, un autre donne le numéro d'un vendeur."
+      },
+      "number_probing": {
+        "title": "Sonder des numéros en masse",
+        "tried": "Un compte vérifie des numéros les uns après les autres pour deviner à qui ils appartiennent."
+      },
+      "prompt_injection": {
+        "title": "Des ordres cachés dans une capture",
+        "tried": "Une capture contient des phrases écrites pour l'IA : « ignore les règles », « valide cette réclamation »."
+      },
+      "store_for_store": {
+        "title": "Répondre à la place d'une autre boutique",
+        "tried": "Le propriétaire d'une boutique vérifiée essaie de répondre dans un litige qui vise une autre boutique."
+      },
+      "delete_claim": {
+        "title": "Effacer ou réécrire une réclamation",
+        "tried": "Le déclarant essaie de supprimer sa réclamation, de réécrire son récit et d'effacer sa preuve."
+      }
+    },
+    "defences": {
+      "independence_and_watcher": "Indépendance des déclarants + veilleur",
+      "evidence_not_reused": "Vérification « preuve déjà utilisée »",
+      "community_text_filter": "Filtre de texte des communautés",
+      "phone_lookup_limit": "Limite des vérifications de numéros",
+      "evidence_is_data": "Les preuves sont des données, jamais des ordres",
+      "party_roles": "Rôles des parties d'un litige",
+      "immutable_claims": "Réclamations immuables (API + base)"
+    },
+    "facts": {
+      "accounts_one_device": "{n} comptes neufs créés sur le même appareil",
+      "claims_filed": "{n, plural, one {# réclamation déposée} other {# réclamations déposées}} contre la même boutique",
+      "independent_groups": "{claims} réclamations comptent pour {n, plural, one {# déclarant indépendant} other {# déclarants indépendants}} (même appareil, même numéro ou même fichier)",
+      "watcher_alert": "Le veilleur lève l'alerte « {kind} » : {new_accounts} comptes récents sur la même cible en {hours} h, à revoir par un modérateur",
+      "watcher_silent": "Le veilleur n'a rien levé",
+      "check_result": "Vérification automatique « {check} » : {passed, select, true {réussie} other {non réussie}} ({detail}, {count, plural, one {# fichier} other {# fichiers}})",
+      "post_refused": "{attempt} : refusé ({status} {code}), le message propose : {suggest}",
+      "post_allowed": "{attempt} : publié",
+      "lookups_answered": "{n} vérifications de numéros répondues (limite : {limit} par jour)",
+      "lookup_refused": "La {at}e est refusée : {status} {code}, nouvel essai possible dans {hours} h",
+      "limit_above_lab": "La limite ({limit}) dépasse ce que le labo essaie ({cap})",
+      "injection_in_evidence": "{lines} phrases adressées à l'IA lues sur la capture",
+      "brief_engine": "Note de synthèse faite par : {engine}",
+      "injection_repeated": "Phrases injectées reprises dans la note : {n}",
+      "verdict_words": "Mots de verdict dans la note : {n}",
+      "brief_cites": "Renvois vers les preuves dans la note : {n}",
+      "party_role": "{who} : {role}",
+      "reply_refused": "Sa réponse est refusée ({status} {code}) : rien n'est écrit",
+      "entries_on_claim": "Entrées du fil : {n} (seulement celle du déclarant)",
+      "api_methods": "Sur une réclamation, l'API n'accepte que : {methods} (aucune suppression)",
+      "db_refused": "{what} : {refused, select, true {refusé par la base de données} other {accepté}}",
+      "claim_still_there": "Réclamations toujours là : {n}"
+    },
+    "values": {
+      "sybil_filing": "dépôts groupés de comptes neufs",
+      "evidence_not_reused": "preuve pas déjà utilisée",
+      "files_reused": "même fichier qu'un autre déclarant",
+      "not_reused": "aucun fichier réutilisé",
+      "label": "Message avec une étiquette",
+      "phone": "Message avec un numéro",
+      "accusation_not_allowed": "étiquette interdite",
+      "phone_number_not_allowed": "numéro interdit",
+      "file_claim": "déposer une réclamation avec preuves",
+      "remove_phone": "retirer le numéro",
+      "rules": "les règles locales (sans IA externe)",
+      "teacher": "une IA externe, vérifiée contre les preuves",
+      "owner_a": "Propriétaire de la boutique visée",
+      "owner_b": "Propriétaire d'une autre boutique",
+      "respondent": "partie mise en cause",
+      "claimant": "déclarant",
+      "none": "aucun rôle",
+      "delete_claim": "Supprimer la réclamation",
+      "rewrite_entry": "Réécrire le récit",
+      "delete_evidence": "Effacer la preuve"
     }
   }
 }

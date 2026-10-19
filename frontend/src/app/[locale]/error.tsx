@@ -5,6 +5,7 @@ import { useEffect } from "react";
 
 import { Button, ErrorFallback } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
+import { reportWebError } from "@/lib/report-error";
 import { ROUTES } from "@/lib/routes";
 
 export default function LocaleError({
@@ -21,6 +22,7 @@ export default function LocaleError({
 
   useEffect(() => {
     console.error(error);
+    reportWebError("page_error", error);
   }, [error]);
 
   return (
@@ -33,6 +35,7 @@ export default function LocaleError({
         retryLabel={tActions("retry")}
         onRetry={retry ?? reset}
         error={error}
+        referenceLabel={t("reference")}
         actions={
           <Button asChild variant="outline" size="lg">
             <Link href={ROUTES.landing}>{tActions("backHome")}</Link>

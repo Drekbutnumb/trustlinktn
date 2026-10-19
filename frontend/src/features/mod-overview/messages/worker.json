@@ -1,0 +1,32 @@
+{
+  "fr": {
+    "modOverview": {
+      "worker": {
+        "silent": "Le service de fond (worker) est muet depuis {s} s : vérifications, fast-track et notifications attendent.",
+        "never": "Le service de fond (worker) n'a encore jamais répondu : vérifications, fast-track et notifications attendent.",
+        "how": "Lancez-le :",
+        "open": "Voir la santé"
+      }
+    }
+  },
+  "ar": {
+    "modOverview": {
+      "worker": {
+        "silent": "الخدمة الخلفية (worker) صامتة منذ {s} ث: التحقّقات والمسار السريع والإشعارات في الانتظار.",
+        "never": "الخدمة الخلفية (worker) لم تستجب بعد: التحقّقات والمسار السريع والإشعارات في الانتظار.",
+        "how": "شغّلها:",
+        "open": "عرض الصحة"
+      }
+    }
+  },
+  "en": {
+    "modOverview": {
+      "worker": {
+        "silent": "The background worker has been silent for {s} s: checks, fast-track and notifications are waiting.",
+        "never": "The background worker has not answered yet: checks, fast-track and notifications are waiting.",
+        "how": "Start it:",
+        "open": "See health"
+      }
+    }
+  }
+}

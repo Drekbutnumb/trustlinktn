@@ -13,6 +13,7 @@ from app.api.v1 import (
     account,
     account_data,
     admin,
+    admin_health,
     admin_lookups,
     admin_products,
     admin_staff,
@@ -25,6 +26,7 @@ from app.api.v1 import (
     checks,
     claim_drafts,
     claims,
+    client_errors,
     commerce,
     community,
     community_feed,
@@ -78,6 +80,11 @@ from app.api.v1 import (
 )
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
+from app.core.observability import (
+    REQUEST_ID_HEADER,
+    RequestObservability,
+    configure_request_log,
+)
 from app.db import engine
 from app.redis_client import create_redis
 from app.storage import create_s3_client
@@ -118,6 +125,9 @@ When the access token expires (401 `token_expired`), call `POST /api/v1/auth/ref
 - `429 rate_limited`: too many requests; `error.retry_after_seconds` and the `Retry-After`
   header say how long to wait (the end of the current window).
 - `500 internal_error`: a bug, logged on the server.
+
+Every response carries an `X-Request-ID` header and every error body its `request_id`: quote
+it to trace one request in the server's log (one JSON line per request, no personal data).
 
 Each route's description lists the other codes it can answer.
 
@@ -342,6 +352,17 @@ OPENAPI_TAGS = [
         "404 when INTERNAL_API_KEY is empty.",
     },
     {
+        "name": "health panel",
+        "description": "Staff: the live Santé panel (requests per minute, 5xx, p50 / p95 per "
+        "route template, the worker's heartbeat, the outbox depth, the AI engine, client errors). "
+        "Counts and timings only.",
+    },
+    {
+        "name": "client errors",
+        "description": "The website and the phone app report the errors they catch. No sign-in, "
+        "rate-limited per IP, scrubbed of numbers, e-mails and query strings.",
+    },
+    {
         "name": "dev (demo tools)",
         "description": "Live demo helpers. Only with APP_ENV=dev and DEMO_TOOLS on "
         "(otherwise 404 and hidden from this document).",
@@ -400,14 +421,19 @@ app = FastAPI(
     lifespan=lifespan,
 )
 install_error_handlers(app)
+configure_request_log()
+app.add_middleware(RequestObservability, log=get_settings().request_log)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_settings().cors_origin_list,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=[REQUEST_ID_HEADER],
 )
 app.include_router(health.router)
+app.include_router(client_errors.router)
+app.include_router(admin_health.router)
 app.include_router(auth.router)
 app.include_router(auth_email.router)
 app.include_router(me.router)

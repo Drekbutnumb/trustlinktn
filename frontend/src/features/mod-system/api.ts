@@ -21,6 +21,7 @@ export type AuditRow = S["AuditOut"];
 export type Stats = S["StatsOut"];
 export type AdminUser = S["UserOut"];
 export type Reference = S["ReferenceOut"];
+export type HealthPanel = S["HealthPanelOut"];
 export type JobStateParam = "all" | "waiting" | "parked" | "failing";
 
 export const listSettings = (signal?: AbortSignal) =>
@@ -95,6 +96,9 @@ export const retryJob = (id: string) =>
 
 export const getStats = (signal?: AbortSignal) =>
   unwrap(api.GET("/api/v1/admin/stats", { signal }));
+
+export const getHealthMetrics = (signal?: AbortSignal) =>
+  unwrap(api.GET("/api/v1/admin/health/metrics", { signal }));
 
 export interface AuditQuery {
   actor_id?: string | null;
