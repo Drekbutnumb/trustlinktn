@@ -34,7 +34,11 @@ describe("SiteFooter", () => {
     const { store } = renderChrome(<SiteFooter />);
     const footer = screen.getByRole("contentinfo");
     expect(footer).toHaveTextContent(
-      /TrustLinkTNs*·s*Règles des litigess*·s*Confidentialités*·s*Aide/,
+      /TrustLinkTNs*·s*Règles des litigess*·s*Confidentialités*·s*Transparences*·s*Aide/,
+    );
+    expect(screen.getByRole("link", { name: "Transparence" })).toHaveAttribute(
+      "href",
+      "/transparency",
     );
     expect(screen.getByRole("link", { name: "Règles des litiges" })).toHaveAttribute(
       "href",

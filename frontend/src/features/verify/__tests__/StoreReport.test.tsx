@@ -85,6 +85,37 @@ describe("StoreReport", () => {
     expect(document.body.textContent?.toLowerCase()).not.toMatch(/arnaqu|escroc|fraude/);
   });
 
+  it("names the verified store a lookalike page is not linked to, as a fact", () => {
+    renderReport(
+      result({
+        lookalikes: [
+          {
+            platform: "instagram",
+            handle: "chic.store.demo",
+            name: "Chic Store",
+            verification_kind: "social",
+            store_slug: "chic-store",
+            url: "https://www.instagram.com/chic.store.demo/",
+          },
+        ],
+      }),
+    );
+    const band = screen.getByTestId("report-lookalike");
+    expect(band).toHaveTextContent(
+      "Cette page n'est pas reliée à @chic.store.demo (Vérifiée). Les noms se ressemblent.",
+    );
+    expect(screen.getByRole("link", { name: /Voir la boutique vérifiée/ })).toHaveAttribute(
+      "href",
+      "/stores/chic-store",
+    );
+    expect(band.textContent?.toLowerCase()).not.toMatch(/faux|fake|imposteur|arnaqu/);
+  });
+
+  it("shows no lookalike band without a close verified name", () => {
+    renderReport(result({ lookalikes: [] }));
+    expect(screen.queryByTestId("report-lookalike")).toBeNull();
+  });
+
   it("explains the level on demand", () => {
     renderReport(result());
     fireEvent.click(screen.getByRole("button", { name: "Pourquoi ce niveau" }));

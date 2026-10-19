@@ -1,0 +1,23 @@
+{
+  "fr": {
+    "shell": {
+      "notifications": {
+        "storeLookalikeChecked": "Cette semaine, des pages au nom proche de celui de votre boutique ont été vérifiées sur TrustLinkTN. Elles ne sont pas reliées à votre boutique."
+      }
+    }
+  },
+  "ar": {
+    "shell": {
+      "notifications": {
+        "storeLookalikeChecked": "هذا الأسبوع، تمّ التحقّق على TrustLinkTN من صفحات اسمها قريب من اسم متجرك. هذه الصفحات غير مرتبطة بمتجرك."
+      }
+    }
+  },
+  "en": {
+    "shell": {
+      "notifications": {
+        "storeLookalikeChecked": "This week, pages with a name close to your store's were checked on TrustLinkTN. They are not linked to your store."
+      }
+    }
+  }
+}

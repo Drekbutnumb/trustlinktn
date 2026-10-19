@@ -73,6 +73,7 @@ export const STORE_LOOKUP: components["schemas"]["LookupOut"] = {
   claims_by_sellers: null,
   buyer_report: null,
   is_self: false,
+  lookalikes: [],
   photos: { photos_indexed: 12, also_on_other_stores: 3, originals_registered: 0, examples: [] },
   commerce: {
     orders_delivered_confirmed: 4,

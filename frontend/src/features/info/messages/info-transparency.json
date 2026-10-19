@@ -1,0 +1,353 @@
+{
+  "fr": {
+    "info": {
+      "links": { "transparency": "Transparence" },
+      "transparency": {
+        "title": "Transparence",
+        "lead": "Ce que TrustLinkTN mesure de son propre travail : les réponses des parties signalées, ce que les modérateurs font des décisions automatiques, les appels, les abus arrêtés et les vérifications avant une commande.",
+        "measured": "Les chiffres de cette démonstration viennent des données de démonstration : la page montre comment chaque chiffre est mesuré, pas un impact réel.",
+        "error": "Les chiffres n'ont pas pu être chargés.",
+        "retry": "Réessayer"
+      }
+    },
+    "impact": {
+      "filed": "{n, plural, one {# réclamation déposée} other {# réclamations déposées}}",
+      "filedHidden": "Moins de {min} réclamations déposées",
+      "since": "Depuis le {date}",
+      "allTime": "Depuis le début",
+      "computed": "calculé le {date}",
+      "countsOnly": "Des comptes seulement : jamais une personne, jamais une liste, jamais un classement de boutiques.",
+      "minRule": "Un compte sous {min} s'affiche « moins de {min} », pour que personne ne puisse être reconnu.",
+      "hidden": "moins de {min}",
+      "hiddenMedian": "moins de {min} réponses",
+      "none": "—",
+      "hours": "{n} h",
+      "share": "soit {n} %",
+      "groups": {
+        "answers": {
+          "kicker": "Réponses",
+          "k": "La partie signalée répond-elle ?",
+          "how": "Réclamations dont la partie signalée a été invitée à répondre (une échéance lui a été donnée), et sa première réponse : un message dans le fil ou un accord proposé. Le délai part du moment où elle a été prévenue."
+        },
+        "fastTrack": {
+          "kicker": "Revue finale",
+          "k": "Ce que les modérateurs font des réclamations accélérées",
+          "how": "Les vérifications automatiques peuvent envoyer une réclamation solide en « Revue finale », avec un poids 0. Un modérateur la confirme ou la retire : l'IA ne décide jamais."
+        },
+        "publicPath": {
+          "kicker": "Non vérifié",
+          "k": "Les litiges publiés avant toute revue",
+          "how": "Un litige paraît « Non vérifié » quand ses preuves passent les vérifications automatiques. Ce qu'un modérateur en a fait ensuite."
+        },
+        "appeals": {
+          "kicker": "Appels",
+          "k": "Les décisions contestées",
+          "how": "Un appel est relu par un autre modérateur que celui qui a décidé. « Décision changée » compte les appels qui l'ont fait changer."
+        },
+        "abuse": {
+          "kicker": "Abus arrêtés",
+          "k": "Ce que les règles ont arrêté ou signalé",
+          "how": "Textes et messages refusés pour un mot-étiquette ou un numéro de téléphone, fichiers déjà envoyés, signes de retouche, avertissements, pages au nom proche d'une boutique vérifiée, demandes de paiement d'avance signalées à l'acheteur."
+        },
+        "lookups": {
+          "kicker": "Vérifier avant d'acheter",
+          "k": "Les vérifications avant une commande",
+          "how": "Commandes passées depuis un compte acheteur, et celles dont l'acheteur avait vérifié la boutique sur TrustLinkTN avant de commander."
+        },
+        "outcomes": {
+          "kicker": "Issues",
+          "k": "Comment les réclamations se terminent, par type",
+          "how": "Réclamations terminées, par type de réclamation et par issue. Jamais une boutique ni une personne."
+        }
+      },
+      "tiles": {
+        "answers": {
+          "asked": "invitées à répondre",
+          "answered": "avec une réponse",
+          "answeredInTime": "réponse avant l'échéance",
+          "medianHours": "délai médian de la première réponse"
+        },
+        "fastTrack": {
+          "fastTracked": "envoyées en revue finale",
+          "confirmed": "confirmées par un modérateur",
+          "pulledBack": "retirées par un modérateur",
+          "waiting": "en attente d'un modérateur"
+        },
+        "publicPath": {
+          "published": "publiés « Non vérifié »",
+          "thenVerified": "vérifiés ensuite",
+          "pulledBack": "retirés ensuite",
+          "stillUnverified": "toujours « Non vérifié »"
+        },
+        "appeals": {
+          "filed": "appels déposés",
+          "decided": "appels tranchés",
+          "overturned": "décision changée",
+          "upheld": "décision maintenue"
+        },
+        "abuse": {
+          "labelWords": "refus pour un mot-étiquette",
+          "numbers": "refus pour un numéro de téléphone",
+          "inMessages": "dont dans les messages",
+          "reusedFiles": "réclamations avec un fichier déjà envoyé",
+          "editSigns": "réclamations avec des signes de retouche",
+          "strikes": "avertissements donnés",
+          "restrictions": "restrictions venues des avertissements",
+          "lookalikes": "vérifications d'une page au nom proche",
+          "payFirst": "demandes de paiement d'avance signalées"
+        },
+        "lookups": {
+          "storeLookups": "vérifications de boutiques",
+          "orders": "commandes d'un compte acheteur",
+          "checkedBefore": "boutique vérifiée avant la commande"
+        }
+      },
+      "outcomes": {
+        "type": "Type",
+        "total": "Total",
+        "resolved": "Réglées",
+        "unanswered": "Sans réponse",
+        "contested": "Réponse examinée",
+        "dismissed": "Classées",
+        "untyped": "Sans type",
+        "other": "Autres types",
+        "empty": "Aucune réclamation terminée sur cette période.",
+        "emptyPublic": "Aucun type n'atteint encore {min} réclamations terminées."
+      }
+    }
+  },
+  "ar": {
+    "info": {
+      "links": { "transparency": "الشفافية" },
+      "transparency": {
+        "title": "الشفافية",
+        "lead": "ما يقيسه TrustLinkTN من عمله: ردود الأطراف المُبلَّغ عنها، وما يفعله المشرفون بالقرارات الآلية، والطعون، والتجاوزات التي تمّ إيقافها، والتحقّق قبل الطلب.",
+        "measured": "أرقام هذا العرض مأخوذة من بيانات العرض التجريبي: تبيّن الصفحة كيف يُقاس كل رقم، لا أثرًا حقيقيًا.",
+        "error": "تعذّر تحميل الأرقام.",
+        "retry": "أعد المحاولة"
+      }
+    },
+    "impact": {
+      "filed": "{n, plural, zero {لا شكاوى مقدَّمة} one {شكوى واحدة مقدَّمة} two {شكويان مقدَّمتان} few {# شكاوى مقدَّمة} many {# شكوى مقدَّمة} other {# شكوى مقدَّمة}}",
+      "filedHidden": "أقلّ من {min} شكاوى مقدَّمة",
+      "since": "منذ {date}",
+      "allTime": "منذ البداية",
+      "computed": "حُسبت يوم {date}",
+      "countsOnly": "أعداد فقط: لا أشخاص أبدًا، ولا قوائم، ولا ترتيب للمتاجر.",
+      "minRule": "يظهر العدد الأقلّ من {min} بعبارة «أقلّ من {min}»، كي لا يمكن التعرّف على أحد.",
+      "hidden": "أقلّ من {min}",
+      "hiddenMedian": "أقلّ من {min} ردود",
+      "none": "—",
+      "hours": "{n} سا",
+      "share": "أي {n}٪",
+      "groups": {
+        "answers": {
+          "kicker": "الردود",
+          "k": "هل يردّ الطرف المُبلَّغ عنه؟",
+          "how": "الشكاوى التي طُلب فيها من الطرف المُبلَّغ عنه أن يردّ (حُدّد له أجل)، وأوّل ردّ له: رسالة في المحادثة أو اتفاق مقترح. تبدأ المدّة من لحظة إعلامه."
+        },
+        "fastTrack": {
+          "kicker": "المراجعة النهائية",
+          "k": "ما يفعله المشرفون بالشكاوى المُسرَّعة",
+          "how": "يمكن للفحوص الآلية أن ترسل شكوى قويّة إلى «المراجعة النهائية» بوزن 0. يؤكّدها مشرف أو يسحبها: الذكاء الاصطناعي لا يقرّر أبدًا."
+        },
+        "publicPath": {
+          "kicker": "غير مُتحقَّق منه",
+          "k": "النزاعات المنشورة قبل أيّ مراجعة",
+          "how": "يظهر النزاع «غير مُتحقَّق منه» عندما تجتاز أدلّته الفحوص الآلية. وهنا ما فعله المشرف به بعد ذلك."
+        },
+        "appeals": {
+          "kicker": "الطعون",
+          "k": "القرارات المطعون فيها",
+          "how": "يراجع الطعنَ مشرفٌ آخر غير الذي قرّر. «تغيّر القرار» يعدّ الطعون التي غيّرته."
+        },
+        "abuse": {
+          "kicker": "تجاوزات أُوقفت",
+          "k": "ما أوقفته القواعد أو نبّهت إليه",
+          "how": "نصوص ورسائل رُفضت بسبب كلمة وصم أو رقم هاتف، وملفات أُرسلت من قبل، وعلامات تعديل، وإنذارات، وصفحات اسمها قريب من متجر موثَّق، وطلبات دفع مسبق نُبّه إليها المشتري."
+        },
+        "lookups": {
+          "kicker": "تحقّق قبل الشراء",
+          "k": "التحقّق قبل الطلب",
+          "how": "الطلبات المقدَّمة من حساب مشترٍ، وتلك التي تحقّق فيها المشتري من المتجر على TrustLinkTN قبل أن يطلب."
+        },
+        "outcomes": {
+          "kicker": "النتائج",
+          "k": "كيف تنتهي الشكاوى، حسب النوع",
+          "how": "الشكاوى المنتهية، حسب نوع الشكوى وحسب النتيجة. لا متجر ولا شخص أبدًا."
+        }
+      },
+      "tiles": {
+        "answers": {
+          "asked": "طُلب منها الردّ",
+          "answered": "فيها ردّ",
+          "answeredInTime": "ردّ قبل الأجل",
+          "medianHours": "المدّة الوسيطة لأوّل ردّ"
+        },
+        "fastTrack": {
+          "fastTracked": "أُرسلت إلى المراجعة النهائية",
+          "confirmed": "أكّدها مشرف",
+          "pulledBack": "سحبها مشرف",
+          "waiting": "في انتظار مشرف"
+        },
+        "publicPath": {
+          "published": "نُشرت «غير مُتحقَّق منه»",
+          "thenVerified": "تُحقِّق منها بعد ذلك",
+          "pulledBack": "سُحبت بعد ذلك",
+          "stillUnverified": "ما زالت «غير مُتحقَّق منه»"
+        },
+        "appeals": {
+          "filed": "طعون مقدَّمة",
+          "decided": "طعون فُصل فيها",
+          "overturned": "تغيّر القرار",
+          "upheld": "بقي القرار"
+        },
+        "abuse": {
+          "labelWords": "رفض بسبب كلمة وصم",
+          "numbers": "رفض بسبب رقم هاتف",
+          "inMessages": "منها في الرسائل",
+          "reusedFiles": "شكاوى فيها ملف أُرسل من قبل",
+          "editSigns": "شكاوى فيها علامات تعديل",
+          "strikes": "إنذارات أُعطيت",
+          "restrictions": "قيود ناتجة عن الإنذارات",
+          "lookalikes": "تحقّقات من صفحة باسم قريب",
+          "payFirst": "طلبات دفع مسبق نُبّه إليها"
+        },
+        "lookups": {
+          "storeLookups": "تحقّقات من متاجر",
+          "orders": "طلبات من حساب مشترٍ",
+          "checkedBefore": "تُحقِّق من المتجر قبل الطلب"
+        }
+      },
+      "outcomes": {
+        "type": "النوع",
+        "total": "المجموع",
+        "resolved": "تمّت تسويتها",
+        "unanswered": "دون ردّ",
+        "contested": "ردّ رُوجع",
+        "dismissed": "حُفظت",
+        "untyped": "دون نوع",
+        "other": "أنواع أخرى",
+        "empty": "لا شكاوى منتهية في هذه الفترة.",
+        "emptyPublic": "لم يبلغ أيّ نوع بعدُ {min} شكاوى منتهية."
+      }
+    }
+  },
+  "en": {
+    "info": {
+      "links": { "transparency": "Transparency" },
+      "transparency": {
+        "title": "Transparency",
+        "lead": "What TrustLinkTN measures about its own work: answers from the reported side, what moderators do with automatic decisions, appeals, abuse stopped and checks before an order.",
+        "measured": "The numbers of this demonstration come from the demo data: the page shows how each number is measured, not real-world impact.",
+        "error": "The numbers could not be loaded.",
+        "retry": "Try again"
+      }
+    },
+    "impact": {
+      "filed": "{n, plural, one {# claim filed} other {# claims filed}}",
+      "filedHidden": "Fewer than {min} claims filed",
+      "since": "Since {date}",
+      "allTime": "Since the start",
+      "computed": "computed on {date}",
+      "countsOnly": "Counts only: never a person, never a list, never a store ranking.",
+      "minRule": "A count under {min} shows as \"fewer than {min}\", so nobody can be recognised.",
+      "hidden": "fewer than {min}",
+      "hiddenMedian": "fewer than {min} answers",
+      "none": "—",
+      "hours": "{n} h",
+      "share": "that is {n}%",
+      "groups": {
+        "answers": {
+          "kicker": "Answers",
+          "k": "Does the reported side answer?",
+          "how": "Claims whose reported side was asked to answer (it was given a deadline), and its first answer: a message in the thread or a proposed settlement. The time starts when it was told."
+        },
+        "fastTrack": {
+          "kicker": "Final review",
+          "k": "What moderators do with fast-tracked claims",
+          "how": "The automatic checks may send a strong claim to \"Final review\", with weight 0. A moderator confirms it or pulls it back: the AI never decides."
+        },
+        "publicPath": {
+          "kicker": "Not verified",
+          "k": "Disputes published before any review",
+          "how": "A dispute shows as \"Not verified\" when its evidence passes the automatic checks. What a moderator did with it afterwards."
+        },
+        "appeals": {
+          "kicker": "Appeals",
+          "k": "Decisions that were appealed",
+          "how": "An appeal is read by a moderator other than the one who decided. \"Decision changed\" counts the appeals that changed it."
+        },
+        "abuse": {
+          "kicker": "Abuse stopped",
+          "k": "What the rules stopped or flagged",
+          "how": "Texts and messages refused for a label word or a phone number, files sent before, signs of editing, strikes, pages with a name close to a verified store's, requests to be paid first flagged to the buyer."
+        },
+        "lookups": {
+          "kicker": "Check before you buy",
+          "k": "Checks before an order",
+          "how": "Orders placed from a buyer account, and those whose buyer had checked the store on TrustLinkTN before ordering."
+        },
+        "outcomes": {
+          "kicker": "Outcomes",
+          "k": "How claims end, by type",
+          "how": "Closed claims, by claim type and by outcome. Never a store or a person."
+        }
+      },
+      "tiles": {
+        "answers": {
+          "asked": "asked to answer",
+          "answered": "with an answer",
+          "answeredInTime": "answer before the deadline",
+          "medianHours": "median time to the first answer"
+        },
+        "fastTrack": {
+          "fastTracked": "sent to final review",
+          "confirmed": "confirmed by a moderator",
+          "pulledBack": "pulled back by a moderator",
+          "waiting": "waiting for a moderator"
+        },
+        "publicPath": {
+          "published": "published \"Not verified\"",
+          "thenVerified": "verified afterwards",
+          "pulledBack": "pulled back afterwards",
+          "stillUnverified": "still \"Not verified\""
+        },
+        "appeals": {
+          "filed": "appeals filed",
+          "decided": "appeals decided",
+          "overturned": "decision changed",
+          "upheld": "decision kept"
+        },
+        "abuse": {
+          "labelWords": "refused for a label word",
+          "numbers": "refused for a phone number",
+          "inMessages": "of which in messages",
+          "reusedFiles": "claims with a file sent before",
+          "editSigns": "claims with signs of editing",
+          "strikes": "strikes given",
+          "restrictions": "restrictions set by strikes",
+          "lookalikes": "checks of a page with a close name",
+          "payFirst": "requests to be paid first flagged"
+        },
+        "lookups": {
+          "storeLookups": "store checks",
+          "orders": "orders from a buyer account",
+          "checkedBefore": "store checked before ordering"
+        }
+      },
+      "outcomes": {
+        "type": "Type",
+        "total": "Total",
+        "resolved": "Settled",
+        "unanswered": "No answer",
+        "contested": "Answer reviewed",
+        "dismissed": "Dismissed",
+        "untyped": "No type",
+        "other": "Other types",
+        "empty": "No closed claim in this period.",
+        "emptyPublic": "No type has reached {min} closed claims yet."
+      }
+    }
+  }
+}

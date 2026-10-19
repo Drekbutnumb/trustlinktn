@@ -691,7 +691,8 @@
     "links": {
       "rules": "Règles des litiges",
       "privacy": "Confidentialité",
-      "help": "Aide"
+      "help": "Aide",
+      "transparency": "Transparence"
     }
   },
   "errors": {
@@ -1536,7 +1537,8 @@
       "productLowStock": "Un de vos produits arrive bientôt au bout de son stock.",
       "storeCashWaiting": "L'argent de colis livrés attend toujours le reversement du livreur.",
       "storeVerificationEnding": "La vérification de votre boutique arrive à son terme : vérifiez-la de nouveau pour la garder.",
-      "storeVerificationLapsed": "La vérification de votre boutique a pris fin : vérifiez-la de nouveau."
+      "storeVerificationLapsed": "La vérification de votre boutique a pris fin : vérifiez-la de nouveau.",
+      "storeLookalikeChecked": "Cette semaine, des pages au nom proche de celui de votre boutique ont été vérifiées sur TrustLinkTN. Elles ne sont pas reliées à votre boutique."
     },
     "pages": {
       "home": "Accueil"
@@ -4226,6 +4228,14 @@
       "seller_hidden": "La page publique de cette annonce ne montre pas le vendeur sans connexion. Sur l'annonce, touchez le nom du vendeur, puis collez ici le lien de son profil ou de sa page.",
       "no_shop": "Cette annonce n'est pas publiée par une boutique : elle n'a pas de page de boutique sur {platform, select, facebook {Facebook} tayara {Tayara} other {la plateforme}}. Vérifiez le numéro affiché sur l'annonce (connecté), ou envoyez une capture d'écran.",
       "gone": "Cette annonce n'existe plus sur {platform, select, facebook {Facebook} tayara {Tayara} other {la plateforme}}. Collez le lien du profil ou de la page du vendeur, si vous l'avez."
+    },
+    "lookalike": {
+      "notLinked": "Cette page n'est pas reliée à {name} ({tag}).",
+      "alike": "Les noms se ressemblent.",
+      "tag": "Vérifiée",
+      "tagHere": "Vérifiée sur TrustLinkTN",
+      "see": "Voir la boutique vérifiée",
+      "why": "TrustLinkTN compare le nom de chaque page non vérifiée avec ceux des boutiques vérifiées. C'est un fait sur deux noms, pas un avis sur cette page."
     }
   },
   "myDisputes": {
@@ -10114,7 +10124,8 @@
     "parts": {
       "today": "Aujourd'hui",
       "mine": "Mon travail",
-      "numbers": "Chiffres"
+      "numbers": "Chiffres",
+      "impact": "Impact"
     },
     "since": "à jour {when}",
     "copied": "Identifiant copié",
@@ -10304,7 +10315,8 @@
       "refresh": "actualiser",
       "partToday": "Aujourd'hui",
       "partMine": "Mon travail",
-      "partNumbers": "Chiffres"
+      "partNumbers": "Chiffres",
+      "partImpact": "Impact"
     },
     "watch": {
       "k": "Veille de la plateforme",
@@ -10417,6 +10429,14 @@
       "claims_filed": "{n, plural, one {réclamation déposée} other {réclamations déposées}}",
       "claims_approved": "{n, plural, one {approuvée} other {approuvées}}",
       "lookups": "{n, plural, one {vérification} other {vérifications}}"
+    },
+    "impact": {
+      "k": "Impact et équité",
+      "sub": "Les comptes exacts, pour l'équipe. La page publique montre les mêmes chiffres, les petits comptes cachés.",
+      "public": "Voir la page Transparence",
+      "daysAria": "Période",
+      "days": "{n} jours",
+      "allDays": "Tout"
     }
   },
   "modTickets": {
@@ -14523,7 +14543,10 @@
       "sinceK": "Vérifiée depuis",
       "underSub": "en attente d'un modérateur",
       "settledK": "Réglés à l'amiable",
-      "settledOf": "{n, plural, =0 {aucun signalement examiné} one {sur # examiné} other {sur # examinés}}"
+      "settledOf": "{n, plural, =0 {aucun signalement examiné} one {sur # examiné} other {sur # examinés}}",
+      "lookalike": "Cette page n'est pas reliée à {name} ({tag}). Les noms se ressemblent.",
+      "lookalikeTag": "Vérifiée",
+      "lookalikeTagHere": "Vérifiée sur TrustLinkTN"
     },
     "receipt": {
       "eyebrow": "Vérification d'un reçu",
@@ -14777,7 +14800,8 @@
       "rules": "Règles des litiges",
       "privacy": "Confidentialité",
       "help": "Aide",
-      "copy": "© 2026 TrustLinkTN · projet de fin d'études"
+      "copy": "© 2026 TrustLinkTN · projet de fin d'études",
+      "transparency": "Transparence"
     },
     "side": {
       "onPage": "Sur cette page",
@@ -14941,6 +14965,13 @@
         "signIn": "Se connecter",
         "order": "Un problème avec une commande ? C'est un litige : ouvrez-le depuis la commande, il part avec tout ce qui existe déjà."
       }
+    },
+    "transparency": {
+      "title": "Transparence",
+      "lead": "Ce que TrustLinkTN mesure de son propre travail : les réponses des parties signalées, ce que les modérateurs font des décisions automatiques, les appels, les abus arrêtés et les vérifications avant une commande.",
+      "measured": "Les chiffres de cette démonstration viennent des données de démonstration : la page montre comment chaque chiffre est mesuré, pas un impact réel.",
+      "error": "Les chiffres n'ont pas pu être chargés.",
+      "retry": "Réessayer"
     }
   },
   "proofs": {
@@ -15698,6 +15729,111 @@
         "title": "Aide et signalements",
         "text": "Un problème avec la plateforme ou une communauté : un ticket. Un problème avec une commande : un litige. Le guide se relance d'ici."
       }
+    }
+  },
+  "impact": {
+    "filed": "{n, plural, one {# réclamation déposée} other {# réclamations déposées}}",
+    "filedHidden": "Moins de {min} réclamations déposées",
+    "since": "Depuis le {date}",
+    "allTime": "Depuis le début",
+    "computed": "calculé le {date}",
+    "countsOnly": "Des comptes seulement : jamais une personne, jamais une liste, jamais un classement de boutiques.",
+    "minRule": "Un compte sous {min} s'affiche « moins de {min} », pour que personne ne puisse être reconnu.",
+    "hidden": "moins de {min}",
+    "hiddenMedian": "moins de {min} réponses",
+    "none": "—",
+    "hours": "{n} h",
+    "share": "soit {n} %",
+    "groups": {
+      "answers": {
+        "kicker": "Réponses",
+        "k": "La partie signalée répond-elle ?",
+        "how": "Réclamations dont la partie signalée a été invitée à répondre (une échéance lui a été donnée), et sa première réponse : un message dans le fil ou un accord proposé. Le délai part du moment où elle a été prévenue."
+      },
+      "fastTrack": {
+        "kicker": "Revue finale",
+        "k": "Ce que les modérateurs font des réclamations accélérées",
+        "how": "Les vérifications automatiques peuvent envoyer une réclamation solide en « Revue finale », avec un poids 0. Un modérateur la confirme ou la retire : l'IA ne décide jamais."
+      },
+      "publicPath": {
+        "kicker": "Non vérifié",
+        "k": "Les litiges publiés avant toute revue",
+        "how": "Un litige paraît « Non vérifié » quand ses preuves passent les vérifications automatiques. Ce qu'un modérateur en a fait ensuite."
+      },
+      "appeals": {
+        "kicker": "Appels",
+        "k": "Les décisions contestées",
+        "how": "Un appel est relu par un autre modérateur que celui qui a décidé. « Décision changée » compte les appels qui l'ont fait changer."
+      },
+      "abuse": {
+        "kicker": "Abus arrêtés",
+        "k": "Ce que les règles ont arrêté ou signalé",
+        "how": "Textes et messages refusés pour un mot-étiquette ou un numéro de téléphone, fichiers déjà envoyés, signes de retouche, avertissements, pages au nom proche d'une boutique vérifiée, demandes de paiement d'avance signalées à l'acheteur."
+      },
+      "lookups": {
+        "kicker": "Vérifier avant d'acheter",
+        "k": "Les vérifications avant une commande",
+        "how": "Commandes passées depuis un compte acheteur, et celles dont l'acheteur avait vérifié la boutique sur TrustLinkTN avant de commander."
+      },
+      "outcomes": {
+        "kicker": "Issues",
+        "k": "Comment les réclamations se terminent, par type",
+        "how": "Réclamations terminées, par type de réclamation et par issue. Jamais une boutique ni une personne."
+      }
+    },
+    "tiles": {
+      "answers": {
+        "asked": "invitées à répondre",
+        "answered": "avec une réponse",
+        "answeredInTime": "réponse avant l'échéance",
+        "medianHours": "délai médian de la première réponse"
+      },
+      "fastTrack": {
+        "fastTracked": "envoyées en revue finale",
+        "confirmed": "confirmées par un modérateur",
+        "pulledBack": "retirées par un modérateur",
+        "waiting": "en attente d'un modérateur"
+      },
+      "publicPath": {
+        "published": "publiés « Non vérifié »",
+        "thenVerified": "vérifiés ensuite",
+        "pulledBack": "retirés ensuite",
+        "stillUnverified": "toujours « Non vérifié »"
+      },
+      "appeals": {
+        "filed": "appels déposés",
+        "decided": "appels tranchés",
+        "overturned": "décision changée",
+        "upheld": "décision maintenue"
+      },
+      "abuse": {
+        "labelWords": "refus pour un mot-étiquette",
+        "numbers": "refus pour un numéro de téléphone",
+        "inMessages": "dont dans les messages",
+        "reusedFiles": "réclamations avec un fichier déjà envoyé",
+        "editSigns": "réclamations avec des signes de retouche",
+        "strikes": "avertissements donnés",
+        "restrictions": "restrictions venues des avertissements",
+        "lookalikes": "vérifications d'une page au nom proche",
+        "payFirst": "demandes de paiement d'avance signalées"
+      },
+      "lookups": {
+        "storeLookups": "vérifications de boutiques",
+        "orders": "commandes d'un compte acheteur",
+        "checkedBefore": "boutique vérifiée avant la commande"
+      }
+    },
+    "outcomes": {
+      "type": "Type",
+      "total": "Total",
+      "resolved": "Réglées",
+      "unanswered": "Sans réponse",
+      "contested": "Réponse examinée",
+      "dismissed": "Classées",
+      "untyped": "Sans type",
+      "other": "Autres types",
+      "empty": "Aucune réclamation terminée sur cette période.",
+      "emptyPublic": "Aucun type n'atteint encore {min} réclamations terminées."
     }
   }
 }

@@ -3366,7 +3366,7 @@
      "lookup"
     ],
     "summary": "Look up a store",
-    "description": "Public, no sign-in (rate-limited per IP). Paste a store link (Facebook,\nInstagram, TikTok, Tayara, Marketplace, share links). A marketplace listing (Facebook\nMarketplace, a Tayara annonce) or a share link: TrustLinkTN reads its public view (no login,\nrobots.txt obeyed, a few seconds at most, cached) and, when it names the seller's own page,\nanswers for that page (`resolved_from`); otherwise `link_unresolved` with why\n(`unresolved`: Facebook does not allow automatic reading, so its listings stay unresolved:\npaste the seller's profile link). Returns the facts on buyers'\nclaims (`claims_by_buyers`: under review / under final review as count + type,\nreviewed claims by type, status and outcome, the evidence tier), the store's fact\nsheet (with its `profile_id` and `name` once it has something public), the reports as\nrows (`reports`), the dated facts (`timeline`), photo facts and confirmed orders. Never a\nverdict, never linked numbers; an unknown store is all zeros (`link_unresolved` = a share\nlink we couldn't match: ask for the page address). Logged.\nSigned in (send the token): the check is kept as your last result for that store (private to\nyou: `GET /me/checks`) and `since_last_check` says what changed since the one before.\nErrors: `401 auth_required` (a WhatsApp / phone link: use `lookupPhone`), `422\ninvalid_identifier` (not a supported store link), `429 rate_limited`.",
+    "description": "Public, no sign-in (rate-limited per IP). Paste a store link (Facebook,\nInstagram, TikTok, Tayara, Marketplace, share links). A marketplace listing (Facebook\nMarketplace, a Tayara annonce) or a share link: TrustLinkTN reads its public view (no login,\nrobots.txt obeyed, a few seconds at most, cached) and, when it names the seller's own page,\nanswers for that page (`resolved_from`); otherwise `link_unresolved` with why\n(`unresolved`: Facebook does not allow automatic reading, so its listings stay unresolved:\npaste the seller's profile link). Returns the facts on buyers'\nclaims (`claims_by_buyers`: under review / under final review as count + type,\nreviewed claims by type, status and outcome, the evidence tier), the store's fact\nsheet (with its `profile_id` and `name` once it has something public), the reports as\nrows (`reports`), the dated facts (`timeline`), photo facts and confirmed orders. Never a\nverdict, never linked numbers; an unknown store is all zeros (`link_unresolved` = a share\nlink we couldn't match: ask for the page address). A page that is not verified whose\nname looks like a verified store's it is not linked to gets that store in `lookalikes`\n(names compared with dots, underscores, digit endings and look-alike letters folded; the\ncheck is counted for the store's weekly notice). Logged.\nSigned in (send the token): the check is kept as your last result for that store (private to\nyou: `GET /me/checks`) and `since_last_check` says what changed since the one before.\nErrors: `401 auth_required` (a WhatsApp / phone link: use `lookupPhone`), `422\ninvalid_identifier` (not a supported store link), `429 rate_limited`.",
     "operationId": "lookupStore",
     "requestBody": {
      "content": {
@@ -20730,7 +20730,7 @@
      "public pages"
     ],
     "summary": "Check it's really this store",
-    "description": "Anyone, no sign-in. \"Check it's really them\": does this number or link belong to\nthe card's store (its links, the other pages its owner verified, its business number;\nnever the owner's own number)? Match / no match, never which number it is.\nErrors: `404 not_found`, `429 rate_limited` (checks per hour and IP).",
+    "description": "Anyone, no sign-in. \"Check it's really them\": does this number or link belong to\nthe card's store (its links, the other pages its owner verified, its business number;\nnever the owner's own number)? Match / no match, never which number it is. No match for a\npage link whose name looks like the store's: `lookalike` names the verified page it is not\nlinked to (the check is counted for the owner's weekly notice).\nErrors: `404 not_found`, `429 rate_limited` (checks per hour and IP).",
     "operationId": "checkTrustCard",
     "parameters": [
      {
@@ -20814,6 +20814,117 @@
         "schema": {
          "type": "string",
          "format": "binary"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/impact": {
+   "get": {
+    "tags": [
+     "impact"
+    ],
+    "summary": "Impact and fairness numbers",
+    "description": "Staff (moderators and administrators). The impact and fairness numbers, exact: share of\nclaims the reported side answered and the median time to answer, outcomes by claim type,\nappeals overturned, fast-track confirmed / pulled back, disputes published \"Non vérifié\"\nthen verified, abuse stopped (label words and numbers refused, reused files, edit signs,\nstrikes, lookalike pages checked, pay-first warnings), lookups before an order. Counts\nonly: never a list, a person or a store.\nErrors: `401 unauthorized`, `403 forbidden`, `422 invalid_input` (`days` out of range).",
+    "operationId": "getAdminImpact",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "days",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "maximum": 3650,
+         "minimum": 1
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "last N days; all if none",
+       "title": "Days"
+      },
+      "description": "last N days; all if none"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ImpactOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/public/transparency": {
+   "get": {
+    "tags": [
+     "impact"
+    ],
+    "summary": "Transparency: the public numbers",
+    "description": "Anyone, no sign-in. The same numbers as the staff page since the start, counts only:\na count under `transparency_min_count` is null (0 is shown), a claim type under it is left\nout and the median needs as many answers. Never a list, a person or a store ranking.\nCached a few minutes (setting `transparency_cache_seconds`).",
+    "operationId": "getPublicTransparency",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ImpactOut"
         }
        }
       }
@@ -42970,13 +43081,25 @@
        }
       ],
       "title": "Match"
+     },
+     "lookalike": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LookalikeOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "no match, for a page link whose name looks like this store's (or another page its owner verified): that verified page, which the page checked is not linked to"
      }
     },
     "type": "object",
     "required": [
      "match"
     ],
-    "title": "CheckOut"
+    "title": "CheckOut",
+    "description": "Match / no match for \"Check it's really them\" (null: not a number or a link we read)."
    },
    "CheckResult": {
     "properties": {
@@ -51963,6 +52086,595 @@
     ],
     "title": "ImageOut"
    },
+   "ImpactAbuseOut": {
+    "properties": {
+     "label_words_refused": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Label Words Refused",
+      "description": "texts and messages refused for a label word"
+     },
+     "numbers_refused": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Numbers Refused",
+      "description": "texts refused for a phone number"
+     },
+     "refused_in_messages": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Refused In Messages",
+      "description": "of those refusals, in order messages"
+     },
+     "reused_files": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reused Files",
+      "description": "claims whose files were sent before"
+     },
+     "edit_signs": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Edit Signs",
+      "description": "claims with signs of editing in a file"
+     },
+     "strikes": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Strikes",
+      "description": "strikes given for claims"
+     },
+     "strike_restrictions": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Strike Restrictions",
+      "description": "restrictions set by strikes"
+     },
+     "lookalike_checks": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lookalike Checks",
+      "description": "checks of a page whose name looks like a verified store's"
+     },
+     "pay_first_warnings": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pay First Warnings",
+      "description": "store messages asking to be paid first (the buyer was warned)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "label_words_refused",
+     "numbers_refused",
+     "refused_in_messages",
+     "reused_files",
+     "edit_signs",
+     "strikes",
+     "strike_restrictions",
+     "lookalike_checks",
+     "pay_first_warnings"
+    ],
+    "title": "ImpactAbuseOut",
+    "description": "Abuse stopped or flagged by the platform's own rules. Counts only."
+   },
+   "ImpactAnswersOut": {
+    "properties": {
+     "asked": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Asked",
+      "description": "claims with an answer deadline: a count; null on the public page when under `min_count` (0 is always shown)"
+     },
+     "answered": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answered",
+      "description": "the reported side answered (a reply or a settlement)"
+     },
+     "answered_in_time": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answered In Time",
+      "description": "the first answer came before the deadline"
+     },
+     "median_hours": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Median Hours",
+      "description": "median hours from being told to the first answer (null under `min_count` answers on the public page)"
+     },
+     "timed": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Timed",
+      "description": "answers the median is computed on"
+     }
+    },
+    "type": "object",
+    "required": [
+     "asked",
+     "answered",
+     "answered_in_time",
+     "median_hours",
+     "timed"
+    ],
+    "title": "ImpactAnswersOut",
+    "description": "Claims whose reported side was asked to answer, and how they answered."
+   },
+   "ImpactAppealsOut": {
+    "properties": {
+     "filed": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Filed"
+     },
+     "decided": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided"
+     },
+     "overturned": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Overturned",
+      "description": "the decision was changed"
+     },
+     "upheld": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Upheld"
+     }
+    },
+    "type": "object",
+    "required": [
+     "filed",
+     "decided",
+     "overturned",
+     "upheld"
+    ],
+    "title": "ImpactAppealsOut",
+    "description": "Appeals against a decision, and what the second moderator decided."
+   },
+   "ImpactFastTrackOut": {
+    "properties": {
+     "fast_tracked": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fast Tracked"
+     },
+     "confirmed": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confirmed",
+      "description": "a moderator confirmed them (they count)"
+     },
+     "pulled_back": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pulled Back",
+      "description": "a moderator pulled them back"
+     },
+     "waiting": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Waiting"
+     }
+    },
+    "type": "object",
+    "required": [
+     "fast_tracked",
+     "confirmed",
+     "pulled_back",
+     "waiting"
+    ],
+    "title": "ImpactFastTrackOut",
+    "description": "Claims the automatic checks sent to final review, and what the moderator then did."
+   },
+   "ImpactLookupsOut": {
+    "properties": {
+     "store_lookups": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Store Lookups"
+     },
+     "orders": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Orders",
+      "description": "orders with a buyer account"
+     },
+     "checked_before": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checked Before",
+      "description": "of those, the buyer had looked the store up before ordering"
+     }
+    },
+    "type": "object",
+    "required": [
+     "store_lookups",
+     "orders",
+     "checked_before"
+    ],
+    "title": "ImpactLookupsOut",
+    "description": "Store checks, and orders whose buyer checked the store first."
+   },
+   "ImpactOut": {
+    "properties": {
+     "since": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Since",
+      "description": "first day counted (null: since the start)"
+     },
+     "until": {
+      "type": "string",
+      "format": "date",
+      "title": "Until"
+     },
+     "min_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Min Count",
+      "description": "public page: counts under it are hidden (null: staff, exact counts)"
+     },
+     "claims_filed": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Claims Filed"
+     },
+     "answers": {
+      "$ref": "#/components/schemas/ImpactAnswersOut"
+     },
+     "outcomes": {
+      "items": {
+       "$ref": "#/components/schemas/ImpactOutcomeRowOut"
+      },
+      "type": "array",
+      "title": "Outcomes"
+     },
+     "appeals": {
+      "$ref": "#/components/schemas/ImpactAppealsOut"
+     },
+     "fast_track": {
+      "$ref": "#/components/schemas/ImpactFastTrackOut"
+     },
+     "public_path": {
+      "$ref": "#/components/schemas/ImpactPublicPathOut"
+     },
+     "abuse": {
+      "$ref": "#/components/schemas/ImpactAbuseOut"
+     },
+     "lookups": {
+      "$ref": "#/components/schemas/ImpactLookupsOut"
+     },
+     "computed_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Computed At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "since",
+     "until",
+     "min_count",
+     "claims_filed",
+     "answers",
+     "outcomes",
+     "appeals",
+     "fast_track",
+     "public_path",
+     "abuse",
+     "lookups",
+     "computed_at"
+    ],
+    "title": "ImpactOut",
+    "description": "Impact and fairness numbers. Counts only: never a list, a person or a store ranking."
+   },
+   "ImpactOutcomeRowOut": {
+    "properties": {
+     "type": {
+      "type": "string",
+      "title": "Type",
+      "description": "a claim type code, `untyped` or `other` (the smaller types)"
+     },
+     "total": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Total"
+     },
+     "resolved": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resolved"
+     },
+     "unanswered": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unanswered"
+     },
+     "contested": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Contested"
+     },
+     "dismissed": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dismissed"
+     }
+    },
+    "type": "object",
+    "required": [
+     "type",
+     "total",
+     "resolved",
+     "unanswered",
+     "contested",
+     "dismissed"
+    ],
+    "title": "ImpactOutcomeRowOut",
+    "description": "Closed claims of one claim type by outcome category. Never a store or a person."
+   },
+   "ImpactPublicPathOut": {
+    "properties": {
+     "published_unverified": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Published Unverified"
+     },
+     "then_verified": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Then Verified",
+      "description": "a moderator then verified them"
+     },
+     "pulled_back": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pulled Back"
+     },
+     "still_unverified": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Still Unverified"
+     }
+    },
+    "type": "object",
+    "required": [
+     "published_unverified",
+     "then_verified",
+     "pulled_back",
+     "still_unverified"
+    ],
+    "title": "ImpactPublicPathOut",
+    "description": "Disputes published as \"Non vérifié\" before any review, and what came after."
+   },
    "InboxAnswerIn": {
     "properties": {
      "text": {
@@ -53273,6 +53985,70 @@
     ],
     "title": "LoginIn"
    },
+   "LookalikeOut": {
+    "properties": {
+     "platform": {
+      "type": "string",
+      "title": "Platform"
+     },
+     "handle": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Handle"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name",
+      "description": "the verified store's own name, if any"
+     },
+     "verification_kind": {
+      "type": "string",
+      "enum": [
+       "social",
+       "native"
+      ],
+      "title": "Verification Kind"
+     },
+     "store_slug": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Store Slug",
+      "description": "its page on TrustLinkTN (`/stores/<slug>`), if it has one"
+     },
+     "url": {
+      "type": "string",
+      "title": "Url",
+      "description": "the verified store's own page"
+     }
+    },
+    "type": "object",
+    "required": [
+     "platform",
+     "verification_kind",
+     "url"
+    ],
+    "title": "LookalikeOut",
+    "description": "A verified store whose name looks like the page checked, and that this page is not linked\nto (not the same page, not in the same identity group). A fact about two names, never a\nverdict on the page checked."
+   },
    "LookupDescriptionsIn": {
     "properties": {
      "fr": {
@@ -53685,6 +54461,15 @@
        }
       ],
       "description": "store lookups, signed in, of a store TrustLinkTN names (`store.profile_id`): the reader's own state (the follow button starts from it); null otherwise"
+     },
+     "lookalikes": {
+      "items": {
+       "$ref": "#/components/schemas/LookalikeOut"
+      },
+      "type": "array",
+      "title": "Lookalikes",
+      "description": "store lookups of a page that is not verified: verified stores whose name or handle looks like this page's and that it is not linked to (at most `lookalike_shown_max`); empty otherwise",
+      "default": []
      }
     },
     "type": "object",

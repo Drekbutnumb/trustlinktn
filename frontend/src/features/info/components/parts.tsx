@@ -14,9 +14,9 @@ import { FactLinks } from "./FactLinks";
 export const KICKER =
   "m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase";
 
-type InfoPageId = "rules" | "privacy" | "help";
+type InfoPageId = "rules" | "privacy" | "help" | "transparency";
 
-const PAGES: readonly InfoPageId[] = ["rules", "privacy", "help"];
+const PAGES: readonly InfoPageId[] = ["rules", "privacy", "transparency", "help"];
 
 export function InfoPage({
   page,

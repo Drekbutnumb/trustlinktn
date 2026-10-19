@@ -36,6 +36,7 @@ from app.services.identity.profile_url import ParsedPhoneLink, ParsedProfile, pa
 from app.services.identity.service import IdentityService
 from app.services.image_match import PhotoFacts, photo_facts, profiles_photo_facts
 from app.services.listing_seller.service import ListingSellerService, SellerFound
+from app.services.lookalike.service import LookalikeMatch, find_lookalikes, record_checks
 from app.services.permissions import can_check_buyers, is_staff
 from app.services.public_disputes import (
     PublicDisputes,
@@ -258,6 +259,7 @@ class LookupResult:
     timeline: list[TimelineEvent] = field(default_factory=list)
     since_last_check: "SinceLastCheck | None" = None
     viewer_following: bool | None = None
+    lookalikes: list[LookalikeMatch] = field(default_factory=list)
 
 
 @dataclass
@@ -398,6 +400,7 @@ class LookupService:
         commerce = await store_commerce(self.s, self.crypto, cluster_id)
         store = await self._store_facts(ident_id, cluster_id, facts, photos, commerce)
         reports, timeline = await self._reports(cluster_id, "buyer_to_seller", store=store)
+        lookalikes = await self._lookalikes(target, store)
         await self._log(user, "store", value_hmac, cluster_id, "seller_check", ip)
         since = following = None
         if user is not None and store.profile_id is not None:
@@ -422,7 +425,25 @@ class LookupService:
             timeline=timeline,
             since_last_check=since,
             viewer_following=following,
+            lookalikes=lookalikes,
         )
+
+    async def _lookalikes(self, target: _Target, store: StoreFacts) -> list[LookalikeMatch]:
+        if store.owner_verified or target.unresolved is not None:
+            return []
+        matches = await find_lookalikes(
+            self.s,
+            [target.parsed.handle, store.current_handle, store.name],
+            identifier_id=target.ident_id,
+        )
+        await record_checks(
+            self.s,
+            matches,
+            page_hmac=self.crypto.hmac("profile", target.parsed.key),
+            page_profile_id=store.profile_id,
+            source="lookup",
+        )
+        return matches
 
     async def _follows(self, user: User, profile_id: uuid.UUID) -> bool:
         return (

@@ -98,3 +98,15 @@ export function initialsOf(name: string): string {
       .toUpperCase() || "··"
   );
 }
+
+export interface CheckedLookalike {
+  handle?: string | null;
+  name?: string | null;
+  url: string;
+  verification_kind: "social" | "native";
+}
+
+export function checkedLookalikeName(l: CheckedLookalike): string {
+  if (l.handle) return `@${l.handle}`;
+  return l.name ?? l.url;
+}

@@ -18,6 +18,7 @@ from app.models.users import User
 from app.services.ai import numbers
 from app.services.identity.normalize import NormalizationError
 from app.services.identity.profile_url import ParsedProfile, parse_profile_url
+from app.services.impact.refusals import count_refusal
 from app.services.settings import get_setting
 
 PHONE_BLOCKED = "phone_number_not_allowed"
@@ -441,6 +442,7 @@ async def ensure_allowed(session: AsyncSession, **fields: str | None) -> TextChe
     for name, text in fields.items():
         check = _check(text or "", words, block_labels)
         if check.blocked:
+            await count_refusal(session, check.blocked_code, "texts")
             raise ContentBlockedError(check, name)
         merged.label_words.extend(w for w in check.label_words if w not in merged.label_words)
     merged.mentions = await resolve_mentions(session, "\n".join(t or "" for t in fields.values()))
@@ -489,4 +491,5 @@ async def ensure_one_word_allowed(session: AsyncSession, field_name: str, text: 
     words, _ = await _rules(session)
     check = check_one_word(text, words)
     if check.blocked_code:
+        await count_refusal(session, check.blocked_code, "texts")
         raise ContentBlockedError(check, field_name)

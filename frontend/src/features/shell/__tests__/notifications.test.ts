@@ -178,6 +178,9 @@ describe("notificationHref", () => {
     );
     expect(notificationHref({ profile_id: "p1" }, "store.verification_ending")).toBe("/setup");
     expect(notificationHref({ profile_id: "p1" }, "store.verification_lapsed")).toBe("/setup");
+    expect(notificationHref({ profile_id: "p1", checks: 7 }, "store.lookalike_checked")).toBe(
+      "/dashboard/reputation",
+    );
   });
 
   it("makes the plain rows links: tickets, restrictions, appeals, photos", () => {

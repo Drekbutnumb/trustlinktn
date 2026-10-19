@@ -408,3 +408,32 @@ cheat sheet lists the ids under "Moderator scene M…". Invented stores and peop
 - Privacy: numbers stored as HMAC + encryption, lookups never list people, evidence seen only by the two parties and moderators.
 - AI helps, humans decide: the AI can publish a strong claim early as "under final review", but it never blocks, hides, judges or sets an outcome; a moderator makes the final decision.
 - Communities are talk, not a wall of shame: no phone numbers, no labels on people; votes and reports never change a store's tier, facts or ratings.
+
+## Lookalike pages and impact numbers
+Seeded by `backend/app/demo/store_numbers.py` (cheat sheet line "Lookalike page"). Invented pages; facts only.
+
+- **L1 A page with a name like a verified store's** (Vérifier, signed out): paste
+  `instagram.com/chic.store.demo.tn` → above the facts, the band "Cette page n'est pas reliée à
+  @chic.store.demo (Vérifiée). Les noms se ressemblent." with "Voir la boutique vérifiée ›" (Chic's page
+  `/stores/chic-store`); the same report shows that a photo of this page is also on another store (it reposts
+  a photo Chic registered). `instagram.com/chic_store_demo` gives the same band (dots, underscores, digit
+  endings, "tn" / "officiel" endings and look-alike letters are folded); `instagram.com/chic.store.demo`
+  itself, verified, has none. Never "fake": the band says only that the two pages are not linked and that the
+  names look alike; a page in the same identity group never gets it. Phone app: Vérifier, same link, same band.
+- **L2 The trust card says it too**: Chic's card (cheat sheet "Step 3", `/c/<slug>`), "Vérifier que c'est bien
+  eux" with `instagram.com/chic.store.demo.tn` → "Non" and the same sentence about @chic.store.demo.
+- **L3 The owner hears once a week**: as `chic_owner` (98 100 200), the bell: "Cette semaine, des pages au nom
+  proche de celui de votre boutique ont été vérifiées sur TrustLinkTN…" (seeded for last week: 7 checks of 2
+  pages; the WhatsApp / e-mail sentence gives the number). The worker sends the next one on Monday at
+  `lookalike_notice_hour` (10:00, Tunis), once per store and week.
+- **L4 Impact and fairness, for the team** (`moderator`, Modération › Vue d'ensemble › "Impact", key `4`): the
+  reported side's answers (share answered, before the deadline, median time to the first answer), fast-track
+  confirmed / pulled back, disputes published "Non vérifié" then verified, appeals with the decision changed,
+  abuse stopped (label words and numbers refused in texts and in messages, reused files, edit signs, strikes,
+  checks of lookalike pages, pay-first warnings), store checks before an order, and the outcomes by claim type;
+  30 / 90 / 365 days or all. Counts only: never a person, a list or a store ranking.
+- **L5 The public page** (`/transparency`, footer "Transparence", signed out): the same numbers since the
+  start; a count under 5 shows "moins de 5" (setting `transparency_min_count`) and the note says the demo
+  numbers come from the demo data (how each number is measured, not real-world impact). Live: write "arnaque"
+  in a community post (refused), then Impact › "refus pour un mot-étiquette" is one higher at once (the public
+  page is cached `transparency_cache_seconds`, 10 min).

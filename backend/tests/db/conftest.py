@@ -23,6 +23,8 @@ if TEST_REDIS_DB < 1:
 ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
 
 DATA_TABLES = [
+    "refusal_counts",
+    "lookalike_checks",
     "assistant_messages",
     "market_searches",
     "ai_feedback",

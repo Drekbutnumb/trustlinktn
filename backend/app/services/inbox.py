@@ -84,6 +84,7 @@ KINDS = (
     "store.cash_waiting",
     "store.verification_ending",
     "store.verification_lapsed",
+    "store.lookalike_checked",
 )
 
 

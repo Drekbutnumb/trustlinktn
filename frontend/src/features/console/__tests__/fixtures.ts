@@ -33,6 +33,7 @@ function base(overrides: Partial<StoreLookup> = {}): StoreLookup {
     reports: [],
     timeline: [],
     since_last_check: null,
+    lookalikes: [],
     ...overrides,
   };
 }

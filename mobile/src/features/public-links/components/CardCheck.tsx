@@ -13,6 +13,7 @@ import {
   type CardAnswer,
 } from "../logic";
 import { checkTrustCard } from "../web/api";
+import { type CheckedLookalike, checkedLookalikeName } from "../web/rules";
 import { Block, Notice } from "./parts";
 
 export function CardCheck({ slug, onGone }: { slug: string; onGone: () => void }) {
@@ -22,6 +23,7 @@ export function CardCheck({ slug, onGone }: { slug: string; onGone: () => void }
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [answer, setAnswer] = useState<CardAnswer | null>(null);
+  const [alike, setAlike] = useState<CheckedLookalike | null>(null);
 
   const submit = async (raw: string = value) => {
     if (busy) return;
@@ -32,8 +34,10 @@ export function CardCheck({ slug, onGone }: { slug: string; onGone: () => void }
     }
     setBusy(true);
     setAnswer(null);
+    setAlike(null);
     try {
-      const { match } = await checkTrustCard(slug, typed);
+      const { match, lookalike } = await checkTrustCard(slug, typed);
+      setAlike(match === false ? (lookalike ?? null) : null);
       setAnswer(cardAnswer(match));
     } catch (e) {
       const failure = cardCheckFailure(e);
@@ -101,7 +105,12 @@ export function CardCheck({ slug, onGone }: { slug: string; onGone: () => void }
       />
       {answer ? (
         <Notice tone={cardAnswerTone(answer)} testID={`card-check-${answer}`}>
-          {t(answer)}
+          {answer === "noMatch" && alike
+            ? `${t(answer)} ${t("lookalike", {
+                name: checkedLookalikeName(alike),
+                tag: t(alike.verification_kind === "native" ? "lookalikeTagHere" : "lookalikeTag"),
+              })}`
+            : t(answer)}
         </Notice>
       ) : null}
     </Block>

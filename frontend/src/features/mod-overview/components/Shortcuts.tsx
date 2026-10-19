@@ -7,10 +7,13 @@ import { useFormatter } from "@/i18n";
 import { type PartId, SHORTCUTS } from "../data";
 import { useNow } from "../hooks";
 
+const PART_KEYS = ["partToday", "partMine", "partNumbers", "partImpact"] as const;
+
 const ON_PART: Record<PartId, readonly string[]> = {
-  today: ["next", "prev", "open", "oldest", "partToday", "partMine", "partNumbers"],
-  mine: ["next", "prev", "open", "oldest", "partToday", "partMine", "partNumbers"],
-  numbers: ["partToday", "partMine", "partNumbers"],
+  today: ["next", "prev", "open", "oldest", ...PART_KEYS],
+  mine: ["next", "prev", "open", "oldest", ...PART_KEYS],
+  numbers: PART_KEYS,
+  impact: PART_KEYS,
 };
 
 export function useHelpKeys(part: PartId): { keys: string[]; label: string }[] {

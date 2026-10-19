@@ -257,7 +257,10 @@ appeal_window_days}`. Load once per session; admins can change it any time. The 
 | `POST /lookup/store` | `{url}`: FB page, IG, TikTok, Tayara, Marketplace, share links (fb.me, vm.tiktok.com) | `LookupOut` (below) |
 
 `LookupOut` for a store: `kind, display, claims_by_buyers (SideOut), store (StoreFactsOut), photos
-(PhotosOut), commerce (CommerceOut), link_unresolved, unresolved, resolved_from`; other fields null.
+(PhotosOut), commerce (CommerceOut), link_unresolved, unresolved, resolved_from, lookalikes`; other fields null.
+- `lookalikes` (built 2026-10-19, `services/lookalike`): for a page that is not verified, the verified
+  stores whose handle or name looks like its own and that it is not linked to: `platform, handle, name,
+  verification_kind, store_slug, url` (the band "Cette page n'est pas reliée à @… (Vérifiée)").
 - `resolved_from` (a marketplace listing or a share link whose public view names its seller, built
   2026-10-16, `services/listing_seller`): `platform, listing_url, seller_url, seller_name (a shop's /
   Page's name, null for a person), found_at`. Everything else in the answer is the seller's page, the
@@ -313,7 +316,8 @@ UX: companies only. **Individual delivery agents are never public** (no agent se
 | Endpoint | Sends | Gets |
 |---|---|---|
 | `GET /public/cards/{slug}` | | `{store, badge, verified_since, verified_until, business_phone (null or full number), other_stores[], name_changes, claims_by_buyers: SideOut, photos, commerce, recent_ratings[3], views, generated_at, url, story_url}` |
-| `POST /public/cards/{slug}/check` | `{value}` number or link the buyer is chatting with | `{match: true | false | null}` (null = unreadable input) |
+| `POST /public/cards/{slug}/check` | `{value}` number or link the buyer is chatting with | `{match: true | false | null, lookalike: LookalikeOut | null}` (null = unreadable input; `lookalike`: no match for a page whose name looks like the store's) |
+| `GET /public/transparency` | | `ImpactOut` counts only, small counts null (`min_count`); page `/transparency` |
 | `GET /public/cards/{slug}/qr.png` | | PNG |
 | `GET /public/cards/{slug}/story.png` | | 1080x1920 PNG |
 
@@ -973,6 +977,10 @@ never from the browser). See 12.
 {claims_to_review, stores_to_review, claims_waiting_for_evidence, ...}}`;
 `GET /admin/stats/timeseries?days=30` -> per day: claims filed / approved / closed (by outcome category),
 lookups; totals by type, platform, direction; average hours to first decision. Counts only, never people.
+`GET /admin/impact?days=` (moderators and admins, built 2026-10-19) -> `ImpactOut`: answers (asked,
+answered, answered_in_time, median_hours), outcomes by claim type x category, appeals, fast_track,
+public_path, abuse (refusals, reused files, edit signs, strikes, lookalike checks, pay-first warnings),
+lookups before an order; Vue d'ensemble › "Impact". The same with small counts hidden: `GET /public/transparency`.
 
 ### 9.2 Settings — Built
 `GET /admin/settings` -> `[{key, value, default, overridden, updated_at}]`;

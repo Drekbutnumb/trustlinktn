@@ -17,6 +17,7 @@ from app.services.community.filters import (
     find_phone_numbers,
 )
 from app.services.community.media import CHECK_KEY, MediaFlaggedError, check_state
+from app.services.impact.refusals import count_refusal
 from app.services.settings import get_setting
 
 PHONE_MASK = "•• ••• •••"
@@ -37,6 +38,7 @@ async def refuse_labels(session: AsyncSession, text: str, field: str = "body") -
     words = [str(w) for w in await get_setting(session, "label_words")]
     found = find_label_words(text, words)
     if found:
+        await count_refusal(session, ACCUSATION_BLOCKED, "messages")
         raise ContentBlockedError(
             TextCheck(
                 blocked_code=ACCUSATION_BLOCKED,

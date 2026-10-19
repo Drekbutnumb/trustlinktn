@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 
 import { checkTrustCard } from "../api";
 import styles from "../public-links.module.css";
+import { type CheckedLookalike, checkedLookalikeName } from "../rules";
 import { Notice } from "./parts";
 
 type Answer = "match" | "noMatch" | "unreadable" | "checkRateLimited" | "checkFailed";
@@ -19,6 +20,7 @@ export function CardCheck({ slug, onGone }: { slug: string; onGone: () => void }
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [answer, setAnswer] = useState<Answer | null>(null);
+  const [alike, setAlike] = useState<CheckedLookalike | null>(null);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -30,8 +32,10 @@ export function CardCheck({ slug, onGone }: { slug: string; onGone: () => void }
     }
     setBusy(true);
     setAnswer(null);
+    setAlike(null);
     try {
-      const { match } = await checkTrustCard(slug, typed);
+      const { match, lookalike } = await checkTrustCard(slug, typed);
+      setAlike(match === false ? (lookalike ?? null) : null);
       setAnswer(match === true ? "match" : match === false ? "noMatch" : "unreadable");
     } catch (e) {
       if (isApiError(e) && e.status === 404) onGone();
@@ -71,6 +75,7 @@ export function CardCheck({ slug, onGone }: { slug: string; onGone: () => void }
           onChange={(e) => {
             setValue(e.target.value);
             if (answer) setAnswer(null);
+            if (alike) setAlike(null);
           }}
           data-testid="card-check-input"
         />
@@ -82,6 +87,16 @@ export function CardCheck({ slug, onGone }: { slug: string; onGone: () => void }
         <div className="mt-3" data-testid={`card-check-${answer}`}>
           <Notice tone={answer === "match" ? "ok" : answer === "noMatch" ? "warn" : "bad"}>
             {t(answer)}
+            {answer === "noMatch" && alike ? (
+              <span className="mt-1.5 block" data-testid="card-check-lookalike">
+                {t("lookalike", {
+                  name: checkedLookalikeName(alike),
+                  tag: t(
+                    alike.verification_kind === "native" ? "lookalikeTagHere" : "lookalikeTag",
+                  ),
+                })}
+              </span>
+            ) : null}
           </Notice>
         </div>
       ) : null}

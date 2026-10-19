@@ -1,0 +1,38 @@
+{
+  "fr": {
+    "verify": {
+      "lookalike": {
+        "notLinked": "Cette page n'est pas reliée à {name} ({tag}).",
+        "alike": "Les noms se ressemblent.",
+        "tag": "Vérifiée",
+        "tagHere": "Vérifiée sur TrustLinkTN",
+        "see": "Voir la boutique vérifiée",
+        "why": "TrustLinkTN compare le nom de chaque page non vérifiée avec ceux des boutiques vérifiées. C'est un fait sur deux noms, pas un avis sur cette page."
+      }
+    }
+  },
+  "ar": {
+    "verify": {
+      "lookalike": {
+        "notLinked": "هذه الصفحة غير مرتبطة بـ {name} ({tag}).",
+        "alike": "الاسمان متشابهان.",
+        "tag": "موثَّق",
+        "tagHere": "موثَّق على TrustLinkTN",
+        "see": "عرض المتجر الموثَّق",
+        "why": "يقارن TrustLinkTN اسم كل صفحة غير موثَّقة بأسماء المتاجر الموثَّقة. هذه معلومة عن اسمين، وليست رأيًا في هذه الصفحة."
+      }
+    }
+  },
+  "en": {
+    "verify": {
+      "lookalike": {
+        "notLinked": "This page is not linked to {name} ({tag}).",
+        "alike": "The names look alike.",
+        "tag": "Verified",
+        "tagHere": "Verified on TrustLinkTN",
+        "see": "See the verified store",
+        "why": "TrustLinkTN compares the name of every page that is not verified with the names of verified stores. This is a fact about two names, not an opinion about this page."
+      }
+    }
+  }
+}

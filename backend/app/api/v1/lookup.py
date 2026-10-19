@@ -9,6 +9,7 @@ from app.api.deps import CurrentUser, DbSession, OptionalUser, RedisDep
 from app.core.crypto import get_crypto
 from app.services.checks import ChecksService, SinceLastCheck
 from app.services.image_match import PhotoFacts
+from app.services.lookalike.service import LookalikeMatch
 from app.services.lookup import (
     BuyerReport,
     CarrierSummary,
@@ -320,6 +321,33 @@ class UnresolvedLinkOut(BaseModel):
     listing: bool = Field(description="a marketplace listing (false: a share / short link)")
 
 
+class LookalikeOut(BaseModel):
+    """A verified store whose name looks like the page checked, and that this page is not linked
+    to (not the same page, not in the same identity group). A fact about two names, never a
+    verdict on the page checked."""
+
+    platform: str
+    handle: str | None = None
+    name: str | None = Field(default=None, description="the verified store's own name, if any")
+    verification_kind: Literal["social", "native"]
+    store_slug: str | None = Field(
+        default=None, description="its page on TrustLinkTN (`/stores/<slug>`), if it has one"
+    )
+    url: str = Field(description="the verified store's own page")
+
+    @classmethod
+    def of(cls, m: LookalikeMatch) -> "LookalikeOut":
+        p = m.page
+        return cls(
+            platform=p.platform,
+            handle=p.handle,
+            name=p.name,
+            verification_kind="native" if p.verification_kind == "native" else "social",
+            store_slug=p.slug,
+            url=p.url,
+        )
+
+
 class LookupViewerOut(BaseModel):
     following: bool = Field(description="you follow this store (PUT / DELETE /stores/{id}/follow)")
 
@@ -348,10 +376,17 @@ class LookupOut(BaseModel):
         description="store lookups, signed in, of a store TrustLinkTN names (`store.profile_id`): "
         "the reader's own state (the follow button starts from it); null otherwise",
     )
+    lookalikes: list[LookalikeOut] = Field(
+        default=[],
+        description="store lookups of a page that is not verified: verified stores whose name "
+        "or handle looks like this page's and that it is not linked to (at most "
+        "`lookalike_shown_max`); empty otherwise",
+    )
 
     @classmethod
     def of(cls, r: LookupResult) -> "LookupOut":
         return cls(
+            lookalikes=[LookalikeOut.of(m) for m in r.lookalikes],
             kind=r.kind,
             display=r.display,
             claims_by_buyers=SideOut.of(r.seller_side),
@@ -410,7 +445,10 @@ async def lookup_store(
     sheet (with its `profile_id` and `name` once it has something public), the reports as
     rows (`reports`), the dated facts (`timeline`), photo facts and confirmed orders. Never a
     verdict, never linked numbers; an unknown store is all zeros (`link_unresolved` = a share
-    link we couldn't match: ask for the page address). Logged.
+    link we couldn't match: ask for the page address). A page that is not verified whose
+    name looks like a verified store's it is not linked to gets that store in `lookalikes`
+    (names compared with dots, underscores, digit endings and look-alike letters folded; the
+    check is counted for the store's weekly notice). Logged.
     Signed in (send the token): the check is kept as your last result for that store (private to
     you: `GET /me/checks`) and `since_last_check` says what changed since the one before.
     Errors: `401 auth_required` (a WhatsApp / phone link: use `lookupPhone`), `422
