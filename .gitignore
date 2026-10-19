@@ -39,3 +39,4 @@ data/private/
 data/demo-snapshot.dump
 # The backup recording of the demo (frontend/scripts/demo-video): large, made again after each seed
 data/demo-video/
+.claude/worktrees/
