@@ -58,12 +58,20 @@
   \section*{#1}%
   \addcontentsline{toc}{section}{#1}}
 \makeatletter
-\newcommand{\runin}[1]{\par
+\newcommand{\keepwithnext}[1]{\par
   \if@nobreak\else
-    \ifdim\dimexpr\pagegoal-\pagetotal\relax<5\baselineskip\newpage\else\medskip\fi
-  \fi
-  \noindent{\bfseries #1}\par\nobreak\smallskip\@afterheading}
+    \ifdim\pagegoal<\maxdimen
+      \ifdim\dimexpr\pagegoal-\pagetotal\relax<#1\baselineskip\newpage\fi
+    \fi
+  \fi}
+\newcommand{\runin}[2][7]{\keepwithnext{#1}%
+  \if@nobreak\else\medskip\fi
+  \noindent{\bfseries #2}\par\nobreak\smallskip\@afterheading}
 \makeatother
+\usepackage{etoolbox}
+\pretocmd{\section}{\keepwithnext{10}}{}{}
+\pretocmd{\subsection}{\keepwithnext{8}}{}{}
+\pretocmd{\subsubsection}{\keepwithnext{7}}{}{}
 \newcommand{\toolhead}[1]{\par\medskip\noindent{\large\bfseries #1:}\hspace{0.6em}}
 
 \usepackage{enumitem}
