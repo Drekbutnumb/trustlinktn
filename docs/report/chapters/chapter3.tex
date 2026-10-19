@@ -236,16 +236,22 @@ read again. \texttt{StoreDetails} holds what the store says about itself, and ev
 \subsection{Sprint Realization}
 \label{sec:c3-realization1}
 
+The screenshots of the realization sections follow one layout: the website on the left and the same screen in the
+phone application on the right, the light theme on the top row and the dark theme on the bottom row. The moderators'
+pages exist only on the website, so their figures show only the website, the light theme first.
+
 The sign-up page stacks its steps (\ui{Téléphone}, \ui{Code SMS}, \ui{Profil}) on the left, while the right column,
 \ui{Aperçu en direct}, explains each step as it happens; at the phone step, it states that the number is never shown
 on the profile or in the communities. Once the number is confirmed, the profile step asks for the private data, the
 public nickname (checked while it is typed), the password and the account type. Figure~\ref{fig:c3-signup-profile}
 shows it for a store account: the answer \ui{Oui, elle a une page} asks for the page's link, while \ui{Non, elle
-commence ici} asks for the store's name and warns that confirming the e-mail address will be its verification.
+commence ici} asks for the store's name and warns that confirming the e-mail address will be its verification. The
+phone application splits the profile into four short pages; the figure shows the first one, with the account type and
+the store's name.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.85\textwidth]{screens/c3-signup-profile}
+  \includegraphics[width=\textwidth,height=18.5cm,keepaspectratio]{composed/c3-signup-profile}
   \caption{The profile step of the sign-up page for a store account}
   \label{fig:c3-signup-profile}
 \end{figure}
@@ -256,12 +262,13 @@ same message, and five failures within fifteen minutes lock the identifier for f
 A store account then follows its verification on the page \texttt{/setup}, which lists what the verification unlocks.
 The server enforces the same rule: every store route goes through the gate \texttt{has\_verified\_store} and answers
 \texttt{403} with \texttt{store\_not\_verified} before it. The button \ui{Vérifier ma boutique} opens the window of
-Figure~\ref{fig:c3-setup-window}, with the code, its remaining validity, the three places where it can go and the page
-as the scanner reads it.
+Figure~\ref{fig:c3-setup-window}, with the code and its remaining validity, then, further down, the three places where
+it can go and the page as the scanner reads it; in the phone application the same window is a sheet that rises from
+the bottom.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.75\textwidth]{screens/c3-setup-window}
+  \includegraphics[width=\textwidth,height=18.5cm,keepaspectratio]{composed/c3-setup-window}
   \caption{The verification window with the code to publish}
   \label{fig:c3-setup-window}
 \end{figure}
@@ -272,7 +279,7 @@ written reason sent to the requester, and a moderator cannot review a request fo
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.75\textwidth]{screens/c3-mod-ownership}
+  \includegraphics[width=\textwidth,height=18.5cm,keepaspectratio]{composed/c3-mod-ownership}
   \caption{Moderator's review of an ownership screenshot}
   \label{fig:c3-mod-ownership}
 \end{figure}
@@ -284,7 +291,7 @@ store stays \ui{en préparation} and nobody can order from it.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.75\textwidth]{screens/c3-setup-steps}
+  \includegraphics[width=\textwidth,height=18.5cm,keepaspectratio]{composed/c3-setup-steps}
   \caption{The set-up checklist ``Mise en route'' of a verified store}
   \label{fig:c3-setup-steps}
 \end{figure}
@@ -551,23 +558,24 @@ A backend guarantee test files a claim with evidence and checks this table, down
 account receives, even a verified store. Figure~\ref{fig:c3-claim-window} shows the claim window, \ui{Déposer une
 réclamation}, with the steps \ui{Qui}, \ui{Ce qui s'est passé} and \ui{Les preuves} on the left and, on the right, the
 public card of the future dispute with the state \ui{Non vérifié}, the anonymous \ui{Acheteur} and the masked number.
-The send button stays disabled until a photo or a screenshot is added.
+The send button stays disabled until a photo or a screenshot is added. In the phone application the same steps are a
+four-page wizard; the figure shows its last page, \ui{Avant d'envoyer}, with the same public preview.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.75\textwidth]{screens/c3-claim-window}
+  \includegraphics[width=\textwidth,height=18.5cm,keepaspectratio]{composed/c3-claim-window}
   \caption{The claim window with its public preview and its checklist}
   \label{fig:c3-claim-window}
 \end{figure}
 
 A claim about a number or a buyer shows \ui{Pas de version publique} instead of a public card. When a moderator opens
 a case and presses \ui{Approuver}, the page looks like Figure~\ref{fig:c3-mod-case}: the dialog requires the box
-\ui{La cible signalée apparaît dans les preuves}, and the other decisions (\ui{Demander une preuve}, \ui{Classer},
-\ui{Enregistrer une issue}) sit in the same bar.
+\ui{La cible signalée apparaît dans les preuves}, and behind the dialog the other decisions (\ui{Demander une preuve},
+\ui{Classer}, \ui{Enregistrer une issue}) sit in the case's decision bar.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.75\textwidth]{screens/c3-mod-case}
+  \includegraphics[width=\textwidth,height=18.5cm,keepaspectratio]{composed/c3-mod-case}
   \caption{A claim case opened by a moderator, with the approval dialog}
   \label{fig:c3-mod-case}
 \end{figure}
@@ -579,7 +587,7 @@ copy is the only version the public ever sees, and the original is never changed
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.55\textwidth]{screens/c3-mod-evidence}
+  \includegraphics[width=\textwidth,height=18.5cm,keepaspectratio]{composed/c3-mod-evidence}
   \caption{Masking a file before its masked copy is published}
   \label{fig:c3-mod-evidence}
 \end{figure}
@@ -590,7 +598,7 @@ RÉPONSE} requires a text and at least one proof, with \ui{Aperçu public} and \
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.75\textwidth]{screens/c3-dispute-answer}
+  \includegraphics[width=\textwidth,height=18.5cm,keepaspectratio]{composed/c3-dispute-answer}
   \caption{The reported store's composer in a dispute thread}
   \label{fig:c3-dispute-answer}
 \end{figure}

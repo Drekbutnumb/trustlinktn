@@ -26,9 +26,9 @@
 \pagenumbering{arabic}
 \pagestyle{fancy}
 \fancypagestyle{plain}{\fancyhf{}\fancyfoot[R]{\thepage}\renewcommand{\headrulewidth}{0pt}}
-% The List of Tables is one line longer than its first page: that page takes one more line, so its last entry
-% does not stand alone on a page of its own (remove if tables are added or removed).
-\addtocontents{lot}{\protect\enlargethispage{\baselineskip}}
+% The lists of figures and tables run on from chapter to chapter, with no gap between them (as in the reference).
+\addtocontents{lof}{\protect\renewcommand{\protect\addvspace}[1]{}}
+\addtocontents{lot}{\protect\renewcommand{\protect\addvspace}[1]{}}
 
 \input{chapters/introduction}
 \input{chapters/chapter1}
