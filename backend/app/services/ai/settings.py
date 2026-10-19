@@ -130,6 +130,9 @@ DEFAULTS.update(
         "ai_evidence_read_jpeg_quality": 85,
         "ai_evidence_read_max_terms": 10,
         "ai_amount_tolerance_pct": 5,
+        "ai_reuse_min_number_overlap": 0.6,
+        "ai_reuse_min_numbers": 2,
+        "ai_fast_track_blocking_checks": ["amount_in_evidence", "no_edit_signs"],
     }
 )
 DEFAULTS["ai_check_weights"] = {**DEFAULTS["ai_check_weights"], "amount_in_evidence": 1.0}

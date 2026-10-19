@@ -229,7 +229,7 @@ def pinned_checks(required_pass: bool, confidence: float):
             "facts_only_wording",
         }
         checks = [
-            ai_checks.Check(code, required_pass if code in required else False, "pinned", [], 1.0)
+            ai_checks.Check(code, required_pass if code in required else None, "pinned", [], 1.0)
             for code in ai_checks.CODES
         ]
         return ai_checks.ChecksResult(checks, confidence, effective_type="different_product")

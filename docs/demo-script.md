@@ -408,3 +408,21 @@ cheat sheet lists the ids under "Moderator scene M…". Invented stores and peop
 - Privacy: numbers stored as HMAC + encryption, lookups never list people, evidence seen only by the two parties and moderators.
 - AI helps, humans decide: the AI can publish a strong claim early as "under final review", but it never blocks, hides, judges or sets an outcome; a moderator makes the final decision.
 - Communities are talk, not a wall of shame: no phone numbers, no labels on people; votes and reports never change a store's tier, facts or ratings.
+
+## Measuring the AI
+- **AI1 How right are the checks** (no sign-in, a terminal): `cd backend && uv run python scripts/evidence_benchmark.py`
+  (about 2 minutes; it uses its own database `<POSTGRES_DB>_bench`, never the demo's). 63 generated claims (genuine,
+  wrong amount, wrong store, edited with and without metadata, reused file, reused copy; Derja, French and Arabic
+  chats) go through the real OCR, the nine checks and the fast-track rule. Show `docs/ai-benchmark.md`: every check
+  catches its problem with no false alarm, except an edit that leaves no metadata (9 cases, the only forged ones at
+  *Revue finale*); the first run found two defects (look-alike receipts taken for reuse, a failed amount that still
+  fast-tracked), fixed since. Talking point: measured, and honest about the limit.
+- **AI2 Juste / Faux in a case** (as `moderator`): open the Montres Sousse claim (cheat sheet "Step 14", stage
+  *Revue finale*). In "Vérifications automatiques", each line has **Juste** and **Faux**: press Juste on "Cible visible dans
+  les preuves"; in the "Synthèse des faits", press Juste on what file P1 "Montre". Pressing it
+  again takes it back. The claim does not move: same stage, same buttons Confirmer / Retirer, nothing public changes.
+- **AI3 The live measure** (as `moderator` or admin): Modération › IA › Vue d'ensemble → **Justesse des constats de
+  l'IA**: the verdicts just given, the share judged right per check (in the state it was judged) and per brief item,
+  over 30 / 90 / 365 days; the card "Retours sur 7 jours" counts "Avis Juste / Faux sur les constats". A Juste on the line "Type
+  reconnu par le modèle" adds a real label: Modèles › Type de réclamation counts one more, used at the
+  next training.

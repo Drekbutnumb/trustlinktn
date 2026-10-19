@@ -680,3 +680,8 @@ async def admin_briefing(
         first_alert_ids=b.first_alert_ids,
         generated_at=b.generated_at,
     )
+
+
+from app.api.v1.ai_findings import router as _findings_router
+
+router.include_router(_findings_router)

@@ -302,3 +302,17 @@ The phone app needs one package each for: expo-notifications; expo-document-pick
   00:00 and 01:00 Tunis time: an order of its world is made one hour back and lands on yesterday.
 - Website e2e `setup.spec.ts` "a store born here" (a tile clicked while the form re-renders) and `communities.spec.ts`
   "the reader's menu" (phone) pass on retry.
+
+## Measuring the AI (improvement 7, 2026-10-19)
+- **A failed amount or edit-sign check now stops the fast-track** (`ai_fast_track_blocking_checks`, default
+  `["amount_in_evidence", "no_edit_signs"]`). The benchmark (`docs/ai-benchmark.md`) showed that without it every
+  wrong-amount and every EXIF-edited claim reached *Revue finale* (confidence 0.93 > 0.9). Choice taken: such a claim
+  is not fast-tracked but is still published as *Non vérifié* when the five required checks pass (as before for a
+  low confidence). Should a failed amount or edit sign also keep it private for a moderator? (Add the two codes to
+  `publish_blockers`; claims without an amount would not be affected.)
+- **Look-alike receipts are no longer "the same picture"**: two near-identical pictures count as reuse only if the
+  numbers read on them agree (`ai_reuse_min_number_overlap` 0.6). The same rule is not applied to "two versions of
+  the same picture" inside one claim (`no_edit_signs`): a reporter who sends two receipts of one app still gets that
+  sign. Choice taken: left as is (the moderator reads the line); apply the same numbers rule there too?
+- **Real anonymised cases for the benchmark**: the 63 cases are drawn. Add 20-30 real screenshots (anonymised) as
+  more rows, then re-read the numbers.

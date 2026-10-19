@@ -4,7 +4,7 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from urllib.parse import urlparse
 
-from sqlalchemy import select, text
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.crypto import IdentifierCrypto
@@ -13,6 +13,7 @@ from app.models.commerce import Carrier
 from app.models.credibility import ReporterCredibility
 from app.models.identity import Identifier, Profile, ProfileHandleHistory
 from app.models.users import User
+from app.services.ai.same_picture import near_copy_elsewhere
 from app.services.claims import missing_groups
 from app.services.credibility import score_of as credibility_score
 from app.services.identity.service import IdentityService
@@ -333,19 +334,20 @@ async def _evidence_not_reused(session: AsyncSession, m: _Material) -> Check:
             reused[shas[sha]] = "same file"
             how_code[shas[sha]] = "same_file"
     max_bits = int(await get_setting(session, "image_phash_max_distance"))
+    overlap = float(await get_setting(session, "ai_reuse_min_number_overlap"))
+    numbers = int(await get_setting(session, "ai_reuse_min_numbers"))
     for ev in m.images:
         if ev.phash is None or ev.id in reused:
             continue
-        hit = await session.scalar(
-            text(
-                "SELECT e.id FROM evidence e JOIN claim_entries ce ON ce.id = e.entry_id "
-                "WHERE e.phash IS NOT NULL AND e.uploader_user_id <> :me "
-                "AND ce.role = 'claimant' AND bit_count((e.phash # :p)::bit(64)) <= :max "
-                "LIMIT 1"
-            ),
-            {"p": ev.phash, "me": claimant, "max": max_bits},
-        )
-        if hit:
+        if await near_copy_elsewhere(
+            session,
+            ev.phash,
+            claimant,
+            reading_text(ev.ocr_text, ev.extracted_fields),
+            max_bits=max_bits,
+            min_overlap=overlap,
+            min_numbers=numbers,
+        ):
             reused[ev.id] = "same picture"
             how_code[ev.id] = "same_picture"
     if reused:
